@@ -2,6 +2,7 @@ function render(mode) {
   initialize(mode);
   if (mode === "annual") setTimeout(loadAnnualPeriodChoices, 0);
   const f = filters,
+    annualStatus = mode === "annual" ? annualSourceSummary() : null,
     prepared = last && last.signature === reportSignature(),
     school = db.schools.find((s) => s.id === f.schoolId),
     c = school?.classes.find((c) => c.id === f.classId);
@@ -32,7 +33,7 @@ function render(mode) {
     (mode === "annual"
       ? "گزارش سالانه از ترم اول و دوم همین سال تحصیلی تهیه می‌شود. "
       : "جلسات و فعالیت‌های گزارش فقط از ترم انتخاب‌شده، در بازهٔ انتخابی خوانده می‌شوند. ") +
-    `گزارش اولیا فقط اطلاعات هنرجوی انتخاب‌شده را در بر می‌گیرد.</span><span class="periodic-scope-compact">${mode === "annual" ? "هر دو ترم همین سال تحصیلی؛ اولیا فقط هنرجوی انتخاب‌شده." : "فقط ترم و بازهٔ انتخابی؛ اولیا فقط هنرجوی انتخاب‌شده."}</span></p><div class="periodic-control-grid"><label>مخاطب<select data-legacy-change="reports-periodic-render:0">` +
+    `گزارش اولیا فقط اطلاعات هنرجوی انتخاب‌شده را در بر می‌گیرد.</span><span class="periodic-scope-compact">${mode === "annual" ? "هر دو ترم همین سال تحصیلی؛ اولیا فقط هنرجوی انتخاب‌شده." : "فقط ترم و بازهٔ انتخابی؛ اولیا فقط هنرجوی انتخاب‌شده."}</span></p><div class="periodic-control-grid${mode === "annual" ? " periodic-annual-grid" : ""}"><label>مخاطب<select data-legacy-change="reports-periodic-render:0">` +
     option("management", "مدیریت مدرسه", f.audience) +
     option("parent", "اولیای یک هنرجو", f.audience) +
     "</select></label>" +
@@ -66,9 +67,6 @@ function render(mode) {
       .map((c) => option(c.id, c.name, f.classId))
       .join("") +
     "</select></label>";
-  if (mode === "annual")
-    h +=
-      '<div class="periodic-year-field"><span id="annualSourceStatus">اطلاعات ترم اول و دوم همین سال به‌صورت خودکار خوانده می‌شوند.</span><button type="button" class="ghost" data-workspace-action="periods">سال تحصیلی و دو ترم</button></div>';
   if (f.audience === "parent")
     h +=
       `<label>هنرجو<select data-legacy-change="reports-periodic-render:5">` +
@@ -91,8 +89,16 @@ function render(mode) {
       '>خلاصه مدیریتی و فعالیت‌ها</option><option value="full" ' +
       (f.detailLevel === "full" ? "selected" : "") +
       ">جزئیات کامل حضور هر جلسه</option></select></label>";
+  h += "</div>";
+  if (annualStatus)
+    h +=
+      '<div class="periodic-annual-status"><span id="annualSourceStatus" role="status" aria-live="polite" aria-atomic="true" data-tone="' +
+      esc(annualStatus.tone) +
+      '">' +
+      esc(annualStatus.text) +
+      '</span><button type="button" class="ghost periodic-year-manage" data-workspace-action="periods">سال تحصیلی و دو ترم</button></div>';
   h +=
-    '</div><div id="periodicNoteStatus">' +
+    '<div id="periodicNoteStatus">' +
     noteWarning() +
     `</div><div class="periodic-primary-actions"><button type="button" class="periodic-build" ${busy ? "disabled" : ""} data-legacy-click="reports-periodic-render:9">تهیه گزارش ` +
     modeLabel(mode) +

@@ -445,6 +445,7 @@ test("recovered-name repair reaches historical placeholders in closed peer terms
     "academic-year.js",
     "reporting/attendance.js",
     "reporting/date-ranges.js",
+    "reporting/parent-performance.js",
     "reporting/periodic-model.js",
   ])
     vm.runInContext(

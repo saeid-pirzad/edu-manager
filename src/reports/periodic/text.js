@@ -29,43 +29,6 @@ function reportParticipants(model, session) {
     ? session.participants.filter((participant) => participant.scores.length)
     : session.participants;
 }
-function parentPerformanceRows(m) {
-  const scores = m.sessions.flatMap((session) =>
-    reportParticipants(m, session).flatMap((p) => p.scores),
-  );
-  const groups = [
-    ["نمره‌های ثبت‌شده", ["mostamar", "payani", "classGrade"]],
-    ["امتیاز مثبت", ["positive"]],
-    ["امتیاز منفی", ["negative"]],
-    ["تکلیف", ["homework"]],
-    ["فعالیت کلاسی", ["activity"]],
-  ];
-  const known = new Set(groups.flatMap(([, types]) => types));
-  return [
-    ["جلسات ثبت‌شده", num(m.summary.sessions)],
-    [
-      "حاضر (شامل تأخیر)",
-      num((m.summary.present || 0) + (m.summary.late || 0)),
-    ],
-    ["غایب", num(m.summary.absent)],
-    ["مرخصی", num(m.summary.leave)],
-    ["با تأخیر (زیرمجموعهٔ حاضر)", num(m.summary.late)],
-    ["حضور تعیین‌نشده", num(m.summary.unknown)],
-    ...groups.map(([label, types]) => [
-      label,
-      num(scores.filter((score) => types.includes(score.type)).length) + " ثبت",
-    ]),
-    [
-      "سایر ثبت‌ها",
-      num(scores.filter((score) => !known.has(score.type)).length) + " ثبت",
-    ],
-    [
-      "توضیحات همراه ثبت‌ها",
-      num(scores.filter((score) => String(score.note || "").trim()).length) +
-        " مورد",
-    ],
-  ];
-}
 function textReport(m) {
   const lines = [
     "گزارش " +
@@ -79,7 +42,7 @@ function textReport(m) {
   ];
   if (m.audience === "management" && m.detailLevel === "summary")
     lines.push(
-      "نمایش خلاصه مدیریتی: آمار همه هنرجویان و تمام ثبت‌های فعالیت؛ ریز حضور هر جلسه در نمایش کامل و فایل JSON موجود است.",
+      "نمایش خلاصه مدیریتی: آمار همه هنرجویان و تمام ثبت‌های فعالیت؛ ریز حضور هر جلسه در نمایش کامل موجود است.",
     );
   if (m.class) lines.push("کلاس: " + m.class.name);
   if (m.student)
@@ -216,12 +179,7 @@ function textReport(m) {
       "سوابق روش قدیمی واحدی، نمرهٔ رسمی پودمان نیستند و در خلاصهٔ رسمی شمارش نمی‌شوند.",
     );
   if (m.audience === "parent") {
-    lines.push("", "جمع‌بندی عملکرد هنرجو در بازهٔ گزارش");
-    for (const [label, value] of parentPerformanceRows(m))
-      lines.push(label + ": " + value);
-    lines.push(
-      "تعداد ثبت‌ها، مجموع امتیاز یا نمره نیست؛ جزئیات و توضیحات هر ثبت در ادامه آمده است.",
-    );
+    lines.push(...parentPerformanceTextLines(m));
   }
   if (m.audience === "management") {
     lines.push("", "وضعیت هنرجویان");

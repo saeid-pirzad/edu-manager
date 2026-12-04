@@ -100,173 +100,7 @@ async function prepareReviewFixture() {
   };
 }
 
-function showReviewFixture() {
-  const model = globalThis.__reportReviewFixture.model;
-  document.getElementById("periodicReportOutput").innerHTML =
-    EduPeriodicReports.documentHtml(model);
-  document.querySelector(".report-review").scrollIntoView({ block: "start" });
-}
-
-function inspectReview() {
-  const review = document.querySelector(".report-review"),
-    body = review.querySelector(".report-review-body"),
-    wrap = review.querySelector(".report-review-table-wrap"),
-    learners = review.querySelector(".report-review-learners"),
-    latin = (value) =>
-      String(value)
-        .replace(/[۰-۹]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
-        .replace(/٫/g, "."),
-    fit = (node) => node.scrollWidth <= node.clientWidth + 1,
-    initialClosed = !review.open && !body.getClientRects().length,
-    headerText = latin(review.querySelector(":scope > summary").textContent);
-  review.querySelector(":scope > summary").click();
-  const visible = review.open && !!body.getClientRects().length;
-  learners.querySelector("summary").click();
-  const learnerItems = [...learners.querySelectorAll("li")],
-    scrollContainers = [wrap, ...wrap.querySelectorAll("*")].filter(
-      (node) =>
-        node.scrollWidth > node.clientWidth + 1 &&
-        ["auto", "scroll"].includes(getComputedStyle(node).overflowX),
-    );
-  const scrollsInternally = scrollContainers.some((node) => {
-    const before = node.scrollLeft;
-    node.scrollLeft = -10000;
-    if (node.scrollLeft === before) node.scrollLeft = 10000;
-    const moved = node.scrollLeft !== before;
-    node.scrollLeft = before;
-    return moved;
-  });
-  const linear = (value) => {
-    value /= 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = (color) => {
-    const values = color
-      .match(/[\d.]+/g)
-      .slice(0, 3)
-      .map(Number)
-      .map(linear);
-    return values[0] * 0.2126 + values[1] * 0.7152 + values[2] * 0.0722;
-  };
-  const contrast = (node) => {
-    let surface = node;
-    while (
-      surface.parentElement &&
-      ["transparent", "rgba(0, 0, 0, 0)"].includes(
-        getComputedStyle(surface).backgroundColor,
-      )
-    )
-      surface = surface.parentElement;
-    const a = luminance(getComputedStyle(node).color),
-      b = luminance(getComputedStyle(surface).backgroundColor);
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-  };
-  const metrics = [...review.querySelectorAll(".report-review-metrics dd")],
-    result = {
-      initialClosed,
-      visible,
-      correctHeader:
-        headerText.includes("83.33٪") &&
-        headerText.includes("نیازمند جبران: 2"),
-      correctMetrics:
-        metrics.map((node) => latin(node.textContent)).join("|") ===
-        "5 / 6|1|1",
-      readableRatios:
-        getComputedStyle(metrics[0]).direction === "ltr" &&
-        getComputedStyle(review.querySelector(".report-review-table tbody td"))
-          .direction === "ltr",
-      rows: review.querySelectorAll(".report-review-table tbody tr").length,
-      learnerItems: learnerItems.length,
-      learnersVisible: learnerItems.every(
-        (node) => node.getClientRects().length,
-      ),
-      noPageOverflow: document.documentElement.scrollWidth <= innerWidth + 1,
-      noSurfaceOverflow: fit(document.querySelector(".periodic-document")),
-      noReviewOverflow: fit(review),
-      headerFits: fit(review.querySelector(":scope > summary")),
-      metricsFit: [
-        ...review.querySelectorAll(".report-review-metrics > div"),
-      ].every(fit),
-      wrapFits: wrap.getBoundingClientRect().width <= body.clientWidth + 1,
-      singleTableContainer:
-        review.querySelector(".report-review-table").parentElement === wrap &&
-        !wrap.querySelector(".responsive-scroll,.table-scroll"),
-      tableScrollsOnMobile:
-        innerWidth > 600 ||
-        (scrollContainers.includes(wrap) && scrollsInternally),
-      tableHeadersReadable: [
-        ...review.querySelectorAll(".report-review-table th"),
-      ].every((node) => contrast(node) >= 4.5),
-      compactMobile:
-        innerWidth > 600 ||
-        (parseFloat(
-          getComputedStyle(review.querySelector("summary")).fontSize,
-        ) <= 13 &&
-          parseFloat(
-            getComputedStyle(review.querySelector(".report-review-table"))
-              .fontSize,
-          ) <= 12),
-      tableHeightBounded:
-        parseFloat(getComputedStyle(wrap).maxHeight) <= 500 &&
-        ["auto", "scroll"].includes(getComputedStyle(wrap).overflowY),
-      modelUnchanged:
-        JSON.stringify(globalThis.__reportReviewFixture.model) ===
-        globalThis.__reportReviewModelJSON,
-    };
-  return result;
-}
-
-async function inspectReviewPrint() {
-  const fixture = globalThis.__reportReviewFixture,
-    originalFlag = window.__EDU_PRINT_TEST__,
-    sourceReview = document.querySelector(".report-review"),
-    sourceLearners = sourceReview.querySelector(".report-review-learners");
-  sourceReview.open = false;
-  sourceLearners.open = false;
-  try {
-    window.__EDU_PRINT_TEST__ = true;
-    const printed = await EduV24.printReport(
-      document.querySelector("[data-periodic-print]"),
-      { context: fixture.snapshot.context, validate: () => true },
-    );
-    return {
-      printed,
-      sourceStillClosed: !sourceReview.open && !sourceLearners.open,
-      reviewExpanded: !!document.querySelector(
-        '#printRoot .report-review[data-print-expanded="true"]',
-      ),
-      learnersExpanded: !!document.querySelector(
-        '#printRoot .report-review-learners[data-print-expanded="true"]',
-      ),
-    };
-  } finally {
-    window.__EDU_PRINT_TEST__ = originalFlag;
-  }
-}
-
-function inspectPrintedVisibility() {
-  const print = document.getElementById("printRoot"),
-    body = print.querySelector(".report-review-body"),
-    learners = [...print.querySelectorAll(".report-review-learners li")],
-    wrap = print.querySelector(".report-review-table-wrap");
-  return {
-    bodyVisible: !!body.getClientRects().length,
-    learnerCount: learners.length,
-    learnersVisible: learners.every((node) => node.getClientRects().length > 0),
-    rows: print.querySelectorAll(".report-review-table tbody tr").length,
-    allRowsVisible: [
-      ...print.querySelectorAll(".report-review-table tbody tr"),
-    ].every((node) => node.getClientRects().length > 0),
-    tableUnclipped:
-      getComputedStyle(wrap).maxHeight === "none" &&
-      getComputedStyle(wrap).overflow === "visible",
-    noClosedDisclosures: !print.querySelector(
-      "details.report-review,details.report-review-learners",
-    ),
-  };
-}
-
-function inspectParentPrivacy() {
+async function preparePrivacyFixture() {
   const fixture = globalThis.__reportReviewFixture,
     ids = globalThis.__reportSurfaceIds,
     source = structuredClone(fixture.projectedSource),
@@ -293,39 +127,248 @@ function inspectParentPrivacy() {
     (grade) => grade.studentId === selected && grade.classId === ids.a,
   );
   parent.technicalGrades = [];
-  const html = EduPeriodicReports.documentHtml(parent),
-    text = EduPeriodicReports.textReport(parent),
-    quality = EduReportCompleteness.build(parent),
-    academic = EduReportAcademicSummary.build(parent);
-  document.getElementById("periodicReportOutput").innerHTML = html;
+  const installation = await EduV24.snapshotInstallation();
+  Object.assign(fixture, {
+    parent,
+    parentSource: source,
+    projectedSourceJSON: JSON.stringify(fixture.projectedSource),
+    parentSourceJSON: JSON.stringify(source),
+    installationJSON: JSON.stringify({
+      activeWorkspace: installation.activeWorkspace,
+      stores: installation.stores,
+    }),
+    modelJSON: JSON.stringify(fixture.model),
+    parentJSON: JSON.stringify(parent),
+  });
   return {
-    noPrivateOutput: !/PRIVATE_/.test(html + text + JSON.stringify(parent)),
-    onlySelectedStudent:
-      parent.students.length === 1 && parent.students[0].studentId === selected,
-    exactQuality:
-      quality.expected === 1 &&
-      quality.recorded === 1 &&
-      quality.completionRate === 100,
-    exactAcademic:
-      academic.totals.assessments === 1 &&
-      academic.totals.needsCompensation === 1,
-    reviewPresent: !!document.querySelector(".report-review"),
-    noPageOverflow: document.documentElement.scrollWidth <= innerWidth + 1,
+    parentQuality: EduReportCompleteness.build(parent),
+    parentAcademic: EduReportAcademicSummary.build(parent),
   };
+}
+
+function showReviewFixture(audience) {
+  const fixture = globalThis.__reportReviewFixture,
+    model = audience === "parent" ? fixture.parent : fixture.model;
+  fixture.current = model;
+  document.getElementById("periodicReportOutput").innerHTML =
+    EduPeriodicReports.documentHtml(model);
+  document
+    .querySelector(".periodic-document")
+    .scrollIntoView({ block: "start" });
+  window.scrollBy(0, -80);
+}
+
+function inspectReview() {
+  const fixture = globalThis.__reportReviewFixture,
+    model = fixture.current,
+    doc = document.querySelector(".periodic-document"),
+    parent = model.audience === "parent",
+    followup = doc.querySelector(".report-followup"),
+    profile = doc.querySelector(".report-parent-performance"),
+    disclosure = doc.querySelector(".report-session-disclosure"),
+    groups = [...doc.querySelectorAll(".report-class-group")],
+    expectedScores = model.sessions.reduce(
+      (sum, session) =>
+        sum +
+        session.participants.reduce(
+          (count, pupil) => count + pupil.scores.length,
+          0,
+        ),
+      0,
+    );
+  let followupInteractive = parent;
+  if (!parent) {
+    const first = groups[0];
+    first.querySelector(":scope > summary").click();
+    followupInteractive =
+      first.open &&
+      [...first.querySelectorAll(".report-student-row")].every(
+        (node) => node.getClientRects().length > 0,
+      );
+    first.querySelector(":scope > summary").click();
+  }
+  return {
+    reviewRemoved:
+      !doc.querySelector('[class*="report-review"]') &&
+      !doc.textContent.includes("وضعیت ثبت و پیگیری"),
+    correctAudience:
+      doc.querySelector("[data-report-audience]").dataset.reportAudience ===
+      model.audience,
+    schoolLearnerFollowupRetained: parent
+      ? !followup
+      : !!followup &&
+        doc.querySelectorAll(".report-student-row").length ===
+          model.students.length &&
+        groups.length === 2,
+    followupInteractive,
+    parentProfileRetained: parent
+      ? !!profile &&
+        profile.querySelectorAll("[data-performance-metric]").length === 5 &&
+        profile.querySelectorAll(".report-performance-record").length ===
+          expectedScores
+      : !profile,
+    sessionsRetained:
+      !!disclosure &&
+      !disclosure.open &&
+      doc.querySelectorAll(".periodic-session").length ===
+        model.sessions.length,
+    gradeOutputsRetained:
+      doc.querySelectorAll(".annual-grades .assessment-student").length ===
+        model.annualGrades.length &&
+      doc.querySelectorAll(".annual-grade-components > span").length ===
+        model.annualGrades.reduce(
+          (count, grade) => count + grade.components.length,
+          0,
+        ) &&
+      model.technicalGrades.every((grade) =>
+        grade.modules.every((module) => doc.textContent.includes(module.name)),
+      ),
+    privacy:
+      !parent || !/PRIVATE_/.test(doc.textContent + JSON.stringify(model)),
+    onlySelectedStudent:
+      !parent ||
+      (model.students.length === 1 &&
+        model.students[0].studentId ===
+          globalThis.__reportSurfaceIds.a + "_student_1"),
+    noPageOverflow: document.documentElement.scrollWidth <= innerWidth + 1,
+    noSurfaceOverflow: doc.scrollWidth <= doc.clientWidth + 1,
+    modelsUnchanged:
+      JSON.stringify(fixture.model) === fixture.modelJSON &&
+      JSON.stringify(fixture.parent) === fixture.parentJSON,
+    sourcesUnchanged:
+      JSON.stringify(fixture.projectedSource) === fixture.projectedSourceJSON &&
+      JSON.stringify(fixture.parentSource) === fixture.parentSourceJSON,
+  };
+}
+
+async function inspectReviewPrint() {
+  const fixture = globalThis.__reportReviewFixture,
+    originalFlag = window.__EDU_PRINT_TEST__,
+    source = document.querySelector(".periodic-document"),
+    before = source.textContent;
+  try {
+    window.__EDU_PRINT_TEST__ = true;
+    const printed = await EduV24.printReport(
+      document.querySelector("[data-periodic-print]"),
+      {
+        context: fixture.snapshot.context,
+        validate: () =>
+          JSON.stringify(fixture.model) === fixture.modelJSON &&
+          JSON.stringify(fixture.parent) === fixture.parentJSON,
+      },
+    );
+    window.addEventListener(
+      "beforeprint",
+      () => {
+        const root = document.getElementById("printRoot");
+        globalThis.__reportReviewNativePrinted =
+          !!root &&
+          !root.querySelector('[class*="report-review"]') &&
+          !root.textContent.includes("وضعیت ثبت و پیگیری") &&
+          root.querySelectorAll(".periodic-session").length ===
+            fixture.current.sessions.length;
+      },
+      { once: true },
+    );
+    return {
+      printed,
+      sourceUnchanged: source.textContent === before,
+      sourceStillClosed: [
+        ...source.querySelectorAll(
+          ".report-class-group,.report-session-disclosure",
+        ),
+      ].every((details) => !details.open),
+    };
+  } finally {
+    if (originalFlag === undefined) delete window.__EDU_PRINT_TEST__;
+    else window.__EDU_PRINT_TEST__ = originalFlag;
+  }
+}
+
+function inspectPrintedVisibility() {
+  const model = globalThis.__reportReviewFixture.current,
+    parent = model.audience === "parent",
+    print = document.getElementById("printRoot"),
+    source = document.querySelector("#periodicReportOutput .periodic-document"),
+    records = (node) =>
+      JSON.stringify(
+        [...node.querySelectorAll(".report-performance-record")].map(
+          (row) => row.textContent,
+        ),
+      ),
+    students = [...print.querySelectorAll(".report-student-row")],
+    components = [...print.querySelectorAll(".annual-grade-components > span")];
+  return {
+    reviewRemoved:
+      !print.querySelector('[class*="report-review"]') &&
+      !print.textContent.includes("وضعیت ثبت و پیگیری"),
+    schoolLearnerFollowupRetained:
+      parent ||
+      (students.length === model.students.length &&
+        students.every((node) => node.getClientRects().length > 0)),
+    parentPerformanceRetained:
+      !parent ||
+      (print.querySelectorAll("[data-performance-metric]").length === 5 &&
+        records(print) === records(source) &&
+        [...print.querySelectorAll(".report-performance-record")].every(
+          (node) => node.getClientRects().length > 0,
+        )),
+    gradeOutputsRetained:
+      print.querySelectorAll(".annual-grades .assessment-student").length ===
+        model.annualGrades.length &&
+      components.length ===
+        model.annualGrades.reduce(
+          (count, grade) => count + grade.components.length,
+          0,
+        ) &&
+      components.every((node) => node.getClientRects().length > 0),
+    sessionsRetained:
+      print.querySelectorAll(".periodic-session").length ===
+        model.sessions.length &&
+      [...print.querySelectorAll(".periodic-session")].every(
+        (node) => node.getClientRects().length > 0,
+      ),
+    disclosuresExpanded: !print.querySelector(
+      "details.report-class-group,details.report-session-disclosure,details.report-session-compact",
+    ),
+    privacy: !parent || !/PRIVATE_/.test(print.textContent),
+  };
+}
+
+async function inspectUnchanged() {
+  const fixture = globalThis.__reportReviewFixture,
+    installation = await EduV24.snapshotInstallation();
+  return (
+    fixture.installationJSON ===
+      JSON.stringify({
+        activeWorkspace: installation.activeWorkspace,
+        stores: installation.stores,
+      }) &&
+    JSON.stringify(fixture.model) === fixture.modelJSON &&
+    JSON.stringify(fixture.parent) === fixture.parentJSON &&
+    JSON.stringify(fixture.projectedSource) === fixture.projectedSourceJSON &&
+    JSON.stringify(fixture.parentSource) === fixture.parentSourceJSON
+  );
 }
 
 async function run(env) {
   const { evaluate, cdp, cases } = env,
-    previews = fs.mkdtempSync(path.join(os.tmpdir(), "edu-report-review-"));
+    previews = fs.mkdtempSync(
+      path.join(os.tmpdir(), "edu-report-review-removed-"),
+    );
   await require("./browser-ready.cjs")(env);
   try {
     await evaluate(
       "(" + require("./report-surface-layout.cjs").setup.toString() + ")()",
     );
     const data = await evaluate("(" + prepareReviewFixture.toString() + ")()");
+    Object.assign(
+      data,
+      await evaluate("(" + preparePrivacyFixture.toString() + ")()"),
+    );
     cases.push({
-      id: "report-review-real-recording-quality",
-      name: "Actual daily report separates recording completeness from attendance rate",
+      id: "report-review-removal-keeps-domain-quality",
+      name: "Removing report review UI preserves actual completeness and academic follow-up calculations",
       pass:
         data.actualQuality.expected === 6 &&
         data.actualQuality.recorded === 6 &&
@@ -338,93 +381,105 @@ async function run(env) {
         data.academic.totals.assessments === 33 &&
         data.academic.totals.incomplete === 2 &&
         data.academic.totals.needsCompensation === 2 &&
-        data.academic.followup.length === 4,
+        data.academic.followup.length === 4 &&
+        data.parentQuality.expected === 1 &&
+        data.parentQuality.recorded === 1 &&
+        data.parentQuality.completionRate === 100 &&
+        data.parentAcademic.totals.assessments === 1 &&
+        data.parentAcademic.totals.needsCompensation === 1,
       observed: data,
     });
-    await evaluate(
-      "globalThis.__reportReviewModelJSON = JSON.stringify(globalThis.__reportReviewFixture.model)",
-    );
-    for (const width of [320, 390, 768, 1280]) {
-      await cdp("Emulation.setDeviceMetricsOverride", {
-        width,
-        height: 1000,
-        deviceScaleFactor: 1,
-        mobile: width < 1000,
-      });
-      await evaluate("(" + showReviewFixture.toString() + ")()");
-      if (width <= 390) {
+    for (const audience of ["management", "parent"]) {
+      for (const width of [320, 390, 768, 1280]) {
+        await cdp("Emulation.setEmulatedMedia", { media: "" });
+        await cdp("Emulation.setDeviceMetricsOverride", {
+          width,
+          height: 1000,
+          deviceScaleFactor: 1,
+          mobile: width < 1000,
+        });
         await evaluate(
-          "document.querySelector('.report-review').scrollIntoView({block:'start'}); window.scrollBy(0,-80)",
+          "(" + showReviewFixture.toString() + ")('" + audience + "')",
         );
-        const closed = await cdp("Page.captureScreenshot", { format: "png" });
-        fs.writeFileSync(
-          path.join(previews, "review-closed-" + width + ".png"),
-          Buffer.from(closed.data, "base64"),
+        const screen = await evaluate("(" + inspectReview.toString() + ")()");
+        cases.push({
+          id: "report-review-removed-screen-" + audience + "-" + width,
+          name:
+            "Review UI is removed without losing " +
+            audience +
+            " report content at " +
+            width,
+          pass: Object.values(screen).every((value) => value === true),
+          observed: screen,
+        });
+        if (width === 390 || width === 1280) {
+          const screenshot = await cdp("Page.captureScreenshot", {
+            format: "png",
+          });
+          fs.writeFileSync(
+            path.join(previews, audience + "-" + width + ".png"),
+            Buffer.from(screenshot.data, "base64"),
+          );
+        }
+        const prepared = await evaluate(
+          "(" + inspectReviewPrint.toString() + ")()",
+        );
+        await cdp("Emulation.setEmulatedMedia", { media: "print" });
+        const print = await evaluate(
+          "(" + inspectPrintedVisibility.toString() + ")()",
+        );
+        const pdf = await cdp("Page.printToPDF", {
+          printBackground: true,
+          preferCSSPageSize: true,
+          displayHeaderFooter: false,
+        });
+        const bytes = Buffer.from(pdf.data, "base64"),
+          nativePrinted = await evaluate(
+            "globalThis.__reportReviewNativePrinted === true",
+          );
+        cases.push({
+          id: "report-review-removed-print-" + audience + "-" + width,
+          name:
+            "Guarded native printing omits removed review and retains " +
+            audience +
+            " evidence at " +
+            width,
+          pass:
+            Object.values(prepared).every((value) => value === true) &&
+            Object.values(print).every((value) => value === true) &&
+            nativePrinted &&
+            bytes.subarray(0, 5).toString() === "%PDF-" &&
+            bytes.length > 1000,
+          observed: {
+            ...prepared,
+            ...print,
+            nativePrinted,
+            pdfBytes: bytes.length,
+          },
+        });
+        if (width === 390 || width === 1280)
+          fs.writeFileSync(
+            path.join(previews, audience + "-" + width + ".pdf"),
+            bytes,
+          );
+        await cdp("Emulation.setEmulatedMedia", { media: "" });
+        await evaluate(
+          "document.getElementById('printRoot')?.remove(); document.getElementById('printPageStyle')?.remove(); delete globalThis.__reportReviewNativePrinted",
         );
       }
-      const observed = await evaluate("(" + inspectReview.toString() + ")()");
-      await evaluate(
-        "document.querySelector('.report-review').scrollIntoView({block:'start'}); window.scrollBy(0,-80)",
-      );
-      const shot = await cdp("Page.captureScreenshot", { format: "png" }),
-        screenshot = path.join(previews, "review-" + width + ".png");
-      fs.writeFileSync(screenshot, Buffer.from(shot.data, "base64"));
-      cases.push({
-        id: "report-review-layout-" + width,
-        name: "Compact independent recording/grade review at " + width,
-        pass: Object.entries(observed).every(([key, value]) =>
-          key === "rows"
-            ? value === 11
-            : key === "learnerItems"
-              ? value === 4
-              : value === true,
-        ),
-        observed: { ...observed, screenshot },
-      });
     }
-    const print = await evaluate("(" + inspectReviewPrint.toString() + ")()");
-    await cdp("Emulation.setEmulatedMedia", { media: "print" });
-    const visibility = await evaluate(
-      "(" + inspectPrintedVisibility.toString() + ")()",
-    );
+    const unchanged = await evaluate("(" + inspectUnchanged.toString() + ")()");
     cases.push({
-      id: "report-review-closed-print",
-      name: "Real guarded printing expands closed review and learner follow-up without changing the screen",
-      pass:
-        Object.values(print).every((value) => value === true) &&
-        Object.entries(visibility).every(([key, value]) =>
-          key === "rows"
-            ? value === 11
-            : key === "learnerCount"
-              ? value === 4
-              : value === true,
-        ),
-      observed: { ...print, ...visibility },
-    });
-    await cdp("Emulation.setEmulatedMedia", { media: "" });
-    await evaluate(
-      "document.getElementById('printRoot')?.remove(); document.getElementById('printPageStyle')?.remove()",
-    );
-    await cdp("Emulation.setDeviceMetricsOverride", {
-      width: 320,
-      height: 1000,
-      deviceScaleFactor: 1,
-      mobile: true,
-    });
-    const parent = await evaluate(
-      "(" + inspectParentPrivacy.toString() + ")()",
-    );
-    cases.push({
-      id: "report-review-parent-privacy",
-      name: "Parent recording and grade review exposes only the selected learner",
-      pass: Object.values(parent).every((value) => value === true),
-      observed: parent,
+      id: "report-review-removal-no-data-mutation",
+      name: "Rendering and native printing both audiences leave every installation store and report source unchanged",
+      pass: unchanged,
     });
   } finally {
+    console.log("Removed review previews: " + previews);
     await cdp("Emulation.setEmulatedMedia", { media: "" });
     await cdp("Emulation.clearDeviceMetricsOverride");
     await evaluate(
-      "document.getElementById('printRoot')?.remove(); document.getElementById('printPageStyle')?.remove(); delete globalThis.__reportReviewFixture; delete globalThis.__reportReviewModelJSON; globalThis.__reportSurfaceCleanup?.()",
+      "document.getElementById('printRoot')?.remove(); document.getElementById('printPageStyle')?.remove(); delete globalThis.__reportReviewFixture; delete globalThis.__reportReviewNativePrinted; globalThis.__reportSurfaceCleanup?.()",
     );
   }
 }

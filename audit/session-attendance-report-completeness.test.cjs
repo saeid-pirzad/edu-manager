@@ -65,6 +65,7 @@ function fixture() {
     "domain/academic-year.js",
     "domain/reporting/attendance.js",
     "domain/reporting/date-ranges.js",
+    "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
     "legacy/reports/session-text.js",
     "legacy/reports/lesson.js",

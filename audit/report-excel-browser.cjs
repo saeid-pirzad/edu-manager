@@ -31,7 +31,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     pass: !!setup.school && setup.sessions > 0,
     observed: setup,
   });
-  for (const width of [320, 390, 768, 1280]) {
+  for (const width of [320, 390, 768, 1024, 1280]) {
     await cdp("Emulation.setDeviceMetricsOverride", {
       width,
       height: 900,
@@ -40,16 +40,23 @@ async function run({ cdp, evaluate, cases, delay }) {
     });
     const observed = await evaluate(`(() => {
       const b=document.querySelector("[data-periodic-excel]"), bar=b.closest(".periodic-export-actions"), r=b.getBoundingClientRect();
-      return {label:b.textContent.trim(),height:r.height,width:r.width,svg:!!b.querySelector("svg"),fits:b.scrollWidth<=b.clientWidth+1&&bar.scrollWidth<=bar.clientWidth+1,documentFits:document.documentElement.scrollWidth<=innerWidth+1};
+      const actions=[...bar.querySelectorAll('button')], bounds=actions.map(button=>button.getBoundingClientRect());
+      const style=getComputedStyle(b), span=b.querySelector('span');
+      return {label:b.textContent.trim(),height:r.height,width:r.width,svg:!!b.querySelector("svg"),fits:b.scrollWidth<=b.clientWidth+1&&bar.scrollWidth<=bar.clientWidth+1,documentFits:document.documentElement.scrollWidth<=innerWidth+1,exportCount:actions.length,sameRow:bounds.every(rect=>Math.abs(rect.top-bounds[0].top)<=2),allActionsFit:actions.every((button,index)=>bounds[index].height>=44&&bounds[index].width>0&&button.scrollWidth<=button.clientWidth+1),metrics:{viewport:innerWidth,scrollWidth:b.scrollWidth,clientWidth:b.clientWidth,barScrollWidth:bar.scrollWidth,barClientWidth:bar.clientWidth,font:style.font,fontSize:style.fontSize,padding:style.padding,gap:style.gap,flexDirection:style.flexDirection,svgWidth:b.querySelector('svg')?.getBoundingClientRect().width,spanClient:span?.clientWidth,spanScroll:span?.scrollWidth,spanRectWidth:span?.getBoundingClientRect().width},exports:actions.map((button,index)=>({label:button.textContent.trim(),top:bounds[index].top,width:bounds[index].width,height:bounds[index].height,scrollWidth:button.scrollWidth,clientWidth:button.clientWidth}))};
     })()`);
     cases.push({
       id: "XLSX_BUTTON_" + width,
+      name:
+        "Excel and the three report export controls fit one row at " + width,
       pass:
         observed.fits &&
         observed.documentFits &&
         observed.height >= 44 &&
         observed.width > 0 &&
-        observed.svg,
+        observed.svg &&
+        observed.exportCount === 3 &&
+        observed.sameRow &&
+        observed.allActionsFit,
       observed,
     });
   }

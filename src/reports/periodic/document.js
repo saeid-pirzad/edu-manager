@@ -85,9 +85,7 @@ function sessionDisclosureHtml(m, sessions) {
       "</section>";
   }
   return (
-    '<details class="report-session-disclosure"' +
-    (m.audience === "parent" ? " open" : "") +
-    '><summary class="report-session-toggle"><span class="report-session-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 11h16M8 15h3M8 18h6"/></svg></span><span class="report-session-toggle-label"><strong>جزئیات جلسات و ثبت‌ها</strong><small>' +
+    '<details class="report-session-disclosure"><summary class="report-session-toggle"><span class="report-session-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 11h16M8 15h3M8 18h6"/></svg></span><span class="report-session-toggle-label"><strong>جزئیات جلسات و ثبت‌ها</strong><small>' +
     num(sessions.length) +
     ' جلسه</small></span><svg class="report-session-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="report-session-body">' +
     body +
@@ -285,8 +283,7 @@ function documentHtml(m, gradeHtml = "") {
   let h =
     '<article class="card report-document periodic-document">' +
     periodicReportHeadingHtml(m);
-  h += `<div class="periodic-export-actions no-print" aria-label="دریافت گزارش"><button type="button" data-periodic-print data-legacy-click="reports-periodic-document:0"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 17H4V9h16v8h-2"/><path d="M6 14h12v7H6zM17 12h.01"/></svg><span>چاپ / PDF</span></button><button type="button" class="ghost" data-periodic-excel data-legacy-click="reports-periodic-document:xlsx" title="فایل اکسل با برگه‌های جدا؛ مطابق محدوده همین گزارش"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12l5 6m0-6-5 6M16 12h1m-1 3h1m-1 3h1"/></svg><span>دریافت اکسل</span></button><button type="button" class="ghost" data-periodic-excel-share data-legacy-click="reports-periodic-document:xlsx-share" title="ارسال فایل اکسل با پیام‌رسان‌های دستگاه"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>اشتراک‌گذاری اکسل</span></button><button class="ghost" data-legacy-click="reports-periodic-document:1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H5v18h14V8zM14 3v5h5M8 12h8M8 16h6"/></svg><span>فایل متن</span></button><button class="ghost" data-legacy-click="reports-periodic-document:2"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H6v5l-2 3 2 3v5h2M16 4h2v5l2 3-2 3v5h-2M10 9h.01M10 15h.01M14 9l-2 6"/></svg><span>فایل JSON</span></button></div><p id="periodicExportStatus" class="muted no-print" role="status" aria-live="polite"></p>`;
-  h += reportReviewHtml(m);
+  h += `<div class="periodic-export-actions no-print" aria-label="دریافت گزارش"><button type="button" data-periodic-print data-legacy-click="reports-periodic-document:0"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 17H4V9h16v8h-2"/><path d="M6 14h12v7H6zM17 12h.01"/></svg><span>چاپ / PDF</span></button><button type="button" class="ghost" data-periodic-excel data-legacy-click="reports-periodic-document:xlsx" title="فایل اکسل با برگه‌های جدا؛ مطابق محدوده همین گزارش"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12l5 6m0-6-5 6M16 12h1m-1 3h1m-1 3h1"/></svg><span>دریافت اکسل</span></button><button type="button" class="ghost" data-periodic-excel-share data-legacy-click="reports-periodic-document:xlsx-share" title="ارسال فایل اکسل با پیام‌رسان‌های دستگاه"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>ارسال اکسل</span></button></div><p id="periodicExportStatus" class="muted no-print" role="status" aria-live="polite"></p>`;
   if (!m.sessions.length)
     h +=
       '<div class="empty">در این بازه و محدوده، جلسه مرتبطی ثبت نشده است.</div>';
@@ -294,19 +291,13 @@ function documentHtml(m, gradeHtml = "") {
     h += studentFollowupHtml(m);
   }
   if (m.audience === "parent") {
-    h +=
-      '<section class="report-parent-performance"><h3>جمع‌بندی عملکرد هنرجو در بازهٔ گزارش</h3><p class="periodic-method">آمار حضور بر مبنای جلسه است. تعداد ثبت‌ها، مجموع امتیاز یا نمره نیست؛ جزئیات هر ثبت در ادامه آمده است.</p><table class="report-session-table" data-mobile-layout="compact"><caption>جمع‌بندی عملکرد هنرجو</caption><thead><tr><th scope="col">موضوع</th><th scope="col">وضعیت ثبت</th></tr></thead><tbody>';
-    for (const [label, value] of parentPerformanceRows(m))
+    h += parentPerformanceHtml(m);
+    if (
+      m.mode !== "annual" &&
+      (m.annualGrades?.length || m.technicalGrades?.length)
+    )
       h +=
-        '<tr><th scope="row">' +
-        esc(label) +
-        "</th><td>" +
-        esc(value) +
-        "</td></tr>";
-    h += "</tbody></table></section>";
-    if (m.annualGrades?.length || m.technicalGrades?.length)
-      h +=
-        '<p class="periodic-method">حضور و فعالیت‌ها فقط مربوط به بازه و ترم گزارش‌اند؛ بخش نمرات سال، وضعیت فعلی نمرات همین هنرجو در کل سال تحصیلی را نشان می‌دهد.</p>';
+        '<p class="periodic-method">جلسات: ترم و بازهٔ انتخابی · کارنامه: کل سال تحصیلی</p>';
   }
   h += sessionDisclosureHtml(m, m.sessions);
   if (gradeHtml)

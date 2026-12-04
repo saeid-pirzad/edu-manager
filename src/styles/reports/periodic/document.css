@@ -184,6 +184,10 @@
 }
 
 @media screen {
+  /* Keep the closing rule when shared table styling removes the last divider. */
+  .periodic-document table tbody tr:last-child > :is(th, td) {
+    border-bottom: 1px solid var(--theme-line-soft);
+  }
   .report-navigation {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -201,6 +205,42 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
+  }
+  .periodic-annual-grid > label:last-child {
+    grid-column: span 2;
+  }
+  .periodic-annual-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-top: 10px;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1.8;
+  }
+  .periodic-annual-status [role="status"] {
+    min-width: 0;
+    color: var(--theme-muted);
+    overflow-wrap: anywhere;
+  }
+  .periodic-annual-status [data-tone="warning"] {
+    color: var(--status-warning);
+  }
+  .periodic-controls .periodic-year-manage {
+    flex: 0 0 auto;
+    min-height: 30px;
+    width: auto;
+    padding: 3px 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--theme-primary);
+    font-size: inherit;
+    line-height: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .periodic-control-grid label,
   .periodic-note-field {
@@ -366,7 +406,7 @@
   }
   #app .periodic-document .periodic-export-actions {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     margin: 0 0 20px;
   }
@@ -429,8 +469,18 @@
       border-radius: 0;
     }
     #app .periodic-document .periodic-export-actions {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      gap: 6px;
+    }
+    #app .periodic-document .periodic-export-actions > button {
+      gap: 4px;
+      min-height: 44px;
+      padding: 8px 4px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .periodic-export-actions svg {
+      width: 16px;
+      height: 16px;
     }
     .periodic-document-heading h2 {
       font-size: 18px;
@@ -516,7 +566,7 @@
     }
     .periodic-export-actions {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .periodic-export-actions button {
       min-width: 0;
@@ -530,6 +580,9 @@
   @media (max-width: 340px) {
     .periodic-control-grid {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .periodic-annual-grid > label:last-child {
+      grid-column: auto;
     }
   }
 }

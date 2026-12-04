@@ -215,6 +215,7 @@ test("annual merge retains term-specific lesson metadata and infers legacy roste
     "academic-year.js",
     "reporting/attendance.js",
     "reporting/date-ranges.js",
+    "reporting/parent-performance.js",
     "reporting/periodic-model.js",
   ])
     vm.runInContext(

@@ -1,0 +1,332 @@
+.report-parent-performance {
+  margin-block: 18px;
+  min-width: 0;
+}
+.report-performance-heading h3,
+.report-performance-lesson h4 {
+  margin: 0;
+  color: var(--theme-ink);
+}
+.report-performance-heading p,
+.report-performance-lesson header p {
+  margin: 5px 0 0;
+  color: var(--theme-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.report-performance-method {
+  color: var(--theme-muted);
+  font-size: 11px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.report-performance-lesson {
+  min-width: 0;
+  margin-top: 24px;
+  padding: 14px;
+  border: 1px solid var(--theme-primary-line);
+  border-inline-start: 4px solid var(--theme-primary);
+  border-radius: 12px;
+  background: var(--theme-surface);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 5%);
+}
+.report-performance-lesson > header {
+  margin: -14px -14px 14px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--theme-primary-line);
+  border-radius: 10px 10px 0 0;
+  background: var(--theme-primary-soft);
+  break-after: avoid;
+}
+.report-performance-lesson > header h4 {
+  color: var(--theme-primary);
+  font-size: 15px;
+}
+.report-performance-overview {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+  break-inside: avoid;
+}
+.report-performance-metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 84px;
+  padding: 8px;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 8px;
+  background: var(--theme-surface-muted);
+  color: var(--status-info);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.report-performance-metric dt {
+  color: var(--theme-ink);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.7;
+}
+.report-performance-label-short {
+  display: none;
+}
+.report-performance-metric dd {
+  margin: 2px 0;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.report-performance-metric small {
+  font-size: 10px;
+  color: var(--theme-muted);
+  line-height: 1.5;
+}
+.report-performance-metric[data-performance-metric="activity"] {
+  color: var(--status-leave);
+  background: var(--status-leave-soft);
+  border-color: var(--status-leave-line);
+}
+.report-performance-metric[data-performance-metric="homework"] {
+  color: var(--status-warning);
+  background: var(--status-warning-soft);
+  border-color: var(--status-warning-line);
+}
+.report-performance-metric[data-performance-metric="positive"] {
+  color: var(--status-success);
+  background: var(--status-success-soft);
+  border-color: var(--status-success-line);
+}
+.report-performance-metric[data-performance-metric="negative"] {
+  color: var(--status-danger);
+  background: var(--status-danger-soft);
+  border-color: var(--status-danger-line);
+}
+.report-performance-metric[data-performance-metric="grades"] {
+  background: var(--status-info-soft);
+  border-color: var(--status-info-line);
+}
+.report-performance-metric-empty {
+  display: block;
+  color: var(--theme-muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.7;
+}
+.report-performance-presence {
+  margin-block: 14px;
+  break-inside: avoid;
+}
+.report-performance-presence-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 8px;
+  font-size: 12px;
+}
+.report-performance-presence-heading strong {
+  font-weight: 500;
+  color: var(--theme-ink);
+}
+.report-performance-presence-heading bdi {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--status-success);
+}
+.report-performance-presence-heading > span {
+  color: var(--theme-muted);
+  font-size: 11px;
+}
+.report-performance-presence-bar {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+  margin-block: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--theme-line-soft);
+}
+.report-performance-presence-bar > span {
+  min-width: 2px;
+  flex-basis: 0;
+}
+[data-presence-segment="present"] {
+  background: var(--status-success);
+}
+[data-presence-segment="absent"] {
+  background: var(--status-danger);
+}
+[data-presence-segment="leave"] {
+  background: var(--status-leave);
+}
+[data-presence-segment="unknown"] {
+  background: var(--status-unknown);
+}
+.report-performance-exceptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.8;
+}
+.report-performance-exceptions > [data-performance-attendance] {
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+.report-performance-exceptions [data-performance-attendance="absent"] {
+  background: var(--status-danger-soft);
+  color: var(--status-danger);
+}
+.report-performance-exceptions [data-performance-attendance="leave"] {
+  background: var(--status-leave-soft);
+  color: var(--status-leave);
+}
+.report-performance-exceptions [data-performance-attendance="late"] {
+  background: var(--status-warning-soft);
+  color: var(--status-warning);
+}
+.report-performance-exceptions [data-performance-attendance="unknown"] {
+  background: var(--status-unknown-soft);
+  color: var(--status-unknown);
+}
+.report-performance-clear {
+  color: var(--status-success);
+}
+.report-performance-exceptions bdi {
+  font-weight: 700;
+}
+.report-performance-presence :is(span, strong) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.report-performance-alert {
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--status-warning-soft);
+  color: var(--status-warning);
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+/* Evidence stays a real compact table, including on phones. */
+.report-performance-lesson h5 {
+  margin: 16px 0 8px;
+  font-size: 12px;
+  break-after: avoid;
+}
+.report-performance-lesson h5 span {
+  margin-inline-start: 6px;
+  color: var(--theme-muted);
+  font-weight: 400;
+}
+.report-performance-date-col {
+  width: 23%;
+}
+.report-performance-value-col {
+  width: 25%;
+}
+.report-performance-evidence :is(small, strong),
+.report-performance-type,
+.report-performance-note {
+  display: block;
+}
+.report-performance-evidence .report-performance-value-status {
+  color: var(--status-warning);
+}
+.report-performance-evidence small,
+.report-performance-no-note {
+  color: var(--theme-muted);
+  font-size: 10px;
+}
+.report-performance-evidence strong {
+  font-variant-numeric: tabular-nums;
+}
+.report-performance-type {
+  color: var(--theme-primary);
+  font-size: 11px;
+}
+.report-performance-type[data-performance-type="positive"] {
+  color: var(--status-success);
+}
+.report-performance-type[data-performance-type="negative"] {
+  color: var(--status-danger);
+}
+.report-performance-note {
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+}
+@media screen and (max-width: 1100px),
+  screen and (max-width: 1366px) and (pointer: coarse) {
+  .report-performance-overview {
+    gap: 5px;
+  }
+  .report-performance-metric {
+    min-height: 60px;
+    padding: 5px;
+    border-radius: 6px;
+  }
+  .report-performance-metric dt {
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+  .report-performance-metric dd {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.1;
+  }
+  .report-performance-metric small {
+    font-size: 9px;
+    line-height: 1.35;
+  }
+  .report-performance-metric-empty {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+}
+@media screen and (max-width: 700px) {
+  .report-performance-lesson {
+    padding: 10px;
+  }
+  .report-performance-lesson > header {
+    margin: -10px -10px 12px;
+    padding: 10px;
+  }
+  .report-performance-overview {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .report-performance-metric {
+    justify-content: center;
+    gap: 3px;
+    min-height: 46px;
+    padding: 3px;
+  }
+  .report-performance-metric dt {
+    font-size: 10px;
+  }
+  .report-performance-metric dd {
+    font-size: 16px;
+    line-height: 1.2;
+  }
+  .report-performance-label-full,
+  .report-performance-metric > small {
+    display: none;
+  }
+  .report-performance-label-short {
+    display: inline;
+  }
+  .report-performance-metric-empty {
+    font-size: 9px;
+    line-height: 1.4;
+  }
+}
+@media print {
+  .report-performance-lesson {
+    break-inside: auto;
+    box-decoration-break: clone;
+    box-shadow: none;
+  }
+}

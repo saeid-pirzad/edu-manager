@@ -171,6 +171,8 @@ function excelReportSheets(m) {
   ];
   sheet("خلاصه", ["عنوان", "مقدار"], metadata, [38, 95]);
   sheets[0].filter = false;
+  if (m.audience === "parent")
+    sheets.push(...parentPerformanceExcelSheets(m, date));
   if (attendanceReview.followup.length)
     sheet(
       "پیگیری حضور",
@@ -552,6 +554,8 @@ function excelReportSheets(m) {
       dateScope + "  |  دبیر: " + excelTeacherName(m),
     ];
   const priority = [
+    "پرونده عملکرد",
+    "شواهد عملکرد",
     "حضور و غیاب",
     "پیگیری حضور",
     "فعالیت‌ها",

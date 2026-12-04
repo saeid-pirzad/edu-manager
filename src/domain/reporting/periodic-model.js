@@ -235,6 +235,9 @@
         date: x.date,
         period: x.period,
         classId: c.id,
+        lessonId: x.lessonId,
+        moduleId: x.poudmanId || "",
+        unitId: x.unitId || "",
         className: historical?.className ?? c.name,
         lessonName: historical?.lessonName ?? lesson?.name ?? "درس فاقد تعریف",
         moduleName: historical?.moduleName ?? pod?.name ?? "",
@@ -248,7 +251,7 @@
         marks,
       });
     }
-    return {
+    const model = {
       format: "EduManager.PeriodicReport",
       version: 1,
       generatedAt,
@@ -300,13 +303,16 @@
       currentGrades: [],
       warnings: [...warnings],
       definitions: [
-        "در نمایش گزارش، حاضر شامل هنرجویان با تأخیر است؛ تعداد تأخیر زیرمجموعه حاضر است و جداگانه به مجموع اضافه نمی‌شود. در فایل JSON، present حضور بدون تأخیر و late حضور با تأخیر است؛ مجموع این دو، کل حاضرین است.",
+        "در نمایش گزارش، حاضر شامل هنرجویان با تأخیر است؛ تعداد تأخیر زیرمجموعه حاضر است و جداگانه به مجموع اضافه نمی‌شود.",
         "حضور و غیاب با واحد نفرـجلسه شمارش شده است؛ یک هنرجو در دو زنگ، دو مشاهده دارد.",
         "نرخ حضور = (حاضر بدون تأخیر + حاضر با تأخیر) تقسیم بر (حاضر بدون تأخیر + حاضر با تأخیر + غایب)؛ مرخصی و موارد تعیین‌نشده در مخرج نیستند.",
         "گزارش فقط جلسات ثبت‌شده را پوشش می‌دهد؛ نبود جلسه یا نمره به معنی غیبت یا نمره صفر نیست.",
         "نمرات و امتیازهای جلسات این بازه، نمره نهایی درس محسوب نمی‌شوند.",
       ],
     };
+    if (model.audience === "parent")
+      model.parentPerformance = root.EduReportParentPerformance.build(model);
+    return model;
   }
 
   root.EduReportModel = Object.freeze({ build });

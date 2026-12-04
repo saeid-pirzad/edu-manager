@@ -42,6 +42,7 @@ module.exports = async ({ cdp, evaluate, cases }) => {
           persistentCopy: copies.length === 1 && copies[0].closest('.periodic-controls') !== null && copy.width > 0 && copy.height >= 44,
           separateCopy: copy?.bottom <= exports[0]?.top,
           exportCount: exports.length,
+          onlySupported: buttons.every(button => !/reports-periodic-document:[12]$/.test(button.dataset.legacyClick || '')) && !host.querySelector('[data-legacy-click="reports-periodic-document:1"],[data-legacy-click="reports-periodic-document:2"]'),
           noClipping: buttons.every(b => b.scrollWidth <= b.clientWidth + 1),
           columns: getComputedStyle(host.querySelector('.periodic-export-actions')).gridTemplateColumns
         };
@@ -49,12 +50,13 @@ module.exports = async ({ cdp, evaluate, cases }) => {
       cases.push({
         id: "export-row-" + width,
         name:
-          "Persistent deputy action and five responsive report exports at " +
+          "Persistent deputy action and three responsive report exports at " +
           width,
         pass:
-          (width <= 1000 || observed.sameRow) &&
+          observed.sameRow &&
           observed.persistentCopy &&
-          observed.exportCount === 5 &&
+          observed.exportCount === 3 &&
+          observed.onlySupported &&
           observed.separateCopy &&
           observed.noClipping,
         observed,

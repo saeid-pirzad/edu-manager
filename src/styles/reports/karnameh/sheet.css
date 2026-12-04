@@ -330,7 +330,7 @@
     tbody
     tr:last-child
     > :is(th, td) {
-    border-bottom: 0;
+    border-bottom: 1px solid var(--theme-line-soft);
   }
   .karnameh-sheet-value {
     display: inline-flex;

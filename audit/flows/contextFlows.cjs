@@ -376,13 +376,20 @@ async function contextFlows() {
     let downloads = 0;
     const originalDownload = downloadLocalFile;
     downloadLocalFile = () => downloads++;
-    const json = await EduPeriodicReports.output("json"),
-      txt = await EduPeriodicReports.output("txt");
-    downloadLocalFile = originalDownload;
+    let excel, sharedExcel;
+    try {
+      excel = await EduPeriodicReports.output("xlsx");
+      sharedExcel = await EduPeriodicReports.output("xlsx-share");
+    } finally {
+      downloadLocalFile = originalDownload;
+    }
     record(
       "C21",
-      "blocked tab cannot export daily or weekly files",
-      json === false && txt === false && downloads === 0,
+      "blocked tab cannot download or prepare sharing of Excel reports",
+      context().blocked &&
+        excel === false &&
+        sharedExcel === false &&
+        downloads === 0,
     );
   } catch (error) {
     record("C99", "context flow completed", false, {

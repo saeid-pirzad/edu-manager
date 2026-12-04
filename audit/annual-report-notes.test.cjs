@@ -93,6 +93,7 @@ function fixture(saved = new Map()) {
     "src/domain/academic-year.js",
     "src/domain/reporting/attendance.js",
     "src/domain/reporting/date-ranges.js",
+    "src/domain/reporting/parent-performance.js",
     "src/domain/reporting/periodic-model.js",
   ])
     vm.runInContext(fs.readFileSync(p, "utf8"), c, { filename: p });

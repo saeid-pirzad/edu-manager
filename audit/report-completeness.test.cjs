@@ -5,18 +5,20 @@ const { test } = require("node:test"),
   path = require("node:path"),
   vm = require("node:vm");
 function fixture() {
-  const context = vm.createContext({ Intl });
+  const context = vm.createContext({ Intl, faDate: String, modeLabel: String });
   context.root = context;
   for (const file of [
     "domain/calendar.js",
     "domain/academic-year.js",
     "domain/reporting/attendance.js",
     "domain/reporting/date-ranges.js",
+    "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
     "domain/reporting/completeness.js",
     "domain/reporting/academic-summary.js",
     "reports/periodic/text.js",
-    "reports/periodic/review.js",
+    "reports/periodic/parent-profile.js",
+    "reports/periodic/document.js",
   ])
     vm.runInContext(
       fs.readFileSync(path.join(__dirname, "../src", file), "utf8"),
@@ -133,14 +135,15 @@ test("real parent projection keeps quality and follow-up within the selected his
       { generatedAt: "2026-11-20T12:00:00Z" },
     ),
     result = context.EduReportCompleteness.build(model),
-    html = context.reportReviewHtml(model);
+    html = context.documentHtml(model);
   assert.equal(result.expected, 1);
   assert.equal(result.unknown, 1);
   assert.equal(result.followup[0].name, "SELECTED");
   assert.doesNotMatch(JSON.stringify(result) + html, /PRIVATE_PERSON/);
-  assert.match(html, /میزان تکمیل ثبت است؛ نرخ حضور نیست/);
+  assert.doesNotMatch(html, /report-review|وضعیت ثبت و پیگیری|ثبت حضور:/);
+  assert.match(html, /report-parent-performance/);
 });
-test("review reports incomplete assessments and unclassified complete results without fabricated pass rates", () => {
+test("removing the review disclosure preserves internal unclassified assessment calculations", () => {
   const context = fixture(),
     model = {
       audience: "management",
@@ -159,9 +162,19 @@ test("review reports incomplete assessments and unclassified complete results wi
         },
       ],
     },
-    html = context.reportReviewHtml(model);
-  assert.match(html, /&lt;درس&gt;/);
-  assert.match(html, /بدون معیار/);
-  assert.match(html, /<td>—<\/td>/);
-  assert.doesNotMatch(html, /۱۰۰٪/);
+    before = JSON.stringify(model),
+    summary = context.EduReportAcademicSummary.build(model);
+  assert.equal(summary.rows[0].lessonName, "<درس>");
+  assert.equal(summary.rows[0].complete, 1);
+  assert.equal(summary.rows[0].unclassified, 1);
+  assert.equal(summary.rows[0].passRate, null);
+  assert.equal(summary.totals.needsCompensation, 0);
+  assert.doesNotMatch(
+    fs.readFileSync(
+      path.join(__dirname, "../src/reports/periodic/document.js"),
+      "utf8",
+    ),
+    /reportReviewHtml|report-review|وضعیت ثبت و پیگیری/,
+  );
+  assert.equal(JSON.stringify(model), before);
 });

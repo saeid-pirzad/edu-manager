@@ -27,8 +27,10 @@ function fixture() {
     "src/domain/academic-year.js",
     "src/domain/reporting/attendance.js",
     "src/domain/reporting/date-ranges.js",
+    "src/domain/reporting/parent-performance.js",
     "src/domain/reporting/periodic-model.js",
     "src/reports/periodic/text.js",
+    "src/reports/periodic/parent-profile.js",
   ])
     vm.runInContext(read(p), c);
   c.build = (source, options) =>

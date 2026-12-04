@@ -21,6 +21,7 @@ function projectionFixture(overrides = {}) {
     "domain/academic-year.js",
     "domain/reporting/attendance.js",
     "domain/reporting/date-ranges.js",
+    "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
   ])
     load(context, name, overrides);

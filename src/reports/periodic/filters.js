@@ -66,33 +66,59 @@ function initialize(mode) {
   }
 }
 let annualPeriodList = [],
-  annualLoadingFor = "";
+  annualLoadingFor = "",
+  annualSourceState = null;
 function annualPeriodOptions(field) {
   const kind = field === "annualFirstId" ? "first" : "second";
   return annualPeriodList.filter((row) => row.termKind === kind);
+}
+function annualSourceSummary() {
+  return annualSourceState?.scope === noteYearScopeId()
+    ? annualSourceState
+    : { text: "در حال بررسی ترم‌های سال", tone: "neutral" };
+}
+function refreshAnnualSourceStatus() {
+  const status = document.getElementById("annualSourceStatus");
+  if (!status) return;
+  const summary = annualSourceSummary();
+  status.textContent = summary.text;
+  status.dataset.tone = summary.tone;
 }
 function loadAnnualPeriodChoices() {
   const expected = noteYearScopeId();
   if (annualLoadingFor === expected) return;
   annualLoadingFor = expected;
-  root.EduV24.listAnnualReportPeriods()
+  return root.EduV24.listAnnualReportPeriods()
     .then((rows) => {
       if (noteYearScopeId() !== expected || filters.mode !== "annual") return;
       annualPeriodList = rows;
-      const status = document.getElementById("annualSourceStatus");
-      if (!status) return;
       const first = annualPeriodOptions("annualFirstId"),
-        second = annualPeriodOptions("annualSecondId");
-      status.textContent =
-        first.length > 1 || second.length > 1
-          ? "اطلاعات قدیمی این سال چند نسخه از یک نوبت دارد؛ نیازمند بررسی است."
+        second = annualPeriodOptions("annualSecondId"),
+        duplicate = first.length > 1 || second.length > 1;
+      annualSourceState = {
+        scope: expected,
+        text: duplicate
+          ? "ثبت تکراری ترم؛ نیازمند بررسی"
           : !first.length
-            ? "این سال هنوز نوبت اول ندارد."
+            ? "ترم اول در دسترس نیست"
             : !second.length
-              ? "ترم دوم هنوز نمره ندارد؛ گزارش سال تحصیلی با داده‌های موجود تهیه می‌شود."
-              : "گزارش سالانه از نوبت اول و دوم همین سال تهیه می‌شود.";
+              ? "ترم دوم هنوز شروع نشده"
+              : "ترم اول و دوم",
+        tone: duplicate || !first.length ? "warning" : "info",
+      };
+      refreshAnnualSourceStatus();
     })
-    .catch(error)
+    .catch((e) => {
+      if (noteYearScopeId() === expected && filters.mode === "annual") {
+        annualSourceState = {
+          scope: expected,
+          text: "وضعیت ترم‌ها خوانده نشد",
+          tone: "warning",
+        };
+        refreshAnnualSourceStatus();
+      }
+      error(e);
+    })
     .finally(() => {
       if (annualLoadingFor === expected) annualLoadingFor = "";
     });

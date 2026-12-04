@@ -24,10 +24,12 @@ function fixture(audience = "management") {
     "domain/academic-year.js",
     "domain/reporting/attendance.js",
     "domain/reporting/date-ranges.js",
+    "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
     "domain/reporting/completeness.js",
     "domain/reporting/academic-summary.js",
     "reports/periodic/text.js",
+    "reports/periodic/parent-profile.js",
     "reports/periodic/excel.js",
   ])
     vm.runInContext(

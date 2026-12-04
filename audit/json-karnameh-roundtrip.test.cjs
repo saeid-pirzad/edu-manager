@@ -38,6 +38,7 @@ function fixture() {
     "domain/reporting/academic-results.js",
     "domain/reporting/attendance.js",
     "domain/reporting/date-ranges.js",
+    "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
     "legacy/core/formatting.js",
     "legacy/validation/database.js",

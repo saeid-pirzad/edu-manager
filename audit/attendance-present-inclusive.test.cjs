@@ -16,6 +16,7 @@ function fixture(values) {
     "academic-year.js",
     "reporting/attendance.js",
     "reporting/date-ranges.js",
+    "reporting/parent-performance.js",
     "reporting/periodic-model.js",
     "reporting/completeness.js",
     "reporting/academic-summary.js",
@@ -35,7 +36,7 @@ function fixture(values) {
     "date-range.js",
     "model.js",
     "text.js",
-    "review.js",
+    "parent-profile.js",
     "document.js",
   ])
     vm.runInContext(

@@ -36,6 +36,8 @@ function fixture({ complete = false } = {}) {
     "domain/grade-math.js",
     "domain/grade-policy.js",
     "domain/reporting/academic-results.js",
+    "domain/reporting/attendance.js",
+    "domain/reporting/parent-performance.js",
     "domain/reporting/completeness.js",
     "domain/reporting/academic-summary.js",
     "domain/annual-modules.js",
@@ -52,7 +54,7 @@ function fixture({ complete = false } = {}) {
     "workspace/reports/karnameh-excel-data.js",
     "validation/frozen-report.js",
     "reports/periodic/text.js",
-    "reports/periodic/review.js",
+    "reports/periodic/parent-profile.js",
     "reports/periodic/document.js",
     "reports/periodic/excel.js",
   ])

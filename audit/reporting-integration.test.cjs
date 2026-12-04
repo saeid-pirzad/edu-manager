@@ -34,6 +34,7 @@ function fixture({ host = false } = {}) {
     "domain/grade-policy.js",
     "domain/reporting/attendance.js",
     "domain/reporting/date-ranges.js",
+    "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
     "domain/reporting/academic-results.js",
   ])
@@ -593,6 +594,7 @@ test("both application shells load the actual shared reporting bundle after poli
     "src/domain/reporting/attendance.js",
     "src/domain/reporting/activity-report.js",
     "src/domain/reporting/date-ranges.js",
+    "src/domain/reporting/parent-performance.js",
     "src/domain/reporting/periodic-model.js",
     "src/domain/reporting/academic-results.js",
     "src/domain/reporting/completeness.js",

@@ -69,12 +69,22 @@ function preservePeriodicAppearance(source, copy) {
   originals.forEach((original, index) => {
     // Embedded grade sheets use the same print rules as the standalone karnameh;
     // copying screen-hidden stage styles would omit the other exam stages.
+    if (original.closest(".karnameh-student-sheet,.report-session-disclosure"))
+      return;
+    // Responsive labels and captions must follow print CSS, not stay hidden
+    // because this report was prepared from a narrow phone viewport.
     if (
-      original.closest(
-        ".karnameh-student-sheet,.report-session-disclosure,.report-review",
+      original.matches(
+        ".report-performance-label-full,.report-performance-label-short,.report-performance-metric > small",
       )
     )
       return;
+    // Print resets absolute positioning. A screen-reader caption constrained
+    // to 1px would then become a tall visible block and create blank pages.
+    if (original.matches(".report-parent-performance caption")) {
+      clones[index].style.setProperty("display", "none", "important");
+      return;
+    }
     const target = clones[index],
       style = getComputedStyle(original);
     for (const property of properties)
@@ -280,13 +290,13 @@ function preparePrint(button) {
   // Attendance follow-up is a screen disclosure, never a print content filter.
   copy
     .querySelectorAll(
-      "details.report-class-group, details.report-session-disclosure, details.report-session-compact, details.report-review, details.report-review-learners",
+      "details.report-class-group, details.report-session-disclosure, details.report-session-compact",
     )
     .forEach((section) => {
       section.open = true;
       section
         .querySelector(
-          ".report-class-body, .report-session-body, .report-session-content, .report-review-body",
+          ".report-class-body, .report-session-body, .report-session-content",
         )
         ?.style.setProperty("display", "block", "important");
       // Native details content can fragment as an atomic box in PDF output.

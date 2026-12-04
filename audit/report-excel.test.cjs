@@ -16,10 +16,13 @@ function fixture(audience = "management", mode = "daily") {
     "domain/academic-year.js",
     "domain/reporting/attendance.js",
     "domain/reporting/date-ranges.js",
+    "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
     "domain/reporting/completeness.js",
     "domain/reporting/academic-summary.js",
     "reports/periodic/xlsx-workbook.js",
+    "reports/periodic/text.js",
+    "reports/periodic/parent-profile.js",
     "reports/periodic/excel.js",
   ])
     vm.runInContext(read(name), c);

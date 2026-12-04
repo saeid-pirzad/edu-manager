@@ -230,7 +230,7 @@ module.exports = async function run({
     });
 
     await open();
-    for (const width of [320, 390, 768, 1280]) {
+    for (const width of [320, 390, 768, 1024, 1280]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
         width,
         height: 900,
@@ -262,13 +262,21 @@ module.exports = async function run({
             );
           }),
           exportsFit:
-            actions.length === 5 &&
+            actions.length === 3 &&
             exports.scrollWidth <= exports.clientWidth + 1 &&
             actions.every(
               (button) =>
                 button.getBoundingClientRect().height >= 44 &&
                 button.scrollWidth <= button.clientWidth + 1,
             ),
+          exportsSameRow: actions.every(
+            (button) =>
+              Math.abs(
+                button.getBoundingClientRect().top -
+                  actions[0].getBoundingClientRect().top,
+              ) <= 2,
+          ),
+          exportCount: actions.length,
           nativeAvailable: !native.hidden && !native.disabled,
         };
       });
@@ -280,11 +288,14 @@ module.exports = async function run({
       fs.writeFileSync(screenshot, Buffer.from(capture.data, "base64"));
       check(
         "XLSX_SHARE_LAYOUT_" + width,
-        "Sharing modal and five export controls fit " + width + " pixels",
+        "Sharing modal and three same-row export controls fit " +
+          width +
+          " pixels",
         observed.modalFits &&
           observed.pageFits &&
           observed.buttonsFit &&
           observed.exportsFit &&
+          observed.exportsSameRow &&
           observed.nativeAvailable,
         { ...observed, screenshot },
       );

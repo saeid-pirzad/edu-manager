@@ -1,4 +1,5 @@
 async function output(kind) {
+  if (!["print", "deputy", "xlsx", "xlsx-share"].includes(kind)) return false;
   let model;
   if (kind === "deputy") {
     if (busy || !isPreparedCurrent(last)) {
@@ -24,8 +25,6 @@ async function output(kind) {
         },
       );
     }
-    if (!["txt", "json", "deputy", "xlsx", "xlsx-share"].includes(kind))
-      return false;
     await root.EduV24.assertReportSnapshot(prepared.context);
     if (!isPreparedCurrent(prepared))
       throw Error(
@@ -53,26 +52,7 @@ async function output(kind) {
           "فایل اکسل آماده شد و برای دریافت به مرورگر تحویل داده شد.";
       return true;
     }
-    const content =
-      kind === "json" ? JSON.stringify(model, null, 2) : textReport(model);
-    const blob = new Blob([content], {
-      type:
-        kind === "json"
-          ? "application/json;charset=utf-8"
-          : "text/plain;charset=utf-8",
-    });
-    downloadLocalFile(
-      blob,
-      "edu-" +
-        model.mode +
-        "-" +
-        model.start +
-        "-" +
-        model.audience +
-        "." +
-        kind,
-    );
-    return true;
+    return false;
   } catch (e) {
     // An older export must not revoke a report prepared while it was waiting.
     if (last === prepared || (!last && kind !== "deputy"))

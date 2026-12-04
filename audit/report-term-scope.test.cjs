@@ -17,6 +17,7 @@ function fixture() {
     "domain/academic-year.js",
     "domain/reporting/attendance.js",
     "domain/reporting/date-ranges.js",
+    "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
     "domain/reporting/completeness.js",
     "domain/reporting/academic-summary.js",
@@ -36,7 +37,7 @@ function fixture() {
     "reports/periodic/date-range.js",
     "reports/periodic/model.js",
     "reports/periodic/text.js",
-    "reports/periodic/review.js",
+    "reports/periodic/parent-profile.js",
     "reports/periodic/document.js",
   ])
     vm.runInContext(
@@ -149,6 +150,7 @@ function orchestrationFixture(mode = "daily", audience = "management") {
   ];
   c.db = data;
   c.Blob = Blob;
+  c.TextEncoder = TextEncoder;
   c.setTimeout = () => {};
   c.globalFilter = {};
   c.localStorage = {
@@ -238,6 +240,8 @@ function orchestrationFixture(mode = "daily", audience = "management") {
     "render.js",
     "excel-sharing.js",
     "generate.js",
+    "xlsx-workbook.js",
+    "excel.js",
     "output.js",
   ])
     vm.runInContext(
@@ -289,22 +293,22 @@ for (const mode of ["daily", "weekly", "monthly"]) {
       ["second"],
     );
     assert.equal(model.annualGrades, undefined);
-    for (const kind of ["json", "txt", "deputy", "print"])
+    const buildSheets = f.c.excelReportSheets;
+    let exportedSheets;
+    f.c.excelReportSheets = (prepared) =>
+      (exportedSheets = buildSheets(prepared));
+    for (const kind of ["xlsx", "deputy", "print"])
       assert.equal(await f.api.output(kind), true);
-    const exported = JSON.parse(await f.downloads[0].blob.text());
-    assert.equal(exported.academicTerm, "دوم");
-    assert.deepEqual(
-      exported.sessions.map((item) => item.id),
-      ["selected-session"],
+    assert.equal(f.downloads.length, 1);
+    assert.match(f.downloads[0].name, /\.xlsx$/);
+    assert.equal(
+      Buffer.from(await f.downloads[0].blob.arrayBuffer()).readUInt32LE(0),
+      0x04034b50,
     );
-    assert.deepEqual(
-      exported.periods.map((part) => part.id),
-      ["second"],
-    );
-    const text = await f.downloads[1].blob.text();
-    assert.match(text, /ترم: دوم/);
-    assert.match(text, /CURRENT-ACTIVITY/);
-    assert.doesNotMatch(text, /PEER-ACTIVITY/);
+    const workbookScope = JSON.stringify(exportedSheets);
+    assert.match(workbookScope, /ترم: دوم/);
+    assert.match(workbookScope, /CURRENT-ACTIVITY/);
+    assert.doesNotMatch(workbookScope, /PEER-ACTIVITY/);
     assert.match(f.copies[0].text, /ترم: دوم/);
     assert.match(f.prints[0].html, /ترم دوم/);
     assert.doesNotMatch(f.prints[0].html, /PEER-ACTIVITY/);
@@ -337,7 +341,7 @@ test("parent attendance stays term-local while annual grades keep a separate yea
     ),
   );
   assert.equal(f.assertions.at(-1), f.annualContext);
-  assert.equal(await f.api.output("json"), true);
+  assert.equal(await f.api.output("xlsx"), true);
   assert.equal(f.assertions.at(-1), f.annualContext);
 });
 

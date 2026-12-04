@@ -34,6 +34,7 @@ function fixture() {
     "domain/attendance-reminders.js",
     "domain/reporting/attendance.js",
     "domain/reporting/date-ranges.js",
+    "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
     "domain/academic-year-directory.js",
     "workspace/domain/defaults-numbers.js",

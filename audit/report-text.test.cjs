@@ -18,7 +18,12 @@ function fixture() {
       },
     },
   });
-  for (const file of ["completeness.js", "academic-summary.js"])
+  for (const file of [
+    "attendance.js",
+    "parent-performance.js",
+    "completeness.js",
+    "academic-summary.js",
+  ])
     vm.runInContext(
       fs.readFileSync(
         path.join(__dirname, "../src/domain/reporting", file),
@@ -27,6 +32,13 @@ function fixture() {
       context,
     );
   vm.runInContext(source, context);
+  vm.runInContext(
+    fs.readFileSync(
+      path.join(__dirname, "../src/reports/periodic/parent-profile.js"),
+      "utf8",
+    ),
+    context,
+  );
   const model = {
     mode: "daily",
     audience: "management",
