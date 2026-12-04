@@ -432,6 +432,7 @@ function parentPerformanceExcelSheets(m, date) {
           "جمع امتیاز فعالیت",
           "توضیح و تذکر",
           "نکات بررسی",
+          "جمع نمره‌های کلاسی",
         ],
         ...profile.lessons.map((row) => [
           row.className,
@@ -454,11 +455,13 @@ function parentPerformanceExcelSheets(m, date) {
           row.activity.sum,
           row.noteCount,
           performanceObservations(row, date).join("\n"),
+          row.grades.byType.find((grade) => grade.type === "classGrade")?.sum ??
+            null,
         ]),
       ],
       widths: [
         24, 32, 12, 14, 24, 12, 12, 14, 20, 14, 14, 14, 14, 26, 14, 22, 14, 22,
-        18, 90,
+        18, 90, 22,
       ],
     },
     {

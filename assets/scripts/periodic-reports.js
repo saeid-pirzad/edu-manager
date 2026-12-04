@@ -216,25 +216,26 @@ record.period+1)+" | "+record.label+": "+performanceRecordValue(record)+(perform
 const profile=m.parentPerformance;if(!profile)return[];return[{name:"پرونده عملکرد",rows:[["کلاس","درس","جلسه","نمره عددی","میانگ\
 ین نمره جلسه از ۲۰","کمترین","بیشترین","آخرین نمره","تاریخ آخرین نمره","ثبت مثبت","جمع مثبت","ثب\
 ت منفی","جمع منفی","تراز امتیازها؛ نه نمره","ثبت تکلیف","جمع امتیاز تکلیف","ثبت فعالیت","جمع امتیا\
-ز فعالیت","توضیح و تذکر","نکات بررسی"],...profile.lessons.map(row=>[row.className,row.lessonName,row.sessions,row.grades.numericCount,
-row.grades.average,row.grades.min,row.grades.max,row.grades.latest?.value??null,row.grades.latest?date(row.grades.latest.date):"",row.positive.count,row.positive.
-sum,row.negative.count,row.negative.sum,row.netPoints,row.homework.count,row.homework.sum,row.activity.count,row.activity.sum,row.noteCount,performanceObservations(
-row,date).join("\n")])],widths:[24,32,12,14,24,12,12,14,20,14,14,14,14,26,14,22,14,22,18,90]},{name:"شواهد عملکرد",rows:[["کلاس","درس","تاریخ \
-شمسی","زنگ","ترم","پودمان","واحد کار","نوع ثبت","مقدار ثبت‌شده","وضعیت مقدار","توضیح / تذکر"],...profile.
-lessons.flatMap(row=>row.records.map(record=>[row.className,row.lessonName,date(record.date),record.period+1,record.academicTerm||"",record.moduleName,record.unitName,
-record.label,record.value,performanceRecordStatus(record)||"عدد معتبر",record.note]))],widths:[24,32,20,10,14,24,24,22,20,44,80]}]}function studentFollowupHtml(m){
-const groups=new Map;for(const student of m.students){const key=student.classId||student.className;if(!groups.has(key))groups.set(key,{name:student.className,students:[]});
-groups.get(key).students.push(student)}const metrics=[["sessions","جلسه"],["present","حاضر"],["absent","غایب"],["leave","مرخصی"],["late","تأخیر"],
-["unknown","تعیین‌نشده"]];let h='<section class="report-followup"><header class="report-followup-heading"><h3>پیگیری وضعیت هنرجویان</h3><p>'+
-num(m.students.length)+" هنرجو · "+num(groups.size)+" کلاس · برای نمایش فهرست، نام کلاس را بزنید.</p></header>";for(const group of groups.
-values()){h+='<details class="report-class-group"><summary class="report-class-heading report-class-toggle"><span class="report-class-icon" aria-hidden="true"><\
-svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zM8 21h8M12 17v\
-4M7 8h10M7 12h6"/></svg></span><div><h4>'+esc(group.name)+"</h4><p>"+num(group.students.length)+' هنرجو با سابقهٔ جلسه در این بازه</p></div><svg class="report-c\
-lass-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round\
-"><path d="m6 9 6 6 6-6"/></svg></summary><div class="report-class-body"><ol class="report-student-list">';for(const student of group.students){h+='<li class="r\
-eport-student-row"><div class="report-student-identity"><strong><bdi>'+esc(student.name)+"</bdi></strong>"+(student.code?"<small>کد دانش‌آموزی: <bdi>"+
-esc(student.code)+"</bdi></small>":"")+'</div><dl class="report-student-metrics">';for(const[key,label]of metrics)h+='<div class="report-metric report-metric-'+
-key+'"><dt>'+(key==="unknown"?'<span class="report-metric-long">تعیین‌نشده</span><span class="report-metric-short" title="تعیین‌نشده">نامشخص</span>':
+ز فعالیت","توضیح و تذکر","نکات بررسی","جمع نمره‌های کلاسی"],...profile.lessons.map(row=>[row.className,row.lessonName,
+row.sessions,row.grades.numericCount,row.grades.average,row.grades.min,row.grades.max,row.grades.latest?.value??null,row.grades.latest?date(row.grades.latest.date):
+"",row.positive.count,row.positive.sum,row.negative.count,row.negative.sum,row.netPoints,row.homework.count,row.homework.sum,row.activity.count,row.activity.sum,
+row.noteCount,performanceObservations(row,date).join("\n"),row.grades.byType.find(grade=>grade.type==="classGrade")?.sum??null])],widths:[24,32,12,14,24,12,12,14,
+20,14,14,14,14,26,14,22,14,22,18,90,22]},{name:"شواهد عملکرد",rows:[["کلاس","درس","تاریخ شمسی","زنگ","ترم","پودمان","واحد\
+ کار","نوع ثبت","مقدار ثبت‌شده","وضعیت مقدار","توضیح / تذکر"],...profile.lessons.flatMap(row=>row.records.map(record=>[
+row.className,row.lessonName,date(record.date),record.period+1,record.academicTerm||"",record.moduleName,record.unitName,record.label,record.value,performanceRecordStatus(
+record)||"عدد معتبر",record.note]))],widths:[24,32,20,10,14,24,24,22,20,44,80]}]}function studentFollowupHtml(m){const groups=new Map;for(const student of m.
+students){const key=student.classId||student.className;if(!groups.has(key))groups.set(key,{name:student.className,students:[]});groups.get(key).students.push(student)}
+const metrics=[["sessions","جلسه"],["present","حاضر"],["absent","غایب"],["leave","مرخصی"],["late","تأخیر"],["unknown","تعیین‌نشده"]];
+let h='<section class="report-followup"><header class="report-followup-heading"><h3>پیگیری وضعیت هنرجویان</h3><p>'+num(m.students.length)+" ه\
+نرجو · "+num(groups.size)+" کلاس · برای نمایش فهرست، نام کلاس را بزنید.</p></header>";for(const group of groups.values()){
+h+='<details class="report-class-group"><summary class="report-class-heading report-class-toggle"><span class="report-class-icon" aria-hidden="true"><svg viewBo\
+x="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zM8 21h8M12 17v4M7 8h10M7\
+ 12h6"/></svg></span><div><h4>'+esc(group.name)+"</h4><p>"+num(group.students.length)+' هنرجو با سابقهٔ جلسه در این بازه</p></div><svg class="report-class-chevr\
+on no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d=\
+"m6 9 6 6 6-6"/></svg></summary><div class="report-class-body"><ol class="report-student-list">';for(const student of group.students){h+='<li class="report-stud\
+ent-row"><div class="report-student-identity"><strong><bdi>'+esc(student.name)+"</bdi></strong>"+(student.code?"<small>کد دانش‌آموزی: <bdi>"+esc(student.
+code)+"</bdi></small>":"")+'</div><dl class="report-student-metrics">';for(const[key,label]of metrics)h+='<div class="report-metric report-metric-'+key+'"><dt>'+
+(key==="unknown"?'<span class="report-metric-long">تعیین‌نشده</span><span class="report-metric-short" title="تعیین‌نشده">نامشخص</span>':
 label)+"</dt><dd>"+num(key==="present"?(student.present||0)+(student.late||0):student[key]??0)+"</dd></div>";h+="</dl></li>"}h+="</ol></div></details>"}return h+
 "</section>"}function sessionDisclosureHtml(m,sessions){if(!sessions.length)return"";const ordered=[...sessions].sort((a,b)=>a.date.localeCompare(b.date)||a.period-
 b.period||String(a.id||"").localeCompare(String(b.id||"")));const days=new Map;for(const session of ordered){if(!days.has(session.date))days.set(session.date,[]);

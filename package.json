@@ -30,7 +30,7 @@
     "test:question-output": "node audit/question-bank-output-browser.cjs",
     "test:session-history": "npm run build:check && node audit/session-history-pagination-browser.cjs",
     "test:modular-unit": "node audit/modular-unit-browser.cjs && node audit/modular-unit-karnameh-browser.cjs",
-    "test:reports": "node audit/report-review-browser.cjs && node audit/report-excel-browser.cjs && node audit/report-copy-browser.cjs && node audit/karnameh-excel-browser.cjs && node audit/karnameh-grid-browser.cjs && node audit/question-bank-output-browser.cjs",
+    "test:reports": "node audit/report-review-browser.cjs && node audit/report-final-output-audit-browser.cjs && node audit/report-excel-browser.cjs && node audit/report-copy-browser.cjs && node audit/karnameh-excel-browser.cjs && node audit/karnameh-grid-browser.cjs && node audit/question-bank-output-browser.cjs",
     "demo:question-bank": "npm run build:check && node scripts/question-bank-demo.cjs",
     "review:question-bank": "npm run build:check && node scripts/question-bank-review.cjs",
     "review:network-grade11": "npm run build:check && node scripts/network-grade11-workspace.cjs",

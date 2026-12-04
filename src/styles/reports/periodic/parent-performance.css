@@ -324,6 +324,9 @@
   }
 }
 @media print {
+  #printRoot .report-performance-presence-bar {
+    height: 5px !important;
+  }
   .report-performance-lesson {
     break-inside: auto;
     box-decoration-break: clone;
