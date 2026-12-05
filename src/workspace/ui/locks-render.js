@@ -1,4 +1,11 @@
 function syncControlLocks() {
+  // A conflict or authentication transition has its own recovery UI. Never
+  // leave a native permission dialog masking it with unusable actions.
+  if (
+    typeof fileAccessWorkspaceReady === "function" &&
+    !fileAccessWorkspaceReady()
+  )
+    resetFileAccessGate();
   const baseReadonly =
     fileMode ||
     blocked ||
@@ -254,6 +261,7 @@ function renderV24() {
     banner.setAttribute("role", "status");
     app.prepend(banner);
     paintStatus();
+    paintFileAccessGate();
     return;
   }
   const panel = document.createElement("div");
@@ -281,22 +289,7 @@ function renderV24() {
       "</bdi></span></div>";
     const about = welcome.querySelector(".schools-about");
     if (about) footer.append(about);
-    const fileSummary = document.createElement("div");
-    fileSummary.id = "welcomeFileSummary";
-    fileSummary.className = "schools-file-summary";
-    fileSummary.setAttribute("aria-live", "polite");
-    fileSummary.innerHTML = welcomeFileSummariesHtml();
-    footer.querySelector(".schools-period-context").append(fileSummary);
     welcome.append(footer);
-  }
-  if (window.showSaveFilePicker) {
-    const fileStatus = document.createElement("div");
-    fileStatus.id = "singleFileBadge";
-    fileStatus.className = "single-file-notice";
-    fileStatus.hidden = !singleFileFailure;
-    fileStatus.innerHTML = singleFileNoticeHtml();
-    // Connection details live in backups; only failures need a page notice.
-    panel.append(fileStatus);
   }
   paintQuestionBankFileNotice();
   if (db.migrationWarnings?.length) {

@@ -18,15 +18,41 @@ module.exports = async function singleFile() {
     }
     throw Error(
       "Single-file regression timed out: " +
-        document.getElementById("singleFileStatus")?.textContent,
+        (document.getElementById("singleFileStatus")?.textContent ||
+          document.getElementById("fileAccessDialog")?.textContent ||
+          document.getElementById("welcomeFileSummary")?.textContent),
     );
   };
-  const click = (action) =>
-    document.querySelector('[data-workspace-action="' + action + '"]').click();
+  const actionButton = (action) => {
+      const selector = '[data-workspace-action="' + action + '"]';
+      return (
+        document.querySelector("#backupSchoolPanel " + selector) ||
+        document.querySelector(selector)
+      );
+    },
+    click = (action) => actionButton(action).click(),
+    schoolRow = (owner = document) =>
+      owner.querySelector(
+        '#welcomeFileSummary .welcome-storage-indicator[data-scope="school"]',
+      ),
+    accessDialog = (owner = document) =>
+      owner.getElementById("fileAccessDialog"),
+    accessRow = (owner = document) =>
+      owner.querySelector(
+        '#fileAccessDialog .file-access-file[data-scope="school"]',
+      ),
+    permissionAction = (owner = document) =>
+      accessRow(owner)?.querySelector(".file-access-permission"),
+    schoolError = (owner = document) =>
+      accessRow(owner)?.querySelector(".file-access-message"),
+    noLegacyNotices = (owner = document) =>
+      !owner.querySelector(
+        "#singleFileBadge,#questionBankFileBadge,#welcomeFileErrors,.welcome-storage-strip,.welcome-storage-item",
+      );
   const read = async () => JSON.parse(await (await handle.getFile()).text());
-  const readConnection = () =>
+  const readConnection = (owner = document) =>
     new Promise((resolve, reject) => {
-      const request = EduV24.test
+      const request = owner.defaultView.EduV24.test
         .getConnection()
         .transaction("drafts")
         .objectStore("drafts")
@@ -34,18 +60,32 @@ module.exports = async function singleFile() {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
+  const confirmedSave = async (owner = document) => {
+    const summary = owner.getElementById("singleFileSummary"),
+      state = summary
+        ? summary.querySelector(".backup-connection")?.dataset.state
+        : schoolRow(owner)?.dataset.state || accessRow(owner)?.dataset.state;
+    if (state !== "active") return false;
+    const saved = await readConnection(owner);
+    return (
+      !!saved?.handle &&
+      Number.isFinite(new Date(saved.savedAt).getTime()) &&
+      Number.isSafeInteger(saved.size) &&
+      saved.size > 0 &&
+      (!summary ||
+        (summary.querySelector("time")?.dateTime === saved.savedAt &&
+          Number(
+            summary.querySelector(".backup-file-size")?.dataset.sizeBytes,
+          ) === saved.size))
+    );
+  };
   const namedPicker = async (options) => {
     pickerNames.push(options.suggestedName);
     createdNames.add(options.suggestedName);
     return directory.getFileHandle(options.suggestedName, { create: true });
   };
   const waitForSaved = async () => {
-    await waitFor(() =>
-      document
-        .getElementById("singleFileStatus")
-        ?.querySelector(".backup-file-detail")
-        ?.textContent.startsWith("ذخیره شد:"),
-    );
+    await waitFor(() => confirmedSave());
     return readConnection();
   };
   try {
@@ -101,9 +141,7 @@ module.exports = async function singleFile() {
     const before = first.exportedAt;
     const firstNamingLedger = localStorage.getItem(namingKey);
     await waitFor(() => {
-      const save = document.querySelector(
-        '[data-workspace-action="single-file-save"]',
-      );
+      const save = actionButton("single-file-save");
       return save && !save.matches(":disabled") && !save.closest("[inert]");
     });
     click("single-file-save");
@@ -111,13 +149,7 @@ module.exports = async function singleFile() {
     // NotReadableError. The durable savedAt is published only after close and
     // nonempty-file verification; wait for that confirmation before getFile.
     await waitFor(async () => {
-      if (
-        !document
-          .getElementById("singleFileStatus")
-          ?.querySelector(".backup-file-detail")
-          ?.textContent.startsWith("ذخیره شد:")
-      )
-        return false;
+      if (!(await confirmedSave())) return false;
       const connection = EduV24.test.getConnection();
       return new Promise((resolve, reject) => {
         const request = connection
@@ -164,10 +196,7 @@ module.exports = async function singleFile() {
       return (
         selected?.savedAt &&
         selected.handle.name === expectedBase + "(1).json" &&
-        document
-          .getElementById("singleFileStatus")
-          ?.querySelector(".backup-file-detail")
-          ?.textContent.startsWith("ذخیره شد:")
+        (await confirmedSave())
       );
     });
     handle = (await readConnection()).handle;
@@ -193,10 +222,7 @@ module.exports = async function singleFile() {
       const selected = await readConnection();
       return (
         selected?.savedAt !== secondChoiceSnapshot.exportedAt &&
-        document
-          .getElementById("singleFileStatus")
-          ?.querySelector(".backup-file-detail")
-          ?.textContent.startsWith("ذخیره شد:")
+        (await confirmedSave())
       );
     });
     cases.push({
@@ -221,10 +247,7 @@ module.exports = async function singleFile() {
       const selected = await readConnection();
       return (
         selected?.savedAt !== beforeAutomatic.exportedAt &&
-        document
-          .getElementById("singleFileStatus")
-          ?.querySelector(".backup-file-detail")
-          ?.textContent.startsWith("ذخیره شد:")
+        (await confirmedSave())
       );
     });
     const automaticallySaved = await read(),
@@ -249,10 +272,7 @@ module.exports = async function singleFile() {
       const selected = await readConnection();
       return (
         selected?.savedAt !== automaticallySaved.exportedAt &&
-        document
-          .getElementById("singleFileStatus")
-          ?.querySelector(".backup-file-detail")
-          ?.textContent.startsWith("ذخیره شد:")
+        (await confirmedSave())
       );
     });
     const secondHandle = handle,
@@ -398,10 +418,7 @@ module.exports = async function singleFile() {
       return (
         selected?.savedAt &&
         selected.handle.name === expectedBase + "(2).json" &&
-        document
-          .getElementById("singleFileStatus")
-          ?.querySelector(".backup-file-detail")
-          ?.textContent.startsWith("ذخیره شد:")
+        (await confirmedSave())
       );
     });
     handle = (await readConnection()).handle;
@@ -419,12 +436,7 @@ module.exports = async function singleFile() {
     frame.src = location.href;
     document.body.append(frame);
     await waitFor(() => frame.contentWindow.EduV24?.test.getState().ready);
-    await waitFor(() =>
-      frame.contentWindow.document
-        .getElementById("singleFileBadge")
-        ?.querySelector(".backup-file-detail")
-        ?.textContent.startsWith("ذخیره شد:"),
-    );
+    await waitFor(() => confirmedSave(frame.contentDocument));
     const previous = await (await handle.getFile()).text();
     click("single-file-stop");
     await waitFor(() =>
@@ -438,10 +450,11 @@ module.exports = async function singleFile() {
       pass: (await (await handle.getFile()).text()) === previous,
       observed: {},
     });
-    await waitFor(() =>
-      frame.contentWindow.document
-        .getElementById("singleFileBadge")
-        ?.textContent.includes("پنجره دیگری"),
+    await waitFor(
+      () =>
+        schoolRow(frame.contentDocument)?.dataset.state === "inactive" &&
+        !permissionAction(frame.contentDocument) &&
+        !accessDialog(frame.contentDocument)?.open,
     );
     await new Promise((resolve) => setTimeout(resolve, 2300));
     const persisted = await new Promise((resolve, reject) => {
@@ -456,7 +469,14 @@ module.exports = async function singleFile() {
     cases.push({
       id: "SF05",
       name: "disconnect propagates to another app document and cannot be resurrected",
-      pass: !persisted && (await (await handle.getFile()).text()) === previous,
+      pass:
+        !persisted &&
+        schoolRow(frame.contentDocument)?.dataset.state === "inactive" &&
+        schoolRow(frame.contentDocument)?.dataset.active === "false" &&
+        !permissionAction(frame.contentDocument) &&
+        !accessDialog(frame.contentDocument)?.open &&
+        noLegacyNotices(frame.contentDocument) &&
+        (await (await handle.getFile()).text()) === previous,
       observed: {},
     });
     frame.remove();
@@ -494,22 +514,41 @@ module.exports = async function singleFile() {
           !fallback.hidden &&
           (await failedHandle.getFile()).size === 0 &&
           manualDownloads === 0 &&
-          !document.querySelector(".single-file-permission-action"),
+          !permissionAction() &&
+          !accessDialog()?.open &&
+          noLegacyNotices(),
         observed: {},
       });
       closeModal();
-      render();
+      goReports();
       cases.push({
         id: "SF06_VISIBLE_WARNING",
-        name: "a paused automatic-file warning remains visible outside the closed backup dialog after rendering",
+        name: "a connected file-write error opens one native recovery dialog without outside storage notices or a misleading permission action",
         pass:
-          !document.getElementById("singleFileBadge")?.hidden &&
-          document
-            .getElementById("singleFileBadge")
-            ?.textContent.includes("synthetic disk full"),
+          accessDialog()?.open &&
+          accessDialog().tagName === "DIALOG" &&
+          accessRow()?.dataset.state === "error" &&
+          schoolError()?.textContent.includes("synthetic disk full") &&
+          schoolError().closest("#fileAccessDialog") !== null &&
+          !permissionAction() &&
+          !!accessDialog().querySelector(
+            '[data-file-access-action="settings"][data-scope="school"]:enabled',
+          ) &&
+          !document.getElementById("welcomeFileSummary") &&
+          noLegacyNotices(),
         observed: {},
       });
-      await EduV24.openBackups();
+      accessDialog()
+        .querySelector(
+          '[data-file-access-action="settings"][data-scope="school"]',
+        )
+        .click();
+      await waitFor(
+        () =>
+          state.view === "backups" &&
+          document.getElementById("backupSchoolPanel") &&
+          !accessDialog()?.open,
+      );
       document
         .querySelector('.backup-manual [data-workspace-action="export-full"]')
         .click();
@@ -530,12 +569,7 @@ module.exports = async function singleFile() {
       downloadLocalFile = originalDownload;
     }
     click("single-file-save");
-    await waitFor(() =>
-      document
-        .getElementById("singleFileStatus")
-        ?.querySelector(".backup-file-detail")
-        ?.textContent.startsWith("ذخیره شد:"),
-    );
+    await waitFor(() => confirmedSave());
     cases.push({
       id: "SF08",
       name: "successful retry confirms the real file and dismisses the failure fallback",
@@ -567,62 +601,80 @@ module.exports = async function singleFile() {
             '#backupSchoolPanel [data-backup-file-action="save"]',
           )?.disabled,
       );
-      const badge = document.getElementById("singleFileBadge"),
-        modalStatus = document.getElementById("singleFileStatus");
+      const modalStatus = document.getElementById("singleFileStatus"),
+        message = modalStatus.querySelector('[role="status"]'),
+        automaticPanel = modalStatus.closest(".backup-automatic"),
+        save = automaticPanel.querySelector('[data-backup-file-action="save"]');
       cases.push({
         id: "SF09_INLINE_PERMISSION",
-        name: "permission warning uses the global retry and the existing automatic save control without adding a fourth panel action",
-        pass: [badge, modalStatus].every((notice) => {
-          const inPanel = notice === modalStatus;
-          const message = notice.querySelector('[role="status"]'),
-            action = inPanel
-              ? notice
-                  .closest(".backup-automatic")
-                  .querySelector('[data-backup-file-action="save"]')
-              : notice.querySelector(".single-file-permission-action");
-          return (
-            message &&
-            action &&
-            (inPanel || action.parentElement === message.parentElement) &&
-            !message.contains(action) &&
-            action.type === "button" &&
-            action.textContent.trim() ===
-              (inPanel ? "ذخیره اکنون" : "اجازه مجدد") &&
-            message.querySelector(".backup-file-purpose")?.textContent ===
-              "اطلاعات مدرسه" &&
-            message.querySelector(".backup-notice-filename")?.textContent ===
-              failedHandle.name &&
-            message.querySelector(".backup-notice-filename")?.dir === "ltr" &&
-            (inPanel
-              ? action.dataset.workspaceAction === "single-file-save" &&
-                notice.closest(".backup-automatic").querySelectorAll("button")
-                  .length === 3
-              : action.getAttribute("aria-label") ===
-                "اجازه مجدد برای فایل اطلاعات مدرسه: " + failedHandle.name) &&
-            notice.querySelectorAll(".single-file-permission-action").length ===
-              (inPanel ? 0 : 1)
-          );
-        }),
+        name: "the backup settings route stays exempt from the permission gate and keeps its existing three native automatic-file actions",
+        pass:
+          state.view === "backups" &&
+          !accessDialog()?.open &&
+          !document.getElementById("welcomeFileSummary") &&
+          !!message &&
+          save.type === "button" &&
+          !save.disabled &&
+          !message.contains(save) &&
+          save.textContent.trim() === "ذخیره اکنون" &&
+          save.dataset.workspaceAction === "single-file-save" &&
+          message.querySelector(".backup-file-purpose")?.textContent ===
+            "اطلاعات مدرسه" &&
+          message.querySelector(".backup-notice-filename")?.textContent ===
+            failedHandle.name &&
+          message.querySelector(".backup-notice-filename")?.dir === "ltr" &&
+          automaticPanel.querySelectorAll("button").length === 3 &&
+          !modalStatus.querySelector(".single-file-permission-action") &&
+          noLegacyNotices(),
         observed: {},
       });
       closeModal();
-      render();
-      const visibleBadge = document.getElementById("singleFileBadge"),
-        action = visibleBadge?.querySelector(".single-file-permission-action"),
+      goReports();
+      const dialog = accessDialog(),
+        visibleRow = accessRow(),
+        action = permissionAction(),
         rect = action?.getBoundingClientRect(),
-        badgeRect = visibleBadge?.getBoundingClientRect();
+        rowRect = visibleRow?.getBoundingClientRect(),
+        dialogRect = dialog?.getBoundingClientRect(),
+        cancel = new Event("cancel", { cancelable: true });
+      dialog?.dispatchEvent(cancel);
       cases.push({
         id: "SF10_PERMISSION_LAYOUT_" + innerWidth,
-        name: "permission action stays visible after navigation and fits the mobile viewport with a touch-sized target",
+        name: "one blocking native file-access dialog keeps direct permission and backup settings reachable outside home with viewport-safe touch controls",
         pass:
+          dialog?.open &&
+          dialog.matches(":modal") &&
+          cancel.defaultPrevented &&
+          dialog.getAttribute("aria-labelledby") === "fileAccessTitle" &&
+          dialog.getAttribute("aria-describedby") === "fileAccessDescription" &&
           !!action &&
-          !visibleBadge.hidden &&
+          !action.disabled &&
+          action.tagName === "BUTTON" &&
+          action.type === "button" &&
+          action.dataset.fileAccessAction === "permission" &&
+          action.dataset.scope === "school" &&
+          action.textContent.trim() === "تأیید مجوز" &&
+          visibleRow.dataset.state === "permission" &&
+          visibleRow.querySelector(".file-access-name")?.textContent ===
+            failedHandle.name &&
+          !!dialog.querySelector(
+            '.file-access-footer [data-file-access-action="settings"]:enabled',
+          ) &&
+          !visibleRow.hidden &&
+          state.view === "reports" &&
+          !document.querySelector(".schools-welcome") &&
+          !document.getElementById("welcomeFileSummary") &&
+          noLegacyNotices() &&
           rect.width >= 44 &&
           rect.height >= 44 &&
           rect.left >= 0 &&
           rect.right <= innerWidth + 1 &&
-          badgeRect.left >= 0 &&
-          badgeRect.right <= innerWidth + 1 &&
+          rowRect.left >= 0 &&
+          rowRect.right <= innerWidth + 1 &&
+          dialogRect.left >= 0 &&
+          dialogRect.right <= innerWidth + 1 &&
+          dialogRect.top >= 0 &&
+          dialogRect.bottom <= innerHeight + 1 &&
           document.documentElement.scrollWidth <= innerWidth + 1,
         observed: {
           width: innerWidth,
@@ -647,46 +699,60 @@ module.exports = async function singleFile() {
       };
       action.click();
       const requestedInClick = permissionCalls === 1;
-      await waitFor(() =>
-        document
-          .getElementById("singleFileBadge")
-          ?.textContent.includes("اجازه نوشتن داده نشد"),
+      await waitFor(
+        () =>
+          permissionCalls === 1 &&
+          accessDialog()?.open &&
+          accessRow()?.dataset.state === "permission" &&
+          permissionAction() &&
+          !permissionAction().disabled,
       );
+      await new Promise((resolve) => setTimeout(resolve, 0));
       cases.push({
         id: "SF11_PERMISSION_DENIED",
         name: "the visible action requests permission during its click and denial preserves the file and recovery action",
         pass:
           requestedInClick &&
           permissionCalls === 1 &&
-          !document.getElementById("singleFileBadge").hidden &&
-          !!document.querySelector(
-            "#singleFileBadge .single-file-permission-action",
-          ) &&
+          accessDialog()?.open &&
+          accessRow()?.dataset.state === "permission" &&
+          !permissionAction()?.disabled &&
+          schoolError()?.textContent.includes("اجازه نوشتن داده نشد") &&
+          noLegacyNotices() &&
           (await (await failedHandle.getFile()).text()) === beforePermission,
         observed: { permissionCalls, requestedInClick },
       });
       permissionResult = "granted";
       prototype.createWritable = originalCreate;
-      document
-        .querySelector("#singleFileBadge .single-file-permission-action")
-        .click();
-      await waitFor(() =>
-        document
-          .getElementById("singleFileBadge")
-          ?.querySelector(".backup-file-detail")
-          ?.textContent.startsWith("ذخیره شد:"),
+      const previousPermissionSave = (await readConnection()).savedAt;
+      permissionAction().click();
+      await waitFor(
+        async () =>
+          (await confirmedSave()) &&
+          (await readConnection()).savedAt !== previousPermissionSave,
       );
+      goSchools();
+      const recovered =
+          schoolRow()?.dataset.state === "active" &&
+          schoolRow()?.dataset.active === "true" &&
+          !!schoolRow()?.closest(".schools-welcome .schools-period-context") &&
+          !accessDialog()?.open &&
+          !permissionAction(),
+        recoveredFile = JSON.parse(await (await failedHandle.getFile()).text());
       await EduV24.openBackups();
       cases.push({
         id: "SF12_PERMISSION_RECOVERED",
-        name: "inline permission grant confirms a real complete-file write and removes actions from both notices",
+        name: "direct permission grant confirms a real complete-file write, closes the gate and restores a green compact home indicator without old notices",
         pass:
           permissionCalls === 2 &&
-          document.getElementById("singleFileBadge").hidden &&
-          !document.querySelector(".single-file-permission-action") &&
+          recovered &&
+          !accessDialog()?.open &&
+          !document.getElementById("welcomeFileSummary") &&
+          noLegacyNotices() &&
           document.getElementById("singleFileFallback").hidden &&
-          JSON.parse(await (await failedHandle.getFile()).text()).format ===
-            "EduManager.FullBackup",
+          recoveredFile.format === "EduManager.FullBackup" &&
+          EduV24.validateFullBackup(recoveredFile).length ===
+            recoveredFile.stores.catalog.length,
         observed: { permissionCalls },
       });
     } finally {

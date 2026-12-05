@@ -449,17 +449,17 @@ red maxlength="500"'+(school?' enterkeyhint="done"':"")+'></label><div class="cr
 ton></div><p id="'+kind+'CreateError" class="entity-create-error" role="alert"></p></form></details>'}function renderSchools(){let h=headerHtml()+`<section clas\
 s="workflow-welcome schools-welcome no-print"><span class="schools-welcome-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s\
 troke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1M15 9h1M8 12h1M15 12h1"/></svg></span><div\
- class="schools-welcome-copy"><h2>مدرسه‌های من</h2><p>مدرسه‌ها را اضافه، ویرایش یا حذف کنید؛ برای مدیریت کلاس‌ها وارد مدرسه شوید.</p></div><button type="button"\
- class="schools-about" data-about-action="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12"\
- cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><span>درباره و ارتباط</span></button></section>`;h+='<section id="attendanceReminderRegion" clas\
-s="no-print" aria-live="polite"></section>';h+=renderTodayAgenda();h+=dashboardDirectory(db.schools,"schools");h+=renderEntityQuickCreate("school",!db.schools.length);
-return h}function renderSchool(){const school=getSchool(state.schoolId);if(!school){state.view="schools";return renderSchools()}let h=headerHtml()+breadcrumbHtml(
-[{label:"مدرسه‌ها",action:"ui-school-class:2"},{label:school.name},{label:"کلاس‌ها"}]);h+=dashboardDirectory(school.classes,"classes",school.id);
-h+=renderEntityQuickCreate("class",!school.classes.length);return h}function classroomTabsHtml(label,items,compact=false){return'<div class="tabs classroom-tabs'+
-(compact?" classroom-tabs-compact":"")+'" role="group" aria-label="'+esc(label)+'">'+items.map(({tab,action,icon,title,detail=""})=>{const active=state.tab===tab;
-return`<button type="button" class="classroom-tab${active?" active":""}" aria-pressed="${active}" data-legacy-click="${esc(action)}"><span class="classroom-tab-\
-icon" aria-hidden="true">${EduIcons.html(icon)}</span><span class="classroom-tab-label">${esc(title)}${detail?`<span class="classroom-tab-detail"> ${esc(detail)}\
-</span>`:""}</span></button>`}).join("")+"</div>"}function renderClass(){const c=getClassObj(state.schoolId,state.classId);if(!c){state.view="school";return renderSchool()}
+ class="schools-welcome-copy"><h2>تمرکز بر تدریس</h2><p class="schools-product-intro">مدیریت کلاس، ارزشیابی و طراحی آزمون؛ یکپارچه و در دسترس.</p></div><button \
+type="button" class="schools-about" data-about-action="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><c\
+ircle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><span>درباره و ارتباط</span></button></section>`;h+='<section id="attendanceReminde\
+rRegion" class="no-print" aria-live="polite"></section>';h+=renderTodayAgenda();h+=dashboardDirectory(db.schools,"schools");h+=renderEntityQuickCreate("school",
+!db.schools.length);return h}function renderSchool(){const school=getSchool(state.schoolId);if(!school){state.view="schools";return renderSchools()}let h=headerHtml()+
+breadcrumbHtml([{label:"مدرسه‌ها",action:"ui-school-class:2"},{label:school.name},{label:"کلاس‌ها"}]);h+=dashboardDirectory(school.classes,"cla\
+sses",school.id);h+=renderEntityQuickCreate("class",!school.classes.length);return h}function classroomTabsHtml(label,items,compact=false){return'<div class="ta\
+bs classroom-tabs'+(compact?" classroom-tabs-compact":"")+'" role="group" aria-label="'+esc(label)+'">'+items.map(({tab,action,icon,title,detail=""})=>{const active=state.
+tab===tab;return`<button type="button" class="classroom-tab${active?" active":""}" aria-pressed="${active}" data-legacy-click="${esc(action)}"><span class="clas\
+sroom-tab-icon" aria-hidden="true">${EduIcons.html(icon)}</span><span class="classroom-tab-label">${esc(title)}${detail?`<span class="classroom-tab-detail"> ${esc(
+detail)}</span>`:""}</span></button>`}).join("")+"</div>"}function renderClass(){const c=getClassObj(state.schoolId,state.classId);if(!c){state.view="school";return renderSchool()}
 const school=getSchool(state.schoolId);let h=headerHtml();h+=breadcrumbHtml([{label:"مدرسه‌ها",action:"ui-school-class:6"},{label:school.name,action:"u\
 i-school-class:7",schoolId:school.id},{label:c.name},{label:state.tab==="students"?"دانش‌آموزان":"درس‌ها"}]);h+=classroomTabsHtml("بخش‌های کل\
 اس",[{tab:"lessons",action:"ui-school-class:10",icon:"book",title:"دروس"},{tab:"students",action:"ui-school-class:11",icon:"users",title:"دانش‌آموزان"}],

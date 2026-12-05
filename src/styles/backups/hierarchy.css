@@ -2,6 +2,12 @@
 @media screen {
   :is(#modalBody, #app)
     #backupHub
+    .backup-automatic
+    > .backup-automatic-notice {
+    margin-block: 12px;
+  }
+  :is(#modalBody, #app)
+    #backupHub
     .backup-automatic-notice
     :is(.backup-file-purpose, .backup-notice-filename) {
     display: none;
@@ -85,7 +91,9 @@
   :is(#modalBody, #app) #backupHub .backup-file-details > div {
     min-width: 0;
   }
-  :is(#modalBody, #app) #backupHub .backup-file-name-row {
+  :is(#modalBody, #app)
+    #backupHub
+    :is(.backup-file-name-row, .backup-file-location-row) {
     grid-column: 1/-1;
   }
   :is(#modalBody, #app) #backupHub .backup-file-details dt {

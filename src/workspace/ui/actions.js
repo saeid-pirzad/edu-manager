@@ -103,7 +103,7 @@ function installWorkspaceActions() {
     ],
     ["periods", () => openAcademicYear()],
     ["term-records", () => openPeriods()],
-    ["backups", () => openBackups()],
+    ["backups", (button) => openBackups({ tab: button?.dataset?.backupScope })],
     ["open-wipe", () => wipeAllV24()],
     ["discard-drafts", () => discardDrafts()],
     ["review-drafts", () => reviewDrafts()],

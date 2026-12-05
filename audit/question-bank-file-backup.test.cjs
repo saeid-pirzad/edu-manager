@@ -244,6 +244,8 @@ test("restore and continue saves only to the actual selected source and future e
   assert.equal(result.restored, true);
   assert.equal(result.active, true);
   assert.equal(f.config().handle, source.handle);
+  assert.equal(f.service.state().size, Buffer.byteLength(source.text()));
+  assert.equal(f.config().size, f.service.state().size);
   assert.equal(f.bank().questions[0].text, "پرسش بازیابی‌شده");
   assert.equal(source.handle.writes, 1);
   assert.equal(f.target.text(), oldText);
@@ -275,6 +277,8 @@ for (const mode of ["denied", "throws"])
     assert.equal(f.service.state().state, "permission");
     assert.equal(f.config().handle, source.handle);
     assert.equal(f.config().savedAt, "");
+    assert.equal(f.config().size, Buffer.byteLength(source.text()));
+    assert.equal(f.service.state().size, f.config().size);
     assert.equal(source.handle.opens, 0);
     assert.equal(f.target.text(), oldText);
     assert.equal(await f.service.sync(), false);
@@ -589,6 +593,137 @@ test("connection activates only after verified JSON write and persists a device-
   assert.equal(D.size(f.bank()).includes("file-backup"), false);
   assert.match(f.service.suggestedName(), /^Classyar-QuestionBank\.json$/);
 });
+test("connected size comes from the verified UTF-8 file and stays out of the bank export", async () => {
+  const f = fixture();
+  f.change((bank) => {
+    bank.questions[0].text = "پرسش شبکه: نویسهٔ فارسی، café و 🖥️";
+  });
+  assert.equal(f.service.state().size, undefined);
+  assert.equal(await f.service.choose(), true);
+  const text = f.target.text(),
+    bytes = Buffer.byteLength(text, "utf8");
+  assert.ok(bytes > text.length);
+  assert.equal(f.service.state().size, bytes);
+  assert.equal(f.config().size, bytes);
+  assert.equal(Object.hasOwn(f.bank(), "size"), false);
+  assert.equal(Object.hasOwn(JSON.parse(text), "size"), false);
+  assert.equal(Object.hasOwn(JSON.parse(D.size(f.bank())), "size"), false);
+
+  f.change((bank) => {
+    bank.questions[0].text += "؛ متن افزودهٔ سؤال";
+  });
+  assert.equal(await f.service.sync(), true);
+  assert.equal(f.service.state().size, Buffer.byteLength(f.target.text()));
+  assert.equal(f.config().size, f.service.state().size);
+  assert.equal(f.target.handle.writes, 2);
+});
+
+test("legacy size stays unknown without permission and refreshes on a verified no-op without rewriting", async () => {
+  const f = fixture();
+  await f.service.choose();
+  delete f.config().size;
+  f.target.permission("prompt");
+  const peer = f.create(),
+    bytes = Buffer.byteLength(f.target.text()),
+    getFile = f.target.handle.getFile;
+  let reads = 0;
+  f.target.handle.getFile = async () => {
+    reads++;
+    return getFile();
+  };
+  await peer.init();
+  assert.equal(peer.state().state, "permission");
+  assert.equal(peer.state().size, undefined);
+  assert.equal(reads, 0);
+  assert.equal(f.target.handle.requests, 0);
+  assert.equal(f.target.handle.writes, 1);
+
+  f.target.permission("granted");
+  assert.equal(await peer.sync(), true);
+  assert.equal(peer.state().state, "active");
+  assert.equal(peer.state().size, bytes);
+  assert.equal(reads, 1);
+  assert.equal(f.target.handle.requests, 0);
+  assert.equal(f.target.handle.writes, 1);
+  assert.equal(f.config().size, undefined);
+  peer.dispose();
+});
+
+for (const size of [undefined, null, -1, 0.5, NaN, Infinity, "123"])
+  test(`invalid or missing persisted size is never presented as zero: ${String(size)}`, async () => {
+    const f = fixture();
+    await f.service.choose();
+    f.config().size = size;
+    f.target.permission("prompt");
+    const peer = f.create();
+    await peer.init();
+    assert.equal(peer.state().state, "permission");
+    assert.equal(peer.state().size, undefined);
+    assert.equal(f.target.handle.requests, 0);
+    assert.equal(f.target.handle.writes, 1);
+    peer.dispose();
+  });
+
+test("permission, pause and failure keep the last verified size; disconnect forgets it", async () => {
+  const f = fixture();
+  await f.service.choose();
+  const bytes = Buffer.byteLength(f.target.text()),
+    peer = f.create();
+  f.target.permission("prompt");
+  await peer.init();
+  assert.equal(peer.state().size, bytes);
+  assert.equal(peer.state().state, "permission");
+  assert.equal(f.target.handle.requests, 0);
+  await peer.suspend();
+  assert.equal(peer.state().state, "paused");
+  assert.equal(peer.state().size, bytes);
+  f.target.permission("granted");
+  assert.equal(await peer.saveNow(() => true), true);
+  f.change((bank) => {
+    bank.questions[0].text += "؛ ویرایش نوشته‌نشدهٔ فارسی";
+  });
+  f.target.fail(true);
+  assert.equal(await peer.sync(), false);
+  assert.equal(peer.state().state, "error");
+  assert.equal(peer.state().size, bytes);
+  assert.equal(f.config().size, bytes);
+  assert.equal(Buffer.byteLength(f.target.text()), bytes);
+  assert.equal(await peer.stop(), true);
+  assert.equal(peer.state().connected, false);
+  assert.equal(peer.state().size, undefined);
+  assert.equal(f.config(), null);
+  peer.dispose();
+});
+
+test("a verified write whose connection persistence fails does not publish the new size", async () => {
+  const f = fixture();
+  await f.service.choose();
+  const bytes = f.config().size;
+  f.change((bank) => {
+    bank.questions[0].text += "؛ متن بلندتر برای اندازهٔ جدید فایل";
+  });
+  f.failPersist(true);
+  assert.equal(await f.service.sync(), false);
+  assert.equal(f.service.state().state, "error");
+  assert.ok(Buffer.byteLength(f.target.text()) > bytes);
+  assert.equal(f.service.state().size, bytes);
+  assert.equal(f.config().size, bytes);
+});
+
+test("a selected file with unavailable size metadata is not estimated from the serialized bank", async () => {
+  const f = fixture(),
+    getFile = f.target.handle.getFile;
+  f.target.handle.getFile = async () => {
+    const file = await getFile();
+    delete file.size;
+    return file;
+  };
+  assert.equal(await f.service.choose(), true);
+  assert.equal(f.service.state().size, undefined);
+  assert.equal(f.config().size, undefined);
+  assert.ok(Buffer.byteLength(f.target.text()) > 0);
+});
+
 test("updates the same file from fresh committed data and avoids unchanged rewrites", async () => {
   const f = fixture();
   await f.service.choose();
@@ -983,6 +1118,22 @@ function deferred() {
   return { promise, resolve };
 }
 
+function retireAfterMetadataCommit(f, when = 1) {
+  const writeBackup = f.repository.writeBackup,
+    publications = [];
+  let current = true,
+    commits = 0;
+  f.repository.writeBackup = async (...args) => {
+    const result = await writeBackup(...args);
+    if (++commits === when) current = false;
+    return result;
+  };
+  f.service.subscribe((state) => {
+    if (!current) publications.push(state);
+  });
+  return { isCurrent: () => current, publications };
+}
+
 test("retired manual file controls cannot start a picker, permission request or disconnect", async () => {
   const f = fixture();
   await f.service.choose();
@@ -1303,3 +1454,172 @@ for (const action of ["choose", "saveNow", "stop"])
       }
     }
   });
+
+for (const action of ["choose", "saveNow", "stop"])
+  test(`retiring immediately after metadata commits cannot publish a successful manual ${action}`, async () => {
+    const f = fixture();
+    await f.service.choose();
+    const original = f.target.text(),
+      connection = f.config(),
+      next = f.file("Classyar-QuestionBank(8).json");
+    f.change(
+      (bank) => (bank.questions[0].text = "committed before retirement"),
+    );
+    f.choose(next);
+    const owner = retireAfterMetadataCommit(f),
+      options = { isCurrent: owner.isCurrent },
+      result =
+        action === "saveNow"
+          ? await f.service.saveNow(undefined, options)
+          : await f.service[action](options);
+    assert.equal(owner.isCurrent(), false);
+    assert.equal(result, false);
+    assert.equal(
+      owner.publications.some((state) => state.state === "active"),
+      false,
+    );
+    if (action === "stop") {
+      assert.equal(
+        f.config(),
+        null,
+        "The real disconnection commit is not undone",
+      );
+      assert.deepEqual(owner.publications, []);
+      assert.equal(f.target.text(), original);
+      assert.equal(f.target.handle.writes, 1);
+    } else {
+      assert.equal(f.service.state().state, "error");
+      assert.match(f.service.state().message, /فایل نوشته شد/);
+      assert.doesNotMatch(f.service.state().message, /فایل به‌روز نشد/);
+      const written = action === "choose" ? next : f.target;
+      assert.equal(f.config().handle, written.handle);
+      assert.equal(f.config().size, Buffer.byteLength(written.text()));
+      assert.ok(Number.isFinite(new Date(f.config().savedAt).getTime()));
+      assert.equal(
+        JSON.parse(written.text()).questions[0].text,
+        "committed before retirement",
+      );
+      if (action === "choose") {
+        assert.notEqual(f.config().id, connection.id);
+        assert.equal(next.handle.writes, 1);
+        assert.equal(f.target.text(), original);
+      } else {
+        assert.equal(f.config().id, connection.id);
+        assert.equal(f.target.handle.writes, 2);
+      }
+    }
+  });
+
+test("retiring after unchanged-file suspension metadata commits cannot publish reactivation or write the file again", async () => {
+  const f = fixture();
+  await f.service.choose();
+  await f.service.suspend();
+  const original = f.target.text(),
+    owner = retireAfterMetadataCommit(f);
+  const result = await f.service.sync({
+    approved: true,
+    expectedRevision: f.bank().revision,
+    isCurrent: owner.isCurrent,
+  });
+  assert.equal(owner.isCurrent(), false);
+  assert.equal(result, false);
+  assert.deepEqual(owner.publications, []);
+  assert.equal(f.config().suspended, undefined);
+  assert.equal(f.target.text(), original);
+  assert.equal(f.target.handle.writes, 1);
+});
+
+test("retiring after source-drop suspension metadata commits preserves the protective pause without stale notifications or file writes", async () => {
+  const f = fixture();
+  await f.service.choose();
+  const original = f.target.text();
+  f.change((bank) => (bank.questions = []));
+  const owner = retireAfterMetadataCommit(f);
+  assert.equal(await f.service.sync({ isCurrent: owner.isCurrent }), false);
+  assert.equal(owner.isCurrent(), false);
+  assert.deepEqual(owner.publications, []);
+  assert.equal(f.config().suspended, "source-drop");
+  assert.equal(f.target.text(), original);
+  assert.equal(f.target.handle.writes, 1);
+});
+
+for (const [checkpoint, commit] of [
+  ["pause", 1],
+  ["attachment", 2],
+  ["continuation", 3],
+])
+  test(`retiring after restore ${checkpoint} metadata commits cannot publish late success or write the protected old file`, async () => {
+    const f = fixture();
+    await f.service.choose();
+    const original = f.bank(),
+      oldText = f.target.text(),
+      source = restoreFile(f),
+      preview = await f.service.previewRestore(source.handle),
+      owner = retireAfterMetadataCommit(f, commit),
+      operation = f.service.restore(preview, { isCurrent: owner.isCurrent });
+    if (checkpoint === "pause") {
+      await assert.rejects(operation, /لغو شد/);
+      assert.deepEqual(f.bank(), original);
+      assert.equal(f.config().suspended, "restore");
+    } else {
+      const result = await operation;
+      assert.equal(result.restored, true);
+      assert.equal(result.active, false);
+      assert.equal(f.bank().questions[0].text, "پرسش بازیابی‌شده");
+      assert.equal(f.config().handle, source.handle);
+      if (checkpoint === "attachment") {
+        assert.equal(f.config().suspended, "restore-source");
+        assert.equal(f.config().savedAt, "");
+      } else {
+        assert.equal(f.config().suspended, undefined);
+        assert.equal(f.service.state().state, "error");
+        assert.match(f.service.state().message, /فایل نوشته شد/);
+        assert.equal(
+          JSON.parse(source.text()).questions[0].text,
+          "پرسش بازیابی‌شده",
+        );
+      }
+    }
+    assert.equal(owner.isCurrent(), false);
+    assert.equal(
+      owner.publications.some((state) => state.state !== "error"),
+      false,
+    );
+    assert.equal(f.target.text(), oldText);
+    assert.equal(f.target.handle.writes, 1);
+    assert.equal(source.handle.writes, checkpoint === "continuation" ? 1 : 0);
+  });
+
+test("retiring just after a manual-only restore commits reports the restored data without publishing inactive success", async () => {
+  const f = fixture(),
+    source = restoreFile(f),
+    file = {
+      name: source.handle.name,
+      size: Buffer.byteLength(source.text()),
+      text: async () => source.text(),
+    },
+    preview = await f.service.previewRestore(file),
+    save = f.repository.save,
+    publications = [];
+  let current = true;
+  f.repository.save = async (...args) => {
+    const saved = await save(...args);
+    current = false;
+    return saved;
+  };
+  f.service.subscribe((state) => {
+    if (!current) publications.push(state);
+  });
+  const result = await f.service.restore(preview, {
+    isCurrent: () => current,
+  });
+  assert.equal(current, false);
+  assert.equal(result.restored, true);
+  assert.equal(result.connected, false);
+  assert.equal(result.active, false);
+  assert.deepEqual(publications, []);
+  assert.equal(f.bank().questions[0].text, "پرسش بازیابی‌شده");
+  assert.equal(f.config(), null);
+  assert.equal(f.target.handle.opens, 0);
+  assert.equal(source.handle.opens, 0);
+});

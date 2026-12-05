@@ -24,11 +24,38 @@ module.exports = async function annualBackupRoundtrip() {
     throw Error("Annual complete-backup action timed out");
   };
   const click = (action) => {
-    const button = document.querySelector(
-      '[data-workspace-action="' + action + '"]',
-    );
+    const selector = '[data-workspace-action="' + action + '"]',
+      button =
+        document.querySelector("#backupSchoolPanel " + selector) ||
+        document.querySelector(selector);
     if (!button) throw Error("Missing action: " + action);
     button.click();
+  };
+  const fileConnection = (owner = document) =>
+    new Promise((resolve, reject) => {
+      const request = owner.defaultView.EduV24.test
+        .getConnection()
+        .transaction("drafts")
+        .objectStore("drafts")
+        .get("EduManager.singleFile");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  const confirmedSchoolSave = async () => {
+    const summary = document.getElementById("singleFileSummary");
+    if (
+      summary?.querySelector(".backup-connection")?.dataset.state !== "active"
+    )
+      return false;
+    const saved = await fileConnection();
+    return (
+      Number.isFinite(new Date(saved?.savedAt).getTime()) &&
+      Number.isSafeInteger(saved?.size) &&
+      saved.size > 0 &&
+      summary.querySelector("time")?.dateTime === saved.savedAt &&
+      Number(summary.querySelector(".backup-file-size")?.dataset.sizeBytes) ===
+        saved.size
+    );
   };
   const restore = async (value) => {
     closeModal();
@@ -340,11 +367,7 @@ module.exports = async function annualBackupRoundtrip() {
     await EduV24.openBackups();
     click("single-file-choose");
     fileConnected = true;
-    await wait(() =>
-      document
-        .querySelector("#singleFileStatus .backup-file-detail")
-        ?.textContent.startsWith("ذخیره شد:"),
-    );
+    await wait(() => confirmedSchoolSave());
     const automatic = JSON.parse(await (await handle.getFile()).text());
     check(
       "ANNUAL_BACKUP05",
@@ -401,11 +424,7 @@ module.exports = async function annualBackupRoundtrip() {
     repairTx.objectStore("reports").delete("annual-corrupt-report");
     await repairDone;
     click("single-file-save");
-    await wait(() =>
-      document
-        .querySelector("#singleFileStatus .backup-file-detail")
-        ?.textContent.startsWith("ذخیره شد:"),
-    );
+    await wait(() => confirmedSchoolSave());
 
     const protectedMirror = await (await handle.getFile()).text();
     await restore(full);
@@ -428,15 +447,39 @@ module.exports = async function annualBackupRoundtrip() {
     reopenedFrame.src = location.href;
     document.body.append(reopenedFrame);
     await wait(() => reopenedFrame.contentWindow.EduV24?.test.getState().ready);
-    await wait(() =>
-      reopenedFrame.contentWindow.document
-        .getElementById("singleFileBadge")
-        ?.textContent.includes("پس از بازیابی"),
+    await wait(
+      () =>
+        reopenedFrame.contentDocument.querySelector(
+          '#welcomeFileSummary .welcome-storage-indicator[data-scope="school"]',
+        )?.dataset.state === "paused" &&
+        reopenedFrame.contentDocument.getElementById("fileAccessDialog")
+          ?.open &&
+        reopenedFrame.contentDocument
+          .querySelector(
+            '#fileAccessDialog .file-access-file[data-scope="school"][data-state="paused"] .file-access-message',
+          )
+          ?.textContent.includes("پس از بازیابی"),
     );
+    const reopenedConfig = await fileConnection(reopenedFrame.contentDocument);
     check(
       "ANNUAL_BACKUP_FILE_REOPEN",
       "A second real document reopens the suspended handle without overwriting its preserved bytes",
-      (await (await handle.getFile()).text()) === protectedMirror,
+      reopenedConfig?.suspension === "restore" &&
+        reopenedFrame.contentDocument.getElementById("fileAccessDialog")
+          ?.open &&
+        reopenedFrame.contentDocument.querySelector(
+          '#welcomeFileSummary .welcome-storage-indicator[data-scope="school"]',
+        )?.dataset.active === "false" &&
+        !reopenedFrame.contentDocument.querySelector(
+          '#fileAccessDialog [data-scope="school"].file-access-permission',
+        ) &&
+        reopenedFrame.contentDocument.querySelector(
+          '#fileAccessDialog [data-scope="school"].file-access-settings:enabled',
+        ) &&
+        !reopenedFrame.contentDocument.querySelector(
+          "#singleFileBadge,#questionBankFileBadge,#welcomeFileErrors,.welcome-storage-strip,.welcome-storage-item",
+        ) &&
+        (await (await handle.getFile()).text()) === protectedMirror,
     );
     reopenedFrame.remove();
     reopenedFrame = null;

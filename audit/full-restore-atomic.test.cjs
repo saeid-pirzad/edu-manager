@@ -267,16 +267,75 @@ test("school restoration preserves an unsaved bank draft before replacing any sc
 
 test("synchronous write failure rolls back all clears and queued restore writes", async () => {
   const { c, committed, aborted } = fixture({ syncFailure: true });
+  let gateCalls = 0;
+  c.paintFileAccessGate = () => gateCalls++;
   await assert.rejects(c.restoreFullBackup(), /synchronous write failure/);
   assert.equal(committed.length, 0);
   assert.equal(aborted(), true);
+  assert.equal(
+    gateCalls,
+    0,
+    "An aborted replacement must not open the completion gate",
+  );
 });
 test("asynchronous transaction failure preserves the current workspace", async () => {
   const { c, committed } = fixture({ asyncFailure: true });
+  let gateCalls = 0;
+  c.paintFileAccessGate = () => gateCalls++;
   await assert.rejects(c.restoreFullBackup(), /asynchronous write failure/);
   assert.equal(committed.length, 0);
   assert.equal(c.workspace.id, "original");
+  assert.equal(
+    gateCalls,
+    0,
+    "A failed replacement must not publish the completion gate",
+  );
 });
+
+for (const continuation of [false, true])
+  test(`successful full restore rechecks file access only after releasing lifecycle locks${continuation ? " and finishing file continuation" : " without a continuation"}`, async () => {
+    const f = continuation
+      ? restoreContinuationFixture({ permission: "denied" })
+      : fixture();
+    let gateCalls = 0,
+      committedAtGate,
+      fileWrites = 0;
+    const handle = f.handle || { name: "Classyar-Classroom.json" };
+    handle.createWritable = () => {
+      fileWrites++;
+      throw Error("A completion status check must not write an external file");
+    };
+    if (!continuation) {
+      const previous = {
+        key: "file",
+        connectionId: "previous",
+        handle,
+        savedAt: "2026-12-06T10:00:00Z",
+      };
+      f.stores.drafts.set(previous.key, previous);
+      f.c.singleFile = previous;
+    }
+    f.c.paintFileAccessGate = () => {
+      gateCalls++;
+      assert.equal(vm.runInContext("fullRestoreBusy", f.c), false);
+      assert.equal(f.c.periodLoading, false);
+      assert.equal(f.c.workspace.id, "source");
+      assert.equal(
+        f.c.singleFile.suspension,
+        continuation ? "restore-source" : "restore",
+      );
+      if (continuation) assert.equal(f.events.at(-1), "denied");
+      committedAtGate = f.committed.length;
+    };
+    assert.equal(await f.c.restoreFullBackup(), 1);
+    assert.equal(gateCalls, 1);
+    assert.equal(
+      f.committed.length,
+      committedAtGate,
+      "Completion must not enqueue new database writes",
+    );
+    assert.equal(fileWrites, 0);
+  });
 test("full restore preserves period identities and closed status without creating an operation backup", async () => {
   const { c, committed } = fixture();
   assert.equal(await c.restoreFullBackup(), 1);

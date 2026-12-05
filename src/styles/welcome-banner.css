@@ -86,14 +86,14 @@
     width: auto;
     min-height: 44px;
     margin: 0;
-    padding: 8px 14px;
+    padding: 8px 16px;
     gap: 8px;
     border: 1px solid var(--theme-primary-line);
     border-radius: 12px;
     background: var(--theme-surface-subtle);
     color: var(--theme-primary);
     box-shadow: 0 3px 10px #2d344010;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     line-height: 1.8;
     white-space: nowrap;
@@ -126,6 +126,21 @@
     color: var(--theme-muted);
     font-size: 13px;
     line-height: 1.95;
+  }
+  #app .workflow-welcome.schools-welcome .schools-product-intro {
+    font-size: clamp(12px, calc(10px + 0.4vw), 16px);
+  }
+}
+@media screen and (min-width: 701px) and (max-width: 1024px) {
+  :is(#app, #deputyApp) .workflow-welcome.schools-welcome .schools-about {
+    padding-inline: 12px;
+    gap: 7px;
+    font-size: 12px;
+  }
+  :is(#app, #deputyApp) .workflow-welcome.schools-welcome .schools-about svg {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
   }
 }
 @media screen and (max-width: 700px) {
@@ -170,6 +185,37 @@
   :is(#app, #deputyApp) .workflow-welcome.schools-welcome p {
     font-size: 12px;
   }
+  :is(#app, #deputyApp) .workflow-welcome.schools-welcome .schools-about {
+    padding: 6px 10px;
+    gap: 6px;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+  :is(#app, #deputyApp) .workflow-welcome.schools-welcome .schools-about svg {
+    width: 14px;
+    height: 14px;
+    flex-basis: 14px;
+  }
+  #app .workflow-welcome.schools-welcome .schools-product-intro {
+    font-size: clamp(9px, 2.4vw, 12px);
+    white-space: nowrap;
+  }
+}
+@media screen and (max-width: 359px) {
+  #app .workflow-welcome.schools-welcome {
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 8px;
+    padding-inline: 12px;
+  }
+  #app .schools-welcome-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  #app .schools-welcome-icon svg {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 @media screen {
@@ -208,37 +254,6 @@
     justify-self: end;
     margin: 0;
   }
-  #app .schools-file-summary {
-    display: grid;
-    gap: 1px;
-    min-width: 0;
-    max-width: 100%;
-    color: var(--theme-muted);
-    font-size: 10px;
-    line-height: 1.8;
-  }
-  #app .schools-period-context .schools-file-name {
-    display: block;
-    text-align: right;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: inherit;
-    font-size: 10px;
-    font-weight: 400;
-    line-height: 1.8;
-  }
-  #app .schools-file-meta {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    color: var(--theme-muted);
-    font-size: 9px;
-    line-height: 1.8;
-  }
-  #app .schools-file-meta time {
-    font-variant-numeric: tabular-nums;
-  }
   #app .schools-period-context > span {
     white-space: nowrap;
     color: var(--theme-ink);
@@ -251,91 +266,95 @@
     font-weight: 800;
   }
   #app #welcomeFileSummary {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-column: 1 / -1;
-    grid-row: 2;
-    gap: 16px;
-    margin-top: 2px;
-    padding-top: 12px;
-    border-top: 1px solid var(--theme-primary-line);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #app #welcomeFileSummary .welcome-storage-indicator {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 9px;
+    box-sizing: border-box;
+    min-width: 0;
+    width: auto;
+    max-width: 100%;
+    min-height: 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--theme-ink);
+    box-shadow: none;
+    text-align: start;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.8;
+    white-space: nowrap;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  #app #welcomeFileSummary .welcome-storage-indicator::before {
+    content: "";
+    flex: 0 0 10px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--status-danger);
+  }
+  #app
+    #welcomeFileSummary
+    .welcome-storage-indicator[data-active="true"]::before {
+    background: var(--status-success);
+    animation: welcome-storage-pulse 2.4s ease-out infinite;
+  }
+  #app #welcomeFileSummary .welcome-storage-indicator:focus-visible {
+    outline: 2px solid var(--theme-focus);
+    outline-offset: 3px;
+  }
+}
+@keyframes welcome-storage-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--status-success-line);
+  }
+  60% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app
+    #welcomeFileSummary
+    .welcome-storage-indicator[data-active="true"]::before {
+    animation: none;
+  }
+}
+@media screen and (max-width: 600px) {
+  #app .schools-welcome-footer {
+    gap: 0 10px;
   }
   #app .schools-welcome-footer .schools-period-context {
     display: contents;
   }
-  #app .schools-welcome-footer {
-    row-gap: 4px;
+  #app .schools-welcome-footer .schools-period-context > span {
+    grid-column: 1;
+    grid-row: 1;
+    white-space: normal;
   }
-  #app .welcome-storage-item {
-    display: grid;
-    align-content: start;
-    gap: 3px;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    line-height: 1.7;
-  }
-  #app .welcome-storage-item + .welcome-storage-item {
-    padding-inline-start: 12px;
-    border-inline-start: 1px solid var(--theme-primary-line);
-  }
-  #app .welcome-storage-heading {
-    display: grid;
-    grid-template-rows: 18px 18px;
-    justify-items: start;
-    align-items: center;
-    gap: 2px;
-    margin: 0;
-    color: var(--theme-ink);
-    font-size: 10px;
-  }
-  #app .welcome-storage-heading strong {
-    font-weight: 700;
-    line-height: 18px;
-    white-space: nowrap;
-  }
-  #app .welcome-storage-state {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    width: fit-content;
-    padding: 1px 6px;
-    border-radius: 4px;
-    background: var(--theme-surface-muted);
-    color: var(--theme-muted);
-    font-size: 9px;
-    font-weight: 500;
-    line-height: 16px;
-  }
-  #app .welcome-storage-state::before {
-    content: "";
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: currentColor;
-  }
-  #app .welcome-storage-item[data-state="review"] .welcome-storage-state {
-    color: var(--status-danger);
-    background: var(--status-danger-soft);
-    font-weight: 600;
-  }
-  #app .welcome-storage-item[data-state="connected"] .welcome-storage-state {
-    color: var(--status-success);
-    background: var(--status-success-soft);
-  }
-  #app .schools-period-context .welcome-storage-item .schools-file-name {
-    display: block;
-    max-width: 100%;
-    color: var(--theme-muted);
-    font-size: 9px;
-    font-weight: 500;
-  }
-  #app .welcome-storage-item[data-state="inactive"] > .schools-file-meta {
-    display: none;
-  }
-  #app .welcome-storage-item .schools-file-meta time {
-    color: var(--theme-ink);
-    font-weight: 500;
+  #app .schools-welcome-footer #welcomeFileSummary {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }
 

@@ -143,7 +143,7 @@
         isRich =
           !!control.closest(rich) ||
           control.matches(
-            ".session-open,.session-setup-recent-item,.entity-enter,.lesson-enter,.header-home,.attendance-reminder-open",
+            ".session-open,.session-setup-recent-item,.entity-enter,.lesson-enter,.header-home,.attendance-reminder-open,.welcome-storage-indicator",
           ),
         name =
           (control.matches(".grade-clear") ? "eraser" : null) ||

@@ -910,39 +910,37 @@ main({
         mobile: false,
       });
       check(
-        `named school and bank permission rows stack and renew independently ${permissionWidth}`,
+        `connected bank permission uses an independent blocking dialog without changing school or question data ${permissionWidth}`,
         await evaluate(`(async()=>{
       goSchools();
-      const service=EduQuestionBankFileBackup.service,methods=['subscribe','init','state','saveNow','supported','choose'],original=Object.fromEntries(methods.map(k=>[k,service[k]])),callbacks=new Set();
+      const service=EduQuestionBankFileBackup.service,methods=['subscribe','init','state','saveNow','supported','choose'],original=Object.fromEntries(methods.map(k=>[k,service[k]])),callbacks=new Set(),nativeConfirm=window.confirm;
       const before=JSON.stringify(await EduQuestionBankRepository.read()),config=await EduQuestionBankRepository.readBackup();
+      const schoolBefore=JSON.stringify(db),schoolConnection=()=>new Promise((resolve,reject)=>{const tx=EduV24.test.getConnection().transaction('drafts'),request=tx.objectStore('drafts').get('EduManager.singleFile');tx.oncomplete=()=>resolve(JSON.stringify(request.result));tx.onabort=()=>reject(tx.error)}),schoolConfig=await schoolConnection();
       const localBefore=JSON.stringify(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]));
       const name='Classyar-QuestionBank (2).json',savedAt='2026-11-17T08:30:00.000Z';
-      let calls=0,choices=0,state={state:'permission',connected:true,name,savedAt,message:'مجوز فایل نیاز به تأیید دارد.'};
-      service.subscribe=fn=>{callbacks.add(fn);fn(state);return()=>callbacks.delete(fn);};service.init=async()=>{};service.state=()=>state;service.supported=()=>true;
-      const emit=next=>{state=next;for(const fn of callbacks)fn(state);dispatchEvent(new Event('edu-question-bank-file-status'));};
+      let calls=0,choices=0,fileState={state:'permission',connected:true,name,savedAt,message:'مجوز فایل نیاز به تأیید دارد.'};
+      service.subscribe=fn=>{callbacks.add(fn);fn(fileState);return()=>callbacks.delete(fn);};service.init=async()=>{};service.state=()=>fileState;service.supported=()=>true;
+      const emit=next=>{fileState=next;for(const fn of callbacks)fn(fileState);dispatchEvent(new Event('edu-question-bank-file-status'));};
       service.choose=()=>{choices++;return Promise.resolve(false);};
       service.saveNow=()=>{calls++;emit({state:'active',connected:true,name,savedAt,message:'ذخیره شد'});return Promise.resolve(true);};
       try {
         await EduQuestionBankUI.open();document.querySelector('.qb-tabs button').click();
-        const school=document.getElementById('singleFileBadge'),schoolName='MySchool-1405-08-26.json';
-        school.hidden=false;
-        school.querySelector('.single-file-message').insertAdjacentHTML('beforeend','<bdi class="backup-notice-filename" dir="ltr">'+schoolName+'</bdi>');
-        const schoolAction=document.createElement('button');schoolAction.className='single-file-permission-action';schoolAction.textContent='اجازه مجدد';school.append(schoolAction);
-        const notice=document.getElementById('questionBankFileBadge'),button=notice.querySelector('button'),a=school.getBoundingClientRect(),b=notice.getBoundingClientRect();
-        const shown=button.textContent==='اجازه مجدد'&&!document.querySelector('.qb-storage-bar,.qb-storage-state')&&notice.textContent.includes('مجوز فایل نیاز به تأیید دارد.')&&school.querySelector('.backup-file-purpose').textContent==='اطلاعات مدرسه'&&notice.querySelector('.backup-file-purpose').textContent==='بانک سؤال و آزمون‌ها'&&notice.querySelector('bdi').textContent===name&&button.getAttribute('aria-label').includes(name)&&b.top>=a.bottom+4&&Math.abs(a.left-b.left)<1&&Math.abs(a.right-b.right)<1&&school.scrollWidth<=school.clientWidth+1&&notice.scrollWidth<=notice.clientWidth+1&&[button,schoolAction].every(n=>n.getBoundingClientRect().height>=44);
-        button.click();await Promise.resolve();
-        const direct=shown&&calls===1&&!school.hidden&&document.getElementById('questionBankFileBadge').hidden&&!document.querySelector('#modal:not(.hidden) .qb-backup')&&!document.querySelector('.qb-storage-bar')&&service.state().state==='active';
+        const page=document.querySelector('.qb-page'),gate=()=>document.getElementById('fileAccessDialog'),row=scope=>gate().querySelector('.file-access-file[data-scope="'+scope+'"]'),permission=scope=>row(scope)?.querySelector('.file-access-permission'),button=permission('bank'),tick=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const shown=gate().tagName==='DIALOG'&&gate().open&&gate().matches(':modal')&&gate().parentElement===document.body&&button.textContent==='تأیید مجوز'&&!button.disabled&&!row('school')&&button.parentElement===row('bank')&&!row('bank').querySelector('button button')&&!document.querySelector('#welcomeFileSummary,#singleFileBadge,#questionBankFileBadge,.qb-storage-bar,.qb-storage-state')&&button.getAttribute('aria-label')==='تأیید مجوز فایل · بانک سؤال و آزمون‌ها'&&row('bank').querySelector('.file-access-name').textContent===name&&[...gate().querySelectorAll('button')].every(n=>n.getBoundingClientRect().height>=44&&n.getBoundingClientRect().width>=44)&&[gate(),row('bank')].every(n=>n.scrollWidth<=n.clientWidth+1)&&calls===0;
+        button.focus();button.click();await tick();
+        const direct=shown&&calls===1&&!gate().open&&document.querySelector('.qb-page')===page&&page.isConnected&&!document.querySelector('#modal:not(.hidden) .qb-backup')&&!document.querySelector('.qb-storage-bar')&&service.state().state==='active';
         emit({state:'permission',connected:true,name,savedAt,message:'مجوز فایل نیاز به تأیید دارد.'});
         await __qbOpenBackup();
         const summary=()=>document.querySelector('.qb-file-summary'),fileName=()=>summary().querySelector('.schools-file-name');
-        const visible=document.querySelector('details.qb-backup-automatic').open&&fileName().textContent===name&&!fileName().hidden&&fileName().dir==='auto'&&fileName().title===name&&summary().querySelector('time').dateTime===savedAt&&document.querySelector('.qb-file-status .backup-file-detail').textContent===state.message;
+        const visible=document.querySelector('details.qb-backup-automatic').open&&fileName().textContent===name&&!fileName().hidden&&fileName().dir==='auto'&&fileName().title===name&&summary().querySelector('time').dateTime===savedAt&&document.querySelector('.qb-file-status .backup-file-detail').textContent===fileState.message;
         const localRenew=document.querySelector('.qb-file-save');
         const oneAction=!!localRenew&&!localRenew.hidden&&!localRenew.disabled&&localRenew.textContent==='ذخیره اکنون'
           &&document.querySelector('.qb-file-save').textContent==='ذخیره اکنون'
           &&document.querySelectorAll('.qb-backup-automatic .single-file-permission-action').length===0
           &&document.querySelectorAll('.qb-backup-automatic .backup-automatic-actions button').length===3
-          &&!document.getElementById('questionBankFileBadge').hidden
-          &&!document.querySelector('#questionBankFileBadge button').closest('[inert]');
+          &&!gate().open
+          &&!localRenew.closest('[inert]')
+          &&!document.querySelector('#singleFileBadge,#questionBankFileBadge');
         localRenew.click();await Promise.resolve();
         const renewed=oneAction&&calls===2&&choices===0&&fileName().textContent===name&&document.querySelector('.qb-file-status').dataset.state==='active';
         emit({state:'paused',connected:true,name,savedAt:'invalid',message:'تأیید جایگزینی لازم است'});
@@ -951,16 +949,38 @@ main({
         const stopped=!fileName()&&!summary().querySelector('time')&&summary().textContent.includes('انتخاب نشده');
         closeModal();goSchools();emit({state:'permission',connected:true,name,savedAt,message:'مجوز فایل نیاز به تأیید دارد.'});
         service.saveNow=()=>{calls++;emit({state:'paused',connected:true,name,savedAt,message:'فایل هنوز ذخیره نشده؛ تأیید جایگزینی لازم است'});return Promise.resolve(false);};
-        document.querySelector('#questionBankFileBadge button').click();await Promise.resolve();
-        const outsidePaused=calls===3&&!document.querySelector('.qb-page')&&!document.getElementById('questionBankFileBadge').hidden&&document.getElementById('questionBankFileBadge').textContent.includes(name)&&document.getElementById('questionBankFileBadge').textContent.includes('هنوز ذخیره نشده')&&!document.querySelector('#questionBankFileBadge button');
+        permission('bank').click();await tick();
+        const warning=()=>row('bank')?.querySelector('.file-access-message');
+        const outsidePaused=calls===3&&!document.querySelector('.qb-page')&&gate().open&&gate().matches(':modal')&&row('bank').dataset.state==='paused'&&!permission('bank')&&!!row('bank').querySelector('.file-access-settings')&&warning()?.textContent.includes('تأیید جایگزینی لازم است')&&!document.querySelector('#singleFileBadge,#questionBankFileBadge,#welcomeFileErrors');
         emit({state:'error',connected:true,name,savedAt,message:'فایل تغییر نکرد؛ خطای نوشتن'});
-        const outsideError=!document.getElementById('questionBankFileBadge').hidden&&document.getElementById('questionBankFileBadge').textContent.includes('خطای نوشتن');
+        const outsideError=gate().open&&row('bank').dataset.state==='error'&&!permission('bank')&&warning()?.textContent.includes('خطای نوشتن');
         emit({state:'error',connected:false,name:'',savedAt:'',message:'نام فایل انتخاب‌شده پذیرفته نیست؛ فایل تغییر نکرد'});
-        const unconnectedError=!document.getElementById('questionBankFileBadge').hidden&&document.getElementById('questionBankFileBadge').textContent.includes('نام فایل انتخاب‌شده')&&document.getElementById('questionBankFileBadge').querySelector('bdi').textContent==='فایل خودکار بانک سؤال انتخاب نشده'&&!document.querySelector('.qb-storage-bar');
-        const observed={direct,visible,renewed,paused,stopped,outsidePaused,outsideError,unconnectedError,bankUnchanged:JSON.stringify(await EduQuestionBankRepository.read())===before,configUnchanged:(await EduQuestionBankRepository.readBackup())===config,localUnchanged:JSON.stringify(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]))===localBefore};
-        if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify(observed));
+        const indicator=document.querySelector('#welcomeFileSummary .welcome-storage-indicator[data-scope="bank"]');
+        const unconnectedError=!gate().open&&indicator.dataset.state==='error'&&indicator.dataset.active==='false'&&!document.querySelector('.welcome-storage-permission,.welcome-storage-size,.qb-storage-bar,#welcomeFileErrors');
+        emit({state:'active',connected:true,name,savedAt,message:'ذخیره شد'});await EduQuestionBankUI.open();document.querySelector('.qb-tabs button').click();
+        [...document.querySelectorAll('.qb-page button')].find(button=>button.textContent==='درس جدید').click();
+        const dirtyPage=document.querySelector('.qb-page'),dirtyForm=dirtyPage.querySelector('form'),dirtyInput=dirtyForm.querySelector('input');dirtyInput.value='پیش‌نویس درس محفوظ';dirtyInput.dispatchEvent(new Event('input',{bubbles:true}));
+        emit({state:'permission',connected:true,name,savedAt,message:'مجوز فایل نیاز به تأیید دارد.'});
+        let confirmations=0;window.confirm=()=>{confirmations++;return false};
+        gate().querySelector('.file-access-footer .file-access-settings').click();await tick();
+        const dirtyRejected=confirmations===1&&gate().open&&gate().matches(':modal')&&document.querySelector('.qb-page')===dirtyPage&&dirtyInput.isConnected&&dirtyInput.value==='پیش‌نویس درس محفوظ'&&!document.querySelector('.qb-confirm');
+        window.confirm=()=>{confirmations++;return true};gate().querySelector('.file-access-footer .file-access-settings').click();await tick();
+        const dirtyAccepted=confirmations===2&&!gate().open&&state.view==='backups'&&state.backupTab==='bank'&&!!document.getElementById('backupBankPanel')&&!document.querySelector('.qb-confirm');
+        emit({state:'active',connected:true,name,savedAt,message:'ذخیره شد'});await EduQuestionBankUI.open();document.querySelector('.qb-tabs button').click();
+        const pendingPage=document.querySelector('.qb-page');let requestGuard,finishRequest,lateWrites=0,busyConfirmations=0;
+        service.saveNow=(_approval,{isCurrent}={})=>{calls++;requestGuard=isCurrent;return new Promise(resolve=>{finishRequest=()=>{const current=isCurrent?.()===true;if(current){lateWrites++;emit({state:'active',connected:true,name,savedAt,message:'ذخیره شد'})}resolve(current)}})};
+        emit({state:'permission',connected:true,name,savedAt,message:'مجوز فایل نیاز به تأیید دارد.'});permission('bank').click();await tick();
+        window.confirm=()=>{busyConfirmations++;return false};gate().querySelector('.file-access-footer .file-access-settings').click();await tick();
+        const busyRejected=busyConfirmations===1&&calls===4&&typeof requestGuard==='function'&&requestGuard()&&gate().open&&gate().matches(':modal')&&document.querySelector('.qb-page')===pendingPage&&gate().querySelector('.file-access-files').getAttribute('aria-busy')==='true'&&permission('bank').disabled&&!gate().querySelector('.file-access-footer .file-access-settings').disabled;
+        window.confirm=()=>{busyConfirmations++;return true};gate().querySelector('.file-access-footer .file-access-settings').click();
+        const cancelledBeforeNavigation=typeof requestGuard==='function'&&!requestGuard();await tick();
+        const busyAccepted=busyConfirmations===2&&cancelledBeforeNavigation&&!gate().open&&state.view==='backups'&&state.backupTab==='bank'&&!!document.getElementById('backupBankPanel');
+        finishRequest();await tick();
+        const lateIgnored=lateWrites===0&&fileState.state==='permission'&&document.querySelector('.qb-file-status').dataset.state==='permission'&&!gate().open&&state.view==='backups'&&state.backupTab==='bank';
+        const observed={direct,visible,renewed,paused,stopped,outsidePaused,outsideError,unconnectedError,dirtyRejected,dirtyAccepted,busyRejected,busyAccepted,lateIgnored,schoolUnchanged:JSON.stringify(db)===schoolBefore&&await schoolConnection()===schoolConfig,bankUnchanged:JSON.stringify(await EduQuestionBankRepository.read())===before,configUnchanged:(await EduQuestionBankRepository.readBackup())===config,localUnchanged:JSON.stringify(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]))===localBefore};
+        if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify({observed,dirtyEscape:{confirmations,view:state.view,backupTab:state.backupTab,gateOpen:gate().open,panel:!!document.getElementById('backupBankPanel'),inline:!!document.querySelector('.qb-confirm'),error:gate().querySelector('.file-access-error')?.textContent}}));
         return true;
-      } finally {closeModal();goSchools();for(const k of methods)service[k]=original[k];dispatchEvent(new Event('edu-question-bank-file-status'));}
+      } finally {window.confirm=nativeConfirm;closeModal();goSchools();for(const k of methods)service[k]=original[k];dispatchEvent(new Event('edu-question-bank-file-status'));}
     })()`),
       );
     }
@@ -1892,9 +1912,11 @@ main({
         window.__qbAutomaticText=await readText();
         closeModal();goSchools();await EduQuestionBankUI.open();
         await __qbOpenBackup();
+        const actualSize=(await readFile()).size,currentConfig=await EduQuestionBankRepository.readBackup(),size=document.querySelector('.qb-file-summary .backup-file-size');
         return initial&&updated&&resumed&&document.querySelector('.qb-file-status').dataset.state==='active'
           &&document.querySelector('details.qb-backup-automatic').open
           &&document.querySelector('.qb-file-name').textContent===handle.name
+          &&actualSize>0&&service.state().size===actualSize&&currentConfig.size===actualSize&&size?.dataset.sizeBytes===String(actualSize)&&!!size.textContent.trim()
           &&document.querySelector('.qb-file-summary time').dateTime===(await EduQuestionBankRepository.readBackup()).savedAt;
       })()`),
     );

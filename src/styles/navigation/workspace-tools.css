@@ -19,8 +19,7 @@
     gap: 8px !important;
     min-height: 0;
   }
-  #app .workspace-bar-compact #saveStatus:not([hidden]),
-  #app .workspace-bar-compact > :is(#singleFileBadge, #questionBankFileBadge) {
+  #app .workspace-bar-compact #saveStatus:not([hidden]) {
     flex: 1 0 100%;
     order: 1;
     font-size: 12px;
@@ -32,12 +31,7 @@
   }
   #app
     .workspace-bar-compact:not(
-      :has(
-        .workspace-closed-note,
-        #saveStatus:not([hidden]),
-        #singleFileBadge:not([hidden]),
-        #questionBankFileBadge:not([hidden])
-      )
+      :has(.workspace-closed-note, #saveStatus:not([hidden]))
     ) {
     display: none !important;
   }
@@ -184,11 +178,6 @@
     #app .header-actions .workspace-period-context > span {
       padding: 2px 5px;
     }
-    #app .header-actions .workspace-tool-actions > #singleFileBadge {
-      padding: 5px 8px;
-      font-size: 11px;
-      line-height: 1.6;
-    }
   }
   #app .workspace-tools > summary::-webkit-details-marker {
     display: none;
@@ -258,17 +247,6 @@
     border-color: var(--theme-primary-line);
     background: var(--theme-primary-soft);
     color: var(--theme-primary);
-  }
-  #app .workspace-tool-actions > #singleFileBadge {
-    display: block;
-    margin: 0;
-    padding: 9px 12px;
-    border-radius: 8px;
-    background: var(--status-warning-soft);
-    color: var(--status-warning);
-    font-size: 12px;
-    overflow-wrap: anywhere;
-    line-height: 1.9;
   }
   #app:has(> .dashboard-directory):has(> .entity-quick-create) {
     display: flex;

@@ -1,0 +1,195 @@
+/* File permission remains a separate native dialog, never a data editor. */
+@media screen {
+  #fileAccessDialog.file-access-dialog {
+    box-sizing: border-box;
+    width: calc(100% - 24px);
+    max-width: 480px;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    padding: 24px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--theme-line);
+    border-radius: 18px;
+    background: var(--theme-surface);
+    color: var(--theme-ink);
+    box-shadow: var(--theme-shadow-lg);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.9;
+    text-align: start;
+  }
+  #fileAccessDialog::backdrop {
+    background: var(--theme-overlay);
+  }
+  #fileAccessDialog h2 {
+    margin: 0 0 8px;
+    color: var(--theme-ink);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.8;
+  }
+  #fileAccessDialog > p {
+    margin: 0 0 16px;
+    color: var(--theme-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  #fileAccessDialog .file-access-files {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+  #fileAccessDialog .file-access-file {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--theme-line);
+    border-radius: 12px;
+    background: var(--theme-surface-subtle);
+  }
+  #fileAccessDialog .file-access-file-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+  #fileAccessDialog .file-access-file-heading strong {
+    color: var(--theme-ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  #fileAccessDialog .file-access-state {
+    max-width: 100%;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--status-danger-soft);
+    color: var(--status-danger);
+    font-size: 10px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  #fileAccessDialog .file-access-file[data-state="active"] .file-access-state {
+    background: var(--status-success-soft);
+    color: var(--status-success);
+  }
+  #fileAccessDialog .file-access-file[data-state="busy"] .file-access-state {
+    background: var(--status-info-soft);
+    color: var(--status-info);
+  }
+  #fileAccessDialog .file-access-name {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    color: var(--theme-muted);
+    font-size: 11px;
+    line-height: 1.8;
+    unicode-bidi: isolate;
+    overflow-wrap: anywhere;
+  }
+  #fileAccessDialog .file-access-message {
+    margin: 0;
+    color: var(--theme-muted);
+    font-size: 11px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+  }
+  #fileAccessDialog .file-access-file[data-state="error"] .file-access-message {
+    color: var(--status-danger);
+  }
+  #fileAccessDialog :is(.file-access-permission, .file-access-settings) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--theme-primary);
+    border-radius: 9px;
+    background: var(--theme-primary);
+    color: var(--theme-surface);
+    box-shadow: none;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.8;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  #fileAccessDialog .file-access-settings {
+    border-color: var(--theme-primary-line);
+    background: var(--theme-primary-soft);
+    color: var(--theme-primary);
+  }
+  #fileAccessDialog
+    :is(.file-access-permission, .file-access-settings):focus-visible {
+    outline: 2px solid var(--theme-focus);
+    outline-offset: 3px;
+  }
+  #fileAccessDialog
+    :is(.file-access-permission, .file-access-settings):disabled {
+    opacity: 1;
+    border-color: var(--theme-line);
+    background: var(--theme-disabled);
+    color: var(--theme-disabled-ink);
+    cursor: not-allowed;
+  }
+  #fileAccessDialog .file-access-footer {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--theme-line-soft);
+  }
+  #fileAccessDialog .file-access-error {
+    margin: 10px 0 0;
+    color: var(--status-danger);
+    font-size: 11px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+  }
+  #fileAccessDialog [hidden] {
+    display: none;
+  }
+}
+@media screen and (hover: hover) {
+  #fileAccessDialog .file-access-permission:enabled:hover {
+    border-color: var(--theme-primary-hover);
+    background: var(--theme-primary-hover);
+  }
+  #fileAccessDialog .file-access-settings:enabled:hover {
+    border-color: var(--theme-primary-line);
+    background: var(--theme-surface);
+    color: var(--theme-primary-hover);
+  }
+}
+@media screen and (max-width: 420px) {
+  #fileAccessDialog.file-access-dialog {
+    padding: 18px 14px;
+    border-radius: 14px;
+  }
+  #fileAccessDialog h2 {
+    font-size: 16px;
+  }
+  #fileAccessDialog .file-access-file {
+    padding: 12px;
+    border-radius: 10px;
+  }
+  #fileAccessDialog :is(.file-access-permission, .file-access-settings) {
+    font-size: 11px;
+  }
+}
+@media print {
+  #fileAccessDialog,
+  #app #welcomeFileSummary {
+    display: none !important;
+  }
+}

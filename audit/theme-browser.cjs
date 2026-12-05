@@ -281,7 +281,9 @@ function inspectTheme(isVisibleThemeElement) {
     (element.classList.length
       ? "." + [...element.classList].slice(0, 3).join(".")
       : "");
-  const modal = document.querySelector("#modal:not(.hidden)");
+  const modal =
+    document.querySelector("dialog:modal") ||
+    document.querySelector("#modal:not(.hidden)");
   const scope = modal || document.body;
   const failed = [],
     unsupported = [],
@@ -386,6 +388,457 @@ function inspectTheme(isVisibleThemeElement) {
   };
 }
 
+async function auditHomeProductIntro({ cdp, evaluate, cases, directory }) {
+  const widths = [320, 360, 390, 430, 600, 700, 701, 768, 1024, 1025, 1440];
+  for (const width of widths) {
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: width <= 600,
+    });
+    await evaluate("goSchools();window.scrollTo(0,0)");
+    await evaluate("(" + settleThemePaint.toString() + ")()");
+    const observed = await evaluate(`(()=>{
+      const welcome=document.querySelector('#app .schools-welcome'),copy=welcome.querySelector('.schools-welcome-copy'),paragraph=copy.querySelector('.schools-product-intro'),title=copy.querySelector('h2'),rect=paragraph.getBoundingClientRect(),banner=welcome.getBoundingClientRect(),fontSize=parseFloat(getComputedStyle(paragraph).fontSize),expectedFont=innerWidth<=700?Math.min(12,Math.max(9,innerWidth*0.024)):Math.min(16,Math.max(12,10+innerWidth*0.004));
+      return {viewport:innerWidth,fontSize,expectedFont,geometry:{textWidth:[paragraph.scrollWidth,paragraph.clientWidth],textHeight:[paragraph.scrollHeight,paragraph.clientHeight],copyWidth:[copy.scrollWidth,copy.clientWidth],documentWidth:document.documentElement.scrollWidth},checks:{responsiveAbout:(()=>{const button=welcome.querySelector('.schools-about'),style=getComputedStyle(button),icon=button.querySelector('svg'),box=button.getBoundingClientRect(),mobile=innerWidth<=700,tablet=innerWidth<=1024,expectedFont=mobile?11:tablet?12:13,expectedIcon=mobile?14:tablet?16:18,expectedPadding=mobile?10:tablet?12:16;return button.textContent==='درباره و ارتباط'&&parseFloat(style.fontSize)===expectedFont&&parseFloat(style.paddingInlineStart)===expectedPadding&&parseFloat(getComputedStyle(icon).width)===expectedIcon&&box.height>=44&&box.height<=46&&box.width<180&&box.left>=banner.left&&box.right<=banner.right&&button.scrollWidth<=button.clientWidth+1&&style.whiteSpace==='nowrap'})(),copy:paragraph.tagName==='P'&&paragraph.textContent==='مدیریت کلاس، ارزشیابی و طراحی آزمون؛ یکپارچه و در دسترس.',title:title.textContent==='تمرکز بر تدریس'&&parseFloat(getComputedStyle(title).fontSize)===(innerWidth<=700?22:30),fluidFont:Math.abs(fontSize-expectedFont)<=0.02,besideIcon:getComputedStyle(copy).display==='grid'&&Math.abs(rect.right-title.getBoundingClientRect().right)<=1&&rect.right<=welcome.querySelector('.schools-welcome-icon').getBoundingClientRect().left,mobileSingleLine:innerWidth>700||(getComputedStyle(paragraph).whiteSpace==='nowrap'&&rect.height<=parseFloat(getComputedStyle(paragraph).lineHeight)+1),layout:rect.top>=title.getBoundingClientRect().bottom+(innerWidth<=700?4:9)&&rect.left>=banner.left&&rect.right<=banner.right&&rect.bottom<=banner.bottom,noOverflow:paragraph.scrollWidth<=paragraph.clientWidth+1&&paragraph.scrollHeight<=paragraph.clientHeight+1&&copy.scrollWidth<=copy.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1,backupLabels:[...welcome.querySelectorAll('.welcome-storage-indicator')].map(node=>node.textContent).join('|')==='پشتیبان اطلاعات مدرسه|پشتیبان بانک سؤال و آزمون‌ها'}};
+    })()`);
+    cases.push({
+      name:
+        "Home product introduction uses exact copy and responsive typography at " +
+        width,
+      pass: Object.values(observed.checks).every(Boolean),
+      observed,
+    });
+    const shot = await cdp("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(
+      path.join(directory, "home-intro-" + width + ".png"),
+      Buffer.from(shot.data, "base64"),
+    );
+  }
+  cases.push({
+    name: "Home introduction screenshots recorded",
+    pass: true,
+    observed: { directory, screenshots: widths.length },
+  });
+  console.log("Home introduction screenshots: " + directory);
+}
+
+async function auditWelcomeStorageStatus({
+  cdp,
+  evaluate,
+  cases,
+  directory,
+  delay,
+}) {
+  const add = (name, observed) =>
+    cases.push({
+      name,
+      pass: Object.values(observed).every((value) => value === true),
+      observed,
+    });
+  let screenshots = 0;
+  const fixture = await evaluate("__themeFixture");
+  const nativeClick = async (selector) => {
+    const point = await evaluate(
+      `(()=>{const button=document.querySelector(${JSON.stringify(selector)});if(!button||button.disabled)throw Error('Unavailable native control: '+${JSON.stringify(selector)});const rect=button.getBoundingClientRect();return {x:rect.left+rect.width/2,y:rect.top+rect.height/2}})()`,
+    );
+    await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
+    await cdp("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      button: "left",
+      clickCount: 1,
+      ...point,
+    });
+    await cdp("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      button: "left",
+      clickCount: 1,
+      ...point,
+    });
+  };
+  await evaluate(`(async()=>{
+    const service=EduQuestionBankFileBackup.service,methods=['state','subscribe','init','supported','choose','saveNow'];
+    const original={picker:window.showSaveFilePicker,confirm:window.confirm,methods:Object.fromEntries(methods.map(key=>[key,service[key]]))};
+    const callbacks=new Set(),school=JSON.stringify(db),bank=JSON.stringify(await EduQuestionBankRepository.read()),config=JSON.stringify(await EduQuestionBankRepository.readBackup());
+    const audit={original,service,callbacks,school,bank,config,supported:true,fileActions:0,permissionCalls:0,activation:[],operations:[],savedAt:'2026-12-06T08:30:00.000Z',size:131072,names:{school:'MySchool-1405-09-15-'+('نام-بلند-'.repeat(12))+'.json',bank:'Classyar-QuestionBank-'+('نام-بلند-'.repeat(12))+'.json'}};
+    service.state=()=>audit.bankState;service.subscribe=fn=>{callbacks.add(fn);fn(audit.bankState);return()=>callbacks.delete(fn)};service.init=async()=>{};service.supported=()=>audit.supported;
+    service.choose=async()=>{audit.fileActions++;return false};
+    service.saveNow=(_approval,{isCurrent=()=>true}={})=>{audit.permissionCalls++;audit.activation.push(navigator.userActivation.isActive);return new Promise(resolve=>{const operation={isCurrent,finish:()=>{const current=isCurrent();operation.currentAtFinish=current;if(current)audit.set('active');resolve(current)}};audit.operations.push(operation);audit.finishPermission=operation.finish})};
+    audit.set=(state,overrides={})=>{
+      const options={connected:!['inactive','unsupported'].includes(state),savedAt:audit.savedAt,size:audit.size,...overrides};
+      audit.supported=state!=='unsupported';window.showSaveFilePicker=audit.supported?async()=>{audit.fileActions++;throw Error('Status navigation must not choose a file')}:undefined;
+      audit.bankState={state,connected:options.connected,name:options.connected?audit.names.bank:'',savedAt:options.savedAt,size:options.size,message:options.message||state};
+      for(const callback of callbacks)callback(audit.bankState);dispatchEvent(new Event('edu-question-bank-file-status'));
+    };
+    globalThis.__themeStorageAudit=audit;audit.set('active');goSchools();
+  })()`);
+  try {
+    await cdp("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+    });
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await cdp("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: width <= 600,
+      });
+      await evaluate(
+        "__themeStorageAudit.set('active');goSchools();window.scrollTo(0,0)",
+      );
+      await evaluate("(" + settleThemePaint.toString() + ")()");
+      add(
+        "Storage indicators stay vertically stacked inside the welcome banner without separate boxes at " +
+          width,
+        await evaluate(`(()=>{
+          const strip=document.getElementById('welcomeFileSummary'),welcome=document.querySelector('.schools-welcome'),context=welcome.querySelector('.schools-period-context'),year=context.querySelector(':scope > span'),items=[...strip.querySelectorAll('.welcome-storage-indicator')],rect=element=>element.getBoundingClientRect(),style=element=>getComputedStyle(element),boxes=items.map(rect),outer=rect(strip),banner=rect(welcome),sides=['Top','Right','Bottom','Left'];
+          const plain=element=>{const cs=style(element);return cs.backgroundColor==='rgba(0, 0, 0, 0)'&&cs.backgroundImage==='none'&&cs.boxShadow==='none'&&sides.every(side=>parseFloat(cs['border'+side+'Width'])===0)};
+          return {inside:strip.parentElement===context&&welcome.contains(strip)&&strip.tagName==='DIV'&&strip.classList.contains('no-print'),
+            layout:boxes.length===2&&boxes[1].top>=boxes[0].bottom-1&&boxes[1].top<=boxes[0].bottom+1&&Math.abs(boxes[0].right-boxes[1].right)<1&&outer.height<=50,
+            alignment:outer.top>=rect(year).bottom-1&&outer.left>=banner.left&&outer.right<=banner.right&&outer.bottom<=banner.bottom&&outer.top>banner.top+banner.height/2,
+            noBoxes:plain(strip)&&items.every(plain)&&!strip.querySelector('.welcome-storage-strip,.welcome-storage-item,.welcome-storage-permission,.welcome-storage-arrow,.control-icon'),
+            bullets:items.every(item=>{const cs=getComputedStyle(item,'::before');return cs.content==='""'&&cs.width==='10px'&&cs.height==='10px'&&cs.borderRadius==='50%'&&cs.backgroundColor!==style(item).color}),
+            controls:items.every((item,index)=>{const scope=['school','bank'][index],label=['پشتیبان اطلاعات مدرسه','پشتیبان بانک سؤال و آزمون‌ها'][index];return item.tagName==='BUTTON'&&item.type==='button'&&item.parentElement===strip&&item.dataset.scope===scope&&item.dataset.workspaceAction==='backups'&&item.dataset.backupScope===scope&&item.textContent===label&&!item.disabled&&!item.querySelector('button')&&rect(item).height>=24&&rect(item).height<=28&&rect(item).width>=24&&!!item.title&&item.getAttribute('aria-label').includes(item.title)}),
+            noLegacyNotices:!document.querySelector('#singleFileBadge,#questionBankFileBadge,#welcomeFileErrors,.welcome-storage-errors'),
+            compact:items.every(item=>!Object.values(__themeStorageAudit.names).some(name=>item.textContent.includes(name)||item.getAttribute('aria-label').includes(name)))&&!strip.querySelector('time,.welcome-storage-size'),
+            noOverflow:[strip,...items].every(item=>item.scrollWidth<=item.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth+1};
+        })()`),
+      );
+      const shot = await cdp("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(
+        path.join(directory, "storage-strip-" + width + ".png"),
+        Buffer.from(shot.data, "base64"),
+      );
+      screenshots++;
+      for (const scope of ["school", "bank"]) {
+        await evaluate(`(async()=>{
+          goSchools();document.querySelector('#welcomeFileSummary .welcome-storage-indicator[data-scope="${scope}"]').click();
+          for(let attempt=0;attempt<100&&!document.querySelector('#backupHub [data-backup-tab="${scope}"][aria-selected="true"]');attempt++)await new Promise(resolve=>setTimeout(resolve,10));
+          for(let attempt=0;attempt<100&&!document.querySelector('#backup${scope === "school" ? "School" : "Bank"}Panel .backup-file-details');attempt++)await new Promise(resolve=>setTimeout(resolve,10));
+        })()`);
+        add(
+          "Storage indicator opens the exact " +
+            scope +
+            " backup with complete metadata at " +
+            width,
+          await evaluate(`(()=>{
+            const scope=${JSON.stringify(scope)},panel=document.getElementById(scope==='school'?'backupSchoolPanel':'backupBankPanel'),details=panel?.querySelector('.backup-file-details'),file=details?.querySelector('.schools-file-name'),time=details?.querySelector('time'),size=details?.querySelector('.backup-file-size'),audit=__themeStorageAudit;
+            return {navigation:state.view==='backups'&&state.backupTab===scope&&!panel.hidden&&!panel.inert&&document.querySelector('#backupHub [data-backup-tab="'+scope+'"]').getAttribute('aria-selected')==='true',
+              filename:scope==='bank'?file?.textContent===audit.names.bank&&file.title===audit.names.bank&&file.dir==='auto':!file,time:scope==='bank'?time?.dateTime===audit.savedAt:!time,
+              size:scope==='bank'?size?.dataset.sizeBytes===String(audit.size)&&!!size.textContent.trim():!!size&&!size.hasAttribute('data-size-bytes')&&size.textContent==='—',honestLocation:!!details&&details.textContent.includes('مسیر')&&(scope==='bank'?details.textContent.includes('مرورگر'):details.querySelector('.backup-file-location-row dd')?.textContent==='فایل انتخاب نشده')&&!/fakepath|[A-Z]:[\\\\/]/i.test(details.textContent),
+              noOverflow:!!details&&[details,panel,document.getElementById('backupHub')].every(item=>item.scrollWidth<=item.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth+1};
+          })()`),
+        );
+        if (width === 390) {
+          const detailsShot = await cdp("Page.captureScreenshot", {
+            format: "png",
+          });
+          fs.writeFileSync(
+            path.join(directory, "storage-details-" + scope + "-390.png"),
+            Buffer.from(detailsShot.data, "base64"),
+          );
+          screenshots++;
+        }
+      }
+    }
+    add(
+      "Only a verified save has a green animated dot while every label remains neutral and truthful",
+      await evaluate(`(()=>{
+        goSchools();const audit=__themeStorageAudit,context=document.createElement('canvas').getContext('2d'),normalize=color=>{context.fillStyle=color.trim();return context.fillStyle};
+        const scenarios=[['inactive',{},'inactive'],['active',{},'active'],['busy',{},'busy'],['permission',{},'permission'],['paused',{},'paused'],['error',{},'error'],['unsupported',{},'unsupported'],['active',{savedAt:'invalid'},'paused'],['active',{connected:false},'inactive']];
+        const indicator=scope=>document.querySelector('#welcomeFileSummary .welcome-storage-indicator[data-scope="'+scope+'"]');
+        const results=scenarios.map(([state,options,expected])=>{audit.set(state,options);const item=indicator('bank'),school=indicator('school');return item.dataset.state===expected&&item.dataset.active===String(expected==='active')&&school.dataset.state===(state==='unsupported'?'unsupported':'inactive')&&school.dataset.active==='false'&&[item,school].every(button=>{const cs=getComputedStyle(button),dot=getComputedStyle(button,'::before'),active=button.dataset.active==='true',token=cs.getPropertyValue(active?'--status-success':'--status-danger');return normalize(cs.color)===normalize(cs.getPropertyValue('--theme-ink'))&&normalize(dot.backgroundColor)===normalize(token)&&(dot.animationName!=='none')===active&&(!active||(dot.animationIterationCount==='infinite'&&parseFloat(dot.animationDuration)>=1))&&!!button.title&&button.getAttribute('aria-label').includes(button.title)})});
+        audit.set('active');indicator('bank').focus();audit.set('busy');const focus=document.activeElement===indicator('bank');
+        audit.set('active',{size:undefined});return {states:results.every(Boolean),focusPreserved:focus,noAutomaticPermission:audit.permissionCalls===0,noOldCards:!document.querySelector('#singleFileBadge,#questionBankFileBadge,#welcomeFileErrors,.welcome-storage-item,.welcome-storage-strip')};
+      })()`),
+    );
+    await cdp("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await evaluate("__themeStorageAudit.set('active');goSchools()");
+    await evaluate("(" + settleThemePaint.toString() + ")()");
+    add(
+      "Reduced-motion preference disables the storage pulse without losing truthful status colors",
+      await evaluate(
+        `(()=>{const canvas=document.createElement('canvas').getContext('2d'),normalize=color=>{canvas.fillStyle=color.trim();return canvas.fillStyle};const items=[...document.querySelectorAll('#welcomeFileSummary .welcome-storage-indicator')];return {preference:matchMedia('(prefers-reduced-motion: reduce)').matches,static:items.length===2&&items.every(item=>getComputedStyle(item,'::before').animationName==='none'),semantic:items.every(item=>{const cs=getComputedStyle(item),dot=getComputedStyle(item,'::before');return normalize(cs.color)===normalize(cs.getPropertyValue('--theme-ink'))&&normalize(dot.backgroundColor)===normalize(cs.getPropertyValue(item.dataset.active==='true'?'--status-success':'--status-danger'))})}})()`,
+      ),
+    );
+    await cdp("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+    });
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await cdp("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: width <= 600,
+      });
+      await evaluate(
+        "__themeStorageAudit.set('permission');goSchools();window.scrollTo(0,0)",
+      );
+      await evaluate("(" + settleThemePaint.toString() + ")()");
+      add(
+        "Connected bank permission opens a separate accessible native blocking dialog at " +
+          width,
+        await evaluate(
+          `(()=>{const dialog=document.getElementById('fileAccessDialog'),file=dialog.querySelector('.file-access-file[data-scope="bank"]'),button=file.querySelector('.file-access-permission'),rect=dialog.getBoundingClientRect(),audit=__themeStorageAudit;return {native:dialog.tagName==='DIALOG'&&dialog.open&&dialog.matches(':modal')&&dialog.parentElement===document.body&&dialog.getAttribute('aria-modal')==='true'&&!!document.getElementById(dialog.getAttribute('aria-labelledby'))&&!!document.getElementById(dialog.getAttribute('aria-describedby')),independent:dialog!==document.getElementById('modal')&&dialog.querySelectorAll('.file-access-file').length===1&&!dialog.querySelector('.file-access-file[data-scope="school"]')&&file.dataset.state==='permission',metadata:file.querySelector('.file-access-name').textContent===audit.names.bank&&file.querySelector('.file-access-name').dir==='auto',permission:button.tagName==='BUTTON'&&button.type==='button'&&!button.disabled&&button.dataset.scope==='bank'&&button.dataset.fileAccessAction==='permission'&&button.getAttribute('aria-label').includes('بانک سؤال')&&!button.querySelector('button'),focus:dialog.contains(document.activeElement),targets:[...dialog.querySelectorAll('button')].every(item=>item.getBoundingClientRect().height>=44&&item.getBoundingClientRect().width>=44),fits:rect.left>=11&&rect.right<=innerWidth-11&&rect.top>=11&&rect.bottom<=innerHeight-11&&rect.width<=480&&dialog.scrollWidth<=dialog.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1,noAutomaticPermission:audit.permissionCalls===0}})()`,
+        ),
+      );
+      const appearance = await evaluate(
+        "(" +
+          inspectTheme.toString() +
+          ")(" +
+          isVisibleThemeElement.toString() +
+          ")",
+      );
+      add(
+        "File access dialog text uses readable actual theme colors at " + width,
+        {
+          readable: appearance.failed.length === 0,
+          supported: appearance.unsupported.length === 0,
+          sampled: appearance.sampled > 0,
+        },
+      );
+      const shot = await cdp("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(
+        path.join(directory, "storage-permission-" + width + ".png"),
+        Buffer.from(shot.data, "base64"),
+      );
+      screenshots++;
+      await evaluate("__themeStorageAudit.set('active')");
+    }
+    await evaluate(
+      `(()=>{showModal('ویرایش مستقل','<label>یادداشت<input id="themeStorageDraft" value="پیش‌نویس نباید پاک شود"></label>');__themeStorageAudit.previousModal=document.getElementById('modal');__themeStorageAudit.previousDraft=document.getElementById('themeStorageDraft');__themeStorageAudit.set('permission')})()`,
+    );
+    await evaluate("(" + settleThemePaint.toString() + ")()");
+    await evaluate(
+      `(()=>{const audit=__themeStorageAudit,dialog=document.getElementById('fileAccessDialog');audit.beforeKeys={open:dialog.open,modal:dialog.matches(':modal'),state:audit.bankState.state,focus:document.activeElement?.tagName};dialog.addEventListener('cancel',event=>{audit.cancel={prevented:event.defaultPrevented,cancelable:event.cancelable,trusted:event.isTrusted}});dialog.addEventListener('keydown',event=>{audit.lastKey=event.key})})()`,
+    );
+    await cdp("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key: "Escape",
+      code: "Escape",
+      windowsVirtualKeyCode: 27,
+    });
+    await cdp("Input.dispatchKeyEvent", {
+      type: "keyUp",
+      key: "Escape",
+      code: "Escape",
+      windowsVirtualKeyCode: 27,
+    });
+    await cdp("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key: "Tab",
+      code: "Tab",
+      windowsVirtualKeyCode: 9,
+    });
+    await cdp("Input.dispatchKeyEvent", {
+      type: "keyUp",
+      key: "Tab",
+      code: "Tab",
+      windowsVirtualKeyCode: 9,
+    });
+    add(
+      "Permission gate traps native keyboard interaction without discarding the existing modal draft",
+      await evaluate(
+        `(()=>{const audit=__themeStorageAudit,dialog=document.getElementById('fileAccessDialog');return {blocked:dialog.open&&dialog.matches(':modal')&&dialog.contains(document.activeElement),editor:document.getElementById('modal')===audit.previousModal&&!audit.previousModal.classList.contains('hidden'),draft:document.getElementById('themeStorageDraft')===audit.previousDraft&&audit.previousDraft.value==='پیش‌نویس نباید پاک شود',noAutomaticPermission:audit.permissionCalls===0}})()`,
+      ),
+    );
+    await cdp("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      button: "left",
+      clickCount: 1,
+      x: 1,
+      y: 1,
+    });
+    await cdp("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      button: "left",
+      clickCount: 1,
+      x: 1,
+      y: 1,
+    });
+    add(
+      "Native backdrop clicks cannot bypass connected-file approval or touch the draft",
+      await evaluate(
+        `(()=>{const audit=__themeStorageAudit,dialog=document.getElementById('fileAccessDialog');return {blocked:dialog.open&&dialog.matches(':modal'),draft:audit.previousDraft.isConnected&&audit.previousDraft.value==='پیش‌نویس نباید پاک شود',noAutomaticPermission:audit.permissionCalls===0}})()`,
+      ),
+    );
+    const approval = await evaluate(
+      `(()=>{const rect=document.querySelector('#fileAccessDialog .file-access-permission[data-scope="bank"]').getBoundingClientRect();return {x:rect.left+rect.width/2,y:rect.top+rect.height/2}})()`,
+    );
+    await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...approval });
+    await cdp("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      button: "left",
+      clickCount: 1,
+      ...approval,
+    });
+    await cdp("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      button: "left",
+      clickCount: 1,
+      ...approval,
+    });
+    add(
+      "Only its native approval click starts permission while pending approval stays locked and recovery remains usable",
+      await evaluate(
+        `(()=>{const audit=__themeStorageAudit,dialog=document.getElementById('fileAccessDialog');return {oneRequest:audit.permissionCalls===1&&audit.activation.length===1&&audit.activation[0]===true,pending:dialog.open&&dialog.matches(':modal')&&dialog.querySelector('.file-access-files').getAttribute('aria-busy')==='true',permissionsLocked:[...dialog.querySelectorAll('.file-access-permission')].every(button=>button.disabled),recoveryAvailable:[...dialog.querySelectorAll('.file-access-settings')].length>0&&[...dialog.querySelectorAll('.file-access-settings')].every(button=>!button.disabled),draft:audit.previousDraft.isConnected&&audit.previousDraft.value==='پیش‌نویس نباید پاک شود'}})()`,
+      ),
+    );
+    await evaluate(
+      `(()=>{const audit=__themeStorageAudit;if(typeof audit.finishPermission!=='function')throw Error('Native approval did not start: '+JSON.stringify({calls:audit.permissionCalls,activation:audit.activation,beforeKeys:audit.beforeKeys,cancel:audit.cancel,lastKey:audit.lastKey,view:state.view,dialogOpen:document.getElementById('fileAccessDialog').open,focus:document.activeElement?.tagName}));audit.finishPermission()})()`,
+    );
+    await evaluate("(" + settleThemePaint.toString() + ")()");
+    add(
+      "Verified permission completion releases only the access gate and restores the unchanged editor",
+      await evaluate(
+        `(()=>{const audit=__themeStorageAudit;return {closed:!document.getElementById('fileAccessDialog').open,editor:!audit.previousModal.classList.contains('hidden')&&audit.previousDraft.isConnected&&audit.previousDraft.value==='پیش‌نویس نباید پاک شود',green:document.querySelector('.welcome-storage-indicator[data-scope="bank"]').dataset.active==='true'}})()`,
+      ),
+    );
+    await evaluate(
+      "closeModal();goSchools();__themeStorageAudit.set('error',{message:'خطای آزمایشی <b>نوشتن فایل</b>'})",
+    );
+    add(
+      "A broken connected file exposes escaped repair guidance rather than granting or inventing permission",
+      await evaluate(
+        `(()=>{const dialog=document.getElementById('fileAccessDialog'),file=dialog.querySelector('.file-access-file[data-scope="bank"]');return {blocked:dialog.open&&dialog.matches(':modal'),error:file.dataset.state==='error'&&file.querySelector('.file-access-message').textContent.includes('خطای آزمایشی <b>نوشتن فایل</b>')&&!file.querySelector('b,img,script'),settings:!!file.querySelector('.file-access-settings[data-scope="bank"]')&&!file.querySelector('.file-access-permission'),noAutomaticPermission:__themeStorageAudit.permissionCalls===1}})()`,
+      ),
+    );
+    const settings = await evaluate(
+      `(()=>{const rect=document.querySelector('#fileAccessDialog .file-access-file[data-scope="bank"] .file-access-settings').getBoundingClientRect();return {x:rect.left+rect.width/2,y:rect.top+rect.height/2}})()`,
+    );
+    await cdp("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      button: "left",
+      clickCount: 1,
+      ...settings,
+    });
+    await cdp("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      button: "left",
+      clickCount: 1,
+      ...settings,
+    });
+    await evaluate("(" + settleThemePaint.toString() + ")()");
+    add(
+      "Repair opens the correct backup tab without blocking its manual recovery controls",
+      await evaluate(
+        `(()=>{const panel=document.getElementById('backupBankPanel');return {route:state.view==='backups'&&state.backupTab==='bank'&&!!panel&&!panel.hidden&&!panel.inert,unblocked:!document.getElementById('fileAccessDialog').open&&document.querySelector('#backupHub [data-backup-tab="bank"]').getAttribute('aria-selected')==='true',noAutomaticPermission:__themeStorageAudit.permissionCalls===1}})()`,
+      ),
+    );
+    await evaluate("goSchools()");
+    add(
+      "Leaving backup repair reopens a still-unresolved connected file gate",
+      await evaluate(
+        `(()=>{const dialog=document.getElementById('fileAccessDialog');return {reopened:dialog.open&&dialog.matches(':modal'),independent:!dialog.querySelector('.file-access-file[data-scope="school"]')}})()`,
+      ),
+    );
+    await evaluate("__themeStorageAudit.set('active',{size:undefined})");
+    await evaluate(`(async()=>{
+      document.querySelector('#welcomeFileSummary .welcome-storage-indicator[data-scope="bank"]').click();
+      for(let attempt=0;attempt<100&&!document.querySelector('#backupBankPanel .backup-file-size');attempt++)await new Promise(resolve=>setTimeout(resolve,10));
+    })()`);
+    add(
+      "Unknown file volume stays unknown in details instead of displaying invented zero bytes",
+      await evaluate(
+        `(()=>{const size=document.querySelector('#backupBankPanel .backup-file-size');return {unknown:!!size&&!size.hasAttribute('data-size-bytes')&&!!size.textContent.trim()&&!/[0۰]/.test(size.textContent)}})()`,
+      ),
+    );
+    add(
+      "Opening storage status and its backup tabs never writes a file or changes either database",
+      await evaluate(
+        `(async()=>{const audit=__themeStorageAudit;return {noFileAction:audit.fileActions===0,school:JSON.stringify(db)===audit.school,bank:JSON.stringify(await EduQuestionBankRepository.read())===audit.bank,config:JSON.stringify(await EduQuestionBankRepository.readBackup())===audit.config}})()`,
+      ),
+    );
+    await evaluate(
+      `(()=>{const audit=__themeStorageAudit;goSchools();audit.set('permission');audit.busyWarnings=[];audit.allowBusyNavigation=false;window.confirm=message=>{audit.busyWarnings.push(message);if(audit.allowBusyNavigation)queueMicrotask(()=>{audit.guardAfterConfirmation={current:audit.operations[1].isCurrent(),view:state.view}});return audit.allowBusyNavigation};const button=document.querySelector('#fileAccessDialog .file-access-permission[data-scope="bank"]');button.dataset.fileAccessAction='unknown-action'})()`,
+    );
+    await nativeClick(
+      '#fileAccessDialog .file-access-permission[data-scope="bank"]',
+    );
+    add(
+      "An unknown gate action cannot grant permission or navigate to recovery",
+      await evaluate(
+        `(()=>{const audit=__themeStorageAudit,dialog=document.getElementById('fileAccessDialog');return {ignored:audit.permissionCalls===1&&audit.busyWarnings.length===0,unchanged:state.view==='schools'&&dialog.open&&dialog.matches(':modal')&&dialog.querySelector('.file-access-file[data-scope="bank"]').dataset.state==='permission'}})()`,
+      ),
+    );
+    await evaluate(
+      "document.querySelector('#fileAccessDialog .file-access-permission[data-scope=\"bank\"]').dataset.fileAccessAction='permission'",
+    );
+    await nativeClick(
+      '#fileAccessDialog .file-access-permission[data-scope="bank"]',
+    );
+    await nativeClick(
+      "#fileAccessDialog .file-access-footer .file-access-settings",
+    );
+    await evaluate("(" + settleThemePaint.toString() + ")()");
+    add(
+      "Refusing cancellation keeps a pending native permission request and its recovery escape intact",
+      await evaluate(
+        `(()=>{const audit=__themeStorageAudit,dialog=document.getElementById('fileAccessDialog');return {warned:audit.busyWarnings.length===1&&audit.busyWarnings[0].includes('نوشتن')&&audit.busyWarnings[0].includes('ممکن است'),pending:audit.permissionCalls===2&&audit.operations[1].isCurrent()&&dialog.open&&dialog.matches(':modal')&&dialog.querySelector('.file-access-files').getAttribute('aria-busy')==='true',locked:[...dialog.querySelectorAll('.file-access-permission')].length===1&&[...dialog.querySelectorAll('.file-access-permission')].every(button=>button.disabled),escapeAvailable:[...dialog.querySelectorAll('.file-access-settings')].length>0&&[...dialog.querySelectorAll('.file-access-settings')].every(button=>!button.disabled),noNavigation:state.view==='schools'}})()`,
+      ),
+    );
+    await evaluate("__themeStorageAudit.allowBusyNavigation=true");
+    await nativeClick(
+      "#fileAccessDialog .file-access-footer .file-access-settings",
+    );
+    await evaluate(
+      `(async()=>{for(let attempt=0;attempt<100&&!(state.view==='backups'&&document.querySelector('#backupHub [data-backup-tab="bank"][aria-selected="true"]'));attempt++)await new Promise(resolve=>setTimeout(resolve,10))})()`,
+    );
+    await evaluate("(" + settleThemePaint.toString() + ")()");
+    add(
+      "Accepting pending-request cancellation invalidates its guard before async recovery navigation",
+      await evaluate(
+        `(()=>{const audit=__themeStorageAudit;return {confirmed:audit.busyWarnings.length===2,immediateCancellation:audit.guardAfterConfirmation?.current===false&&audit.guardAfterConfirmation.view==='schools'&&!audit.operations[1].isCurrent(),recovered:state.view==='backups'&&state.backupTab==='bank'&&!!document.getElementById('backupBankPanel')&&!document.getElementById('fileAccessDialog').open,noFalseSuccess:audit.bankState.state==='permission'&&audit.permissionCalls===2}})()`,
+      ),
+    );
+    await evaluate("goSchools()");
+    await nativeClick(
+      '#fileAccessDialog .file-access-permission[data-scope="bank"]',
+    );
+    await evaluate("__themeStorageAudit.operations[1].finish()");
+    await evaluate("(" + settleThemePaint.toString() + ")()");
+    add(
+      "Late completion of an abandoned request cannot save or unlock the newer permission generation",
+      await evaluate(
+        `(()=>{const audit=__themeStorageAudit,dialog=document.getElementById('fileAccessDialog');return {oldCancelled:audit.operations[1].currentAtFinish===false,newCurrent:audit.permissionCalls===3&&audit.operations[2].isCurrent(),stillPending:dialog.open&&dialog.matches(':modal')&&dialog.querySelector('.file-access-files').getAttribute('aria-busy')==='true'&&dialog.querySelector('.file-access-permission[data-scope="bank"]').disabled,noFalseSuccess:audit.bankState.state==='permission'&&document.querySelector('.welcome-storage-indicator[data-scope="bank"]').dataset.active==='false',escapeAvailable:[...dialog.querySelectorAll('.file-access-settings')].every(button=>!button.disabled)}})()`,
+      ),
+    );
+    await evaluate("__themeStorageAudit.operations[2].finish()");
+    await evaluate("(" + settleThemePaint.toString() + ")()");
+    add(
+      "Only the current generation releases approval and no deferred fixture writes either database",
+      await evaluate(
+        `(async()=>{const audit=__themeStorageAudit;return {currentSaved:audit.operations[2].currentAtFinish===true&&audit.bankState.state==='active'&&!document.getElementById('fileAccessDialog').open,nativeGestures:audit.activation.length===3&&audit.activation.every(Boolean),noFileAction:audit.fileActions===0,school:JSON.stringify(db)===audit.school,bank:JSON.stringify(await EduQuestionBankRepository.read())===audit.bank,config:JSON.stringify(await EduQuestionBankRepository.readBackup())===audit.config}})()`,
+      ),
+    );
+    await evaluate(
+      `(async()=>{const audit=__themeStorageAudit;audit.set('permission');audit.conflictWasOpen=document.getElementById('fileAccessDialog').matches(':modal');const context=EduV24.getReportContext(),peer=new BroadcastChannel('EduManager24');try{peer.postMessage({type:'workspace-changed',workspace:context.id,revision:context.revision+1});for(let attempt=0;attempt<100&&!EduV24.getReportContext().blocked;attempt++)await new Promise(resolve=>setTimeout(resolve,10))}finally{peer.close()}})()`,
+    );
+    add(
+      "A real workspace-conflict notification removes the native gate instead of masking recovery behind a dead dialog",
+      await evaluate(
+        `(async()=>{const audit=__themeStorageAudit;return {startedOpen:audit.conflictWasOpen,conflict:EduV24.getReportContext().blocked,gateRemoved:!document.getElementById('fileAccessDialog')&&!document.querySelector('dialog:modal'),noPermissionRequest:audit.permissionCalls===3,school:JSON.stringify(db)===audit.school,bank:JSON.stringify(await EduQuestionBankRepository.read())===audit.bank}})()`,
+      ),
+    );
+  } finally {
+    await cdp("Emulation.setEmulatedMedia", { features: [] });
+    await evaluate(`(()=>{
+      const audit=globalThis.__themeStorageAudit;if(!audit)return;const original=audit.original;
+      closeModal();goSchools();window.showSaveFilePicker=original.picker;window.confirm=original.confirm;
+      for(const [key,value]of Object.entries(original.methods))audit.service[key]=value;
+      delete globalThis.__themeStorageAudit;goSchools();dispatchEvent(new Event('edu-question-bank-file-status'));
+    })()`);
+  }
+  await require("./browser-ready.cjs")({ cdp, evaluate, delay });
+  await evaluate(
+    `globalThis.__themeFixture=${JSON.stringify(fixture)};goSchools()`,
+  );
+  return screenshots;
+}
+
 async function run({ cdp, evaluate, cases, delay }) {
   const baseline = process.argv.includes("--baseline");
   const directory = fs.mkdtempSync(
@@ -393,6 +846,10 @@ async function run({ cdp, evaluate, cases, delay }) {
   );
   await require("./browser-ready.cjs")({ cdp, evaluate, delay });
   await evaluate("(" + prepareThemeFixture.toString() + ")()");
+  if (process.argv.includes("--welcome-intro-only")) {
+    await auditHomeProductIntro({ cdp, evaluate, cases, directory });
+    return;
+  }
   const inspect = () =>
     evaluate(
       "(" +
@@ -404,6 +861,15 @@ async function run({ cdp, evaluate, cases, delay }) {
   const measurements = [];
   const add = (id, name, pass, observed) =>
     cases.push({ id, name, pass: !!pass, observed });
+  const storageScreenshots = baseline
+    ? 0
+    : await auditWelcomeStorageStatus({
+        cdp,
+        evaluate,
+        cases,
+        directory,
+        delay,
+      });
   const views = [
     [
       "home",
@@ -740,8 +1206,12 @@ async function run({ cdp, evaluate, cases, delay }) {
       ? "Old release comparison screenshots recorded"
       : "Reactium theme screenshots recorded",
     fs.readdirSync(directory).filter((name) => name.endsWith(".png")).length ===
-      views.length * 3 + (baseline ? 0 : 1),
-    { directory, screenshots: views.length * 3 + (baseline ? 0 : 1), baseline },
+      views.length * 3 + (baseline ? 0 : 1) + storageScreenshots,
+    {
+      directory,
+      screenshots: views.length * 3 + (baseline ? 0 : 1) + storageScreenshots,
+      baseline,
+    },
   );
   console.log("Theme screenshots: " + directory);
 }
@@ -752,9 +1222,11 @@ module.exports.isVisibleThemeElement = isVisibleThemeElement;
 module.exports.inspectTheme = inspectTheme;
 if (require.main === module)
   main({
-    stage: process.argv.includes("--baseline")
-      ? "theme-before-comparison"
-      : "theme-reactium-acceptance",
+    stage: process.argv.includes("--welcome-intro-only")
+      ? "home-product-introduction"
+      : process.argv.includes("--baseline")
+        ? "theme-before-comparison"
+        : "theme-reactium-acceptance",
     runExtra: run,
   }).catch((error) => {
     console.error(error.stack || String(error));

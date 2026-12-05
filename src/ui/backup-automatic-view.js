@@ -35,73 +35,186 @@
       .map(([name, item]) => " " + name + '="' + escape(item) + '"')
       .join("");
   }
-  function summaryHtml(options = {}) {
-    const {
-      name = "",
-      savedAt,
-      needsReview = false,
-      detailed = false,
-    } = options;
-    if (detailed) {
-      const state =
-        options.supported === false
-          ? "unsupported"
-          : options.state ||
-            (name ? (needsReview ? "paused" : "active") : "inactive");
-      const labels = {
-        inactive: "بدون اتصال",
-        active: "متصل · ذخیرهٔ خودکار فعال",
-        permission: "نیاز به تأیید مجوز",
-        paused: "اتصال متوقف است",
-        error: "خطا در ذخیره",
-        busy: "در حال ذخیره",
-        unsupported: "ذخیرهٔ خودکار پشتیبانی نمی‌شود",
-      };
-      const file = name
-        ? '<bdi class="schools-file-name" dir="auto" title="' +
-          escape(name) +
-          '">' +
-          escape(name) +
-          "</bdi>"
-        : "انتخاب نشده";
-      let date;
-      try {
-        date = savedAt ? new Date(savedAt) : null;
-      } catch {
-        date = null;
-      }
-      const saved = date && Number.isFinite(date.getTime());
-      const time = saved
-        ? '<time datetime="' +
-          escape(date.toISOString()) +
-          '">' +
-          escape(
-            date.toLocaleString("fa-IR-u-ca-persian", {
-              year: "numeric",
-              month: "2-digit",
-              day: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-          ) +
-          "</time>"
-        : "هنوز ذخیره نشده";
-      return (
-        '<div class="backup-connection" data-state="' +
-        escape(state) +
-        '"><span>وضعیت اتصال</span><strong>' +
-        escape(labels[state] || labels.error) +
-        '</strong></div><dl class="backup-file-details"><div class="backup-file-name-row"><dt>نام فایل</dt><dd>' +
-        file +
-        '</dd></div><div><dt>نوع فایل</dt><dd><bdi dir="ltr">JSON</bdi> · ' +
-        "فایل پشتیبان مستقل" +
-        "</dd></div><div><dt>آخرین ذخیرهٔ موفق</dt><dd>" +
-        time +
-        "</dd></div></dl>"
-      );
+  const sizeNumber = new Intl.NumberFormat("fa-IR", {
+    maximumFractionDigits: 1,
+  });
+  function fileSize(size) {
+    if (!Number.isSafeInteger(size) || size < 0) return "حجم نامشخص";
+    const [divisor, unit] =
+      size < 1000
+        ? [1, "بایت"]
+        : size < 1000000
+          ? [1000, "کیلوبایت"]
+          : [1000000, "مگابایت"];
+    return sizeNumber.format(size / divisor) + " " + unit;
+  }
+  function compactHtml(options = {}) {
+    const { purpose = "", name = "", savedAt } = options;
+    let saved = false;
+    try {
+      saved = Boolean(savedAt) && Number.isFinite(new Date(savedAt).getTime());
+    } catch {
+      // Unknown metadata must not look like a verified external save.
     }
-    if (!name)
-      return '<span class="schools-file-meta">فایل پشتیبان انتخاب نشده</span>';
+    const labels = {
+      inactive: "ذخیرهٔ خودکار غیرفعال",
+      active: "ذخیرهٔ خودکار فعال",
+      busy: "در حال ذخیره",
+      permission: "نیاز به اجازه",
+      paused: "ذخیره متوقف است",
+      error: "خطا در ذخیره",
+      unsupported: "پشتیبان دستی",
+    };
+    let state = options.supported === false ? "unsupported" : options.state;
+    if (!Object.hasOwn(labels, state)) state = "inactive";
+    if (!name && !["error", "unsupported"].includes(state)) state = "inactive";
+    if (state === "active" && !saved) state = "paused";
+    const scope = options.scope === "bank" ? "bank" : "school";
+    return (
+      '<button type="button" class="welcome-storage-indicator" data-ui-icon="none" data-storage-control="open" data-scope="' +
+      scope +
+      '" data-state="' +
+      state +
+      '" data-active="' +
+      (state === "active") +
+      '" data-workspace-action="backups" data-backup-scope="' +
+      scope +
+      '" aria-label="پشتیبان و بازیابی · ' +
+      escape(purpose) +
+      " · " +
+      escape(labels[state]) +
+      '" title="' +
+      escape(labels[state]) +
+      '">' +
+      (scope === "bank"
+        ? "پشتیبان بانک سؤال و آزمون‌ها"
+        : "پشتیبان اطلاعات مدرسه") +
+      "</button>"
+    );
+  }
+  function accessHtml({
+    files = [],
+    busy = false,
+    navigating = false,
+    error = "",
+  } = {}) {
+    const labels = {
+      active: "فعال",
+      busy: "در حال ذخیره",
+      permission: "نیاز به مجوز",
+      paused: "نیاز به بررسی",
+      error: "خطای فایل",
+      unsupported: "پشتیبان دستی",
+      inactive: "غیرفعال",
+    };
+    const rows = files
+      .map((file) => {
+        const scope = file.scope === "bank" ? "bank" : "school";
+        let state =
+          file.supported === false
+            ? "unsupported"
+            : Object.hasOwn(labels, file.state)
+              ? file.state
+              : "inactive";
+        if (state === "active") {
+          let saved = false;
+          try {
+            saved =
+              !!file.savedAt &&
+              Number.isFinite(new Date(file.savedAt).getTime());
+          } catch {
+            // A malformed date cannot establish a verified file save.
+          }
+          if (!file.name || !saved) state = file.name ? "paused" : "inactive";
+        }
+        const permission =
+          state === "permission" && file.canRequest && file.supported !== false;
+        const action = permission ? "permission" : "settings";
+        return (
+          '<section class="file-access-file" data-scope="' +
+          scope +
+          '" data-state="' +
+          state +
+          '"><div class="file-access-file-heading"><strong>' +
+          escape(file.purpose) +
+          '</strong><span class="file-access-state">' +
+          labels[state] +
+          '</span></div><bdi class="file-access-name" dir="auto">' +
+          escape(file.name) +
+          "</bdi>" +
+          (file.message && ["permission", "paused", "error"].includes(state)
+            ? '<p class="file-access-message">' + escape(file.message) + "</p>"
+            : "") +
+          (state === "active" || state === "busy"
+            ? ""
+            : '<button type="button" class="file-access-' +
+              action +
+              '" data-ui-icon="none" data-file-access-action="' +
+              action +
+              '" data-storage-control="' +
+              action +
+              '" data-scope="' +
+              scope +
+              '" aria-label="' +
+              (permission ? "تأیید مجوز فایل · " : "تنظیم پشتیبان · ") +
+              escape(file.purpose) +
+              '"' +
+              ((permission ? busy || navigating : navigating)
+                ? " disabled"
+                : "") +
+              ">" +
+              (permission ? "تأیید مجوز" : "تنظیم پشتیبان") +
+              "</button>") +
+          "</section>"
+        );
+      })
+      .join("");
+    const scope =
+      files.find((file) => file.state !== "active")?.scope === "bank"
+        ? "bank"
+        : "school";
+    return (
+      '<h2 id="fileAccessTitle">بررسی پشتیبان خودکار</h2>' +
+      '<p id="fileAccessDescription">برای ادامه، دسترسی پشتیبان‌های متصل را تأیید کنید؛ اگر فایل در دسترس نیست، تنظیمات پشتیبان را باز کنید.</p>' +
+      '<div class="file-access-files" aria-busy="' +
+      Boolean(busy || navigating) +
+      '">' +
+      rows +
+      '</div><div class="file-access-footer"><button type="button" class="file-access-settings" data-ui-icon="none" data-file-access-action="settings" data-storage-control="settings" data-scope="' +
+      scope +
+      '"' +
+      (navigating ? " disabled" : "") +
+      ">تنظیم مسیر یا دریافت پشتیبان</button></div>" +
+      '<p class="file-access-error" role="alert"' +
+      (error ? "" : " hidden") +
+      ">" +
+      escape(error) +
+      "</p>"
+    );
+  }
+  function summaryHtml(options = {}) {
+    const { name = "", savedAt, needsReview = false } = options;
+    let state =
+      options.supported === false
+        ? "unsupported"
+        : options.state ||
+          (name ? (needsReview ? "paused" : "active") : "inactive");
+    const labels = {
+      inactive: "بدون اتصال",
+      active: "متصل · ذخیرهٔ خودکار فعال",
+      permission: "نیاز به تأیید مجوز",
+      paused: "اتصال متوقف است",
+      error: "خطا در ذخیره",
+      busy: "در حال ذخیره",
+      unsupported: "ذخیرهٔ خودکار پشتیبانی نمی‌شود",
+    };
+    const file = name
+      ? '<bdi class="schools-file-name" dir="auto" title="' +
+        escape(name) +
+        '">' +
+        escape(name) +
+        "</bdi>"
+      : "انتخاب نشده";
     let date;
     try {
       date = savedAt ? new Date(savedAt) : null;
@@ -109,37 +222,46 @@
       date = null;
     }
     const saved = date && Number.isFinite(date.getTime());
+    if (state === "active" && (!name || !saved))
+      state = name ? "paused" : "inactive";
+    const time = saved
+      ? '<time datetime="' +
+        escape(date.toISOString()) +
+        '">' +
+        escape(
+          date.toLocaleString("fa-IR-u-ca-persian", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        ) +
+        "</time>"
+      : "هنوز ذخیره نشده";
+    const sizeKnown =
+      name && Number.isSafeInteger(options.size) && options.size >= 0;
     return (
-      '<bdi class="schools-file-name" dir="auto" title="' +
-      escape(name) +
-      '">' +
-      escape(name) +
-      '</bdi><span class="schools-file-meta">' +
-      (saved
-        ? 'آخرین ذخیره: <time datetime="' +
-          escape(date.toISOString()) +
-          '">' +
-          escape(
-            date.toLocaleString("fa-IR-u-ca-persian", {
-              year: "numeric",
-              month: "2-digit",
-              day: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-          ) +
-          "</time>"
-        : "هنوز ذخیره نشده") +
-      (needsReview ? " · نیاز به بررسی" : "") +
-      "</span>"
+      '<div class="backup-connection" data-state="' +
+      escape(state) +
+      '"><span>وضعیت اتصال</span><strong>' +
+      escape(labels[state] || labels.error) +
+      '</strong></div><dl class="backup-file-details"><div class="backup-file-name-row"><dt>نام فایل</dt><dd>' +
+      file +
+      '</dd></div><div><dt>نوع فایل</dt><dd><bdi dir="ltr">JSON</bdi> · ' +
+      "فایل پشتیبان مستقل" +
+      "</dd></div><div><dt>آخرین ذخیرهٔ موفق</dt><dd>" +
+      time +
+      '</dd></div><div><dt>حجم فایل</dt><dd class="backup-file-size"' +
+      (sizeKnown ? ' data-size-bytes="' + options.size + '"' : "") +
+      ">" +
+      (name ? escape(fileSize(options.size)) : "—") +
+      '</dd></div><div class="backup-file-location-row"><dt>مسیر فایل</dt><dd>' +
+      (name ? "مسیر کامل در مرورگر در دسترس نیست." : "فایل انتخاب نشده") +
+      "</dd></div></dl>"
     );
   }
-  function noticeHtml({
-    purpose = "",
-    name = "",
-    message = "",
-    permission = null,
-  } = {}) {
+  function noticeHtml({ purpose = "", name = "", message = "" } = {}) {
     return (
       '<span class="single-file-message" role="status">' +
       '<strong class="backup-file-purpose">' +
@@ -152,17 +274,7 @@
         : "") +
       '<span class="backup-file-detail">' +
       escape(message) +
-      "</span></span>" +
-      (permission
-        ? '<button type="button" class="single-file-permission-action" data-backup-file-action="permission"' +
-          attributes({
-            ...permission.attributes,
-            ...(permission.ariaLabel === undefined
-              ? {}
-              : { "aria-label": permission.ariaLabel }),
-          }) +
-          ">اجازه مجدد</button>"
-        : "")
+      "</span></span>"
     );
   }
   function html(options = {}) {
@@ -196,7 +308,7 @@
       '"' +
       idAttribute(ids.summary) +
       ">" +
-      summaryHtml({ ...options, detailed: true }) +
+      summaryHtml(options) +
       "</div>";
     return (
       '<details class="' +
@@ -217,7 +329,7 @@
           " data-backup-file-status" +
           (noticeHidden ? " hidden" : "") +
           ">" +
-          noticeHtml({ ...options, permission: null }) +
+          noticeHtml(options) +
           '</div><div class="' +
           classes("backup-automatic-fallback", aliases.fallback) +
           '"' +
@@ -246,5 +358,7 @@
     html,
     summaryHtml,
     noticeHtml,
+    compactHtml,
+    accessHtml,
   });
 })(globalThis);

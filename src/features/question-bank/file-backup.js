@@ -18,6 +18,8 @@
   // File handles stay device-local; they never enter the exported bank JSON.
   function createFileBackup(repository, host = root) {
     const D = root.EduQuestionBank;
+    const fileSize = (value) =>
+      Number.isSafeInteger(value) && value >= 0 ? value : undefined;
     let config = null,
       initialized,
       timer,
@@ -44,6 +46,7 @@
         message,
         name: config?.handle?.name || "",
         savedAt: config?.savedAt || "",
+        size: fileSize(config?.size),
         connected: !!config,
       };
       for (const listener of listeners) listener({ ...status });
@@ -121,7 +124,7 @@
         throw Error("فایل بزرگ‌تر از سقف ۲۰ مگابایت است؛ تغییر نکرد.");
       const text = await file.text();
       const bank = !text && allowEmpty ? null : D.parse(text);
-      return { text, bank, hash: await hash(text) };
+      return { text, bank, hash: await hash(text), size: fileSize(file.size) };
     }
     function failed(error) {
       notify(
@@ -160,7 +163,7 @@
         const verified = await inspect(handle);
         if (verified.text !== json)
           throw Error("محتوای فایل پس از نوشتن تأیید نشد.");
-        return verified.hash;
+        return verified;
       } catch (error) {
         if (closeStarted) error.fileCommitStarted = true;
         if (committed) error.fileCommitted = true;
@@ -220,6 +223,9 @@
             throw Error(
               "فایل بیرون از این اتصال تغییر کرده؛ فایل تازه‌ای انتخاب کنید.",
             );
+          // This is the actual connected file, not the serialized bank's size.
+          // Refresh legacy metadata in memory without an extra file or DB write.
+          config = { ...config, size: current.size };
           const bank = D.validate(await repository.read());
           assertCurrent(isCurrent);
           if (approved && bank.revision !== expectedRevision)
@@ -232,6 +238,7 @@
           ) {
             const next = { ...config, suspended: "source-drop" };
             await repository.writeBackup(next, { isCurrent });
+            assertCurrent(isCurrent);
             config = next;
             notify(
               "paused",
@@ -248,13 +255,14 @@
               };
               delete next.suspended;
               await repository.writeBackup(next, { isCurrent });
+              assertCurrent(isCurrent);
               config = next;
             }
             active();
             return true;
           }
           notify("busy", "در حال ذخیره و بررسی فایل بانک سؤال…");
-          const fingerprint = await write(
+          const verified = await write(
             config.handle,
             json,
             current.hash,
@@ -265,12 +273,14 @@
           assertCurrent(isCurrent);
           const next = {
             ...config,
-            hash: fingerprint,
+            hash: verified.hash,
+            size: verified.size,
             counts: baseline,
             savedAt: new Date().toISOString(),
           };
           delete next.suspended;
           await repository.writeBackup(next, { isCurrent });
+          assertCurrent(isCurrent);
           config = next;
           active();
           return true;
@@ -373,7 +383,7 @@
             if (rechecked.hash !== before.hash)
               throw Error("فایل هنگام انتخاب تغییر کرد؛ نوشته نشد.");
             notify("busy", "در حال اولین ذخیره و بررسی فایل…");
-            const fingerprint = await write(
+            const verified = await write(
               handle,
               json,
               rechecked.hash,
@@ -385,11 +395,13 @@
             const next = {
               id: host.crypto.randomUUID(),
               handle,
-              hash: fingerprint,
+              hash: verified.hash,
+              size: verified.size,
               counts: counts(bank),
               savedAt: new Date().toISOString(),
             };
             await repository.writeBackup(next, { isCurrent });
+            assertCurrent(isCurrent);
             config = next;
             active();
             return true;
@@ -572,12 +584,14 @@
           if (current) {
             config = { ...current, suspended: "restore" };
             await repository.writeBackup(config, { isCurrent });
+            assertCurrent(isCurrent);
             notify("paused", "فایل قبلی برای حفظ اطلاعات آن متوقف شد.");
           }
           assertCurrent(isCurrent);
           saved = await repository.save(source.bank, selected.revision, {
             isCurrent,
           });
+          assertCurrent(isCurrent);
           if (!preview.connectable) {
             if (!config)
               notify(
@@ -611,6 +625,7 @@
             id: nextId,
             handle: selected.handle,
             hash: await hash(verified.text),
+            size: fileSize(verified.size),
             counts: counts(bank),
             savedAt: "",
             suspended: "restore-source",
@@ -622,6 +637,7 @@
             );
           assertCurrent(isCurrent);
           await repository.writeBackup(next, { isCurrent });
+          assertCurrent(isCurrent);
           config = next;
           attached = true;
           notify(
@@ -689,6 +705,7 @@
               "اتصال فایل تغییر کرده؛ ابتدا وضعیت را دوباره بررسی کنید.",
             );
           await repository.writeBackup(null, { isCurrent });
+          assertCurrent(isCurrent);
           config = null;
           host.clearTimeout(debounce);
           notify("inactive", "اتصال قطع شد؛ فایل موجود حذف نشده است.");

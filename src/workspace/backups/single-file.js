@@ -14,7 +14,7 @@ let singleFile = null,
   singleFileNoticeSaved = false,
   singleFileMessage = "ذخیره خودکار در فایل هنوز فعال نیست.";
 
-function renewQuestionBankFilePermission() {
+function renewQuestionBankFilePermission({ isCurrent = () => true } = {}) {
   const service = globalThis.EduQuestionBankFileBackup?.service;
   if (
     !service?.supported() ||
@@ -30,7 +30,7 @@ function renewQuestionBankFilePermission() {
       typeof state !== "undefined" && state.backupTab === "bank"
         ? "bank"
         : "school",
-    context = captureSingleFileAction({ tab, fileScoped: false });
+    context = captureSingleFileAction({ tab, fileScoped: false, isCurrent });
   context.assertCurrent();
   return service.saveNow(undefined, { isCurrent: () => context.isCurrent() });
 }
@@ -381,7 +381,11 @@ async function assertSingleFileDestination(file) {
     );
   }
 }
-function captureSingleFileAction({ tab = "school", fileScoped = true } = {}) {
+function captureSingleFileAction({
+  tab = "school",
+  fileScoped = true,
+  isCurrent: isActionCurrent = () => true,
+} = {}) {
   const sourceConnection = connection,
     sourceInstallation =
       typeof installationToken === "undefined" ? "" : installationToken,
@@ -400,6 +404,7 @@ function captureSingleFileAction({ tab = "school", fileScoped = true } = {}) {
     !resetBusy &&
     !connectionRetired;
   const isCurrent = (target = sourceFile) =>
+    isActionCurrent() &&
     sameInstallation() &&
     !periodLoading &&
     !(typeof fullRestoreBusy !== "undefined" && fullRestoreBusy) &&
@@ -538,9 +543,9 @@ async function chooseSingleFile() {
     paintSingleFileBanner();
   }
 }
-async function resumeSingleFile() {
+async function resumeSingleFile({ isCurrent = () => true } = {}) {
   if (!singleFile) throw Error("ابتدا فایل JSON را انتخاب کنید.");
-  const context = captureSingleFileAction();
+  const context = captureSingleFileAction({ isCurrent });
   context.assertCurrent();
   const target = singleFile,
     hadFileTimer = !!singleFileTimer;
@@ -602,7 +607,14 @@ async function resumeSingleFile() {
         !error.fileCommitStarted
       )
         startSingleFile();
-      if (error.fileCommitStarted) throw error;
+      if (error.fileCommitStarted) {
+        // Closing an external stream cannot be rolled back by leaving the
+        // dialog. Keep that warning on the still-connected file even when
+        // its original UI operation was cancelled.
+        if (context.sameInstallation() && singleFile === target)
+          failSingleFile(error);
+        throw error;
+      }
       context.assertCurrent();
       throw error;
     }

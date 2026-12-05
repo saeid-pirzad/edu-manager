@@ -4,7 +4,861 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"),
   path = require("node:path"),
   vm = require("node:vm");
-test("welcome banner keeps both database file states independent and escapes names", () => {
+function compactState(html, scope) {
+  const row = [...html.matchAll(/<button[^>]*>/g)]
+    .map((match) => match[0])
+    .find((tag) => tag.includes('data-scope="' + scope + '"'));
+  assert.ok(row, "Missing compact status row for " + scope);
+  const open = row;
+  assert.ok(open);
+  assert.match(open, /data-workspace-action="backups"/);
+  assert.ok(open.includes('data-backup-scope="' + scope + '"'));
+  return row.match(/data-state="([^"]+)"/)[1];
+}
+function compactPermission(dialog, scope) {
+  const html = typeof dialog === "string" ? dialog : dialog?.innerHTML || "",
+    button = [...html.matchAll(/<button[^>]*>/g)]
+      .map((match) => match[0])
+      .find(
+        (tag) =>
+          tag.includes('class="file-access-permission"') &&
+          tag.includes('data-scope="' + scope + '"'),
+      );
+  if (button) assert.match(button, /type="button"/);
+  return {
+    disabled:
+      !button || dialog?.open === false || /\sdisabled(?:\s|>|=)/.test(button),
+    html: button,
+  };
+}
+function fileDialog(f) {
+  return f.context.document.getElementById("fileAccessDialog");
+}
+function fileStatusElements(f) {
+  const welcome = {
+      innerHTML: "",
+      querySelector: () => null,
+      dataset: {},
+      isConnected: true,
+    },
+    errors = {
+      get innerHTML() {
+        return fileDialog(f)?.open ? fileDialog(f).innerHTML : "";
+      },
+      get hidden() {
+        return !fileDialog(f)?.open;
+      },
+    },
+    status = { innerHTML: "", hidden: true },
+    homeContext = {
+      append(element) {
+        element.parentElement = homeContext;
+      },
+    },
+    app = {
+      querySelector: (selector) =>
+        selector === ".schools-welcome .schools-period-context"
+          ? homeContext
+          : null,
+    },
+    workspaceBar = {},
+    elements = {
+      app,
+      welcomeFileSummary: welcome,
+      singleFileStatus: status,
+    };
+  welcome.parentElement = homeContext;
+  let shows = 0,
+    closes = 0;
+  f.context.document = {
+    getElementById: (id) => elements[id] || null,
+    querySelector: (selector) =>
+      selector === "#app .workspace-bar" ? workspaceBar : null,
+    body: {
+      append(element) {
+        element.isConnected = true;
+        elements[element.id] = element;
+      },
+    },
+    createElement(tag) {
+      assert.equal(
+        tag,
+        "dialog",
+        "Only the independent native access dialog may be created",
+      );
+      const dialog = {
+        open: false,
+        innerHTML: "",
+        dataset: {},
+        attributes: {},
+        events: {},
+        setAttribute(name, value) {
+          this.attributes[name] = value;
+        },
+        addEventListener(name, fn) {
+          this.events[name] = fn;
+        },
+        showModal() {
+          this.open = true;
+          shows++;
+        },
+        close() {
+          this.open = false;
+          closes++;
+        },
+        remove() {
+          this.isConnected = false;
+          delete elements[this.id];
+        },
+        querySelector(selector) {
+          if (selector === "button:focus") return null;
+          const buttons = [...this.innerHTML.matchAll(/<button[^>]*>/g)].map(
+            ([html]) => ({
+              html,
+              disabled: /\sdisabled(?:\s|>|=)/.test(html),
+              dataset: {
+                scope: html.match(/data-scope="([^"]+)"/)?.[1],
+                fileAccessAction: html.match(
+                  /data-file-access-action="([^"]+)"/,
+                )?.[1],
+              },
+              focus() {},
+            }),
+          );
+          if (selector === ".file-access-permission:enabled")
+            return (
+              buttons.find(
+                (button) =>
+                  button.html.includes('class="file-access-permission"') &&
+                  !button.disabled,
+              ) || null
+            );
+          if (selector === "button:enabled")
+            return buttons.find((button) => !button.disabled) || null;
+          return null;
+        },
+      };
+      return dialog;
+    },
+  };
+  return {
+    welcome,
+    errors,
+    status,
+    elements,
+    get shows() {
+      return shows;
+    },
+    get closes() {
+      return closes;
+    },
+  };
+}
+function fileAccessFixture() {
+  const f = fixture(),
+    ui = fileStatusElements(f),
+    bank = {
+      connected: true,
+      name: "Classyar-QuestionBank.json",
+      state: "permission",
+      message: "bank permission required",
+    };
+  vm.runInContext(
+    `singleFile = { handle: { name: "Classyar-Classroom.json", requestPermission() { throw Error("No automatic permission request"); } } };
+     singleFilePermissionNeeded = true;
+     singleFileMessage = "school permission required";`,
+    f.context,
+  );
+  f.context.EduQuestionBankFileBackup = {
+    service: {
+      state: () => bank,
+      supported: () => true,
+      saveNow() {
+        throw Error("No automatic bank write");
+      },
+    },
+  };
+  return { f, ui, bank };
+}
+function clickFileAccess(f, scope, action = "permission") {
+  const button = {
+    disabled: false,
+    dataset: { scope, fileAccessAction: action },
+  };
+  return f.context.handleFileAccessAction({
+    target: {
+      closest(selector) {
+        assert.equal(selector, "button[data-file-access-action]");
+        return button;
+      },
+    },
+    preventDefault() {},
+    stopPropagation() {},
+  });
+}
+function assertNoFileOperations(f) {
+  assert.equal(f.writes, 0);
+  assert.equal(f.snapshots, 0);
+  assert.equal(f.sourceReads, 0);
+  assert.equal(f.pickerCalls.length, 0);
+  assert.equal(f.getStored(), null);
+}
+function nextFileAccessTurn() {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+test("the access gate only blocks configured supported files with an actual attention state", () => {
+  const f = fixture();
+  for (const scope of ["school", "bank"])
+    for (const name of ["", "connected.json"])
+      for (const supported of [false, true])
+        for (const needsAttention of [false, true])
+          for (const state of [
+            "inactive",
+            "active",
+            "busy",
+            "permission",
+            "paused",
+            "error",
+            "unsupported",
+            "unknown",
+          ]) {
+            const file = Object.freeze({
+              scope,
+              name,
+              supported,
+              needsAttention,
+              state,
+            });
+            assert.equal(
+              f.context.fileNeedsAccess(file),
+              Boolean(name) &&
+                supported &&
+                ["permission", "paused", "error"].includes(state) &&
+                (scope === "bank" || needsAttention),
+              JSON.stringify(file),
+            );
+          }
+  assertNoFileOperations(f);
+});
+
+test("painting the independent native access dialog preserves the editor and never requests or writes either file", () => {
+  const { f, ui } = fileAccessFixture(),
+    editor = {
+      innerHTML: '<input value="unsaved lesson">',
+      classList: { contains: () => false },
+    };
+  ui.elements.modal = editor;
+  f.context.closeModal = f.context.openModal = () => {
+    throw Error("Painting must not replace or close the existing editor");
+  };
+  f.context.paintWelcomeStorageStatus();
+  const dialog = fileDialog(f);
+  assert.equal(dialog.open, true);
+  assert.equal(ui.shows, 1);
+  assert.equal(dialog.attributes["aria-labelledby"], "fileAccessTitle");
+  assert.equal(dialog.attributes["aria-describedby"], "fileAccessDescription");
+  assert.equal(dialog.attributes["aria-modal"], "true");
+  assert.equal(dialog.tabIndex, -1);
+  assert.equal(ui.elements.modal, editor);
+  assert.equal(editor.innerHTML, '<input value="unsaved lesson">');
+  assert.equal(compactPermission(dialog, "school").disabled, false);
+  assert.equal(compactPermission(dialog, "bank").disabled, false);
+  assert.match(ui.welcome.innerHTML, /welcome-storage-indicator/);
+  assert.doesNotMatch(
+    ui.welcome.innerHTML,
+    /file-access-|QuestionBank\.json|Classroom\.json/,
+  );
+  let prevented = 0,
+    stopped = 0;
+  dialog.events.cancel({
+    preventDefault() {
+      prevented++;
+    },
+  });
+  dialog.events.keydown({
+    key: "Escape",
+    preventDefault() {
+      prevented++;
+    },
+    stopPropagation() {
+      stopped++;
+    },
+  });
+  dialog.events.keydown({
+    key: "Tab",
+    preventDefault() {
+      throw Error("Normal dialog keyboard navigation must remain available");
+    },
+    stopPropagation() {
+      stopped++;
+    },
+  });
+  assert.equal(prevented, 2);
+  assert.equal(stopped, 2);
+  assert.equal(dialog.events.click, f.context.handleFileAccessAction);
+  f.context.paintWelcomeStorageStatus();
+  assert.equal(
+    ui.shows,
+    1,
+    "Repainting must not repeatedly show a native modal",
+  );
+  assert.equal(editor.innerHTML, '<input value="unsaved lesson">');
+  assertNoFileOperations(f);
+});
+
+test("browser dismissal rechecks unresolved access but cannot reopen a successful, settings or retired dialog", () => {
+  for (const reason of ["unresolved", "success", "settings", "reset"]) {
+    const { f, ui, bank } = fileAccessFixture();
+    f.context.paintWelcomeStorageStatus();
+    const dialog = fileDialog(f);
+    if (reason === "success") {
+      vm.runInContext(
+        'singleFilePermissionNeeded = false; singleFileNoticeSaved = true; singleFile.savedAt = "2026-12-06T10:00:00Z";',
+        f.context,
+      );
+      bank.state = "active";
+      bank.savedAt = "2026-12-06T10:00:00Z";
+    } else if (reason === "settings") f.context.state.view = "backups";
+    else if (reason === "reset") f.context.resetFileAccessGate();
+    dialog.open = false;
+    dialog.events.close();
+    assert.equal(dialog.open, reason === "unresolved", reason);
+    assert.equal(ui.shows, reason === "unresolved" ? 2 : 1, reason);
+    if (reason === "reset") assert.equal(fileDialog(f), null);
+    assertNoFileOperations(f);
+  }
+});
+
+test("the native access gate never opens before authenticated workspace readiness or for backup settings", () => {
+  for (const flag of [
+    "ready",
+    "fileMode",
+    "blocked",
+    "resetBusy",
+    "connectionRetired",
+    "periodLoading",
+    "fullRestoreBusy",
+    "locked",
+    "shell",
+    "backups",
+  ]) {
+    const { f, ui } = fileAccessFixture();
+    if (flag === "ready") f.context.ready = false;
+    else if (flag === "locked") {
+      f.context.db.settings.password = "password enabled";
+      f.context.isAuthenticated = false;
+    } else if (flag === "shell") f.context.document.querySelector = () => null;
+    else if (flag === "backups") f.context.state.view = "backups";
+    else f.context[flag] = true;
+    f.context.paintWelcomeStorageStatus();
+    assert.equal(fileDialog(f)?.open || false, false, flag);
+    assert.equal(ui.shows, 0, flag);
+    assertNoFileOperations(f);
+  }
+  for (const unsupported of [false, true]) {
+    const { f, ui, bank } = fileAccessFixture();
+    if (unsupported) {
+      f.context.window.showSaveFilePicker = undefined;
+      f.context.EduQuestionBankFileBackup.service.supported = () => false;
+    } else {
+      vm.runInContext(
+        "singleFile = null; singleFilePermissionNeeded = false;",
+        f.context,
+      );
+      bank.connected = false;
+    }
+    f.context.paintWelcomeStorageStatus();
+    assert.equal(fileDialog(f)?.open || false, false);
+    assert.equal(ui.shows, 0);
+    assertNoFileOperations(f);
+  }
+});
+
+test("each connected file requires its own direct click and a pending request blocks duplicate actions", async () => {
+  const { f, ui, bank } = fileAccessFixture(),
+    schoolPending = deferredFileAction(),
+    bankPending = deferredFileAction(),
+    calls = [];
+  let directClick = false;
+  f.context.resumeSingleFile = () => {
+    assert.equal(
+      directClick,
+      true,
+      "School approval must start in the direct gesture",
+    );
+    calls.push("school");
+    return schoolPending.promise;
+  };
+  f.context.renewQuestionBankFilePermission = () => {
+    assert.equal(
+      directClick,
+      true,
+      "Bank approval must start in its own gesture",
+    );
+    calls.push("bank");
+    return bankPending.promise;
+  };
+  f.context.paintWelcomeStorageStatus();
+  assert.deepEqual(calls, []);
+  directClick = true;
+  clickFileAccess(f, "school");
+  directClick = false;
+  assert.deepEqual(calls, ["school"]);
+  assert.equal(vm.runInContext("fileAccessBusy", f.context), true);
+  for (const scope of ["school", "bank"])
+    assert.equal(compactPermission(fileDialog(f), scope).disabled, true);
+  clickFileAccess(f, "school");
+  clickFileAccess(f, "bank");
+  assert.deepEqual(calls, ["school"]);
+  vm.runInContext(
+    'singleFilePermissionNeeded = false; singleFileNoticeSaved = true; singleFile.savedAt = "2026-12-06T10:00:00Z";',
+    f.context,
+  );
+  schoolPending.resolve(true);
+  await nextFileAccessTurn();
+  assert.equal(
+    fileDialog(f).open,
+    true,
+    "The second file still needs its separate approval",
+  );
+  assert.equal(vm.runInContext("fileAccessBusy", f.context), false);
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, true);
+  assert.equal(compactPermission(fileDialog(f), "bank").disabled, false);
+  directClick = true;
+  clickFileAccess(f, "bank");
+  directClick = false;
+  assert.deepEqual(calls, ["school", "bank"]);
+  bank.state = "active";
+  bank.savedAt = "2026-12-06T10:01:00Z";
+  bankPending.resolve(true);
+  await nextFileAccessTurn();
+  assert.equal(fileDialog(f).open, false);
+  assert.equal(ui.shows, 1);
+  assert.equal(compactState(ui.welcome.innerHTML, "school"), "active");
+  assert.equal(compactState(ui.welcome.innerHTML, "bank"), "active");
+  assertNoFileOperations(f);
+});
+
+test("unknown access actions cannot invoke permission operations or navigate", () => {
+  const { f } = fileAccessFixture();
+  let calls = 0;
+  f.context.resumeSingleFile =
+    f.context.renewQuestionBankFilePermission =
+    f.context.openBackups =
+      () => calls++;
+  f.context.paintWelcomeStorageStatus();
+  for (const action of ["", "delete", "save", "permission-other"])
+    for (const scope of ["school", "bank"]) clickFileAccess(f, scope, action);
+  assert.equal(calls, 0);
+  assert.equal(vm.runInContext("fileAccessBusy", f.context), false);
+  assertNoFileOperations(f);
+});
+
+test("a conflict-triggered control lock removes the native gate so recovery controls are not masked", () => {
+  const { f, ui } = fileAccessFixture();
+  f.context.workspace = {};
+  f.context.document.querySelectorAll = () => [];
+  f.context.syncSessionEditNotice = f.context.syncShamsiDisabledInputs =
+    () => {};
+  vm.runInContext(
+    fs.readFileSync(
+      path.join(__dirname, "../src/workspace/ui/locks-render.js"),
+      "utf8",
+    ),
+    f.context,
+  );
+  f.context.paintWelcomeStorageStatus();
+  const dialog = fileDialog(f),
+    generation = vm.runInContext("fileAccessGeneration", f.context);
+  assert.equal(dialog.open, true);
+  f.context.blocked = true;
+  f.context.syncControlLocks();
+  assert.equal(fileDialog(f), null);
+  assert.equal(dialog.isConnected, false);
+  assert.ok(vm.runInContext("fileAccessGeneration", f.context) > generation);
+  dialog.events.close();
+  assert.equal(fileDialog(f), null);
+  assert.equal(ui.shows, 1);
+  assertNoFileOperations(f);
+});
+
+for (const scope of ["school", "bank"])
+  for (const accepted of [false, true])
+    test(`recovery settings during a pending ${scope} permission ${accepted ? "invalidate the old request after confirmation" : "preserve it when cancellation is declined"}`, async () => {
+      const { f, ui } = fileAccessFixture(),
+        pending = deferredFileAction(),
+        navigation = deferredFileAction();
+      let isCurrent,
+        prompts = 0,
+        navigations = 0;
+      const request = (options) => {
+        isCurrent = options.isCurrent;
+        return pending.promise;
+      };
+      f.context.resumeSingleFile = f.context.renewQuestionBankFilePermission =
+        request;
+      f.context.confirm = () => {
+        prompts++;
+        return accepted;
+      };
+      f.context.openBackups = async (options) => {
+        assert.equal(options.tab, scope);
+        navigations++;
+        await navigation.promise;
+        f.context.state.view = "backups";
+        ui.elements.backupHub = {};
+      };
+      f.context.paintWelcomeStorageStatus();
+      clickFileAccess(f, scope);
+      assert.equal(isCurrent(), true);
+      const generation = vm.runInContext("fileAccessGeneration", f.context);
+      const settings = [...fileDialog(f).innerHTML.matchAll(/<button[^>]*>/g)]
+        .map(([tag]) => tag)
+        .filter((tag) => tag.includes('data-file-access-action="settings"'));
+      assert.ok(settings.length > 0);
+      assert.ok(
+        settings.every((tag) => !/\sdisabled(?:\s|>|=)/.test(tag)),
+        "Recovery settings must stay reachable while a permission waits",
+      );
+      clickFileAccess(f, scope, "settings");
+      await nextFileAccessTurn();
+      assert.equal(prompts, 1);
+      assert.equal(navigations, accepted ? 1 : 0);
+      assert.equal(isCurrent(), !accepted);
+      assert.equal(vm.runInContext("fileAccessBusy", f.context), !accepted);
+      assert.equal(
+        vm.runInContext("fileAccessGeneration", f.context),
+        generation + Number(accepted),
+      );
+      if (accepted) {
+        assert.equal(vm.runInContext("fileAccessNavigating", f.context), true);
+        const dialogHtml = fileDialog(f).innerHTML,
+          welcomeHtml = ui.welcome.innerHTML;
+        assert.ok(
+          [...dialogHtml.matchAll(/<button[^>]*>/g)].every(([tag]) =>
+            /\sdisabled(?:\s|>|=)/.test(tag),
+          ),
+          "Only active navigation disables recovery controls",
+        );
+        pending.resolve(true);
+        await nextFileAccessTurn();
+        assert.equal(vm.runInContext("fileAccessNavigating", f.context), true);
+        assert.equal(
+          fileDialog(f).innerHTML,
+          dialogHtml,
+          "A retired permission must not repaint the newer operation",
+        );
+        assert.equal(ui.welcome.innerHTML, welcomeHtml);
+        assert.equal(vm.runInContext("fileAccessError", f.context), "");
+        navigation.resolve();
+        await nextFileAccessTurn();
+        assert.equal(f.context.state.view, "backups");
+        assert.equal(fileDialog(f).open, false);
+      } else {
+        assert.equal(fileDialog(f).open, true);
+        assert.equal(vm.runInContext("fileAccessNavigating", f.context), false);
+        assert.equal(f.context.state.view, "schools");
+        pending.resolve(true);
+        await nextFileAccessTurn();
+        assert.equal(vm.runInContext("fileAccessBusy", f.context), false);
+      }
+      assertNoFileOperations(f);
+    });
+
+test("a stale access button cannot request permission after its current file no longer requires approval", () => {
+  for (const change of [
+    "disconnected",
+    "active",
+    "suspended",
+    "unsupported",
+    "missing request method",
+  ]) {
+    const { f, bank } = fileAccessFixture();
+    let calls = 0;
+    f.context.renewQuestionBankFilePermission = () => {
+      calls++;
+    };
+    if (change === "disconnected") bank.connected = false;
+    else if (change === "active") {
+      bank.state = "active";
+      bank.savedAt = "2026-12-06T10:00:00Z";
+    } else if (change === "suspended") bank.state = "paused";
+    else if (change === "unsupported")
+      f.context.EduQuestionBankFileBackup.service.supported = () => false;
+    else {
+      vm.runInContext(
+        "singleFile.handle.requestPermission = undefined;",
+        f.context,
+      );
+      f.context.resumeSingleFile = () => {
+        calls++;
+      };
+    }
+    clickFileAccess(f, change === "missing request method" ? "school" : "bank");
+    assert.equal(calls, 0, change);
+    assert.equal(vm.runInContext("fileAccessBusy", f.context), false);
+    assertNoFileOperations(f);
+  }
+});
+
+for (const outcome of ["resolved", "rejected"])
+  test(`reset invalidates a ${outcome} pending permission result without reopening the gate`, async () => {
+    const { f, ui } = fileAccessFixture(),
+      pending = deferredFileAction();
+    f.context.resumeSingleFile = () => pending.promise;
+    f.context.paintWelcomeStorageStatus();
+    clickFileAccess(f, "school");
+    assert.equal(vm.runInContext("fileAccessBusy", f.context), true);
+    f.context.resetFileAccessGate();
+    assert.equal(fileDialog(f), null);
+    if (outcome === "resolved") pending.resolve(true);
+    else pending.reject(Error("obsolete <permission> response"));
+    await nextFileAccessTurn();
+    assert.equal(fileDialog(f), null);
+    assert.equal(ui.shows, 1);
+    assert.equal(vm.runInContext("fileAccessBusy", f.context), false);
+    assert.equal(vm.runInContext("fileAccessError", f.context), "");
+    assertNoFileOperations(f);
+  });
+
+test("a failed explicit access request stays recoverable and escapes its error without changing stored data", async () => {
+  const { f } = fileAccessFixture(),
+    pending = deferredFileAction();
+  f.context.resumeSingleFile = () => pending.promise;
+  f.context.paintWelcomeStorageStatus();
+  clickFileAccess(f, "school");
+  pending.reject(Error("permission <img src=x> failed"));
+  await nextFileAccessTurn();
+  assert.equal(fileDialog(f).open, true);
+  assert.equal(vm.runInContext("fileAccessBusy", f.context), false);
+  assert.match(fileDialog(f).innerHTML, /permission &lt;img src=x&gt; failed/);
+  assert.doesNotMatch(fileDialog(f).innerHTML, /<img/);
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, false);
+  assert.match(fileDialog(f).innerHTML, /data-file-access-action="settings"/);
+  assertNoFileOperations(f);
+});
+
+test("backup settings preserve a declined editor discard and open the correct tab after explicit acceptance", async () => {
+  const { f, ui } = fileAccessFixture(),
+    calls = [];
+  let hidden = false,
+    acceptDiscard = false;
+  const editor = {
+    innerHTML: "unsaved editor fields",
+    classList: { contains: () => hidden },
+  };
+  ui.elements.modal = editor;
+  f.context.closeModal = () => {
+    hidden = acceptDiscard;
+  };
+  f.context.openBackups = async (options) => {
+    calls.push(options.tab);
+    f.context.state.view = "backups";
+    ui.elements.backupHub = {};
+  };
+  f.context.paintWelcomeStorageStatus();
+  await f.context.openFileAccessSettings("bank");
+  assert.deepEqual(calls, []);
+  assert.equal(editor.innerHTML, "unsaved editor fields");
+  assert.equal(fileDialog(f).open, true);
+  assert.equal(vm.runInContext("fileAccessNavigating", f.context), false);
+  acceptDiscard = true;
+  await f.context.openFileAccessSettings("bank");
+  assert.deepEqual(calls, ["bank"]);
+  assert.equal(f.context.state.view, "backups");
+  assert.equal(fileDialog(f).open, false);
+  f.context.paintFileAccessGate();
+  assert.equal(
+    fileDialog(f).open,
+    false,
+    "Backup recovery controls must remain reachable",
+  );
+  assertNoFileOperations(f);
+});
+
+test("backup settings explicitly confirm leaving a dirty question-bank form rather than replacing its confirmation", async () => {
+  const { f } = fileAccessFixture(),
+    calls = [];
+  let acceptDiscard = false,
+    confirmations = 0,
+    draft = "unsaved question";
+  f.context.confirm = (message) => {
+    assert.match(message, /بانک سؤال/);
+    confirmations++;
+    return acceptDiscard;
+  };
+  f.context.EduQuestionBankUI = {
+    isMounted: () => true,
+    requestLeave(action, options) {
+      assert.equal(typeof options.confirmDiscard, "function");
+      if (options.confirmDiscard()) {
+        draft = "";
+        action();
+      }
+    },
+  };
+  f.context.openBackups = async (options) => {
+    calls.push(options.tab);
+  };
+  f.context.paintWelcomeStorageStatus();
+  await f.context.openFileAccessSettings("school");
+  assert.equal(draft, "unsaved question");
+  assert.deepEqual(calls, []);
+  assert.equal(fileDialog(f).open, true);
+  acceptDiscard = true;
+  await f.context.openFileAccessSettings("school");
+  assert.equal(draft, "");
+  assert.deepEqual(calls, ["school"]);
+  assert.equal(confirmations, 2);
+  assertNoFileOperations(f);
+});
+
+test("a backup navigation which does not mount its destination restores the previous route and keeps the gate usable", async () => {
+  const { f } = fileAccessFixture();
+  f.context.openBackups = async () => {
+    f.context.state.view = "backups";
+  };
+  f.context.paintWelcomeStorageStatus();
+  await f.context.openFileAccessSettings("bank");
+  assert.equal(f.context.state.view, "schools");
+  assert.equal(fileDialog(f).open, true);
+  assert.equal(vm.runInContext("fileAccessNavigating", f.context), false);
+  assert.equal(compactPermission(fileDialog(f), "bank").disabled, false);
+  assertNoFileOperations(f);
+});
+
+test("an already-open question-bank confirmation finishes before the native gate and reset cancels deferred observers", () => {
+  const { f, ui } = fileAccessFixture(),
+    query = f.context.document.querySelector;
+  let confirmation = true,
+    observations = 0,
+    disconnects = 0;
+  const observers = [];
+  f.context.document.querySelector = (selector) =>
+    selector === ".qb-confirm,.qb-backup-confirm"
+      ? confirmation
+        ? { draft: "keep" }
+        : null
+      : query(selector);
+  f.context.MutationObserver = class {
+    constructor(callback) {
+      this.callback = callback;
+      observers.push(this);
+    }
+    observe(target, options) {
+      assert.equal(target, ui.elements.app);
+      assert.equal(options.childList, true);
+      assert.equal(options.subtree, true);
+      observations++;
+    }
+    disconnect() {
+      disconnects++;
+    }
+  };
+  f.context.paintWelcomeStorageStatus();
+  f.context.paintWelcomeStorageStatus();
+  assert.equal(fileDialog(f), null);
+  assert.equal(observations, 1);
+  observers[0].callback();
+  assert.equal(fileDialog(f), null);
+  confirmation = false;
+  observers[0].callback();
+  assert.equal(fileDialog(f).open, true);
+  assert.equal(disconnects, 1);
+  assert.equal(ui.shows, 1);
+  f.context.resetFileAccessGate();
+  confirmation = true;
+  f.context.paintWelcomeStorageStatus();
+  assert.equal(observations, 2);
+  f.context.resetFileAccessGate();
+  assert.equal(disconnects, 2);
+  confirmation = false;
+  observers[1].callback();
+  assert.equal(
+    fileDialog(f),
+    null,
+    "A reset observer cannot reopen a retired gate",
+  );
+  assert.equal(ui.shows, 1);
+  assertNoFileOperations(f);
+});
+
+test("repainting unified storage rows preserves the focused native control and falls back when permission becomes disabled", () => {
+  const f = fixture();
+  for (const scope of ["school", "bank"])
+    for (const control of ["open", "permission"])
+      for (const disabled of control === "open" ? [false] : [false, true]) {
+        const calls = [],
+          focused = { dataset: { scope, storageControl: control } },
+          target = {
+            disabled,
+            focus: (options) =>
+              calls.push({
+                target: "same",
+                preventScroll: options.preventScroll,
+              }),
+          },
+          fallback = {
+            focus: (options) =>
+              calls.push({
+                target: "open",
+                preventScroll: options.preventScroll,
+              }),
+          },
+          element = {
+            innerHTML: "before",
+            querySelector(selector) {
+              if (selector === "button:focus") return focused;
+              if (
+                selector ===
+                '[data-storage-control="' +
+                  control +
+                  '"][data-scope="' +
+                  scope +
+                  '"]'
+              )
+                return target;
+              if (
+                selector ===
+                '[data-storage-control="open"][data-scope="' + scope + '"]'
+              )
+                return fallback;
+              throw Error(
+                "Unexpected cross-file or cross-control focus selector: " +
+                  selector,
+              );
+            },
+          };
+        f.context.paintWelcomeFileSummary(element, "after");
+        assert.equal(element.innerHTML, "after");
+        assert.deepEqual(calls, [
+          { target: disabled ? "open" : "same", preventScroll: true },
+        ]);
+      }
+  assert.equal(f.writes, 0);
+  assert.equal(f.snapshots, 0);
+});
+
+test("unchanged unified status markup never replaces DOM or disturbs focus", () => {
+  const f = fixture();
+  let writes = 0;
+  const element = {
+    get innerHTML() {
+      return "same";
+    },
+    set innerHTML(_value) {
+      writes++;
+    },
+    querySelector() {
+      throw Error("Focus must not be inspected for unchanged markup");
+    },
+  };
+  f.context.paintWelcomeFileSummary(element, "same");
+  assert.equal(writes, 0);
+});
+
+test("welcome file statuses are independent compact buttons and keep full filenames only in details", () => {
   const { context } = fixture();
   vm.runInContext(
     `singleFile = {handle:{name:'Classyar-Classroom.json'},savedAt:'2026-11-18T10:00:00Z'}; singleFilePermissionNeeded = true;`,
@@ -21,20 +875,28 @@ test("welcome banner keeps both database file states independent and escapes nam
     },
   };
   let html = vm.runInContext("welcomeFileSummariesHtml()", context);
-  assert.match(html, /data-scope="school" data-state="review"/);
-  assert.match(html, /data-scope="bank" data-state="connected"/);
-  assert.match(html, /Classyar-QuestionBank&lt;script&gt;.json/);
-  assert.doesNotMatch(html, /<script>/);
-  assert.equal((html.match(/<time /g) || []).length, 2);
+  assert.equal(compactState(html, "school"), "permission");
+  assert.equal(compactState(html, "bank"), "active");
+  assert.doesNotMatch(html, /Classyar-|<script>|<time |2026-/);
+  const detail = context.EduBackupAutomaticView.summaryHtml({
+    ...context.EduQuestionBankFileBackup.service.state(),
+    detailed: true,
+  });
+  assert.match(detail, /Classyar-QuestionBank&lt;script&gt;.json/);
+  assert.doesNotMatch(detail, /<script>/);
+  assert.match(detail, /<time /);
   context.EduQuestionBankFileBackup.service.state = () => ({
     connected: true,
     state: "permission",
     name: "Classyar-QuestionBank.json",
   });
-  vm.runInContext("singleFilePermissionNeeded = false", context);
+  vm.runInContext(
+    "singleFilePermissionNeeded = false; singleFileNoticeSaved = true;",
+    context,
+  );
   html = vm.runInContext("welcomeFileSummariesHtml()", context);
-  assert.match(html, /data-scope="school" data-state="connected"/);
-  assert.match(html, /data-scope="bank" data-state="review"/);
+  assert.equal(compactState(html, "school"), "active");
+  assert.equal(compactState(html, "bank"), "permission");
 });
 test("school summaries retain state precedence when permission, failure and pending writes overlap", () => {
   const { context } = fixture();
@@ -43,7 +905,7 @@ test("school summaries retain state precedence when permission, failure and pend
     { connected: true, expected: "paused" },
     { connected: true, saved: true, expected: "active" },
     { connected: true, writing: true, expected: "busy" },
-    { connected: true, saved: true, writing: true, expected: "active" },
+    { connected: true, saved: true, writing: true, expected: "busy" },
     { connected: true, saved: true, failure: true, expected: "error" },
     { connected: true, failure: true, suspension: true, expected: "paused" },
     {
@@ -60,6 +922,8 @@ test("school summaries retain state precedence when permission, failure and pend
     vm.runInContext(
       `singleFile = scenario.connected ? {
         handle: {name: 'school<script>.json', requestPermission() {}},
+        savedAt: scenario.saved ? '2026-11-18T10:00:00Z' : '',
+        size: 1250,
         suspension: scenario.suspension ? 'restore' : undefined
       } : null;
       singleFileFailure = !!scenario.failure;
@@ -70,6 +934,10 @@ test("school summaries retain state precedence when permission, failure and pend
     );
     assert.equal(context.singleFileViewState().state, item.expected);
     assert.equal(
+      context.singleFileViewState().size,
+      item.connected ? 1250 : undefined,
+    );
+    assert.equal(
       context.singleFileViewState().needsReview,
       !!(item.failure || item.permission || item.suspension),
     );
@@ -78,7 +946,7 @@ test("school summaries retain state precedence when permission, failure and pend
     assert.doesNotMatch(panel, /<script>/);
   }
 });
-test("welcome summaries keep school and bank review states independent across all bank connection states", () => {
+test("welcome summaries keep canonical school and bank states independent without rendering file metadata", () => {
   const f = fixture();
   let bank;
   f.context.EduQuestionBankFileBackup = {
@@ -93,34 +961,88 @@ test("welcome summaries keep school and bank review states independent across al
         "permission",
         "paused",
         "error",
+        "unsupported",
       ]) {
-        bank = { connected, state, name: 'bank<&".json' };
+        bank = {
+          connected,
+          state,
+          name: 'bank<&".json',
+          savedAt: "2026-11-17T10:00:00Z",
+          size: 1500,
+        };
         f.context.schoolReview = schoolReview;
         vm.runInContext(
-          `singleFile = {handle: {name: 'school.json'}};
-          singleFileFailure = schoolReview;`,
+          `singleFile = {handle: {name: 'school.json'},savedAt:'2026-11-18T10:00:00Z',size:2000};
+          singleFileFailure = schoolReview;
+          singleFileNoticeSaved = true;`,
           f.context,
         );
         const html = f.context.welcomeFileSummariesHtml();
-        assert.ok(
-          html.includes(
-            'data-scope="school" data-state="' +
-              (schoolReview ? "review" : "connected") +
-              '"',
-          ),
+        assert.equal(
+          compactState(html, "school"),
+          schoolReview ? "error" : "active",
         );
-        const expected = ["permission", "paused", "error"].includes(state)
-          ? "review"
-          : connected
-            ? "connected"
-            : "inactive";
-        assert.ok(
-          html.includes('data-scope="bank" data-state="' + expected + '"'),
+        const expected =
+          !connected && !["error", "unsupported"].includes(state)
+            ? "inactive"
+            : state;
+        assert.equal(compactState(html, "bank"), expected);
+        assert.doesNotMatch(
+          html,
+          /bank&lt;|school\.json|<script>|<time |2026-/,
         );
-        assert.match(html, /bank&lt;&amp;&quot;\.json/);
       }
   assert.equal(f.writes, 0);
   assert.equal(f.snapshots, 0);
+  assert.equal(f.getStored(), null);
+});
+test("welcome file status distinguishes unverified legacy connections and unsupported browsers without storage operations", () => {
+  const f = fixture();
+  vm.runInContext(
+    `singleFile = {handle:{name:'school.json'},size:1500};singleFileNoticeSaved=true;`,
+    f.context,
+  );
+  let html = f.context.welcomeFileSummariesHtml();
+  assert.equal(compactState(html, "school"), "paused");
+  assert.doesNotMatch(html, /کیلوبایت|بایت|welcome-storage-strip/);
+  vm.runInContext("delete singleFile.size", f.context);
+  html = f.context.welcomeFileSummariesHtml();
+  assert.doesNotMatch(html, /حجم نامشخص|welcome-storage-size/);
+  assert.doesNotMatch(html, /(?:۰|0) بایت|<time|school\.json/);
+  delete f.context.window.showSaveFilePicker;
+  html = f.context.welcomeFileSummariesHtml();
+  assert.equal(compactState(html, "school"), "unsupported");
+  assert.equal(compactState(html, "bank"), "unsupported");
+  assert.equal(f.writes, 0);
+  assert.equal(f.sourceReads, 0);
+  assert.equal(f.snapshots, 0);
+  assert.equal(f.getStored(), null);
+});
+test("school permission action stays disabled unless the handle can actually request and no file operation is pending", () => {
+  const f = fixture(),
+    picker = f.context.window.showSaveFilePicker;
+  for (const requestable of [false, true])
+    for (const supported of [false, true])
+      for (const choosing of [false, true])
+        for (const writing of [false, true]) {
+          f.context.scenario = { requestable, choosing, writing };
+          f.context.window.showSaveFilePicker = supported ? picker : undefined;
+          vm.runInContext(
+            `singleFile={handle:{name:'school.json',requestPermission:scenario.requestable?()=>{throw Error('Rendering must never request permission');}:undefined}};
+          singleFilePermissionNeeded=true;singleFileChoosing=scenario.choosing;singleFileWriting=scenario.writing?Promise.resolve():null;`,
+            f.context,
+          );
+          const html = f.context.EduBackupAutomaticView.accessHtml({
+            files: f.context.storageFileViews(),
+          });
+          assert.equal(
+            compactPermission(html, "school").disabled,
+            !(requestable && supported && !choosing && !writing),
+          );
+        }
+  assert.equal(f.writes, 0);
+  assert.equal(f.snapshots, 0);
+  assert.equal(f.pickerCalls.length, 0);
   assert.equal(f.getStored(), null);
 });
 test("painting school summaries preserves button availability and avoids redundant DOM writes", () => {
@@ -148,6 +1070,7 @@ test("painting school summaries preserves button availability and avoids redunda
     summary = element(),
     picker = f.context.window.showSaveFilePicker;
   f.context.document = {
+    querySelector: () => null,
     getElementById: (id) =>
       id === "singleFileSummary"
         ? summary
@@ -184,32 +1107,26 @@ test("painting school summaries preserves button availability and avoids redunda
           assert.equal(changes, before);
         }
   assert.equal(f.writes, 0);
+  assert.equal(f.sourceReads, 0);
+  assert.equal(f.snapshots, 0);
   assert.equal(f.getStored(), null);
 });
-test("bank notice painting retains its own visibility and permission action without changing the school notice", () => {
+test("bank painting updates only its unified row and scoped permission button without creating separate notices", () => {
   const f = fixture(),
-    welcome = { innerHTML: "" },
-    schoolNotice = { innerHTML: "school notice", hidden: false },
-    panel = {
-      append(element) {
-        element.parentElement = panel;
-      },
-    };
-  let notice, bank, supported;
-  f.context.document = {
-    getElementById: (id) =>
-      id === "questionBankFileBadge"
-        ? notice
-        : id === "welcomeFileSummary"
-          ? welcome
-          : id === "singleFileBadge"
-            ? schoolNotice
-            : null,
-    querySelector: () => panel,
-    createElement: () => (notice = { dataset: {} }),
-  };
+    { welcome, errors } = fileStatusElements(f);
+  let bank, supported;
+  vm.runInContext(
+    `singleFile={handle:{name:'school.json'},savedAt:'2026-11-18T10:00:00Z'};singleFileNoticeSaved=true;`,
+    f.context,
+  );
   f.context.EduQuestionBankFileBackup = {
-    service: { state: () => bank, supported: () => supported },
+    service: {
+      state: () => bank,
+      supported: () => supported,
+      saveNow() {
+        throw Error("Painting must never request permission or write");
+      },
+    },
   };
   for (const state of ["error", "permission", "paused", "active", "inactive"])
     for (const connected of [false, true])
@@ -219,27 +1136,31 @@ test("bank notice painting retains its own visibility and permission action with
           connected,
           name: "bank<script>.json",
           message: "check <file>",
+          savedAt: "2026-11-17T10:00:00Z",
         };
         f.context.paintQuestionBankFileNotice();
-        const visible =
-          state === "error" ||
-          (connected && ["permission", "paused"].includes(state));
-        assert.equal(notice.hidden, !visible);
-        if (visible) {
-          assert.equal(notice.dataset.state, state);
-          assert.equal(notice.parentElement, panel);
-          assert.doesNotMatch(notice.innerHTML, /<script>|<file>/);
-          assert.equal(
-            notice.innerHTML.includes(
-              'data-workspace-action="question-bank-file-permission"',
-            ),
-            state === "permission" && supported,
-          );
+        assert.equal(compactState(welcome.innerHTML, "school"), "active");
+        assert.equal(
+          compactState(welcome.innerHTML, "bank"),
+          !supported
+            ? "unsupported"
+            : !connected && state !== "error"
+              ? "inactive"
+              : state,
+        );
+        assert.equal(
+          compactPermission(fileDialog(f), "bank").disabled,
+          !(state === "permission" && connected && supported),
+        );
+        assert.equal(compactPermission(fileDialog(f), "school").disabled, true);
+        assert.doesNotMatch(
+          welcome.innerHTML + errors.innerHTML,
+          /<script>|<file>|single-file-permission-action|single-file-notice/,
+        );
+        if (state === "error" && connected && supported) {
+          assert.equal(errors.hidden, false);
+          assert.match(errors.innerHTML, /check &lt;file&gt;/);
         }
-        assert.deepEqual(schoolNotice, {
-          innerHTML: "school notice",
-          hidden: false,
-        });
       }
   assert.equal(f.writes, 0);
   assert.equal(f.getStored(), null);
@@ -295,12 +1216,16 @@ function fixture() {
     crypto: require("node:crypto").webcrypto,
     TextEncoder,
     ready: true,
+    fileMode: false,
+    db: { settings: {} },
+    isAuthenticated: true,
+    state: { view: "schools" },
     periodLoading: false,
     blocked: false,
     resetBusy: false,
     fullRestoreBusy: false,
     connectionRetired: false,
-    document: { getElementById: () => null },
+    document: { getElementById: () => null, querySelector: () => null },
     window: {
       showSaveFilePicker: async (options) => {
         pickerCalls.push(options);
@@ -425,6 +1350,7 @@ function fixture() {
     "src/workspace/backups/single-file-name.js",
     "src/domain/single-file-policy.js",
     "src/workspace/backups/single-file-view.js",
+    "src/workspace/backups/file-access-gate.js",
     "src/workspace/backups/single-file.js",
   ])
     vm.runInContext(
@@ -666,33 +1592,19 @@ test("unreadable nonempty destination content cannot authorize a classroom write
   assert.equal(f.writes, 0);
   assert.equal(f.getStored(), null);
 });
-test("file warning stays visible on failure and hides after recovery without returning to tools", () => {
-  const f = fixture();
-  const panel = {
-      append(el) {
-        el.parentElement = this;
-      },
-    },
-    tools = {
-      append(el) {
-        el.parentElement = this;
-      },
-    };
-  const badge = { parentElement: tools };
-  f.context.document = {
-    getElementById: (id) => (id === "singleFileBadge" ? badge : null),
-    querySelector: (selector) =>
-      selector === "#app .workspace-bar" ? panel : tools,
-  };
+test("file error text stays visible below its unified row and clears after recovery without returning to tools", () => {
+  const f = fixture(),
+    { welcome, errors } = fileStatusElements(f);
+  vm.runInContext("singleFile={handle:{name:'school.json'}}", f.context);
   f.context.showSingleFileFallback(true);
   f.context.singleFileStatus("write failed");
-  assert.equal(badge.parentElement, panel);
-  assert.match(badge.innerHTML, /write failed<\/span>/);
-  assert.equal(badge.hidden, false);
+  assert.equal(compactState(welcome.innerHTML, "school"), "error");
+  assert.match(errors.innerHTML, /write failed/);
+  assert.equal(errors.hidden, false);
   f.context.showSingleFileFallback(false);
   f.context.singleFileStatus("saved");
-  assert.equal(badge.parentElement, panel);
-  assert.equal(badge.hidden, true);
+  assert.equal(errors.hidden, true);
+  assert.doesNotMatch(errors.innerHTML, /write failed/);
 });
 test("automatic file sync skips period transitions without failing or disconnecting the mirror", async () => {
   const f = fixture();
@@ -1048,17 +1960,17 @@ for (const permission of ["prompt", "denied"]) {
     const f = fixture();
     await f.context.chooseSingleFile();
     const previous = f.contents,
-      badge = { hidden: true };
-    f.context.document = {
-      getElementById: (id) => (id === "singleFileBadge" ? badge : null),
-      querySelector: () => null,
-    };
+      { welcome, errors } = fileStatusElements(f);
     f.handle.queryPermission = async () => permission;
     await f.context.restoreSingleFile();
     assert.equal(vm.runInContext("singleFileTimer", f.context), null);
     assert.equal(vm.runInContext("singleFileFailure", f.context), true);
-    assert.equal(badge.hidden, false);
-    assert.match(badge.innerHTML, /مجوز فایل نیاز به تأیید دارد/);
+    assert.equal(compactState(welcome.innerHTML, "school"), "permission");
+    assert.equal(compactPermission(fileDialog(f), "school").disabled, false);
+    assert.match(
+      vm.runInContext("singleFileMessage", f.context),
+      /مجوز فایل نیاز به تأیید دارد/,
+    );
     assert.equal(f.contents, previous);
     assert.equal(f.writes, 1);
     // A later render uses this same persistent flag, so the warning does not
@@ -1070,7 +1982,9 @@ for (const permission of ["prompt", "denied"]) {
     assert.equal(await f.context.resumeSingleFile(), true);
     assert.notEqual(vm.runInContext("singleFileTimer", f.context), null);
     assert.equal(vm.runInContext("singleFileFailure", f.context), false);
-    assert.equal(badge.hidden, true);
+    assert.equal(compactState(welcome.innerHTML, "school"), "active");
+    assert.equal(compactPermission(fileDialog(f), "school").disabled, true);
+    assert.equal(errors.hidden, true);
     assert.equal(f.writes, 2);
   });
 }
@@ -1092,24 +2006,26 @@ test("explicit successful disconnect clears a permission warning without restart
   const f = fixture();
   await f.context.chooseSingleFile();
   const previous = f.contents,
-    badge = { hidden: true };
-  f.context.document = {
-    getElementById: (id) => (id === "singleFileBadge" ? badge : null),
-    querySelector: () => null,
-  };
+    { welcome, errors } = fileStatusElements(f);
   f.handle.queryPermission = async () => "prompt";
   await f.context.restoreSingleFile();
-  assert.equal(badge.hidden, false);
+  assert.equal(compactState(welcome.innerHTML, "school"), "permission");
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, false);
   await f.context.disableSingleFile();
   assert.equal(vm.runInContext("singleFileFailure", f.context), false);
-  assert.equal(badge.hidden, true);
+  assert.equal(compactState(welcome.innerHTML, "school"), "inactive");
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, true);
+  assert.equal(errors.hidden, true);
   assert.equal(vm.runInContext("singleFileTimer", f.context), null);
   assert.equal(vm.runInContext("singleFile", f.context), null);
   assert.equal(f.getStored(), null);
   assert.equal(f.contents, previous);
   assert.equal(f.writes, 1);
-  assert.match(badge.innerHTML, /اتصال متوقف شد.*حذف نشده/);
-  assert.doesNotMatch(badge.innerHTML, /فعال شد/);
+  assert.match(
+    vm.runInContext("singleFileMessage", f.context),
+    /اتصال متوقف شد.*حذف نشده/,
+  );
+  assert.doesNotMatch(welcome.innerHTML, /ذخیرهٔ خودکار فعال/);
 });
 
 test("the backup hub keeps the connected school filename visible after a successful save", async () => {
@@ -1130,6 +2046,7 @@ test("the school filename summary updates without requiring the home banner", as
   await f.context.chooseSingleFile();
   const summary = { innerHTML: "" };
   f.context.document = {
+    querySelector: () => null,
     getElementById: (id) => (id === "singleFileSummary" ? summary : null),
   };
   f.context.paintSingleFileBanner();
@@ -1427,8 +2344,9 @@ test("an unrestorable full snapshot never opens a stream or overwrites the last 
   );
 });
 
-test("permission notices escape their message and keep the command outside the live status", async () => {
+test("permission notices escape their message and keep the command exclusively in the native access dialog", async () => {
   const f = fixture();
+  fileStatusElements(f);
   await f.context.chooseSingleFile();
   f.handle.queryPermission = async () => "prompt";
   await f.context.restoreSingleFile();
@@ -1445,39 +2363,37 @@ test("permission notices escape their message and keep the command outside the l
   assert.match(html, /class="backup-file-detail"/);
   assert.match(html, /&lt;img src=x onerror=&quot;unsafe&quot;&gt;/);
   assert.doesNotMatch(html, /<img/);
-  assert.match(
-    html,
-    /<[/]span><button[^>]*type="button"[^>]*class="single-file-permission-action"[^>]*data-workspace-action="single-file-save"[^>]*>اجازه مجدد<[/]button>/,
-  );
-  assert.equal(
-    (html.match(/data-workspace-action="single-file-save"/g) || []).length,
-    1,
-  );
+  assert.doesNotMatch(html, /<button|data-workspace-action/);
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, false);
   const panel = f.context.singleFilePanel();
   assert.doesNotMatch(panel, /single-file-permission-action/);
   assert.match(panel, /data-backup-file-action="save"[^>]*>ذخیره اکنون/);
   assert.equal((panel.match(/<button/g) || []).length, 3);
 });
 
-test("permission notices escape filenames in both visible text and accessible action labels", async () => {
+test("permission notices and native access details escape filenames while action labels describe the correct scope", async () => {
   const f = fixture();
+  fileStatusElements(f);
   await f.context.chooseSingleFile();
   f.context.singleFileStatus("Needs permission", { permission: true });
   f.handle.name = 'Classyar-<img src=x onerror="unsafe">&.json';
+  f.context.paintFileAccessGate();
   const html = f.context.singleFileNoticeHtml();
   assert.match(
     html,
     /<bdi class="backup-notice-filename" dir="ltr">Classyar-&lt;img src=x onerror=&quot;unsafe&quot;&gt;&amp;\.json<[/]bdi>/,
   );
   assert.match(
-    html,
-    /aria-label="اجازه مجدد برای فایل اطلاعات مدرسه: Classyar-&lt;img src=x onerror=&quot;unsafe&quot;&gt;&amp;\.json"/,
+    fileDialog(f).innerHTML,
+    /Classyar-&lt;img src=x onerror=&quot;unsafe&quot;&gt;&amp;\.json/,
+  );
+  assert.match(
+    compactPermission(fileDialog(f), "school").html,
+    /aria-label="تأیید مجوز فایل · اطلاعات مدرسه"/,
   );
   assert.doesNotMatch(html, /<img/);
-  assert.equal(
-    (html.match(/data-workspace-action="single-file-save"/g) || []).length,
-    1,
-  );
+  assert.doesNotMatch(fileDialog(f).innerHTML, /<img/);
+  assert.doesNotMatch(html, /<button|data-workspace-action/);
 });
 
 test("bank permission retry directly calls only its service without approving replacement or writing the school backup", async () => {
@@ -1551,24 +2467,29 @@ test("bank permission retry does nothing when unsupported, no longer needed, or 
   assert.equal(f.writes, 0);
 });
 
-test("inline permission command requires a real connection, permission support and an explicit permission warning", async () => {
+test("native permission command requires a real connection, permission support and an explicit permission warning", async () => {
   const f = fixture();
+  fileStatusElements(f);
   f.context.singleFileStatus("Needs permission", { permission: true });
   assert.doesNotMatch(f.context.singleFileNoticeHtml(), /<button/);
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, true);
   await f.context.chooseSingleFile();
   f.context.singleFileStatus("Ordinary progress");
   assert.doesNotMatch(f.context.singleFileNoticeHtml(), /<button/);
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, true);
   f.context.singleFileStatus("Needs permission", { permission: true });
-  assert.match(
-    f.context.singleFileNoticeHtml(),
-    /data-workspace-action="single-file-save"/,
-  );
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, false);
+  assert.doesNotMatch(f.context.singleFileNoticeHtml(), /<button/);
   const requestPermission = f.handle.requestPermission;
   delete f.handle.requestPermission;
+  f.context.paintFileAccessGate();
   assert.doesNotMatch(f.context.singleFileNoticeHtml(), /<button/);
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, true);
   f.handle.requestPermission = requestPermission;
   delete f.context.window.showSaveFilePicker;
+  f.context.paintFileAccessGate();
   assert.doesNotMatch(f.context.singleFileNoticeHtml(), /<button/);
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, true);
   assert.doesNotMatch(
     f.context.singleFilePanel(),
     /single-file-permission-action/,
@@ -1597,53 +2518,44 @@ test("permission retry requests browser permission synchronously before awaiting
   assert.equal(await retry, true);
 });
 
-test("denied inline retry preserves the last healthy file and a successful retry clears both notices", async () => {
+test("denied unified-row retry preserves the last healthy file and a successful retry disables only its permission action", async () => {
   const f = fixture();
   await f.context.chooseSingleFile();
   const before = f.contents;
-  const badge = {},
-    status = {};
-  f.context.document = {
-    getElementById: (id) =>
-      id === "singleFileBadge"
-        ? badge
-        : id === "singleFileStatus"
-          ? status
-          : null,
-    querySelector: () => null,
-  };
+  const { welcome, errors, status } = fileStatusElements(f);
   f.handle.queryPermission = async () => "prompt";
   await f.context.restoreSingleFile();
-  assert.match(badge.innerHTML, /single-file-permission-action/);
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, false);
   assert.doesNotMatch(status.innerHTML, /single-file-permission-action/);
   f.handle.requestPermission = async () => "denied";
   assert.equal(await f.context.resumeSingleFile(), false);
   assert.equal(f.contents, before);
   assert.equal(f.writes, 1);
-  assert.match(badge.innerHTML, /single-file-permission-action/);
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, false);
   assert.doesNotMatch(status.innerHTML, /single-file-permission-action/);
-  assert.equal(badge.hidden, false);
+  assert.equal(compactState(welcome.innerHTML, "school"), "permission");
   f.handle.requestPermission = async () => "granted";
   assert.equal(await f.context.resumeSingleFile(), true);
   assert.equal(f.writes, 2);
-  assert.equal(badge.hidden, true);
-  assert.doesNotMatch(badge.innerHTML, /single-file-permission-action/);
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, true);
+  assert.equal(compactState(welcome.innerHTML, "school"), "active");
+  assert.equal(errors.hidden, true);
   assert.doesNotMatch(status.innerHTML, /single-file-permission-action/);
 });
 
 for (const errorName of ["NotAllowedError", "SecurityError"]) {
   test(
-    errorName + " write failure offers an inline permission retry",
+    errorName +
+      " write failure offers a native permission retry without redundant inline commands",
     async () => {
       const f = fixture();
+      fileStatusElements(f);
       f.handle.createWritable = async () => {
         throw Object.assign(Error("permission needed"), { name: errorName });
       };
       assert.equal(await f.context.chooseSingleFile(), false);
-      assert.match(
-        f.context.singleFileNoticeHtml(),
-        /single-file-permission-action/,
-      );
+      assert.equal(compactPermission(fileDialog(f), "school").disabled, false);
+      assert.doesNotMatch(f.context.singleFileNoticeHtml(), /<button/);
       assert.match(f.context.singleFileNoticeHtml(), /اجازه مجدد/);
       assert.equal(f.contents, "");
     },
@@ -1652,10 +2564,12 @@ for (const errorName of ["NotAllowedError", "SecurityError"]) {
 
 test("disk failures do not present a misleading permission action", async () => {
   const f = fixture();
+  fileStatusElements(f);
   await f.context.chooseSingleFile();
   f.failWrites();
   assert.equal(await f.context.syncSingleFile(), false);
   assert.match(f.context.singleFileNoticeHtml(), /disk full/);
+  assert.equal(compactPermission(fileDialog(f), "school").disabled, true);
   assert.doesNotMatch(
     f.context.singleFileNoticeHtml(),
     /single-file-permission-action/,
@@ -1665,13 +2579,11 @@ test("disk failures do not present a misleading permission action", async () => 
 test("disconnect and replacement in another tab remove a stale permission action", async () => {
   for (const disconnect of [true, false]) {
     const f = fixture();
+    fileStatusElements(f);
     await f.context.chooseSingleFile();
     f.handle.queryPermission = async () => "prompt";
     await f.context.restoreSingleFile();
-    assert.match(
-      f.context.singleFileNoticeHtml(),
-      /single-file-permission-action/,
-    );
+    assert.equal(compactPermission(fileDialog(f), "school").disabled, false);
     if (disconnect) await f.context.disableSingleFile();
     else
       f.context.singleFileChanged({
@@ -1682,6 +2594,7 @@ test("disconnect and replacement in another tab remove a stale permission action
       f.context.singleFileNoticeHtml(),
       /single-file-permission-action/,
     );
+    assert.equal(compactPermission(fileDialog(f), "school").disabled, true);
   }
 });
 
@@ -2052,11 +2965,12 @@ test("unavailable filename metadata never prevents an otherwise valid automatic 
 });
 
 function deferredFileAction() {
-  let resolve;
-  const promise = new Promise((done) => {
+  let resolve, reject;
+  const promise = new Promise((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 for (const change of ["navigation", "backup tab", "connection", "installation"])

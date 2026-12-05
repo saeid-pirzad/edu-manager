@@ -684,5 +684,8 @@ async function restoreFullBackup() {
         );
     }
   }
+  // The earlier render ran under the restore lock. Recheck external-file
+  // access after that lock and any requested continuation have completed.
+  if (typeof paintFileAccessGate === "function") paintFileAccessGate();
   return restoredCount;
 }

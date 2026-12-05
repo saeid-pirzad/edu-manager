@@ -98,11 +98,6 @@
     box-shadow: none;
   }
 }
-@media screen {
-  #app .workspace-bar > #singleFileBadge[hidden] {
-    display: none;
-  }
-}
 @media screen and (max-width: 700px),
   screen and (max-width: 1000px) and (pointer: coarse) {
   #app .navigation-menu[open] .header-actions {

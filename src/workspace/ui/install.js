@@ -54,6 +54,7 @@ function installUI() {
     document.getElementById("printPageStyle")?.remove();
   });
   document.addEventListener("keydown", (event) => {
+    if (document.getElementById("fileAccessDialog")?.open) return;
     const overlay = document.getElementById("modal");
     if (overlay.classList.contains("hidden")) return;
     if (event.key === "Escape") {

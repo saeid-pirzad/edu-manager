@@ -414,6 +414,7 @@
         purpose: "بانک سؤال و آزمون‌ها",
         name: state.connected ? state.name : "",
         savedAt: state.savedAt,
+        size: state.size,
         needsReview: attention,
         message,
         open: true,
@@ -433,14 +434,6 @@
           stop: "qb-file-stop",
         },
         className: "qb-backup-automatic",
-        permission:
-          state.connected && state.state === "permission" && F.supported()
-            ? {
-                attributes: { "data-qb-file-permission": "" },
-                ariaLabel:
-                  "اجازه مجدد برای فایل بانک سؤال و آزمون‌ها: " + state.name,
-              }
-            : null,
       };
     };
     const template = document.createElement("template");
@@ -547,18 +540,13 @@
         automatic.open = true;
       previousState = state.state;
       const options = viewOptions(state);
-      summary.innerHTML = view.summaryHtml({ ...options, detailed: true });
+      summary.innerHTML = view.summaryHtml(options);
       summary
         .querySelector(".schools-file-name")
         ?.classList.add("qb-file-name");
       if (options.supported) {
-        status.innerHTML = view.noticeHtml({ ...options, permission: null });
+        status.innerHTML = view.noticeHtml(options);
         status.hidden = options.noticeHidden;
-        const permission = status.querySelector("[data-qb-file-permission]");
-        if (permission)
-          bindAutomatic(permission, () =>
-            F.saveNow(undefined, { isCurrent: current }),
-          );
       }
       status.dataset.state = state.state;
       if (fallback) fallback.hidden = !options.fallback;

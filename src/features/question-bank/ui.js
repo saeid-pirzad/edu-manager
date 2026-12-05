@@ -483,7 +483,7 @@
       pageRoot.remove();
       if (activePage?.element === pageRoot) activePage = null;
     }
-    function requestLeave(action) {
+    function requestLeave(action, { confirmDiscard } = {}) {
       if (!alive || busy || leaving || confirmation) return false;
       const leave = () => {
         cacheView();
@@ -491,6 +491,14 @@
         action();
       };
       if (dirty) {
+        // A blocking file-access dialog may need to leave this editor without
+        // opening an unreachable inline confirmation behind its native layer.
+        // Ordinary navigation keeps its existing styled confirmation below.
+        if (typeof confirmDiscard === "function") {
+          if (confirmDiscard() !== true) return false;
+          leave();
+          return true;
+        }
         leaving = true;
         confirmAction(
           "تغییرات فرم ذخیره نشده‌اند؛ کنار گذاشته شوند؟",
@@ -1430,8 +1438,8 @@
         activePage?.element.isConnected &&
         activePage.element.querySelector(".qb-sheet"),
       ),
-    requestLeave: (action) =>
-      activePage ? activePage.requestLeave(action) : (action(), true),
+    requestLeave: (action, options) =>
+      activePage ? activePage.requestLeave(action, options) : (action(), true),
     dispose: () => activePage?.dispose(),
     updateLayout: () => activePage?.updateLayout(),
     preserveForRender: () => activePage?.preserveForRender(),

@@ -462,7 +462,10 @@ main({
         heading:details?.querySelector('summary > span')?.textContent,
         optional:details?.querySelector('summary > small')?.textContent,
         visibleActions:!!details&&[...details.querySelectorAll('.qb-file-actions button')].every(button=>button.checkVisibility()),
-        metadata:!!details?.querySelector('.backup-connection[data-state=inactive]')&&details.querySelectorAll('.backup-file-details dt').length===3,
+        metadata:!!details?.querySelector('.backup-connection[data-state=inactive]')&&details.querySelectorAll('.backup-file-details dt').length===5
+          &&JSON.stringify([...details.querySelectorAll('.backup-file-details dt')].map(node=>node.textContent))===JSON.stringify(['نام فایل','نوع فایل','آخرین ذخیرهٔ موفق','حجم فایل','مسیر فایل'])
+          &&details.querySelector('.backup-file-size')?.textContent==='—'&&!details.querySelector('.backup-file-size').hasAttribute('data-size-bytes')
+          &&details.querySelector('.backup-file-location-row dd')?.textContent==='فایل انتخاب نشده',
         noConnection:details?.querySelector('.qb-file-save')?.disabled&&details?.querySelector('.qb-file-stop')?.disabled
       };
     })()`);
@@ -652,6 +655,24 @@ main({
             ].every((key) => observed[key]),
           observed,
         );
+        if ([320, 768, 1440].includes(width)) {
+          const noticeSpacing = await evaluate(`(()=>{
+            const panel=document.querySelector('#backupHub [role="tabpanel"]:not([hidden])'),automatic=panel.querySelector('details.backup-automatic'),notice=automatic.querySelector(':scope > .backup-automatic-notice'),children=[...automatic.children],index=children.indexOf(notice),visible=node=>node.checkVisibility()&&node.getClientRects().length>0,previous=children.slice(0,index).reverse().find(visible),next=children.slice(index+1).find(visible),style=getComputedStyle(notice),rect=notice.getBoundingClientRect();
+            return {inactive:automatic.querySelector('.backup-connection')?.dataset.state==='inactive',visible:visible(notice)&&!!notice.textContent.trim(),marginStart:style.marginBlockStart,marginEnd:style.marginBlockEnd,previous:previous?.className,next:next?.className,topGap:previous?rect.top-previous.getBoundingClientRect().bottom:null,bottomGap:next?next.getBoundingClientRect().top-rect.bottom:null};
+          })()`);
+          check(
+            `inactive automatic notice has real breathing room above and below ${scope} ${width}`,
+            noticeSpacing.inactive &&
+              noticeSpacing.visible &&
+              noticeSpacing.marginStart === "12px" &&
+              noticeSpacing.marginEnd === "12px" &&
+              noticeSpacing.previous?.includes("backup-file-summary") &&
+              noticeSpacing.next?.includes("backup-automatic-actions") &&
+              noticeSpacing.topGap >= 11.5 &&
+              noticeSpacing.bottomGap >= 11.5,
+            noticeSpacing,
+          );
+        }
         const shot = await cdp("Page.captureScreenshot", { format: "png" });
         fs.writeFileSync(
           path.join(out, `${scope}-${width}.png`),
@@ -710,7 +731,7 @@ main({
               const bank=index===1,purpose='اطلاعات آزمایشی';
               const attributes=action=>bank?{['data-qb-file-'+action]:''}:{'data-workspace-action':'single-file-'+action};
               const html=EduBackupAutomaticView.html({
-                ...state,supported:state.supported!==false,open:true,purpose,
+                ...state,size:state.name?131072:undefined,supported:state.supported!==false,open:true,purpose,
                 ids:{summary:bank?'questionBankFileSummary':'singleFileSummary',status:bank?'questionBankFileStatus':'singleFileStatus',fallback:bank?'questionBankFileFallback':'singleFileFallback'},
                 className:bank?'qb-backup-automatic':'',
                 aliases:bank?{summary:'qb-file-summary',status:'qb-file-status',actions:'qb-file-actions',choose:'qb-file-choose',save:'qb-file-save',stop:'qb-file-stop',fallback:'qb-file-fallback'}:{},
@@ -725,11 +746,14 @@ main({
             });
             try{
               await sleep();
-              const snapshots=[];let fits=true;
+              const snapshots=[];let fits=true,metadata=true;
               for(let index=0;index<panels.length;index++){
                 panels.forEach((panel,i)=>{panel.hidden=i!==index;panel.inert=i!==index;});
                 await sleep();
                 snapshots.push(inspectAutomaticTree(fixtures[index]));
+                const volume=fixtures[index].querySelector('.backup-file-size'),location=fixtures[index].querySelector('.backup-file-location-row dd');
+                metadata&&=fixtures[index].querySelectorAll('.backup-file-details dt').length===5&&!!volume&&!!location
+                  &&(state.name?volume.dataset.sizeBytes==='131072'&&!!volume.textContent.trim()&&location.textContent==='مسیر کامل در مرورگر در دسترس نیست.':!volume.hasAttribute('data-size-bytes')&&volume.textContent==='—'&&location.textContent==='فایل انتخاب نشده');
                 fits&&=fixtures[index].scrollWidth<=fixtures[index].clientWidth+1;
                 fits&&=[...fixtures[index].querySelectorAll('button')].filter(node=>node.checkVisibility()).every(node=>{
                   const rect=node.getBoundingClientRect();
@@ -737,7 +761,7 @@ main({
                 });
               }
               const differences=appearanceDifferences(snapshots[0],snapshots[1]);
-              results.push({state:state.key,pass:fits&&!differences.length,fits,differences});
+              results.push({state:state.key,pass:fits&&metadata&&!differences.length,fits,metadata,differences});
             }finally{fixtures.forEach((node,index)=>node.replaceWith(originals[index]));}
           }
         }finally{panels.forEach((panel,index)=>{panel.hidden=previous[index].hidden;panel.inert=previous[index].inert;});}
@@ -1043,6 +1067,8 @@ main({
           }
           const schoolConfig=await __hubSchoolConnection(),schoolTime=document.querySelector('#backupSchoolPanel #singleFileSummary time');
           if(!schoolAttached||!schoolTime||schoolTime.dateTime!==schoolConfig.savedAt||!/[۰-۹]/.test(schoolTime.textContent)||!schoolTime.textContent.includes(':'))return false;
+          const schoolSize=(await schoolHandle.getFile()).size,schoolVolume=document.querySelector('#backupSchoolPanel .backup-file-size');
+          if(!(schoolSize>0)||schoolConfig.size!==schoolSize||schoolVolume?.dataset.sizeBytes!==String(schoolSize)||document.querySelector('#backupSchoolPanel .schools-file-name')?.textContent!==schoolHandle.name)return false;
           const schoolFile=await (await schoolHandle.getFile()).text();
           closeModal();await __hubTick();await EduQuestionBankUI.open();await EduV24.openBackups({tab:'bank'});
           const bankAuto=document.querySelector('#backupBankPanel details.backup-automatic');if(!bankAuto.open)bankAuto.querySelector('summary').click();

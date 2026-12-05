@@ -91,74 +91,76 @@ bank"),request=store.get("file-backup");let invalidated=false;request.onsuccess=
 allowText=false}={}){if(typeof name!=="string"||!(allowText?/^Classyar-QuestionBank(?: ?\([1-9]\d*\))?\.(?:json|txt)$/:/^Classyar-QuestionBank(?: ?\([1-9]\d*\))?\.json$/).
 test(name))throw Error("نام فایل بانک سؤال باید Classyar-QuestionBank.json یا نسخهٔ شماره‌دار آن مانند Classyar-QuestionBank(1).json باشد. نام فعلی: «"+
 (typeof name==="string"?name:"نامشخص")+"». فایل‌های قدیمی را ابتدا تغییر نام دهید و دوباره انتخاب کنید؛ محتوای آن‌ها نیز بررسی می‌شود.")}
-function createFileBackup(repository,host=root){const D=root.EduQuestionBank;let config=null,initialized,timer,debounce,choosing=false,clearing=false,restoring=false;
-const listeners=new Set;const restorePreviews=new WeakMap;let status={state:"inactive",message:"ذخیرهٔ خودکار فایل فعال نیست."};const supported=()=>!!(host.
-isSecureContext&&host.showSaveFilePicker&&host.navigator?.locks?.request&&host.crypto?.subtle);function notify(state,message){status={state,message,name:config?.
-handle?.name||"",savedAt:config?.savedAt||"",connected:!!config};for(const listener of listeners)listener({...status});if(host===root)root.dispatchEvent?.(new Event(
-"edu-question-bank-file-status"))}const locked=action=>host.navigator.locks.request("ClassyarQuestionBank.file",action);const cancelled=()=>{const error=Error("\
-عملیات فایل لغو شد؛ بخش پشتیبان دیگر فعال نیست.");error.code="question-bank-file-cancelled";return error};const assertCurrent=isCurrent=>{
-if(!isCurrent())throw cancelled()};const isCancelled=error=>error?.code==="question-bank-file-cancelled";function restoreStatus(previous){if(previous&&status.state===
-"busy")notify(previous.state,previous.message)}const writtenAfterClose=(written=true)=>Error((written?"فایل نوشته شد، اما ثبت اتصال کامل نشد؛ ":
-"بستن فایل آغاز شد و ممکن است محتوای آن تغییر کرده باشد؛ ")+"بخش پشتیبان بسته شده است. وضعیت فایل و اتصال را بررسی ک\
-نید.");const counts=bank=>Object.fromEntries(["courses","units","questions","exams"].map(key=>[key,bank[key].length]));function contents(bank){return JSON.stringify(
-{...bank,revision:0},(_key,value)=>value&&typeof value==="object"&&!Array.isArray(value)?Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]])):
-value)}function dropped(before,after){return before&&Object.keys(after).some(key=>before[key]>0&&after[key]===0||before[key]>=10&&after[key]<=before[key]/2)}async function hash(text){
-const bytes=await host.crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).
-join("")}async function inspect(handle,allowEmpty=false){assertFileName(handle.name);const file=await handle.getFile();if(typeof file.name==="string")assertFileName(
-file.name);if(file.size>D.LIMIT)throw Error("فایل بزرگ‌تر از سقف ۲۰ مگابایت است؛ تغییر نکرد.");const text=await file.text();
-const bank=!text&&allowEmpty?null:D.parse(text);return{text,bank,hash:await hash(text)}}function failed(error){notify("error",`${error.message||error} وضعیت فای\
-ل را بررسی کنید؛ پشتیبان دستی بگیرید.`);return false}async function write(handle,json,expectedHash,allowEmpty=false,isCurrent=()=>true){
-let stream,closeStarted=false,committed=false;try{const before=await inspect(handle,allowEmpty);assertCurrent(isCurrent);if(before.hash!==expectedHash)throw Error(
-"فایل پیش از نوشتن تغییر کرد؛ بازنویسی نشد.");stream=await handle.createWritable();assertCurrent(isCurrent);await stream.write(
-json);assertCurrent(isCurrent);closeStarted=true;await stream.close();committed=true;stream=null;const verified=await inspect(handle);if(verified.text!==json)throw Error(
-"محتوای فایل پس از نوشتن تأیید نشد.");return verified.hash}catch(error){if(closeStarted)error.fileCommitStarted=true;if(committed)error.
-fileCommitted=true;if(stream)await stream.abort().catch(()=>{});throw error}}function active(){notify("active",`ذخیره شد: ${config.handle.name} — ${new Date(
-config.savedAt).toLocaleString("fa-IR")}`)}async function sync({approved=false,expectedId,expectedRevision,resumeRestored=false,isCurrent=()=>true}={}){if(!supported()||
-!isCurrent())return false;return locked(async()=>{const previousStatus={...status};let fileWritten=false;try{assertCurrent(isCurrent);config=await repository.readBackup();
-assertCurrent(isCurrent);if(!config){notify("inactive","ذخیرهٔ خودکار فایل فعال نیست.");return false}if(expectedId&&config.id!==expectedId)
-throw Error("اتصال فایل تغییر کرد؛ نوشته نشد.");const permission=await config.handle.queryPermission({mode:"readwrite"});assertCurrent(
-isCurrent);if(permission!=="granted"){notify("permission","مجوز فایل نیاز به تأیید دارد.");return false}if(config.suspended&&!approved&&!(resumeRestored&&
-config.suspended==="restore-source")){notify("paused","نوشتن فایل برای حفظ نسخهٔ قبلی متوقف است؛ نسخهٔ قبلی را نگه دارید و برای ادامه «ذخیره اکنون» را بزنید.");
-return false}const current=await inspect(config.handle);assertCurrent(isCurrent);if(current.hash!==config.hash)throw Error("فایل بیرون از این اتصال تغییر کرده؛ \
-فایل تازه‌ای انتخاب کنید.");const bank=D.validate(await repository.read());assertCurrent(isCurrent);if(approved&&bank.revision!==expectedRevision)
-throw Error("اطلاعات پس از تأیید تغییر کرد؛ دوباره بررسی کنید.");const baseline=counts(bank);if(!approved&&(dropped(config.
-counts,baseline)||dropped(counts(current.bank),baseline))){const next2={...config,suspended:"source-drop"};await repository.writeBackup(next2,{isCurrent});config=
-next2;notify("paused","کاهش شدید اطلاعات شناسایی شد؛ برای حفظ نسخهٔ قبلی، فایل تغییر نکرد. ادامه فقط با تأیید شماست.");
+function createFileBackup(repository,host=root){const D=root.EduQuestionBank;const fileSize=value=>Number.isSafeInteger(value)&&value>=0?value:void 0;let config=null,
+initialized,timer,debounce,choosing=false,clearing=false,restoring=false;const listeners=new Set;const restorePreviews=new WeakMap;let status={state:"inactive",
+message:"ذخیرهٔ خودکار فایل فعال نیست."};const supported=()=>!!(host.isSecureContext&&host.showSaveFilePicker&&host.navigator?.locks?.request&&
+host.crypto?.subtle);function notify(state,message){status={state,message,name:config?.handle?.name||"",savedAt:config?.savedAt||"",size:fileSize(config?.size),
+connected:!!config};for(const listener of listeners)listener({...status});if(host===root)root.dispatchEvent?.(new Event("edu-question-bank-file-status"))}const locked=action=>host.
+navigator.locks.request("ClassyarQuestionBank.file",action);const cancelled=()=>{const error=Error("عملیات فایل لغو شد؛ بخش پشتیبان دیگر فعال نیست.");
+error.code="question-bank-file-cancelled";return error};const assertCurrent=isCurrent=>{if(!isCurrent())throw cancelled()};const isCancelled=error=>error?.code===
+"question-bank-file-cancelled";function restoreStatus(previous){if(previous&&status.state==="busy")notify(previous.state,previous.message)}const writtenAfterClose=(written=true)=>Error(
+(written?"فایل نوشته شد، اما ثبت اتصال کامل نشد؛ ":"بستن فایل آغاز شد و ممکن است محتوای آن تغییر کرده باشد؛ ")+
+"بخش پشتیبان بسته شده است. وضعیت فایل و اتصال را بررسی کنید.");const counts=bank=>Object.fromEntries(["courses","u\
+nits","questions","exams"].map(key=>[key,bank[key].length]));function contents(bank){return JSON.stringify({...bank,revision:0},(_key,value)=>value&&typeof value===
+"object"&&!Array.isArray(value)?Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]])):value)}function dropped(before,after){return before&&Object.
+keys(after).some(key=>before[key]>0&&after[key]===0||before[key]>=10&&after[key]<=before[key]/2)}async function hash(text){const bytes=await host.crypto.subtle.
+digest("SHA-256",new TextEncoder().encode(text));return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("")}async function inspect(handle,allowEmpty=false){
+assertFileName(handle.name);const file=await handle.getFile();if(typeof file.name==="string")assertFileName(file.name);if(file.size>D.LIMIT)throw Error("فایل بز\
+رگ‌تر از سقف ۲۰ مگابایت است؛ تغییر نکرد.");const text=await file.text();const bank=!text&&allowEmpty?null:D.parse(text);return{
+text,bank,hash:await hash(text),size:fileSize(file.size)}}function failed(error){notify("error",`${error.message||error} وضعیت فایل را بررسی کنید؛ پشتیبان دستی \
+بگیرید.`);return false}async function write(handle,json,expectedHash,allowEmpty=false,isCurrent=()=>true){let stream,closeStarted=false,committed=false;try{
+const before=await inspect(handle,allowEmpty);assertCurrent(isCurrent);if(before.hash!==expectedHash)throw Error("فایل پیش از نوشتن تغییر کرد؛ بازنویسی نشد.");
+stream=await handle.createWritable();assertCurrent(isCurrent);await stream.write(json);assertCurrent(isCurrent);closeStarted=true;await stream.close();committed=
+true;stream=null;const verified=await inspect(handle);if(verified.text!==json)throw Error("محتوای فایل پس از نوشتن تأیید نشد.");return verified}catch(error){
+if(closeStarted)error.fileCommitStarted=true;if(committed)error.fileCommitted=true;if(stream)await stream.abort().catch(()=>{});throw error}}function active(){notify(
+"active",`ذخیره شد: ${config.handle.name} — ${new Date(config.savedAt).toLocaleString("fa-IR")}`)}async function sync({approved=false,expectedId,expectedRevision,
+resumeRestored=false,isCurrent=()=>true}={}){if(!supported()||!isCurrent())return false;return locked(async()=>{const previousStatus={...status};let fileWritten=false;
+try{assertCurrent(isCurrent);config=await repository.readBackup();assertCurrent(isCurrent);if(!config){notify("inactive","ذخیرهٔ خودکار فایل فعال نیست.");
+return false}if(expectedId&&config.id!==expectedId)throw Error("اتصال فایل تغییر کرد؛ نوشته نشد.");const permission=await config.handle.
+queryPermission({mode:"readwrite"});assertCurrent(isCurrent);if(permission!=="granted"){notify("permission","مجوز فایل نیاز به تأیید دارد.");
+return false}if(config.suspended&&!approved&&!(resumeRestored&&config.suspended==="restore-source")){notify("paused","نوشتن فایل برای حفظ نسخهٔ قبلی متوقف است؛ \
+نسخهٔ قبلی را نگه دارید و برای ادامه «ذخیره اکنون» را بزنید.");return false}const current=await inspect(config.handle);
+assertCurrent(isCurrent);if(current.hash!==config.hash)throw Error("فایل بیرون از این اتصال تغییر کرده؛ فایل تازه‌ای انتخاب کنید.");
+config={...config,size:current.size};const bank=D.validate(await repository.read());assertCurrent(isCurrent);if(approved&&bank.revision!==expectedRevision)throw Error(
+"اطلاعات پس از تأیید تغییر کرد؛ دوباره بررسی کنید.");const baseline=counts(bank);if(!approved&&(dropped(config.counts,baseline)||
+dropped(counts(current.bank),baseline))){const next2={...config,suspended:"source-drop"};await repository.writeBackup(next2,{isCurrent});assertCurrent(isCurrent);
+config=next2;notify("paused","کاهش شدید اطلاعات شناسایی شد؛ برای حفظ نسخهٔ قبلی، فایل تغییر نکرد. ادامه فقط با تأیید شماست.");
 return false}const json=D.size(bank);if(current.text===json){if(config.suspended){const next2={...config,savedAt:config.savedAt||new Date().toISOString()};delete next2.
-suspended;await repository.writeBackup(next2,{isCurrent});config=next2}active();return true}notify("busy","در حال ذخیره و بررسی فایل بانک سؤال…");
-const fingerprint=await write(config.handle,json,current.hash,false,isCurrent);fileWritten=true;assertCurrent(isCurrent);const next={...config,hash:fingerprint,
-counts:baseline,savedAt:new Date().toISOString()};delete next.suspended;await repository.writeBackup(next,{isCurrent});config=next;active();return true}catch(error){
-if(isCancelled(error)||!isCurrent()){if(fileWritten||error.fileCommitStarted)return failed(writtenAfterClose(fileWritten||error.fileCommitted));restoreStatus(previousStatus);
-return false}return failed(error)}})}function schedule(){if(!supported()||clearing||restoring)return;host.clearTimeout(debounce);debounce=host.setTimeout(()=>{sync().
-catch(failed)},2e3)}async function init(){if(initialized)return initialized;initialized=(async()=>{try{config=await repository.readBackup();if(!supported()){notify(
-"unsupported","این مرورگر ذخیرهٔ خودکار فایل را پشتیبانی نمی‌کند؛ پشتیبان دستی در دسترس است. برای ذخیرهٔ خودکار از Chrome یا Edge استفاده کنید.");
-return}if(!timer)timer=host.setInterval(()=>{sync().catch(failed)},3e4);if(config)await sync();else notify("inactive","ذخیرهٔ خودکار فایل فعال نیست.")}catch(error){
-failed(error)}})();return initialized}function suggestedName(){return"Classyar-QuestionBank.json"}async function choose({isCurrent=()=>true}={}){if(choosing||clearing||
-restoring||!supported()||!isCurrent())return false;choosing=true;try{const selection=host.showSaveFilePicker({suggestedName:suggestedName(),excludeAcceptAllOption:true,
-types:[{description:"Question bank JSON",accept:{"application/json":[".json"]}}]});const initialBank=repository.read();const[handle,selectedFrom]=await Promise.
-all([selection,initialBank]);assertCurrent(isCurrent);if(handle.kind!=="file"||!/\.json$/i.test(handle.name))throw Error("فقط فایل JSON بانک سؤال انتخاب کنید.");
-return await locked(async()=>{const previousStatus={...status};let fileWritten=false;try{assertCurrent(isCurrent);config=await repository.readBackup();assertCurrent(
-isCurrent);const before=await inspect(handle,true);assertCurrent(isCurrent);const bank=D.validate(await repository.read());assertCurrent(isCurrent);if(bank.revision!==
-selectedFrom.revision)throw Error("اطلاعات بانک هنگام انتخاب فایل تغییر کرد؛ فایل نوشته نشد. دوباره فایل را انتخاب کنید.");
-const json=D.size(bank);if(before.bank&&contents(before.bank)!==contents(bank))throw Error("برای حفظ محتوای این فایل، فایل تازه‌ای بسازید؛ اگر قصد بازیابی دارید\
- از بخش بازیابی استفاده کنید.");const rechecked=await inspect(handle,true);assertCurrent(isCurrent);if(rechecked.hash!==before.hash)throw Error(
-"فایل هنگام انتخاب تغییر کرد؛ نوشته نشد.");notify("busy","در حال اولین ذخیره و بررسی فایل…");const fingerprint=await write(
-handle,json,rechecked.hash,true,isCurrent);fileWritten=true;assertCurrent(isCurrent);const next={id:host.crypto.randomUUID(),handle,hash:fingerprint,counts:counts(
-bank),savedAt:new Date().toISOString()};await repository.writeBackup(next,{isCurrent});config=next;active();return true}catch(error){if(isCancelled(error)||!isCurrent()){
-if(fileWritten||error.fileCommitStarted)return failed(writtenAfterClose(fileWritten||error.fileCommitted));restoreStatus(previousStatus);return false}throw error}})}catch(error){
-return error.name==="AbortError"||isCancelled(error)?false:failed(error)}finally{choosing=false}}async function saveNow(approve=()=>false,{isCurrent=()=>true}={}){
-if(clearing||restoring||!supported()||!config||!isCurrent())return false;const target=config;try{const permission=await target.handle.requestPermission({mode:"r\
-eadwrite"});assertCurrent(isCurrent);if(permission!=="granted"){notify("permission","اجازهٔ نوشتن داده نشد؛ فایل تغییر نکرد.");return false}
-if(await sync({expectedId:target.id,resumeRestored:true,isCurrent}))return true;assertCurrent(isCurrent);if(status.state!=="paused")return false;const preview=D.
-validate(await repository.read());assertCurrent(isCurrent);const accepted=await approve(target.handle.name,counts(preview));if(!accepted)return false;assertCurrent(
-isCurrent);const current=await repository.readBackup();assertCurrent(isCurrent);if(current?.id!==target.id)throw Error("اتصال فایل تغییر کرده است؛ دوباره بررسی \
-کنید.");return sync({approved:true,expectedId:target.id,expectedRevision:preview.revision,isCurrent})}catch(error){if(isCancelled(error)||!isCurrent())return false;
-return failed(error)}}async function readRestoreSource(source){const handle=typeof source?.getFile==="function"?source:null;if(handle&&handle.kind!=="file")throw Error(
-"فقط فایل پشتیبان بانک سؤال را انتخاب کنید.");if(handle)assertFileName(handle.name,{allowText:true});const file=handle?await handle.
-getFile():source;const name=handle?.name||file?.name;assertFileName(name,{allowText:true});if(typeof file?.name==="string"){assertFileName(file.name,{allowText:true});
-if(file.name!==name)throw Error("نام فایل هنگام خواندن تغییر کرد؛ دوباره انتخاب کنید.")}if(!file||typeof file.text!==
-"function")throw Error("خواندن فایل پشتیبان ممکن نیست.");if(file.size>D.LIMIT)throw Error("سقف فایل ورودی ۲۰ مگابایت است.");
-const text=await file.text();if(!text.trim())throw Error("فایل خالی قابل بازیابی نیست؛ برای ذخیرهٔ اطلاعات فعلی در آن، «انتخاب فایل برای ذخیره» را بزنید.");
+suspended;await repository.writeBackup(next2,{isCurrent});assertCurrent(isCurrent);config=next2}active();return true}notify("busy","در حال ذخیره و بررسی فایل با\
+نک سؤال…");const verified=await write(config.handle,json,current.hash,false,isCurrent);fileWritten=true;assertCurrent(isCurrent);const next={...config,hash:verified.
+hash,size:verified.size,counts:baseline,savedAt:new Date().toISOString()};delete next.suspended;await repository.writeBackup(next,{isCurrent});assertCurrent(isCurrent);
+config=next;active();return true}catch(error){if(isCancelled(error)||!isCurrent()){if(fileWritten||error.fileCommitStarted)return failed(writtenAfterClose(fileWritten||
+error.fileCommitted));restoreStatus(previousStatus);return false}return failed(error)}})}function schedule(){if(!supported()||clearing||restoring)return;host.clearTimeout(
+debounce);debounce=host.setTimeout(()=>{sync().catch(failed)},2e3)}async function init(){if(initialized)return initialized;initialized=(async()=>{try{config=await repository.
+readBackup();if(!supported()){notify("unsupported","این مرورگر ذخیرهٔ خودکار فایل را پشتیبانی نمی‌کند؛ پشتیبان دستی در دسترس است. برای ذخیرهٔ خودکار از Chrome ی\
+ا Edge استفاده کنید.");return}if(!timer)timer=host.setInterval(()=>{sync().catch(failed)},3e4);if(config)await sync();else notify("inactive","ذخیرهٔ\
+ خودکار فایل فعال نیست.")}catch(error){failed(error)}})();return initialized}function suggestedName(){return"Classyar-QuestionBank.json"}async function choose({
+isCurrent=()=>true}={}){if(choosing||clearing||restoring||!supported()||!isCurrent())return false;choosing=true;try{const selection=host.showSaveFilePicker({suggestedName:suggestedName(),
+excludeAcceptAllOption:true,types:[{description:"Question bank JSON",accept:{"application/json":[".json"]}}]});const initialBank=repository.read();const[handle,
+selectedFrom]=await Promise.all([selection,initialBank]);assertCurrent(isCurrent);if(handle.kind!=="file"||!/\.json$/i.test(handle.name))throw Error("فقط فایل J\
+SON بانک سؤال انتخاب کنید.");return await locked(async()=>{const previousStatus={...status};let fileWritten=false;try{assertCurrent(isCurrent);
+config=await repository.readBackup();assertCurrent(isCurrent);const before=await inspect(handle,true);assertCurrent(isCurrent);const bank=D.validate(await repository.
+read());assertCurrent(isCurrent);if(bank.revision!==selectedFrom.revision)throw Error("اطلاعات بانک هنگام انتخاب فایل تغییر کرد؛ فایل نوشته نشد. دوباره فایل را \
+انتخاب کنید.");const json=D.size(bank);if(before.bank&&contents(before.bank)!==contents(bank))throw Error("برای حفظ محتوای این فایل، فایل تازه‌ای بساز\
+ید؛ اگر قصد بازیابی دارید از بخش بازیابی استفاده کنید.");const rechecked=await inspect(handle,true);assertCurrent(isCurrent);
+if(rechecked.hash!==before.hash)throw Error("فایل هنگام انتخاب تغییر کرد؛ نوشته نشد.");notify("busy","در حال اولین ذخیره و بررسی\
+ فایل…");const verified=await write(handle,json,rechecked.hash,true,isCurrent);fileWritten=true;assertCurrent(isCurrent);const next={id:host.crypto.randomUUID(),
+handle,hash:verified.hash,size:verified.size,counts:counts(bank),savedAt:new Date().toISOString()};await repository.writeBackup(next,{isCurrent});assertCurrent(
+isCurrent);config=next;active();return true}catch(error){if(isCancelled(error)||!isCurrent()){if(fileWritten||error.fileCommitStarted)return failed(writtenAfterClose(
+fileWritten||error.fileCommitted));restoreStatus(previousStatus);return false}throw error}})}catch(error){return error.name==="AbortError"||isCancelled(error)?false:
+failed(error)}finally{choosing=false}}async function saveNow(approve=()=>false,{isCurrent=()=>true}={}){if(clearing||restoring||!supported()||!config||!isCurrent())
+return false;const target=config;try{const permission=await target.handle.requestPermission({mode:"readwrite"});assertCurrent(isCurrent);if(permission!=="grante\
+d"){notify("permission","اجازهٔ نوشتن داده نشد؛ فایل تغییر نکرد.");return false}if(await sync({expectedId:target.id,resumeRestored:true,
+isCurrent}))return true;assertCurrent(isCurrent);if(status.state!=="paused")return false;const preview=D.validate(await repository.read());assertCurrent(isCurrent);
+const accepted=await approve(target.handle.name,counts(preview));if(!accepted)return false;assertCurrent(isCurrent);const current=await repository.readBackup();
+assertCurrent(isCurrent);if(current?.id!==target.id)throw Error("اتصال فایل تغییر کرده است؛ دوباره بررسی کنید.");return sync(
+{approved:true,expectedId:target.id,expectedRevision:preview.revision,isCurrent})}catch(error){if(isCancelled(error)||!isCurrent())return false;return failed(error)}}
+async function readRestoreSource(source){const handle=typeof source?.getFile==="function"?source:null;if(handle&&handle.kind!=="file")throw Error("فقط فایل پشتی\
+بان بانک سؤال را انتخاب کنید.");if(handle)assertFileName(handle.name,{allowText:true});const file=handle?await handle.getFile():source;const name=handle?.
+name||file?.name;assertFileName(name,{allowText:true});if(typeof file?.name==="string"){assertFileName(file.name,{allowText:true});if(file.name!==name)throw Error(
+"نام فایل هنگام خواندن تغییر کرد؛ دوباره انتخاب کنید.")}if(!file||typeof file.text!=="function")throw Error("خواندن ف\
+ایل پشتیبان ممکن نیست.");if(file.size>D.LIMIT)throw Error("سقف فایل ورودی ۲۰ مگابایت است.");const text=await file.text();
+if(!text.trim())throw Error("فایل خالی قابل بازیابی نیست؛ برای ذخیرهٔ اطلاعات فعلی در آن، «انتخاب فایل برای ذخیره» را بزنید.");
 return{source,handle,name,size:file.size,lastModified:file.lastModified,text,bank:D.parse(text)}}const sameRestoreSource=(a,b)=>a.name===b.name&&a.size===b.size&&
 a.lastModified===b.lastModified&&a.text===b.text;async function previewRestore(source,{isCurrent=()=>true}={}){assertCurrent(isCurrent);const selected=await readRestoreSource(
 source);assertCurrent(isCurrent);const[bank,target]=await Promise.all([repository.read(),repository.readBackup()]);assertCurrent(isCurrent);const preview=Object.
@@ -173,41 +175,42 @@ assertCurrent(isCurrent);const commit=async()=>{assertCurrent(isCurrent);const c
 selected.connectionId)throw Error("اتصال فایل پس از پیش‌نمایش تغییر کرده؛ دوباره بررسی کنید.");if((await repository.
 read()).revision!==selected.revision)throw Error("بانک پس از پیش‌نمایش تغییر کرده؛ دوباره بررسی کنید.");const source=await readRestoreSource(
 selected.source);assertCurrent(isCurrent);if(!sameRestoreSource(selected,source))throw Error("فایل پس از پیش‌نمایش تغییر کرده؛ بازیابی نشد.");
-config=current;if(current){config={...current,suspended:"restore"};await repository.writeBackup(config,{isCurrent});notify("paused","فایل قبلی برای حفظ اطلاعات \
-آن متوقف شد.")}assertCurrent(isCurrent);saved=await repository.save(source.bank,selected.revision,{isCurrent});if(!preview.connectable){if(!config)notify(
-"inactive","بازیابی انجام شد؛ ذخیرهٔ خودکار فایل فعال نیست.");return}assertCurrent(isCurrent);const verified=await readRestoreSource(
-selected.source);assertCurrent(isCurrent);if(!sameRestoreSource(selected,verified))throw Error("فایل هنگام بازیابی تغییر کرده؛ ذخیرهٔ خودکار فعال نشد.");
-const[bank,target]=await Promise.all([repository.read(),repository.readBackup()]);assertCurrent(isCurrent);if(bank.revision!==saved.revision||contents(D.validate(
-bank))!==contents(source.bank)||(target?.id||null)!==selected.connectionId)throw Error("اطلاعات یا اتصال هنگام بازیابی تغییر کرده؛ ذخیرهٔ خودکار فعال نشد.");
-nextId=host.crypto.randomUUID();const next={id:nextId,handle:selected.handle,hash:await hash(verified.text),counts:counts(bank),savedAt:"",suspended:"restore-so\
-urce"};assertCurrent(isCurrent);if((await repository.read()).revision!==saved.revision)throw Error("بانک هنگام اتصال فایل تغییر کرده؛ ذخیرهٔ خودکار فعال نشد.");
-assertCurrent(isCurrent);await repository.writeBackup(next,{isCurrent});config=next;attached=true;notify(permission==="granted"?"paused":"permission","بازیابی ا\
-نجام شد؛ برای فعال‌شدن ذخیرهٔ خودکار در همین فایل، «ذخیره اکنون» را بزنید.")};if(host.navigator?.locks?.
-request)await locked(commit);else{if(await repository.readBackup())throw Error("برای حفظ فایل قبلی، بازیابی را در مرورگر پشتیبانی‌شده انجام دهید.");
-await commit()}if(attached&&permission==="granted"&&isCurrent()){const active2=await sync({approved:true,expectedId:nextId,expectedRevision:saved.revision,isCurrent});
-if(active2)return result("بانک سؤال بازیابی شد؛ ذخیرهٔ خودکار در همین فایل فعال است.",true)}if(attached&&(await repository.
-readBackup())?.id!==nextId){attached=false;return result("بازیابی انجام شد؛ اتصال فایل تغییر کرده و ذخیرهٔ خودکار در فایل بازیابی‌شده فعال نیست. وضعیت ذخیره را \
-بررسی کنید.")}return result(attached?"بازیابی انجام شد؛ ذخیرهٔ خودکار هنوز فعال نیست. برای تأیید مجوز و ذخیره در همین فایل، «ذخیره اکنون» را بزنید.":
-"بازیابی انجام شد؛ ذخیرهٔ خودکار فعال نیست. برای ادامه، فایل JSON را از «انتخاب فایل برای ذخیره» متصل کنید؛ فایل قبلی تغییر نکرد.")}catch(error){
-if(!saved)throw error;return result("بازیابی انجام شد؛ ذخیرهٔ خودکار فعال نشد. فایل قبلی متوقف مانده است. "+
-(error.message||String(error)))}finally{restoring=false}}async function stop({isCurrent=()=>true}={}){if(!isCurrent())return false;if(clearing||restoring)throw Error(
-"بازیابی یا پاک‌سازی بانک سؤال در حال انجام است؛ کمی صبر کنید.");if(!supported())return false;const expectedId=config?.
-id;return locked(async()=>{try{if(!isCurrent())return false;const current=await repository.readBackup();if(!isCurrent())return false;if(current?.id!==expectedId)
-throw Error("اتصال فایل تغییر کرده؛ ابتدا وضعیت را دوباره بررسی کنید.");await repository.writeBackup(null,{isCurrent});
-config=null;host.clearTimeout(debounce);notify("inactive","اتصال قطع شد؛ فایل موجود حذف نشده است.");return true}catch(error){if(isCancelled(
-error)||!isCurrent())return false;throw error}})}async function suspend(){if(!host.navigator?.locks?.request){if(await repository.readBackup())throw Error("برای\
- حفظ فایل قبلی، بازیابی را در مرورگر پشتیبانی‌شده انجام دهید.");return}return locked(async()=>{config=await repository.
-readBackup();if(config){config={...config,suspended:"restore"};await repository.writeBackup(config);notify("paused","پس از بازیابی، فایل قبلی تغییر نمی‌کند؛ ادا\
-مه نیاز به تأیید شما دارد.")}})}async function clear(expected,{isCurrent=()=>true,deleteFile=false,expectedFileId}={}){const cancelled2=()=>Error(
-"عملیات لغو شد؛ اطلاعات بانک سؤال تغییر نکرد.");if(!isCurrent())throw cancelled2();if(choosing||clearing||restoring)throw Error(
-"انتخاب فایل، بازیابی یا پاک‌سازی بانک سؤال در حال انجام است؛ پس از پایان آن دوباره تلاش کنید.");
-clearing=true;let removed=false;try{const target=config;if(deleteFile&&target)assertFileName(target.handle.name);if(deleteFile&&target&&target.handle.kind!=="fi\
-le")throw Error("فقط فایل متصل بانک سؤال قابل حذف است.");if(deleteFile&&target&&typeof target.handle.remove!=="function")throw Error(
-"این مرورگر حذف مستقیم فایل متصل را پشتیبانی نمی‌کند؛ هیچ اطلاعاتی حذف نشد. فایل را از مدیریت فایل دستگاه حذف کنید؛ سپس اتصال را قطع کرده و حذف اطلاعات را دوبار\
-ه انجام دهید.");const permission=deleteFile&&target?await target.handle.requestPermission({mode:"readwrite"}):null;if(initialized)await initialized;if(!isCurrent())
-throw cancelled2();const reset=async()=>{if(!isCurrent())throw cancelled2();if(deleteFile){const current=await repository.readBackup();if((current?.id||null)!==
-(expectedFileId||null)||(current?.id||null)!==(target?.id||null))throw Error("اتصال فایل پس از پیش‌نمایش تغییر کرده؛ هیچ اطلاعاتی حذف نشد.");
-if((await repository.read()).revision!==expected)throw Error("بانک پس از پیش‌نمایش تغییر کرده؛ هیچ اطلاعاتی حذف نشد.");
+config=current;if(current){config={...current,suspended:"restore"};await repository.writeBackup(config,{isCurrent});assertCurrent(isCurrent);notify("paused","فا\
+یل قبلی برای حفظ اطلاعات آن متوقف شد.")}assertCurrent(isCurrent);saved=await repository.save(source.bank,selected.revision,{isCurrent});
+assertCurrent(isCurrent);if(!preview.connectable){if(!config)notify("inactive","بازیابی انجام شد؛ ذخیرهٔ خودکار فایل فعال نیست.");
+return}assertCurrent(isCurrent);const verified=await readRestoreSource(selected.source);assertCurrent(isCurrent);if(!sameRestoreSource(selected,verified))throw Error(
+"فایل هنگام بازیابی تغییر کرده؛ ذخیرهٔ خودکار فعال نشد.");const[bank,target]=await Promise.all([repository.read(),repository.
+readBackup()]);assertCurrent(isCurrent);if(bank.revision!==saved.revision||contents(D.validate(bank))!==contents(source.bank)||(target?.id||null)!==selected.connectionId)
+throw Error("اطلاعات یا اتصال هنگام بازیابی تغییر کرده؛ ذخیرهٔ خودکار فعال نشد.");nextId=host.crypto.randomUUID();
+const next={id:nextId,handle:selected.handle,hash:await hash(verified.text),size:fileSize(verified.size),counts:counts(bank),savedAt:"",suspended:"restore-sourc\
+e"};assertCurrent(isCurrent);if((await repository.read()).revision!==saved.revision)throw Error("بانک هنگام اتصال فایل تغییر کرده؛ ذخیرهٔ خودکار فعال نشد.");
+assertCurrent(isCurrent);await repository.writeBackup(next,{isCurrent});assertCurrent(isCurrent);config=next;attached=true;notify(permission==="granted"?"paused":
+"permission","بازیابی انجام شد؛ برای فعال‌شدن ذخیرهٔ خودکار در همین فایل، «ذخیره اکنون» را بزنید.")};
+if(host.navigator?.locks?.request)await locked(commit);else{if(await repository.readBackup())throw Error("برای حفظ فایل قبلی، بازیابی را در مرورگر پشتیبانی‌شده \
+انجام دهید.");await commit()}if(attached&&permission==="granted"&&isCurrent()){const active2=await sync({approved:true,expectedId:nextId,expectedRevision:saved.
+revision,isCurrent});if(active2)return result("بانک سؤال بازیابی شد؛ ذخیرهٔ خودکار در همین فایل فعال است.",true)}
+if(attached&&(await repository.readBackup())?.id!==nextId){attached=false;return result("بازیابی انجام شد؛ اتصال فایل تغییر کرده و ذخیرهٔ خودکار در فایل بازیابی\
+‌شده فعال نیست. وضعیت ذخیره را بررسی کنید.")}return result(attached?"بازیابی انجام شد؛ ذخیرهٔ خودکار هنوز فعال نیست. برای تأیی\
+د مجوز و ذخیره در همین فایل، «ذخیره اکنون» را بزنید.":"بازیابی انجام شد؛ ذخیرهٔ خودکار فعال نیست. برای ادامه، فایل JSON\
+ را از «انتخاب فایل برای ذخیره» متصل کنید؛ فایل قبلی تغییر نکرد.")}catch(error){if(!saved)throw error;return result(
+"بازیابی انجام شد؛ ذخیرهٔ خودکار فعال نشد. فایل قبلی متوقف مانده است. "+(error.message||String(error)))}finally{
+restoring=false}}async function stop({isCurrent=()=>true}={}){if(!isCurrent())return false;if(clearing||restoring)throw Error("بازیابی یا پاک‌سازی بانک سؤال در \
+حال انجام است؛ کمی صبر کنید.");if(!supported())return false;const expectedId=config?.id;return locked(async()=>{try{if(!isCurrent())return false;
+const current=await repository.readBackup();if(!isCurrent())return false;if(current?.id!==expectedId)throw Error("اتصال فایل تغییر کرده؛ ابتدا وضعیت را دوباره ب\
+ررسی کنید.");await repository.writeBackup(null,{isCurrent});assertCurrent(isCurrent);config=null;host.clearTimeout(debounce);notify("inactive","اتصال قط\
+ع شد؛ فایل موجود حذف نشده است.");return true}catch(error){if(isCancelled(error)||!isCurrent())return false;throw error}})}async function suspend(){
+if(!host.navigator?.locks?.request){if(await repository.readBackup())throw Error("برای حفظ فایل قبلی، بازیابی را در مرورگر پشتیبانی‌شده انجام دهید.");
+return}return locked(async()=>{config=await repository.readBackup();if(config){config={...config,suspended:"restore"};await repository.writeBackup(config);notify(
+"paused","پس از بازیابی، فایل قبلی تغییر نمی‌کند؛ ادامه نیاز به تأیید شما دارد.")}})}async function clear(expected,{
+isCurrent=()=>true,deleteFile=false,expectedFileId}={}){const cancelled2=()=>Error("عملیات لغو شد؛ اطلاعات بانک سؤال تغییر نکرد.");
+if(!isCurrent())throw cancelled2();if(choosing||clearing||restoring)throw Error("انتخاب فایل، بازیابی یا پاک‌سازی بانک سؤال در حال انجام است؛ پس از پایان آن دوب\
+اره تلاش کنید.");clearing=true;let removed=false;try{const target=config;if(deleteFile&&target)assertFileName(target.handle.name);if(deleteFile&&target&&
+target.handle.kind!=="file")throw Error("فقط فایل متصل بانک سؤال قابل حذف است.");if(deleteFile&&target&&typeof target.handle.remove!==
+"function")throw Error("این مرورگر حذف مستقیم فایل متصل را پشتیبانی نمی‌کند؛ هیچ اطلاعاتی حذف نشد. فایل را از مدیریت فایل دستگاه حذف کنید؛ سپس اتصال را قطع کرده\
+ و حذف اطلاعات را دوباره انجام دهید.");const permission=deleteFile&&target?await target.handle.requestPermission({mode:"readwrite"}):
+null;if(initialized)await initialized;if(!isCurrent())throw cancelled2();const reset=async()=>{if(!isCurrent())throw cancelled2();if(deleteFile){const current=await repository.
+readBackup();if((current?.id||null)!==(expectedFileId||null)||(current?.id||null)!==(target?.id||null))throw Error("اتصال فایل پس از پیش‌نمایش تغییر کرده؛ هیچ ا\
+طلاعاتی حذف نشد.");if((await repository.read()).revision!==expected)throw Error("بانک پس از پیش‌نمایش تغییر کرده؛ هیچ اطلاعاتی حذف نشد.");
 if(current){if(permission!=="granted")throw Error("مجوز حذف فایل داده نشد؛ اطلاعات بانک حفظ شد.");const inspected=await inspect(
 current.handle);if(inspected.hash!==current.hash)throw Error("فایل متصل بیرون از برنامه تغییر کرده؛ حذف نشد.");if((await repository.
 read()).revision!==expected)throw Error("بانک هنگام بررسی فایل تغییر کرده؛ حذف نشد.");if(!isCurrent())throw cancelled2();await current.
@@ -320,51 +323,48 @@ error(failure)}}const view=root.EduBackupAutomaticView;const viewOptions=(state=
 const message2=state.state==="inactive"&&state.message==="ذخیرهٔ خودکار فایل فعال نیست."?"ذخیره خودکار در فایل هنوز فعال نیست.":
 state.state==="inactive"&&state.message==="اتصال قطع شد؛ فایل موجود حذف نشده است."?"اتصال متوقف شد؛ فایل موجود حذف نشده است.":
 state.message;return{supported:F.supported(),state:state.state,purpose:"بانک سؤال و آزمون‌ها",name:state.connected?state.name:"",savedAt:state.
-savedAt,needsReview:attention,message:message2,open:true,noticeHidden:state.state==="active",fallback:attention,ids:{summary:"questionBankFileSummary",status:"q\
-uestionBankFileStatus",fallback:"questionBankFileFallback"},aliases:{summary:"qb-file-summary",status:"qb-file-status",actions:"qb-file-actions",choose:"qb-file\
--choose",save:"qb-file-save",stop:"qb-file-stop"},className:"qb-backup-automatic",permission:state.connected&&state.state==="permission"&&F.supported()?{attributes:{
-"data-qb-file-permission":""},ariaLabel:"اجازه مجدد برای فایل بانک سؤال و آزمون‌ها: "+state.name}:null}};const template=document.
-createElement("template");template.innerHTML=view.html(viewOptions());const automatic=template.content.firstElementChild;const summary=automatic.querySelector("\
-#questionBankFileSummary");const status=automatic.querySelector("#questionBankFileStatus");const fallback=automatic.querySelector("#questionBankFileFallback");status.
-classList.add("qb-file-status");const choose=automatic.querySelector('[data-backup-file-action="choose"]');const save=automatic.querySelector('[data-backup-file\
--action="save"]');const stop=automatic.querySelector('[data-backup-file-action="stop"]');contents.append(automatic);function bindAutomatic(control,action){control.
-onclick=()=>{if(!current()||busy||confirmation||control.disabled)return;try{void Promise.resolve(action()).catch(error)}catch(failure){error(failure)}}}bindAutomatic(
-choose,()=>F.choose({isCurrent:current}));bindAutomatic(save,()=>{if(!F.state().connected)throw Error("ابتدا فایل JSON را انتخاب کنید.");return F.
-saveNow((name,counts)=>{if(!current())return false;return confirm(`فایل «${name}» با ${number(counts.questions)} سؤال و ${number(counts.exams)} آزم\
-ون فعلی جایگزین شود؟ نسخهٔ قبلی این فایل از بین می‌رود؛ اگر لازم است ابتدا یک کپی نگه دارید.`).
-then(accepted=>Boolean(accepted&&current()))},{isCurrent:current})});bindAutomatic(stop,()=>F.stop({isCurrent:current}));const reset=el("details",void 0,"backup\
--reset qb-backup-reset");reset.append(el("summary","حذف اطلاعات و فایل متصل"),el("p","اطلاعات بانک سؤال و فقط فایل خودکارِ متصل به آن حذف می‌\
-شوند. اطلاعات مدرسه و فایل‌های دیگر محفوظ‌اند. یک پشتیبان جداگانه نگه دارید."));const clear=button(
-"بررسی و تأیید پاک‌سازی","danger","trash",async()=>{assertRestoreAllowed();disposeShare();const token=++generation;const baseline=D.validate(
-await R.read());const fileTarget=await R.readBackup();if(!current()||token!==generation)return;assertRestoreAllowed();await confirm(`تمام درس‌ها، بخش‌ها، سؤال‌ه\
-ا و آزمون‌های بانک سؤال حذف می‌شوند. ${fileTarget?`فایل متصل «${fileTarget.handle.name}» نیز از دستگاه حذف می‌شود.`:
-"فایل خودکار متصلی وجود ندارد."} اطلاعات مدرسه و فایل‌های دیگر تغییر نمی‌کنند. بازگردانی فقط با پشتیبان جداگانه ممکن است.`,
-async()=>{assertRestoreAllowed();if(token!==generation)return false;busy=true;contents.inert=true;section.setAttribute("aria-busy","true");try{await F.clear(baseline.
-revision,{deleteFile:true,expectedFileId:fileTarget?.id,isCurrent:()=>current()&&token===generation&&!editorPending()});root.dispatchEvent(new Event("edu-questi\
-on-bank-restored"));show(fileTarget?"اطلاعات بانک سؤال و فایل متصل آن حذف شدند؛ اطلاعات مدرسه و فایل‌های دیگر تغییر نکردند.":
+savedAt,size:state.size,needsReview:attention,message:message2,open:true,noticeHidden:state.state==="active",fallback:attention,ids:{summary:"questionBankFileSu\
+mmary",status:"questionBankFileStatus",fallback:"questionBankFileFallback"},aliases:{summary:"qb-file-summary",status:"qb-file-status",actions:"qb-file-actions",
+choose:"qb-file-choose",save:"qb-file-save",stop:"qb-file-stop"},className:"qb-backup-automatic"}};const template=document.createElement("template");template.innerHTML=
+view.html(viewOptions());const automatic=template.content.firstElementChild;const summary=automatic.querySelector("#questionBankFileSummary");const status=automatic.
+querySelector("#questionBankFileStatus");const fallback=automatic.querySelector("#questionBankFileFallback");status.classList.add("qb-file-status");const choose=automatic.
+querySelector('[data-backup-file-action="choose"]');const save=automatic.querySelector('[data-backup-file-action="save"]');const stop=automatic.querySelector('[\
+data-backup-file-action="stop"]');contents.append(automatic);function bindAutomatic(control,action){control.onclick=()=>{if(!current()||busy||confirmation||control.
+disabled)return;try{void Promise.resolve(action()).catch(error)}catch(failure){error(failure)}}}bindAutomatic(choose,()=>F.choose({isCurrent:current}));bindAutomatic(
+save,()=>{if(!F.state().connected)throw Error("ابتدا فایل JSON را انتخاب کنید.");return F.saveNow((name,counts)=>{if(!current())return false;
+return confirm(`فایل «${name}» با ${number(counts.questions)} سؤال و ${number(counts.exams)} آزمون فعلی جایگزین شود؟ نسخهٔ قبلی این فایل از بین می‌\
+رود؛ اگر لازم است ابتدا یک کپی نگه دارید.`).then(accepted=>Boolean(accepted&&current()))},{isCurrent:current})});bindAutomatic(stop,
+()=>F.stop({isCurrent:current}));const reset=el("details",void 0,"backup-reset qb-backup-reset");reset.append(el("summary","حذف اطلاعات و فایل متصل"),
+el("p","اطلاعات بانک سؤال و فقط فایل خودکارِ متصل به آن حذف می‌شوند. اطلاعات مدرسه و فایل‌های دیگر محفوظ‌اند. یک پشتیبان جداگانه نگه دارید."));
+const clear=button("بررسی و تأیید پاک‌سازی","danger","trash",async()=>{assertRestoreAllowed();disposeShare();const token=++generation;const baseline=D.
+validate(await R.read());const fileTarget=await R.readBackup();if(!current()||token!==generation)return;assertRestoreAllowed();await confirm(`تمام درس‌ها، بخش‌ه\
+ا، سؤال‌ها و آزمون‌های بانک سؤال حذف می‌شوند. ${fileTarget?`فایل متصل «${fileTarget.handle.name}» نیز از دستگاه\
+ حذف می‌شود.`:"فایل خودکار متصلی وجود ندارد."} اطلاعات مدرسه و فایل‌های دیگر تغییر نمی‌کنند. بازگردانی فقط با پشتیبان جداگانه \
+ممکن است.`,async()=>{assertRestoreAllowed();if(token!==generation)return false;busy=true;contents.inert=true;section.setAttribute("aria-busy","true");try{
+await F.clear(baseline.revision,{deleteFile:true,expectedFileId:fileTarget?.id,isCurrent:()=>current()&&token===generation&&!editorPending()});root.dispatchEvent(
+new Event("edu-question-bank-restored"));show(fileTarget?"اطلاعات بانک سؤال و فایل متصل آن حذف شدند؛ اطلاعات مدرسه و فایل‌های دیگر تغییر نکردند.":
 "اطلاعات بانک سؤال حذف شد؛ فایل متصلی وجود نداشت و اطلاعات مدرسه تغییر نکرد.");return true}finally{
 busy=false;contents.inert=false;section.removeAttribute("aria-busy");paint(F.state())}},{clear:true})},reset);clear.classList.add("danger","qb-backup-clear-entr\
 y");contents.append(reset);let previousState;function paint(state){if(disposed)return;if(state.state!==previousState&&["permission","paused","error"].includes(state.
-state))automatic.open=true;previousState=state.state;const options=viewOptions(state);summary.innerHTML=view.summaryHtml({...options,detailed:true});summary.querySelector(
-".schools-file-name")?.classList.add("qb-file-name");if(options.supported){status.innerHTML=view.noticeHtml({...options,permission:null});status.hidden=options.
-noticeHidden;const permission=status.querySelector("[data-qb-file-permission]");if(permission)bindAutomatic(permission,()=>F.saveNow(void 0,{isCurrent:current}))}
-status.dataset.state=state.state;if(fallback)fallback.hidden=!options.fallback;download.disabled=share.disabled=restore.disabled=clear.disabled=busy;choose.disabled=
-busy||state.state==="busy"||!F.supported();save.disabled=stop.disabled=choose.disabled||!state.connected}const unsubscribe=F.subscribe(paint);F.init().catch(error);
-return()=>{if(disposed)return;disposed=true;generation++;disposeShare();cancelConfirmation();unsubscribe();section.remove()}}root.EduQuestionBankBackupUI={mount}})(
-globalThis);(function(root){"use strict";const D=root.EduQuestionBank;const headers=["نوع سؤال","متن سؤال","گزینه ۱","گزینه ۲","گزینه \
-۳","گزینه ۴","پاسخ صحیح","بارم","توضیح پاسخ"];const sheetName="سؤال‌ها";const MAX_ROWS=1e3,MAX_FILE=5*1024*1024,MAX_EXPANDED=20*
-1024*1024;const fail=message=>{throw Error(message)};const examples=[["چهارگزینه‌ای","حاصل ۲ + ۲ کدام است؟","۱","۲","۳","۴","۴",
-"۱","گزینهٔ چهارم صحیح است."],["صحیح / غلط","آب در شرایط معمول در دمای صفر درجه یخ می‌زند.","","",
-"","","صحیح","۰٫۵",""],["جای‌خالی","پایتخت ایران ........ است.","","","","","تهران","۱",""],["تشریحی","دو روش صرفه‌جوی\
-ی در مصرف آب را بنویسید.","","","","","بستن شیر آب هنگام مسواک‌زدن و رفع نشتی شیرها.","۲","هر مورد درست \
-یک نمره دارد."]];function templateSheets(){return[{name:sheetName,rows:[headers,Array(9).fill("")],entryRows:1e3,widths:[23,60,25,25,25,25,44,12,48],columnStyles:Array.
-from({length:9},()=>({format:"text",direction:"context"})),validations:[{ref:"A2:A1001",type:"list",formula:'"چهارگزینه‌ای,صحیح / غلط,جای‌خالی,تشریحی"',
-title:"نوع سؤال",prompt:"نوع سؤال را از فهرست انتخاب کنید."},{ref:"B2:B1001",title:"متن سؤال ـ الزامی",prompt:"هر\
- ردیف یک سؤال؛ برای خط جدید داخل سلول Alt+Enter بزنید."},{ref:"C2:F1001",title:"فقط برای چهارگزینه‌ای",prompt:"\
-برای سؤال چهارگزینه‌ای هر چهار گزینه را بنویسید؛ برای بقیه انواع خالی بگذارید."},{ref:"G2:G100\
-1",title:"پاسخ صحیح ـ الزامی",prompt:"چهارگزینه‌ای: شماره ۱ تا ۴؛ صحیح / غلط: صحیح یا غلط؛ بقیه: پاسخ متنی."},
-{ref:"H2:H1001",title:"بارم ـ الزامی",prompt:"عددی بین ۰٫۰۱ و ۱۰۰ با حداکثر دو رقم اعشار؛ مانند 0.5 یا 2."},
-{ref:"I2:I1001",title:"توضیح پاسخ ـ اختیاری",prompt:"راهنمای تصحیح یا توضیح تکمیلی؛ این ستون را می‌توانید خالی بگذارید."}]},
+state))automatic.open=true;previousState=state.state;const options=viewOptions(state);summary.innerHTML=view.summaryHtml(options);summary.querySelector(".school\
+s-file-name")?.classList.add("qb-file-name");if(options.supported){status.innerHTML=view.noticeHtml(options);status.hidden=options.noticeHidden}status.dataset.state=
+state.state;if(fallback)fallback.hidden=!options.fallback;download.disabled=share.disabled=restore.disabled=clear.disabled=busy;choose.disabled=busy||state.state===
+"busy"||!F.supported();save.disabled=stop.disabled=choose.disabled||!state.connected}const unsubscribe=F.subscribe(paint);F.init().catch(error);return()=>{if(disposed)
+return;disposed=true;generation++;disposeShare();cancelConfirmation();unsubscribe();section.remove()}}root.EduQuestionBankBackupUI={mount}})(globalThis);(function(root){
+"use strict";const D=root.EduQuestionBank;const headers=["نوع سؤال","متن سؤال","گزینه ۱","گزینه ۲","گزینه ۳","گزینه ۴","پا\
+سخ صحیح","بارم","توضیح پاسخ"];const sheetName="سؤال‌ها";const MAX_ROWS=1e3,MAX_FILE=5*1024*1024,MAX_EXPANDED=20*1024*1024;const fail=message=>{
+throw Error(message)};const examples=[["چهارگزینه‌ای","حاصل ۲ + ۲ کدام است؟","۱","۲","۳","۴","۴","۱","گزینهٔ چهارم صحیح است."],
+["صحیح / غلط","آب در شرایط معمول در دمای صفر درجه یخ می‌زند.","","","","","صحیح","۰٫۵",""],["جای‌خالی",
+"پایتخت ایران ........ است.","","","","","تهران","۱",""],["تشریحی","دو روش صرفه‌جویی در مصرف آب را بنویسید.",
+"","","","","بستن شیر آب هنگام مسواک‌زدن و رفع نشتی شیرها.","۲","هر مورد درست یک نمره دارد."]];function templateSheets(){
+return[{name:sheetName,rows:[headers,Array(9).fill("")],entryRows:1e3,widths:[23,60,25,25,25,25,44,12,48],columnStyles:Array.from({length:9},()=>({format:"text",
+direction:"context"})),validations:[{ref:"A2:A1001",type:"list",formula:'"چهارگزینه‌ای,صحیح / غلط,جای‌خالی,تشریحی"',title:"نو\
+ع سؤال",prompt:"نوع سؤال را از فهرست انتخاب کنید."},{ref:"B2:B1001",title:"متن سؤال ـ الزامی",prompt:"هر ردیف یک سؤ\
+ال؛ برای خط جدید داخل سلول Alt+Enter بزنید."},{ref:"C2:F1001",title:"فقط برای چهارگزینه‌ای",prompt:"برای سؤال چهار\
+گزینه‌ای هر چهار گزینه را بنویسید؛ برای بقیه انواع خالی بگذارید."},{ref:"G2:G1001",title:"پاسخ صحیح ـ الزا\
+می",prompt:"چهارگزینه‌ای: شماره ۱ تا ۴؛ صحیح / غلط: صحیح یا غلط؛ بقیه: پاسخ متنی."},{ref:"H2:H1001",title:"\
+بارم ـ الزامی",prompt:"عددی بین ۰٫۰۱ و ۱۰۰ با حداکثر دو رقم اعشار؛ مانند 0.5 یا 2."},{ref:"I2:I1001",title:"\
+توضیح پاسخ ـ اختیاری",prompt:"راهنمای تصحیح یا توضیح تکمیلی؛ این ستون را می‌توانید خالی بگذارید."}]},
 {name:"نمونه‌ها",rows:[headers,...examples],widths:[23,60,25,25,25,25,44,12,48],columnStyles:Array.from({length:9},()=>({format:"text",direction:"conte\
 xt"}))},{name:"راهنما",rows:[["ورود گروهی سؤال‌ها ـ نسخه ۱","راهنما"],["مقصد","قبل از ورود، درس و فصل یا پودمان را در برن\
 امه انتخاب کنید؛ تمام ردیف‌ها به همان بخش افزوده می‌شوند."],["برگهٔ ورود","فقط برگهٔ «سؤال‌ها» خوانده \
@@ -800,133 +800,133 @@ updateLayout();restoreRenderSnapshot(mountedSnapshot);cancelAnimationFrame(resto
 function dispose(){if(!alive)return;closeOwnedCalendar();alive=false;root.visualViewport?.removeEventListener("resize",keepEditingVisible);root.visualViewport?.
 removeEventListener("scroll",keepEditingVisible);root.removeEventListener("resize",keepEditingVisible);cancelAnimationFrame(editingFrame);cancelAnimationFrame(restoreRenderFrame);
 optionResize.disconnect();optionChanges.disconnect();unsubscribeStorage();cancelConfirmation();restoreKeyboardScroll();pendingChanges=()=>false;pageRoot.remove();
-if(activePage?.element===pageRoot)activePage=null}function requestLeave(action){if(!alive||busy||leaving||confirmation)return false;const leave=()=>{cacheView();
-dispose();action()};if(dirty){leaving=true;confirmAction("تغییرات فرم ذخیره نشده‌اند؛ کنار گذاشته شوند؟",leave,()=>{leaving=
-false});return false}leave();return true}header.append(title);pageRoot.append(header,message,content);host.append(pageRoot);let editingFrame,keyboardScroll=null;
-function restoreKeyboardScroll(){if(!keyboardScroll)return;const previous=keyboardScroll;keyboardScroll=null;delete pageRoot.dataset.keyboardViewport;pageRoot.style.
-removeProperty("--qb-keyboard-scroll-space");root.scrollTo({left:previous.x,top:previous.y,behavior:"instant"})}function updateLayout(){if(!alive||!pageRoot.isConnected)
-return;const viewport=root.visualViewport;const top=viewport?.offsetTop||0;const form2=content.querySelector(".qb-form");const mobile=root.matchMedia("(max-widt\
-h: 700px), (max-height: 500px) and (pointer: coarse)").matches;const reduced=viewport&&root.innerHeight-viewport.height>120;if(mobile&&form2&&reduced&&(keyboardScroll||
-form2.contains(document.activeElement))){if(!keyboardScroll)keyboardScroll={x:root.scrollX,y:root.scrollY};pageRoot.dataset.keyboardViewport="true";pageRoot.style.
-setProperty("--qb-keyboard-scroll-space",root.innerHeight+"px");const distance=pageRoot.getBoundingClientRect().top-top-4;if(Math.abs(distance)>1)root.scrollBy(
-{top:distance,left:0,behavior:"instant"})}else restoreKeyboardScroll();let bottom=top+(viewport?.height||root.innerHeight);const navigation=document.getElementById(
-"uiBottomNav");if(navigation?.getClientRects().length&&root.getComputedStyle(navigation).visibility!=="hidden"){const bounds=navigation.getBoundingClientRect();
-if(bounds.top<bottom&&bounds.bottom>top)bottom=Math.min(bottom,bounds.top)}if(confirmation){const bounds=confirmation.getBoundingClientRect();if(bounds.top<top+
-12||bounds.bottom>bottom-12)confirmation.scrollIntoView({block:"center",behavior:"instant"})}pageRoot.style.setProperty("--qb-page-available-height",Math.max(0,
-bottom-Math.max(top,pageRoot.getBoundingClientRect().top)-(keyboardScroll?4:12))+"px")}function keepEditingVisible(){if(!alive||!pageRoot.isConnected)return;cancelAnimationFrame(
-editingFrame);editingFrame=requestAnimationFrame(()=>{if(!alive||!pageRoot.isConnected)return;updateLayout();if(!root.matchMedia("(max-width: 700px), (max-heigh\
-t: 500px) and (pointer: coarse)").matches)return;const form2=content.querySelector(".qb-form");if(!form2)return;const bounds=content.getBoundingClientRect();const actions=form2.
-querySelector(".record-editor-actions");content.style.setProperty("--qb-textarea-max-height",Math.max(44,content.clientHeight-(actions?.offsetHeight||0)-24)+"px");
-const active=document.activeElement;if(!form2.contains(active))return;for(let attempt=0;attempt<3;attempt++){const field2=active.getBoundingClientRect();const footer=actions?.
-getBoundingClientRect();const visibleBottom=Math.min(bounds.bottom,footer&&!actions.contains(active)?footer.top:bounds.bottom);const padding=Math.max(0,Math.min(
-12,(visibleBottom-bounds.top-field2.height)/2));const top=bounds.top+padding;const bottom=visibleBottom-padding;let distance=0;if(field2.height>bottom-top){if(field2.
-top>=bottom-40||field2.bottom<=top+40)distance=field2.top-top}else if(field2.bottom>bottom)distance=field2.bottom-bottom;else if(field2.top<top)distance=field2.
-top-top;if(Math.abs(distance)<.5)break;const previous=content.scrollTop;content.scrollTop+=distance;if(Math.abs(content.scrollTop-previous)<.5)break}})}root.visualViewport?.
-addEventListener("resize",keepEditingVisible);root.visualViewport?.addEventListener("scroll",keepEditingVisible);content.addEventListener("focusin",keepEditingVisible);
-content.addEventListener("input",keepEditingVisible);content.addEventListener("keyup",event=>{if(/^(Arrow|Home$|End$|Page)/.test(event.key))keepEditingVisible()});
-root.addEventListener("resize",keepEditingVisible);const updateOptions=()=>{if(alive&&pageRoot.isConnected)fitOptions(content)};const optionResize=new ResizeObserver(
-updateOptions);const optionChanges=new MutationObserver(updateOptions);optionResize.observe(content);optionChanges.observe(content,{childList:true,subtree:true});
-content.addEventListener("toggle",updateOptions,true);document.fonts.ready.then(()=>{if(alive&&pageRoot.isConnected)updateOptions()});pageRoot.addEventListener(
-"input",e=>{if(e.target.closest("form")&&!e.target.closest(".qb-toolbar"))dirty=true});async function commit(next,{isCurrent=()=>true}={}){if(!alive||busy||confirmation)
-return false;try{D.validate(next)}catch(e){error(e);return false}busy=true;pageRoot.setAttribute("aria-busy","true");content.inert=true;try{if(!alive)return false;
-bank=await R.save(next,bank.revision,{isCurrent:()=>alive&&pageRoot.isConnected&&isCurrent()});if(!alive)return false;dirty=false;const fileState=F.state();if([
-"error","paused","permission"].includes(fileState.state)){persistentMessage=`در مرورگر ذخیره شد. ${fileState.message}`;persistentMessageOrigin="f\
-ile";transientMessage="";showMessage();return true}persistentMessage="";persistentMessageOrigin="";transientMessage="";showMessage();return true}catch(e){error(
-e,true);return false}finally{busy=false;if(alive){content.inert=false;pageRoot.removeAttribute("aria-busy")}}}const mutate=async action=>{const next=structuredClone(
-bank);action(next);if(await commit(next))render()};const viewState={get bank(){return bank},get courseId(){return courseId},set courseId(value){courseId=value},
-get unitId(){return unitId},set unitId(value){unitId=value},get tab(){return tab},set tab(value){tab=value},get search(){return search},set search(value){search=
-value},get questionType(){return questionType},set questionType(value){questionType=value},get page(){return page},set page(value){page=value},get dirty(){return dirty},
-set dirty(value){dirty=value},get alive(){return alive},get busy(){return busy},get confirmation(){return confirmation}};const{form,saveButton,entityMenu,removeCourse,
-removeUnit,manageCourse,manageUnit,editQuestion,importQuestions}=root.EduQuestionBankFormsUI.create({state:viewState,D,el,button,field,select,contextAction,number,
-discard,render,clearTransientMessage,closeOwnedCalendar,commit,mutate,unitLabel,error,content,tabScopes,confirmAction});const{builder}=root.EduQuestionBankBuilderUI.
-create({state:viewState,D,el,button,field,number,form,saveButton,questionCountsByUnit,unitLabel,tabScopes,commit,preview,content,render});function unitLabel(){return bank.
-courses.find(c=>c.id===courseId)?.structure==="module"?"پودمان":"فصل"}function questions(parent){const units=bank.units.filter(u=>u.courseId===courseId);
-const unitMap=new Map(units.map(unit=>[unit.id,unit]));const searchQuestions=questionSearch(bank.questions,unitMap);const entry=el("section",void 0,"qb-question\
--entry");entry.setAttribute("aria-label","انتخاب بخش و افزودن سؤال");parent.append(entry);const coursePicker=parent.querySelector(".qb-toolb\
-ar");if(coursePicker){coursePicker.classList.add("qb-entry-course");entry.append(coursePicker)}const library=el("section",void 0,"qb-question-library");library.
-setAttribute("aria-label","بانک سؤال‌های درس");parent.append(library);const controls=el("section",void 0,"qb-question-controls");controls.setAttribute(
-"aria-label","جست‌وجو و فیلتر سؤال‌ها");library.append(controls);const sections=el("div",void 0,"qb-section-picker");entry.append(sections);
-const filters=el("div",void 0,"course-grid qb-filters");controls.append(filters);const filter=select(sections,unitLabel(),[["",units.length?`انتخاب ${unitLabel()}`:
-`ابتدا ${unitLabel()} بسازید`],...units.map(u=>[u.id,u.title])],unitId);filter.disabled=!units.length;const sectionActions=el("div",void 0,"qb-action\
-s qb-course-actions");sections.append(sectionActions);entityMenu(sectionActions,unitLabel(),Boolean(unitId),()=>manageUnit(),()=>manageUnit(units.find(u=>u.id===
-unitId)),()=>discard(()=>removeUnit(units.find(u=>u.id===unitId))));const kind=select(filters,"نوع سؤال",[["","همه"],...Object.entries(D.types)],questionType);
-const find=field(filters,"جست‌وجو در سؤال‌ها",search);find.type="search";find.placeholder="متن سؤال…";filters.prepend(find.parentElement);
-const heading=el("div",void 0,"qb-list-heading");const headingCopy=el("div");const count=el("span",void 0,"qb-library-count");const range=el("p");count.setAttribute(
-"aria-live","polite");headingCopy.append(el("h4","بانک سؤال‌ها"),range);heading.append(headingCopy,count);const entryActions=el("div",void 0,"qb-que\
-stion-entry-actions");entry.append(entryActions);const add=button("افزودن سؤال",()=>editQuestion(),entryActions);add.classList.add("qb-add-question");
-add.disabled=!unitId;const bulk=button("ورود از اکسل",importQuestions,entryActions);bulk.classList.add("qb-import-entry");bulk.dataset.uiTone="excel";
-bulk.insertAdjacentHTML("afterbegin",root.EduIcons.html("upload"));bulk.disabled=!unitId;bulk.title=unitId?"ورود سؤال‌ها از الگوی اکسل به بخش انتخاب‌شده":
-`ابتدا یک ${unitLabel()} انتخاب کنید`;add.title=unitId?`افزودن سؤال به ${filter.selectedOptions[0].textContent}`:`ابتدا یک ${unitLabel()}\
- انتخاب کنید`;controls.prepend(heading);const results=el("div",void 0,"qb-results");results.tabIndex=0;results.setAttribute("role","region");results.setAttribute(
-"aria-label","فهرست سؤال‌ها");const pager=el("nav",void 0,"qb-actions qb-pager");pager.setAttribute("aria-label","صفحه‌بندی سؤال‌ها");
-const pageSize=10;library.append(results,pager);function draw(){results.replaceChildren();pager.replaceChildren();const list=searchQuestions(unitId,questionType,
-search);const pageCount=Math.max(1,Math.ceil(list.length/pageSize));page=Math.max(0,Math.min(page,pageCount-1));count.textContent=`${number(list.length)} سؤال`;
-range.textContent=list.length?`نمایش ${number(page*pageSize+1)} تا ${number(Math.min((page+1)*pageSize,list.length))} از سؤال‌های این محدوده`:
-"سؤال‌های این درس را اینجا مدیریت کنید.";list.slice(page*pageSize,(page+1)*pageSize).forEach((q,index)=>{const card=el("details",
-void 0,"qb-question qb-question-row");card.setAttribute("name","qb-question-list");card.dataset.questionType=q.type;const toggle=el("summary",void 0,"qb-questio\
-n-toggle");const copy=el("span",void 0,"qb-row-copy");const metadata=el("span",void 0,"qb-row-meta");metadata.append(el("span",D.types[q.type],"qb-kind-badge"));
-if(!unitId)metadata.append(el("span",unitMap.get(q.unitId).title,"qb-row-unit"));copy.append(el("span",q.text,"qb-row-excerpt"),metadata);toggle.append(el("span",
-number(page*pageSize+index+1),"qb-question-number"),copy,el("span",`${number(q.score/100)} نمره`,"qb-score"));toggle.insertAdjacentHTML("beforeend",root.EduIcons.
-html("chevron-left"));const expanded=el("div",void 0,"qb-question-expanded");card.append(toggle,expanded);expanded.append(el("p",q.text,"qb-question-text"));if(q.
-options){const options=el("ol",void 0,"qb-options");options.setAttribute("aria-label","گزینه‌های سؤال");q.options.forEach((option,i)=>{const row=el(
-"li");row.append(el("span",letters[i],"qb-option-letter"),el("span",option,"qb-option-text"));options.append(row)});expanded.append(options)}const footer=el("di\
-v",void 0,"qb-question-footer");const details=el("details",void 0,"qb-solution");const summary=el("summary","پاسخ و توضیح");summary.insertAdjacentHTML(
-"afterbegin",root.EduIcons.html("chevron-left"));const answer=q.type==="mcq"?`${letters[q.answer]}) ${q.options[q.answer]}`:q.type==="boolean"?q.answer?"صحیح":
-"غلط":q.answer;const answerBody=el("div",void 0,"qb-answer-content");answerBody.append(el("small","پاسخ صحیح"),el("p",answer));if(q.explanation)answerBody.
-append(el("small","توضیح پاسخ"),el("p",q.explanation));details.append(summary,answerBody);const actions=el("div",void 0,"qb-question-actions");button("\
-ویرایش سؤال",()=>editQuestion(q),actions);button("حذف سؤال",()=>confirmAction("این سؤال حذف شود؟ آزمون‌های قبلی حفظ می‌شوند.",
-()=>mutate(next=>{next.questions=next.questions.filter(x=>x.id!==q.id)})),actions);footer.append(details,actions);expanded.append(footer);results.append(card)});
-if(!list.length){const empty=el("div",void 0,"qb-empty");empty.insertAdjacentHTML("afterbegin",root.EduIcons.html("book"));empty.append(el("h4",search||questionType?
-"سؤالی با این فیلترها پیدا نشد":units.length?`اولین سؤال ${units.find(u=>u.id===unitId)?.title||"این درس"} را بسازید`:
-`اولین ${unitLabel()} این درس را بسازید`),el("p",search||questionType?"جست‌وجو یا فیلترها را تغییر دهید تا سؤال‌های بیشتری ببینید.":
-units.length?"سؤال‌ها را همراه پاسخ و بارم ثبت کنید تا برای آزمون‌های بعدی آماده باشند.":`از دکمهٔ \
-«${unitLabel()} جدید» شروع کنید؛ سپس سؤال‌های آن را ثبت کنید.`));if(search||questionType)button("پاک‌کردن فیلترها",
-()=>{search="";questionType="";unitId="";page=0;render()},empty);results.append(empty)}const goToPage=target=>{page=target;draw();results.focus({preventScroll:true});
-results.scrollIntoView({block:"start",behavior:"instant"})};renderPager(pager,page,pageCount,goToPage)}filter.onchange=()=>{unitId=filter.value;page=0;render()};
-kind.onchange=()=>{questionType=kind.value;page=0;draw()};find.oninput=find.onchange=()=>{search=find.value;page=0;draw()};draw()}function preview(exam){if(!alive)
-return;clearTransientMessage();closeOwnedCalendar();restoreKeyboardScroll();content.replaceChildren();const actions=el("div",void 0,"qb-actions qb-preview-actio\
-ns");content.append(actions);button("بازگشت به آزمون‌های من",()=>{tab="exams";render()},actions);button("چاپ / PDF آزمون",()=>print(
-exam).catch(error),actions);const word=button("دریافت Word بدون سربرگ",()=>{try{root.EduQuestionBankSchoolWord.download(exam)}catch(failure){error(
-failure)}},actions);word.dataset.qbSchoolWord="";word.dataset.uiTone="copy";word.title="فایل Word قابل‌ویرایش؛ فقط سؤال‌ها و بارم، بدون سربرگ و پاسخ صحیح";
-content.append(sheet(exam));root.scrollTo({top:0,left:0,behavior:"instant"});updateLayout()}function exams(parent){const library=el("section",void 0,"qb-exam-li\
-brary");library.setAttribute("aria-label","آزمون‌های ذخیره‌شده");parent.append(library);const controls=el("div",void 0,"qb-archive-controls");
-const heading=el("div",void 0,"qb-list-heading qb-archive-heading");const archiveTitle=el("h4","آزمون‌های من");archiveTitle.insertAdjacentHTML("afte\
-rbegin",root.EduIcons.html("copy"));heading.append(archiveTitle);controls.append(heading);library.append(controls);const filters=el("div",void 0,"course-grid qb\
--archive-filters");controls.append(filters);const find=field(filters,"جست‌وجوی آزمون",archiveQuery);find.type="search";find.placeholder="عنوان آزم\
-ون یا نام درس…";const courseFilter=select(filters,"درس آزمون",[["","همهٔ درس‌ها"],...[...new Set(bank.exams.map(e=>e.courseTitle))].
-map(title2=>[title2,title2])],archiveCourse);const results=el("div",void 0,"qb-exam-results");results.tabIndex=0;results.setAttribute("role","region");results.setAttribute(
-"aria-label","فهرست آزمون‌ها");const pager=el("nav",void 0,"qb-actions qb-pager");pager.setAttribute("aria-label","صفحه‌بندی آزمون‌ها");
-const pageSize=10;const count=el("span",void 0,"qb-library-count");count.setAttribute("role","status");heading.append(count);library.append(results,pager);function draw(){
-results.scrollTop=0;results.replaceChildren();pager.replaceChildren();const query=D.searchText(find.value);const list=[...bank.exams].reverse().filter(exam=>(!courseFilter.
-value||exam.courseTitle===courseFilter.value)&&D.searchText(`${exam.title} ${exam.courseTitle}`).includes(query));const pageCount=Math.max(1,Math.ceil(list.length/
-pageSize));archivePage=Math.max(0,Math.min(archivePage,pageCount-1));count.textContent=`${number(list.length)} آزمون${query||courseFilter.value?` از ${number(
-bank.exams.length)}`:""}`;for(const exam of list.slice(archivePage*pageSize,(archivePage+1)*pageSize)){const row=el("section",void 0,"qb-question qb-exam-card");
-const copy=el("div",void 0,"qb-exam-copy");const title2=el("h3",exam.title);title2.title=exam.title;const context=el("div",void 0,"qb-exam-context");context.append(
-el("span",exam.courseTitle,"qb-exam-course"),el("span",dateLabel(exam.date),"qb-exam-date-label"));copy.append(title2,context);row.append(copy);const meta=el("d\
-iv",void 0,"qb-exam-meta");meta.append(el("span",`${number(exam.questions.length)} سؤال`),el("span",`${number(exam.questions.reduce((sum,q)=>sum+q.score,0)/
-100)} نمره`),el("span",`${number(exam.duration)} دقیقه`));const actions=el("div",void 0,"qb-actions qb-exam-actions");copy.append(meta);row.append(actions);
-button("مشاهده آزمون",()=>preview(exam),actions);const printButton=button("چاپ",()=>print(exam).catch(error),actions);printButton.title="چاپ / ذخی\
-رهٔ PDF";printButton.setAttribute("aria-label",`چاپ / PDF آزمون ${exam.title}`);const remove=button("حذف آزمون",()=>confirmAction(`آزمون «${exam.
-title}» از درس «${exam.courseTitle}» حذف شود؟ سؤال‌های بانک حفظ می‌شوند.`,()=>mutate(next=>{next.exams=next.exams.filter(
-e=>e.id!==exam.id)})),actions);remove.setAttribute("aria-label",`حذف آزمون ${exam.title}`);remove.title="حذف آزمون";results.append(row)}if(!list.
-length)results.append(el("p",bank.exams.length?"آزمونی با این عبارت پیدا نشد.":"هنوز آزمونی ساخته نشده است.","qb-em\
-pty"));renderPager(pager,archivePage,pageCount,target=>{archivePage=target;draw();results.focus({preventScroll:true});results.scrollIntoView({block:"start",behavior:"\
-instant"})})}find.oninput=()=>{archiveQuery=find.value;archivePage=0;draw()};courseFilter.onchange=()=>{archiveCourse=courseFilter.value;archivePage=0;draw()};draw()}
-function render(){if(!alive)return;const wasEditing=Boolean(content.querySelector(".qb-form"));clearTransientMessage();if(!bank.courses.some(course=>course.id===
-courseId))courseId="";if(!bank.units.some(unit=>unit.id===unitId&&unit.courseId===courseId))unitId="";if(tabScopes[tab])Object.assign(tabScopes[tab],{courseId,unitId});
-closeOwnedCalendar();content.replaceChildren();dirty=false;const tabs=el("nav",void 0,"tabs qb-actions qb-tabs");tabs.setAttribute("aria-label","بخش‌های بانک سؤ\
-ال و طراحی آزمون");content.append(tabs);for(const[id,label]of[["questions","بانک سؤال"],["builder","طراحی آزمون"],["exams","آزمون\
-‌های من"]]){const b=button(label,()=>discard(()=>{if(tabScopes[tab])Object.assign(tabScopes[tab],{courseId,unitId});tab=id;const scope=tabScopes[tab];courseId=
-scope?scope.courseId??courseId:"";unitId=scope?.unitId||"";page=0;render()}),tabs);b.title=label;b.setAttribute("aria-pressed",String(tab===id))}const panel=el(
-"section",void 0,"qb-panel");panel.classList.toggle("qb-course-empty",!courseId&&(tab==="questions"||tab==="builder"));content.append(panel);if(tab==="questions"||
-tab==="builder"){const toolbar=el("div",void 0,"qb-actions qb-toolbar");toolbar.classList.toggle("qb-course-required",!courseId);toolbar.classList.toggle("qb-bu\
-ilder-course",tab==="builder");panel.append(toolbar);const course=select(toolbar,"درس",[["","انتخاب درس"],...bank.courses.map(c=>[c.id,c.title])],courseId);
-course.onchange=()=>{const requestedCourse=course.value;course.value=courseId;discard(()=>{courseId=requestedCourse;unitId="";if(tab==="builder")tabScopes.builder.
-unitIds=[];page=0;render()})};if(tab==="questions"){const courseActions=el("div",void 0,"qb-actions qb-course-actions");toolbar.append(courseActions);entityMenu(
-courseActions,"درس",Boolean(courseId),()=>manageCourse(),()=>manageCourse(true),()=>discard(()=>removeCourse(bank.courses.find(c=>c.id===courseId))))}}if(tab===
-"exams"){exams(panel)}else if(!courseId){const empty=el("div",void 0,"qb-empty");empty.insertAdjacentHTML("afterbegin",root.EduIcons.html("book"));empty.append(
-el("h4",tab==="builder"&&!bank.courses.length?"ابتدا درس را ایجاد کنید":"ابتدا درس را انتخاب کنید"),el("p",tab==="builder"?
-bank.courses.length?"برای طراحی آزمون، ابتدا درس را انتخاب کنید. اگر در فهرست نیست، آن را در تب «بانک سؤال» ایجاد کنید.":
+if(activePage?.element===pageRoot)activePage=null}function requestLeave(action,{confirmDiscard}={}){if(!alive||busy||leaving||confirmation)return false;const leave=()=>{
+cacheView();dispose();action()};if(dirty){if(typeof confirmDiscard==="function"){if(confirmDiscard()!==true)return false;leave();return true}leaving=true;confirmAction(
+"تغییرات فرم ذخیره نشده‌اند؛ کنار گذاشته شوند؟",leave,()=>{leaving=false});return false}leave();return true}header.append(
+title);pageRoot.append(header,message,content);host.append(pageRoot);let editingFrame,keyboardScroll=null;function restoreKeyboardScroll(){if(!keyboardScroll)return;
+const previous=keyboardScroll;keyboardScroll=null;delete pageRoot.dataset.keyboardViewport;pageRoot.style.removeProperty("--qb-keyboard-scroll-space");root.scrollTo(
+{left:previous.x,top:previous.y,behavior:"instant"})}function updateLayout(){if(!alive||!pageRoot.isConnected)return;const viewport=root.visualViewport;const top=viewport?.
+offsetTop||0;const form2=content.querySelector(".qb-form");const mobile=root.matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)").matches;
+const reduced=viewport&&root.innerHeight-viewport.height>120;if(mobile&&form2&&reduced&&(keyboardScroll||form2.contains(document.activeElement))){if(!keyboardScroll)
+keyboardScroll={x:root.scrollX,y:root.scrollY};pageRoot.dataset.keyboardViewport="true";pageRoot.style.setProperty("--qb-keyboard-scroll-space",root.innerHeight+
+"px");const distance=pageRoot.getBoundingClientRect().top-top-4;if(Math.abs(distance)>1)root.scrollBy({top:distance,left:0,behavior:"instant"})}else restoreKeyboardScroll();
+let bottom=top+(viewport?.height||root.innerHeight);const navigation=document.getElementById("uiBottomNav");if(navigation?.getClientRects().length&&root.getComputedStyle(
+navigation).visibility!=="hidden"){const bounds=navigation.getBoundingClientRect();if(bounds.top<bottom&&bounds.bottom>top)bottom=Math.min(bottom,bounds.top)}if(confirmation){
+const bounds=confirmation.getBoundingClientRect();if(bounds.top<top+12||bounds.bottom>bottom-12)confirmation.scrollIntoView({block:"center",behavior:"instant"})}
+pageRoot.style.setProperty("--qb-page-available-height",Math.max(0,bottom-Math.max(top,pageRoot.getBoundingClientRect().top)-(keyboardScroll?4:12))+"px")}function keepEditingVisible(){
+if(!alive||!pageRoot.isConnected)return;cancelAnimationFrame(editingFrame);editingFrame=requestAnimationFrame(()=>{if(!alive||!pageRoot.isConnected)return;updateLayout();
+if(!root.matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)").matches)return;const form2=content.querySelector(".qb-form");if(!form2)return;
+const bounds=content.getBoundingClientRect();const actions=form2.querySelector(".record-editor-actions");content.style.setProperty("--qb-textarea-max-height",Math.
+max(44,content.clientHeight-(actions?.offsetHeight||0)-24)+"px");const active=document.activeElement;if(!form2.contains(active))return;for(let attempt=0;attempt<
+3;attempt++){const field2=active.getBoundingClientRect();const footer=actions?.getBoundingClientRect();const visibleBottom=Math.min(bounds.bottom,footer&&!actions.
+contains(active)?footer.top:bounds.bottom);const padding=Math.max(0,Math.min(12,(visibleBottom-bounds.top-field2.height)/2));const top=bounds.top+padding;const bottom=visibleBottom-
+padding;let distance=0;if(field2.height>bottom-top){if(field2.top>=bottom-40||field2.bottom<=top+40)distance=field2.top-top}else if(field2.bottom>bottom)distance=
+field2.bottom-bottom;else if(field2.top<top)distance=field2.top-top;if(Math.abs(distance)<.5)break;const previous=content.scrollTop;content.scrollTop+=distance;
+if(Math.abs(content.scrollTop-previous)<.5)break}})}root.visualViewport?.addEventListener("resize",keepEditingVisible);root.visualViewport?.addEventListener("sc\
+roll",keepEditingVisible);content.addEventListener("focusin",keepEditingVisible);content.addEventListener("input",keepEditingVisible);content.addEventListener("\
+keyup",event=>{if(/^(Arrow|Home$|End$|Page)/.test(event.key))keepEditingVisible()});root.addEventListener("resize",keepEditingVisible);const updateOptions=()=>{
+if(alive&&pageRoot.isConnected)fitOptions(content)};const optionResize=new ResizeObserver(updateOptions);const optionChanges=new MutationObserver(updateOptions);
+optionResize.observe(content);optionChanges.observe(content,{childList:true,subtree:true});content.addEventListener("toggle",updateOptions,true);document.fonts.
+ready.then(()=>{if(alive&&pageRoot.isConnected)updateOptions()});pageRoot.addEventListener("input",e=>{if(e.target.closest("form")&&!e.target.closest(".qb-toolb\
+ar"))dirty=true});async function commit(next,{isCurrent=()=>true}={}){if(!alive||busy||confirmation)return false;try{D.validate(next)}catch(e){error(e);return false}
+busy=true;pageRoot.setAttribute("aria-busy","true");content.inert=true;try{if(!alive)return false;bank=await R.save(next,bank.revision,{isCurrent:()=>alive&&pageRoot.
+isConnected&&isCurrent()});if(!alive)return false;dirty=false;const fileState=F.state();if(["error","paused","permission"].includes(fileState.state)){persistentMessage=
+`در مرورگر ذخیره شد. ${fileState.message}`;persistentMessageOrigin="file";transientMessage="";showMessage();return true}persistentMessage="";persistentMessageOrigin=
+"";transientMessage="";showMessage();return true}catch(e){error(e,true);return false}finally{busy=false;if(alive){content.inert=false;pageRoot.removeAttribute("\
+aria-busy")}}}const mutate=async action=>{const next=structuredClone(bank);action(next);if(await commit(next))render()};const viewState={get bank(){return bank},
+get courseId(){return courseId},set courseId(value){courseId=value},get unitId(){return unitId},set unitId(value){unitId=value},get tab(){return tab},set tab(value){
+tab=value},get search(){return search},set search(value){search=value},get questionType(){return questionType},set questionType(value){questionType=value},get page(){
+return page},set page(value){page=value},get dirty(){return dirty},set dirty(value){dirty=value},get alive(){return alive},get busy(){return busy},get confirmation(){
+return confirmation}};const{form,saveButton,entityMenu,removeCourse,removeUnit,manageCourse,manageUnit,editQuestion,importQuestions}=root.EduQuestionBankFormsUI.
+create({state:viewState,D,el,button,field,select,contextAction,number,discard,render,clearTransientMessage,closeOwnedCalendar,commit,mutate,unitLabel,error,content,
+tabScopes,confirmAction});const{builder}=root.EduQuestionBankBuilderUI.create({state:viewState,D,el,button,field,number,form,saveButton,questionCountsByUnit,unitLabel,
+tabScopes,commit,preview,content,render});function unitLabel(){return bank.courses.find(c=>c.id===courseId)?.structure==="module"?"پودمان":"فصل"}function questions(parent){
+const units=bank.units.filter(u=>u.courseId===courseId);const unitMap=new Map(units.map(unit=>[unit.id,unit]));const searchQuestions=questionSearch(bank.questions,
+unitMap);const entry=el("section",void 0,"qb-question-entry");entry.setAttribute("aria-label","انتخاب بخش و افزودن سؤال");parent.append(entry);
+const coursePicker=parent.querySelector(".qb-toolbar");if(coursePicker){coursePicker.classList.add("qb-entry-course");entry.append(coursePicker)}const library=el(
+"section",void 0,"qb-question-library");library.setAttribute("aria-label","بانک سؤال‌های درس");parent.append(library);const controls=el("section",
+void 0,"qb-question-controls");controls.setAttribute("aria-label","جست‌وجو و فیلتر سؤال‌ها");library.append(controls);const sections=el("d\
+iv",void 0,"qb-section-picker");entry.append(sections);const filters=el("div",void 0,"course-grid qb-filters");controls.append(filters);const filter=select(sections,
+unitLabel(),[["",units.length?`انتخاب ${unitLabel()}`:`ابتدا ${unitLabel()} بسازید`],...units.map(u=>[u.id,u.title])],unitId);filter.disabled=!units.
+length;const sectionActions=el("div",void 0,"qb-actions qb-course-actions");sections.append(sectionActions);entityMenu(sectionActions,unitLabel(),Boolean(unitId),
+()=>manageUnit(),()=>manageUnit(units.find(u=>u.id===unitId)),()=>discard(()=>removeUnit(units.find(u=>u.id===unitId))));const kind=select(filters,"نوع سؤال",
+[["","همه"],...Object.entries(D.types)],questionType);const find=field(filters,"جست‌وجو در سؤال‌ها",search);find.type="search";find.placeholder=
+"متن سؤال…";filters.prepend(find.parentElement);const heading=el("div",void 0,"qb-list-heading");const headingCopy=el("div");const count=el("span",void 0,
+"qb-library-count");const range=el("p");count.setAttribute("aria-live","polite");headingCopy.append(el("h4","بانک سؤال‌ها"),range);heading.append(headingCopy,
+count);const entryActions=el("div",void 0,"qb-question-entry-actions");entry.append(entryActions);const add=button("افزودن سؤال",()=>editQuestion(),entryActions);
+add.classList.add("qb-add-question");add.disabled=!unitId;const bulk=button("ورود از اکسل",importQuestions,entryActions);bulk.classList.add("qb-import\
+-entry");bulk.dataset.uiTone="excel";bulk.insertAdjacentHTML("afterbegin",root.EduIcons.html("upload"));bulk.disabled=!unitId;bulk.title=unitId?"ورود سؤال‌ها از\
+ الگوی اکسل به بخش انتخاب‌شده":`ابتدا یک ${unitLabel()} انتخاب کنید`;add.title=unitId?`افزودن سؤال به ${filter.
+selectedOptions[0].textContent}`:`ابتدا یک ${unitLabel()} انتخاب کنید`;controls.prepend(heading);const results=el("div",void 0,"qb-results");results.
+tabIndex=0;results.setAttribute("role","region");results.setAttribute("aria-label","فهرست سؤال‌ها");const pager=el("nav",void 0,"qb-actions qb-page\
+r");pager.setAttribute("aria-label","صفحه‌بندی سؤال‌ها");const pageSize=10;library.append(results,pager);function draw(){results.replaceChildren();
+pager.replaceChildren();const list=searchQuestions(unitId,questionType,search);const pageCount=Math.max(1,Math.ceil(list.length/pageSize));page=Math.max(0,Math.
+min(page,pageCount-1));count.textContent=`${number(list.length)} سؤال`;range.textContent=list.length?`نمایش ${number(page*pageSize+1)} تا ${number(Math.
+min((page+1)*pageSize,list.length))} از سؤال‌های این محدوده`:"سؤال‌های این درس را اینجا مدیریت کنید.";list.slice(
+page*pageSize,(page+1)*pageSize).forEach((q,index)=>{const card=el("details",void 0,"qb-question qb-question-row");card.setAttribute("name","qb-question-list");
+card.dataset.questionType=q.type;const toggle=el("summary",void 0,"qb-question-toggle");const copy=el("span",void 0,"qb-row-copy");const metadata=el("span",void 0,
+"qb-row-meta");metadata.append(el("span",D.types[q.type],"qb-kind-badge"));if(!unitId)metadata.append(el("span",unitMap.get(q.unitId).title,"qb-row-unit"));copy.
+append(el("span",q.text,"qb-row-excerpt"),metadata);toggle.append(el("span",number(page*pageSize+index+1),"qb-question-number"),copy,el("span",`${number(q.score/
+100)} نمره`,"qb-score"));toggle.insertAdjacentHTML("beforeend",root.EduIcons.html("chevron-left"));const expanded=el("div",void 0,"qb-question-expanded");card.
+append(toggle,expanded);expanded.append(el("p",q.text,"qb-question-text"));if(q.options){const options=el("ol",void 0,"qb-options");options.setAttribute("aria-l\
+abel","گزینه‌های سؤال");q.options.forEach((option,i)=>{const row=el("li");row.append(el("span",letters[i],"qb-option-letter"),el("span",option,"qb\
+-option-text"));options.append(row)});expanded.append(options)}const footer=el("div",void 0,"qb-question-footer");const details=el("details",void 0,"qb-solution");
+const summary=el("summary","پاسخ و توضیح");summary.insertAdjacentHTML("afterbegin",root.EduIcons.html("chevron-left"));const answer=q.type==="mcq"?`${letters[q.
+answer]}) ${q.options[q.answer]}`:q.type==="boolean"?q.answer?"صحیح":"غلط":q.answer;const answerBody=el("div",void 0,"qb-answer-content");answerBody.append(
+el("small","پاسخ صحیح"),el("p",answer));if(q.explanation)answerBody.append(el("small","توضیح پاسخ"),el("p",q.explanation));details.append(summary,
+answerBody);const actions=el("div",void 0,"qb-question-actions");button("ویرایش سؤال",()=>editQuestion(q),actions);button("حذف سؤال",()=>confirmAction(
+"این سؤال حذف شود؟ آزمون‌های قبلی حفظ می‌شوند.",()=>mutate(next=>{next.questions=next.questions.filter(x=>x.id!==q.id)})),
+actions);footer.append(details,actions);expanded.append(footer);results.append(card)});if(!list.length){const empty=el("div",void 0,"qb-empty");empty.insertAdjacentHTML(
+"afterbegin",root.EduIcons.html("book"));empty.append(el("h4",search||questionType?"سؤالی با این فیلترها پیدا نشد":units.length?`اولین س\
+ؤال ${units.find(u=>u.id===unitId)?.title||"این درس"} را بسازید`:`اولین ${unitLabel()} این درس را بسازید`),el("p",search||questionType?
+"جست‌وجو یا فیلترها را تغییر دهید تا سؤال‌های بیشتری ببینید.":units.length?"سؤال‌ها را همراه پاسخ و بارم ثبت \
+کنید تا برای آزمون‌های بعدی آماده باشند.":`از دکمهٔ «${unitLabel()} جدید» شروع کنید؛ سپس سؤال‌های آن را ثبت کنید.`));
+if(search||questionType)button("پاک‌کردن فیلترها",()=>{search="";questionType="";unitId="";page=0;render()},empty);results.append(empty)}const goToPage=target=>{
+page=target;draw();results.focus({preventScroll:true});results.scrollIntoView({block:"start",behavior:"instant"})};renderPager(pager,page,pageCount,goToPage)}filter.
+onchange=()=>{unitId=filter.value;page=0;render()};kind.onchange=()=>{questionType=kind.value;page=0;draw()};find.oninput=find.onchange=()=>{search=find.value;page=
+0;draw()};draw()}function preview(exam){if(!alive)return;clearTransientMessage();closeOwnedCalendar();restoreKeyboardScroll();content.replaceChildren();const actions=el(
+"div",void 0,"qb-actions qb-preview-actions");content.append(actions);button("بازگشت به آزمون‌های من",()=>{tab="exams";render()},actions);button(
+"چاپ / PDF آزمون",()=>print(exam).catch(error),actions);const word=button("دریافت Word بدون سربرگ",()=>{try{root.EduQuestionBankSchoolWord.
+download(exam)}catch(failure){error(failure)}},actions);word.dataset.qbSchoolWord="";word.dataset.uiTone="copy";word.title="فایل Word قابل‌ویرایش؛ فقط سؤال‌ها و\
+ بارم، بدون سربرگ و پاسخ صحیح";content.append(sheet(exam));root.scrollTo({top:0,left:0,behavior:"instant"});updateLayout()}function exams(parent){
+const library=el("section",void 0,"qb-exam-library");library.setAttribute("aria-label","آزمون‌های ذخیره‌شده");parent.append(library);const controls=el(
+"div",void 0,"qb-archive-controls");const heading=el("div",void 0,"qb-list-heading qb-archive-heading");const archiveTitle=el("h4","آزمون‌های من");archiveTitle.
+insertAdjacentHTML("afterbegin",root.EduIcons.html("copy"));heading.append(archiveTitle);controls.append(heading);library.append(controls);const filters=el("div",
+void 0,"course-grid qb-archive-filters");controls.append(filters);const find=field(filters,"جست‌وجوی آزمون",archiveQuery);find.type="search";find.
+placeholder="عنوان آزمون یا نام درس…";const courseFilter=select(filters,"درس آزمون",[["","همهٔ درس‌ها"],...[...new Set(bank.
+exams.map(e=>e.courseTitle))].map(title2=>[title2,title2])],archiveCourse);const results=el("div",void 0,"qb-exam-results");results.tabIndex=0;results.setAttribute(
+"role","region");results.setAttribute("aria-label","فهرست آزمون‌ها");const pager=el("nav",void 0,"qb-actions qb-pager");pager.setAttribute("aria-l\
+abel","صفحه‌بندی آزمون‌ها");const pageSize=10;const count=el("span",void 0,"qb-library-count");count.setAttribute("role","status");heading.append(
+count);library.append(results,pager);function draw(){results.scrollTop=0;results.replaceChildren();pager.replaceChildren();const query=D.searchText(find.value);
+const list=[...bank.exams].reverse().filter(exam=>(!courseFilter.value||exam.courseTitle===courseFilter.value)&&D.searchText(`${exam.title} ${exam.courseTitle}`).
+includes(query));const pageCount=Math.max(1,Math.ceil(list.length/pageSize));archivePage=Math.max(0,Math.min(archivePage,pageCount-1));count.textContent=`${number(
+list.length)} آزمون${query||courseFilter.value?` از ${number(bank.exams.length)}`:""}`;for(const exam of list.slice(archivePage*pageSize,(archivePage+1)*
+pageSize)){const row=el("section",void 0,"qb-question qb-exam-card");const copy=el("div",void 0,"qb-exam-copy");const title2=el("h3",exam.title);title2.title=exam.
+title;const context=el("div",void 0,"qb-exam-context");context.append(el("span",exam.courseTitle,"qb-exam-course"),el("span",dateLabel(exam.date),"qb-exam-date-\
+label"));copy.append(title2,context);row.append(copy);const meta=el("div",void 0,"qb-exam-meta");meta.append(el("span",`${number(exam.questions.length)} سؤال`),
+el("span",`${number(exam.questions.reduce((sum,q)=>sum+q.score,0)/100)} نمره`),el("span",`${number(exam.duration)} دقیقه`));const actions=el("div",void 0,
+"qb-actions qb-exam-actions");copy.append(meta);row.append(actions);button("مشاهده آزمون",()=>preview(exam),actions);const printButton=button("چاپ",
+()=>print(exam).catch(error),actions);printButton.title="چاپ / ذخیرهٔ PDF";printButton.setAttribute("aria-label",`چاپ / PDF آزمون ${exam.title}`);
+const remove=button("حذف آزمون",()=>confirmAction(`آزمون «${exam.title}» از درس «${exam.courseTitle}» حذف شود؟ سؤال‌های بانک حفظ می‌شوند.`,
+()=>mutate(next=>{next.exams=next.exams.filter(e=>e.id!==exam.id)})),actions);remove.setAttribute("aria-label",`حذف آزمون ${exam.title}`);remove.title="\
+حذف آزمون";results.append(row)}if(!list.length)results.append(el("p",bank.exams.length?"آزمونی با این عبارت پیدا نشد.":"هنوز آزمو\
+نی ساخته نشده است.","qb-empty"));renderPager(pager,archivePage,pageCount,target=>{archivePage=target;draw();results.focus({preventScroll:true});results.
+scrollIntoView({block:"start",behavior:"instant"})})}find.oninput=()=>{archiveQuery=find.value;archivePage=0;draw()};courseFilter.onchange=()=>{archiveCourse=courseFilter.
+value;archivePage=0;draw()};draw()}function render(){if(!alive)return;const wasEditing=Boolean(content.querySelector(".qb-form"));clearTransientMessage();if(!bank.
+courses.some(course=>course.id===courseId))courseId="";if(!bank.units.some(unit=>unit.id===unitId&&unit.courseId===courseId))unitId="";if(tabScopes[tab])Object.
+assign(tabScopes[tab],{courseId,unitId});closeOwnedCalendar();content.replaceChildren();dirty=false;const tabs=el("nav",void 0,"tabs qb-actions qb-tabs");tabs.setAttribute(
+"aria-label","بخش‌های بانک سؤال و طراحی آزمون");content.append(tabs);for(const[id,label]of[["questions","بانک سؤال"],["builde\
+r","طراحی آزمون"],["exams","آزمون‌های من"]]){const b=button(label,()=>discard(()=>{if(tabScopes[tab])Object.assign(tabScopes[tab],{courseId,
+unitId});tab=id;const scope=tabScopes[tab];courseId=scope?scope.courseId??courseId:"";unitId=scope?.unitId||"";page=0;render()}),tabs);b.title=label;b.setAttribute(
+"aria-pressed",String(tab===id))}const panel=el("section",void 0,"qb-panel");panel.classList.toggle("qb-course-empty",!courseId&&(tab==="questions"||tab==="buil\
+der"));content.append(panel);if(tab==="questions"||tab==="builder"){const toolbar=el("div",void 0,"qb-actions qb-toolbar");toolbar.classList.toggle("qb-course-r\
+equired",!courseId);toolbar.classList.toggle("qb-builder-course",tab==="builder");panel.append(toolbar);const course=select(toolbar,"درس",[["","انتخاب درس"],
+...bank.courses.map(c=>[c.id,c.title])],courseId);course.onchange=()=>{const requestedCourse=course.value;course.value=courseId;discard(()=>{courseId=requestedCourse;
+unitId="";if(tab==="builder")tabScopes.builder.unitIds=[];page=0;render()})};if(tab==="questions"){const courseActions=el("div",void 0,"qb-actions qb-course-act\
+ions");toolbar.append(courseActions);entityMenu(courseActions,"درس",Boolean(courseId),()=>manageCourse(),()=>manageCourse(true),()=>discard(()=>removeCourse(
+bank.courses.find(c=>c.id===courseId))))}}if(tab==="exams"){exams(panel)}else if(!courseId){const empty=el("div",void 0,"qb-empty");empty.insertAdjacentHTML("af\
+terbegin",root.EduIcons.html("book"));empty.append(el("h4",tab==="builder"&&!bank.courses.length?"ابتدا درس را ایجاد کنید":"ابتدا درس را انتخ\
+اب کنید"),el("p",tab==="builder"?bank.courses.length?"برای طراحی آزمون، ابتدا درس را انتخاب کنید. اگر در فهرست نیست، آن را در تب «بانک سؤال» ایجاد کنید.":
 "در تب «بانک سؤال»، درس و سؤال‌های آن را ثبت کنید؛ سپس به این تب برگردید و درس را انتخاب کنید.":
 "درس این تب را انتخاب کنید. برای ساخت درس تازه، منوی بیشتر کنار انتخاب‌گر را باز کنید."));panel.
 append(empty)}else if(tab==="builder")builder(panel);else questions(panel);if(wasEditing&&!content.querySelector(".qb-form")){restoreKeyboardScroll();root.scrollTo(
@@ -939,8 +939,8 @@ transientMessage="";render();updateLayout();return true}const controller={elemen
 updateLayout:completeRender};activePage=controller;controller.ready=(async()=>{try{const current=await R.read();if(!alive)return;bank=D.validate(current);await F.
 init();if(!alive)return;message.textContent="";message.hidden=true;render();updateLayout()}catch(e){error(e,true)}})();updateLayout();return controller.ready}root.
 EduQuestionBankUI={open:openBank,mount:mountBank,isMounted:()=>Boolean(activePage),isPageActive:()=>Boolean(activePage?.element.isConnected),isPreviewActive:()=>Boolean(
-activePage?.element.isConnected&&activePage.element.querySelector(".qb-sheet")),requestLeave:action=>activePage?activePage.requestLeave(action):(action(),true),
-dispose:()=>activePage?.dispose(),updateLayout:()=>activePage?.updateLayout(),preserveForRender:()=>activePage?.preserveForRender(),refreshAfterRestore:()=>activePage?.
+activePage?.element.isConnected&&activePage.element.querySelector(".qb-sheet")),requestLeave:(action,options)=>activePage?activePage.requestLeave(action,options):
+(action(),true),dispose:()=>activePage?.dispose(),updateLayout:()=>activePage?.updateLayout(),preserveForRender:()=>activePage?.preserveForRender(),refreshAfterRestore:()=>activePage?.
 refreshAfterRestore()||Promise.resolve(true),sheet,print,previewText,hasEditorPendingChanges:()=>pendingChanges(),hasPendingChanges:()=>pendingChanges()||F.state().
 state==="busy"};root.addEventListener("edu-question-bank-restored",()=>{savedView=null;const page=activePage;page?.refreshAfterRestore().catch(()=>{})})})(globalThis);
 //# sourceMappingURL=question-bank.js.map

@@ -15,6 +15,7 @@ function ownedDataKey(key) {
   );
 }
 function retireConnection(dbConnection) {
+  if (typeof resetFileAccessGate === "function") resetFileAccessGate();
   pauseSingleFile();
   dbConnection.close();
   connectionRetired = true;
@@ -28,6 +29,7 @@ function retireConnection(dbConnection) {
   lockControls();
 }
 function forgetInstallation() {
+  if (typeof resetFileAccessGate === "function") resetFileAccessGate();
   pauseSingleFile();
   singleFile = null;
   clearTimeout(draftTimer);
@@ -46,6 +48,7 @@ function forgetInstallation() {
   isAuthenticated = false;
 }
 function resetScreen(message) {
+  if (typeof resetFileAccessGate === "function") resetFileAccessGate();
   globalThis.EduQuestionBankUI?.dispose?.();
   const modal = document.getElementById("modal");
   modal.classList.add("hidden");

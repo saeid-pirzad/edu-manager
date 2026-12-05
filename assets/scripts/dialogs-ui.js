@@ -2,39 +2,61 @@
 (function(root){"use strict";const escape=value=>String(value??"").replace(/[&<>"']/g,character=>{return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#3\
 9;"}[character]});function classes(...values){return escape([...new Set(values.flatMap(value=>String(value||"").split(/\s+/)))].filter(Boolean).join(" "))}function idAttribute(value){
 return value?' id="'+escape(value)+'"':""}function attributes(value){return Object.entries(value||{}).filter(([name,item])=>/^(?:data-[\w-]+|aria-[\w-]+|id|title|name)$/.
-test(name)&&item!==null&&item!==void 0&&item!==false).map(([name,item])=>" "+name+'="'+escape(item)+'"').join("")}function summaryHtml(options={}){const{name="",
-savedAt,needsReview=false,detailed=false}=options;if(detailed){const state=options.supported===false?"unsupported":options.state||(name?needsReview?"paused":"ac\
-tive":"inactive");const labels={inactive:"بدون اتصال",active:"متصل · ذخیرهٔ خودکار فعال",permission:"نیاز به تأیید مجوز",
-paused:"اتصال متوقف است",error:"خطا در ذخیره",busy:"در حال ذخیره",unsupported:"ذخیرهٔ خودکار پشتیبانی نمی‌شود"};
-const file=name?'<bdi class="schools-file-name" dir="auto" title="'+escape(name)+'">'+escape(name)+"</bdi>":"انتخاب نشده";let date2;try{date2=savedAt?
-new Date(savedAt):null}catch{date2=null}const saved2=date2&&Number.isFinite(date2.getTime());const time=saved2?'<time datetime="'+escape(date2.toISOString())+'"\
->'+escape(date2.toLocaleString("fa-IR-u-ca-persian",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}))+"</time>":"هنوز ذخیره نشده";
-return'<div class="backup-connection" data-state="'+escape(state)+'"><span>وضعیت اتصال</span><strong>'+escape(labels[state]||labels.error)+'</strong><\
-/div><dl class="backup-file-details"><div class="backup-file-name-row"><dt>نام فایل</dt><dd>'+file+'</dd></div><div><dt>نوع فایل</dt><dd><bdi dir="ltr">J\
-SON</bdi> · فایل پشتیبان مستقل</dd></div><div><dt>آخرین ذخیرهٔ موفق</dt><dd>'+time+"</dd></div></dl>"}if(!name)return'<span clas\
-s="schools-file-meta">فایل پشتیبان انتخاب نشده</span>';let date;try{date=savedAt?new Date(savedAt):null}catch{date=null}const saved=date&&Number.
-isFinite(date.getTime());return'<bdi class="schools-file-name" dir="auto" title="'+escape(name)+'">'+escape(name)+'</bdi><span class="schools-file-meta">'+(saved?
-'آخرین ذخیره: <time datetime="'+escape(date.toISOString())+'">'+escape(date.toLocaleString("fa-IR-u-ca-persian",{year:"numeric",month:"2-digit",day:"2\
--digit",hour:"2-digit",minute:"2-digit"}))+"</time>":"هنوز ذخیره نشده")+(needsReview?" · نیاز به بررسی":"")+"</span>"}function noticeHtml({
-purpose="",name="",message="",permission=null}={}){return'<span class="single-file-message" role="status"><strong class="backup-file-purpose">'+escape(purpose)+
-"</strong>"+(name?'<bdi class="backup-notice-filename" dir="ltr">'+escape(name)+"</bdi>":"")+'<span class="backup-file-detail">'+escape(message)+"</span></span>"+
-(permission?'<button type="button" class="single-file-permission-action" data-backup-file-action="permission"'+attributes({...permission.attributes,...permission.
-ariaLabel===void 0?{}:{"aria-label":permission.ariaLabel}})+">اجازه مجدد</button>":"")}function html(options={}){const{supported=true,open=false,noticeHidden=false,
-fallback=false,ids={},aliases={},actions={},disabled={},className=""}=options;const action=(key,label,title)=>'<button type="button" class="'+classes(key==="cho\
-ose"?"":"ghost",aliases[key])+'" data-backup-file-action="'+key+'" title="'+escape(title)+'"'+attributes(actions[key])+(!supported||disabled[key]?" disabled":"")+
-">"+label+"</button>";const summary='<div class="'+classes("backup-file-summary",aliases.summary)+'"'+idAttribute(ids.summary)+">"+summaryHtml({...options,detailed:true})+
-"</div>";return'<details class="'+classes("backup-automatic",className)+'"'+(open?" open":"")+"><summary><span>ذخیره خودکار</span><small>اختیاری</small></summar\
-y>"+(supported?"<p>اطلاعات فعلی برنامه در فایل انتخابی ذخیره می‌شود؛ برای بازکردن اطلاعات یک فایل، «بازیابی و ادامه کار» را بزنید.</p>"+
+test(name)&&item!==null&&item!==void 0&&item!==false).map(([name,item])=>" "+name+'="'+escape(item)+'"').join("")}const sizeNumber=new Intl.NumberFormat("fa-IR",
+{maximumFractionDigits:1});function fileSize(size){if(!Number.isSafeInteger(size)||size<0)return"حجم نامشخص";const[divisor,unit]=size<1e3?[1,"بایت"]:
+size<1e6?[1e3,"کیلوبایت"]:[1e6,"مگابایت"];return sizeNumber.format(size/divisor)+" "+unit}function compactHtml(options={}){const{purpose="",name="",
+savedAt}=options;let saved=false;try{saved=Boolean(savedAt)&&Number.isFinite(new Date(savedAt).getTime())}catch{}const labels={inactive:"ذخیرهٔ خودکار غیرفعال",
+active:"ذخیرهٔ خودکار فعال",busy:"در حال ذخیره",permission:"نیاز به اجازه",paused:"ذخیره متوقف است",error:"خطا\
+ در ذخیره",unsupported:"پشتیبان دستی"};let state=options.supported===false?"unsupported":options.state;if(!Object.hasOwn(labels,state))state="\
+inactive";if(!name&&!["error","unsupported"].includes(state))state="inactive";if(state==="active"&&!saved)state="paused";const scope=options.scope==="bank"?"ban\
+k":"school";return'<button type="button" class="welcome-storage-indicator" data-ui-icon="none" data-storage-control="open" data-scope="'+scope+'" data-state="'+
+state+'" data-active="'+(state==="active")+'" data-workspace-action="backups" data-backup-scope="'+scope+'" aria-label="پشتیبان و بازیابی · '+escape(
+purpose)+" · "+escape(labels[state])+'" title="'+escape(labels[state])+'">'+(scope==="bank"?"پشتیبان بانک سؤال و آزمون‌ها":"پشتیبان اط\
+لاعات مدرسه")+"</button>"}function accessHtml({files=[],busy=false,navigating=false,error=""}={}){const labels={active:"فعال",busy:"در حال ذخیره",
+permission:"نیاز به مجوز",paused:"نیاز به بررسی",error:"خطای فایل",unsupported:"پشتیبان دستی",inactive:"غیرفعال"};
+const rows=files.map(file=>{const scope2=file.scope==="bank"?"bank":"school";let state=file.supported===false?"unsupported":Object.hasOwn(labels,file.state)?file.
+state:"inactive";if(state==="active"){let saved=false;try{saved=!!file.savedAt&&Number.isFinite(new Date(file.savedAt).getTime())}catch{}if(!file.name||!saved)state=
+file.name?"paused":"inactive"}const permission=state==="permission"&&file.canRequest&&file.supported!==false;const action=permission?"permission":"settings";return'\
+<section class="file-access-file" data-scope="'+scope2+'" data-state="'+state+'"><div class="file-access-file-heading"><strong>'+escape(file.purpose)+'</strong>\
+<span class="file-access-state">'+labels[state]+'</span></div><bdi class="file-access-name" dir="auto">'+escape(file.name)+"</bdi>"+(file.message&&["permission",
+"paused","error"].includes(state)?'<p class="file-access-message">'+escape(file.message)+"</p>":"")+(state==="active"||state==="busy"?"":'<button type="button" \
+class="file-access-'+action+'" data-ui-icon="none" data-file-access-action="'+action+'" data-storage-control="'+action+'" data-scope="'+scope2+'" aria-label="'+
+(permission?"تأیید مجوز فایل · ":"تنظیم پشتیبان · ")+escape(file.purpose)+'"'+((permission?busy||navigating:navigating)?" disabled":"")+
+">"+(permission?"تأیید مجوز":"تنظیم پشتیبان")+"</button>")+"</section>"}).join("");const scope=files.find(file=>file.state!=="active")?.scope===
+"bank"?"bank":"school";return'<h2 id="fileAccessTitle">بررسی پشتیبان خودکار</h2><p id="fileAccessDescription">برای ادامه، دسترسی پشتیبان‌های متصل را تأیید کنید؛\
+ اگر فایل در دسترس نیست، تنظیمات پشتیبان را باز کنید.</p><div class="file-access-files" aria-busy="'+Boolean(busy||navigating)+
+'">'+rows+'</div><div class="file-access-footer"><button type="button" class="file-access-settings" data-ui-icon="none" data-file-access-action="settings" data-\
+storage-control="settings" data-scope="'+scope+'"'+(navigating?" disabled":"")+'>تنظیم مسیر یا دریافت پشتیبان</button></div><p class="file-access-error" role="a\
+lert"'+(error?"":" hidden")+">"+escape(error)+"</p>"}function summaryHtml(options={}){const{name="",savedAt,needsReview=false}=options;let state=options.supported===
+false?"unsupported":options.state||(name?needsReview?"paused":"active":"inactive");const labels={inactive:"بدون اتصال",active:"متصل · ذخیرهٔ خودکار فعا\
+ل",permission:"نیاز به تأیید مجوز",paused:"اتصال متوقف است",error:"خطا در ذخیره",busy:"در حال ذخیره",unsupported:"\
+ذخیرهٔ خودکار پشتیبانی نمی‌شود"};const file=name?'<bdi class="schools-file-name" dir="auto" title="'+escape(name)+'">'+escape(name)+
+"</bdi>":"انتخاب نشده";let date;try{date=savedAt?new Date(savedAt):null}catch{date=null}const saved=date&&Number.isFinite(date.getTime());if(state==="\
+active"&&(!name||!saved))state=name?"paused":"inactive";const time=saved?'<time datetime="'+escape(date.toISOString())+'">'+escape(date.toLocaleString("fa-IR-u-\
+ca-persian",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}))+"</time>":"هنوز ذخیره نشده";const sizeKnown=name&&Number.
+isSafeInteger(options.size)&&options.size>=0;return'<div class="backup-connection" data-state="'+escape(state)+'"><span>وضعیت اتصال</span><strong>'+escape(
+labels[state]||labels.error)+'</strong></div><dl class="backup-file-details"><div class="backup-file-name-row"><dt>نام فایل</dt><dd>'+file+'</dd></div><d\
+iv><dt>نوع فایل</dt><dd><bdi dir="ltr">JSON</bdi> · فایل پشتیبان مستقل</dd></div><div><dt>آخرین ذخیرهٔ موفق</dt><dd>'+time+
+'</dd></div><div><dt>حجم فایل</dt><dd class="backup-file-size"'+(sizeKnown?' data-size-bytes="'+options.size+'"':"")+">"+(name?escape(fileSize(options.size)):
+"—")+'</dd></div><div class="backup-file-location-row"><dt>مسیر فایل</dt><dd>'+(name?"مسیر کامل در مرورگر در دسترس نیست.":"\
+فایل انتخاب نشده")+"</dd></div></dl>"}function noticeHtml({purpose="",name="",message=""}={}){return'<span class="single-file-message" role="statu\
+s"><strong class="backup-file-purpose">'+escape(purpose)+"</strong>"+(name?'<bdi class="backup-notice-filename" dir="ltr">'+escape(name)+"</bdi>":"")+'<span cla\
+ss="backup-file-detail">'+escape(message)+"</span></span>"}function html(options={}){const{supported=true,open=false,noticeHidden=false,fallback=false,ids={},aliases={},
+actions={},disabled={},className=""}=options;const action=(key,label,title)=>'<button type="button" class="'+classes(key==="choose"?"":"ghost",aliases[key])+'" \
+data-backup-file-action="'+key+'" title="'+escape(title)+'"'+attributes(actions[key])+(!supported||disabled[key]?" disabled":"")+">"+label+"</button>";const summary='\
+<div class="'+classes("backup-file-summary",aliases.summary)+'"'+idAttribute(ids.summary)+">"+summaryHtml(options)+"</div>";return'<details class="'+classes("ba\
+ckup-automatic",className)+'"'+(open?" open":"")+"><summary><span>ذخیره خودکار</span><small>اختیاری</small></summary>"+(supported?"<p>اطلاعات \
+فعلی برنامه در فایل انتخابی ذخیره می‌شود؛ برای بازکردن اطلاعات یک فایل، «بازیابی و ادامه کار» را بزنید.</p>"+
 summary+'<div class="'+classes("single-file-notice backup-automatic-notice",aliases.status)+'"'+idAttribute(ids.status)+" data-backup-file-status"+(noticeHidden?
-" hidden":"")+">"+noticeHtml({...options,permission:null})+'</div><div class="'+classes("backup-automatic-fallback",aliases.fallback)+'"'+idAttribute(ids.fallback)+
-(fallback?"":" hidden")+"><p>فایل خالی پشتیبان نیست؛ فعلاً «دریافت فایل» را بزنید.</p></div>":'<p role="status"'+idAttribute(
-ids.status)+" data-backup-file-status>ذخیرهٔ خودکار در این مرورگر در دسترس نیست؛ از «دریافت فایل» استفاده کنید.</p>"+
+" hidden":"")+">"+noticeHtml(options)+'</div><div class="'+classes("backup-automatic-fallback",aliases.fallback)+'"'+idAttribute(ids.fallback)+(fallback?"":" hi\
+dden")+"><p>فایل خالی پشتیبان نیست؛ فعلاً «دریافت فایل» را بزنید.</p></div>":'<p role="status"'+idAttribute(ids.status)+
+" data-backup-file-status>ذخیرهٔ خودکار در این مرورگر در دسترس نیست؛ از «دریافت فایل» استفاده کنید.</p>"+
 summary)+'<div class="'+classes("row backup-automatic-actions",aliases.actions)+'">'+action("choose","انتخاب فایل برای ذخیره","ذخیرهٔ اطلاعات\
  فعلی برنامه در فایل و محل انتخابی")+action("save","ذخیره اکنون","ذخیره اکنون / اجازه مجدد")+action("sto\
 p","قطع اتصال","قطع اتصال")+'</div><p class="backup-automatic-help">«ذخیره اکنون» فایل را فوراً ذخیره و در صورت نیاز مجوز نوشتن را درخواست می‌کن\
 د. «قطع اتصال» ذخیرهٔ خودکار را متوقف می‌کند؛ فایل حذف نمی‌شود.</p></details>'}root.EduBackupAutomaticView=
-Object.freeze({html,summaryHtml,noticeHtml})})(globalThis);let modalReturnFocus=null;function setModalBackground(inert){document.body.classList.toggle("modal-op\
-en",inert);for(const id of["app","uiBottomNav","mobileBar"]){const element=document.getElementById(id);if(element)element.inert=inert}}function modalFocusableElements(){
+Object.freeze({html,summaryHtml,noticeHtml,compactHtml,accessHtml})})(globalThis);let modalReturnFocus=null;function setModalBackground(inert){document.body.classList.
+toggle("modal-open",inert);for(const id of["app","uiBottomNav","mobileBar"]){const element=document.getElementById(id);if(element)element.inert=inert}}function modalFocusableElements(){
 return[...document.querySelectorAll("#modal button,#modal input,#modal select,#modal textarea,#modal a[href],#modal [tabindex]")].filter(element=>element.tabIndex>=
 0&&!element.matches(":disabled")&&element.getClientRects().length&&getComputedStyle(element).visibility!=="hidden"&&!element.closest("[inert]"))}function legacy_showModal(title,html,{
 preserveEditor}={}){if(document.querySelector('#modal:not(.hidden) :is(.record-editor,.session-teaching-draft)[aria-busy="true"]'))return false;if(hasRecordEditorChanges(
