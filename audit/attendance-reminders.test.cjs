@@ -409,6 +409,107 @@ test("marker validation accepts optional legacy absence, valid timestamps and hi
   assert.equal(JSON.stringify(values), before);
 });
 
+test("not-held reasons use a fixed immutable catalogue and normalize only explicit form input", () => {
+  const { c } = fixture(),
+    api = c.EduAttendanceReminders,
+    plain = (value) => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(plain(api.reasons), {
+    exam: "امتحانات",
+    official_holiday: "تعطیلی رسمی",
+    other: "علت خاص",
+  });
+  assert.equal(Object.isFrozen(api.reasons), true);
+  assert.deepEqual(plain(api.normalizeReason("exam")), {
+    reason: "exam",
+    reasonDetail: "",
+  });
+  assert.deepEqual(
+    plain(api.normalizeReason("official_holiday", "  تعطیلی اعلام‌شده  ")),
+    { reason: "official_holiday", reasonDetail: "تعطیلی اعلام‌شده" },
+  );
+  assert.deepEqual(plain(api.normalizeReason("other", "  علت جلسه  ")), {
+    reason: "other",
+    reasonDetail: "علت جلسه",
+  });
+  assert.equal(
+    Array.from(api.normalizeReason("other", "📚".repeat(500)).reasonDetail)
+      .length,
+    500,
+  );
+  for (const [reason, detail, message] of [
+    [undefined, "", /انتخاب کنید/],
+    ["", "", /انتخاب کنید/],
+    ["unknown", "", /انتخاب کنید/],
+    ["constructor", "", /انتخاب کنید/],
+    ["__proto__", "", /انتخاب کنید/],
+    [null, "", /انتخاب کنید/],
+    ["exam", {}, /معتبر نیست/],
+    ["other", " \n\t ", /علت خاص/],
+    ["exam", "📚".repeat(501), /۵۰۰ نویسه/],
+  ])
+    assert.throws(
+      () => api.normalizeReason(reason, detail),
+      (error) =>
+        error.code === "ATTENDANCE_REMINDER_MARKERS_INVALID" &&
+        message.test(error.message),
+    );
+});
+
+test("reason validation preserves legacy records and stored strings without inventing or rewriting a reason", () => {
+  const f = fixture();
+  for (const value of [
+    marker(),
+    marker({ reason: "exam" }),
+    marker({ reason: "official_holiday", reasonDetail: "  توضیح اختیاری  " }),
+    marker({ reason: "other", reasonDetail: "  علت مشخص  " }),
+  ]) {
+    const before = structuredClone(value);
+    assert.equal(f.c.EduAttendanceReminders.validateMarkers([value]), true);
+    assert.deepEqual(value, before);
+  }
+});
+
+test("reason metadata fails closed for invalid codes, detail types and accessors without evaluating them", () => {
+  const f = fixture(),
+    invalid = (error) => error.code === "ATTENDANCE_REMINDER_MARKERS_INVALID",
+    accessor = marker(),
+    hiddenAccessor = marker();
+  let getterCalls = 0;
+  Object.defineProperty(accessor, "reason", {
+    enumerable: true,
+    get() {
+      getterCalls++;
+      return "exam";
+    },
+  });
+  Object.defineProperty(hiddenAccessor, "reasonDetail", {
+    get() {
+      getterCalls++;
+      return "hidden content";
+    },
+  });
+  for (const value of [
+    marker({ reasonDetail: "without reason" }),
+    marker({ reason: undefined }),
+    marker({ reason: null }),
+    marker({ reason: "unknown" }),
+    marker({ reason: "__proto__" }),
+    marker({ reason: "exam", reasonDetail: undefined }),
+    marker({ reason: "exam", reasonDetail: null }),
+    marker({ reason: "exam", reasonDetail: [] }),
+    marker({ reason: "other" }),
+    marker({ reason: "other", reasonDetail: "  \n " }),
+    marker({ reason: "official_holiday", reasonDetail: "ا".repeat(501) }),
+    accessor,
+    hiddenAccessor,
+  ])
+    assert.throws(
+      () => f.c.EduAttendanceReminders.validateMarkers([value]),
+      invalid,
+    );
+  assert.equal(getterCalls, 0);
+});
+
 test("marker validation rejects malformed, unsafe, excessive and exact-duplicate records", () => {
   const f = fixture(),
     invalid = (error) => error.code === "ATTENDANCE_REMINDER_MARKERS_INVALID";

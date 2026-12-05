@@ -62,6 +62,8 @@ function fixture() {
     classId: "class",
     lessonId: "modular",
     recordedAt: "2026-11-06T10:00:00.000Z",
+    reason: "other",
+    reasonDetail: "تعطیلی جلسه با تأیید مدرسه",
   };
   const data = {
     schemaVersion: 26,
@@ -149,6 +151,26 @@ test("marker normalization preserves data, grades, provenance and missing entiti
   assert.deepEqual(f.data, before);
 });
 
+test("legacy not-held markers remain reasonless through normalization and record JSON restore", () => {
+  const f = fixture();
+  delete f.data.notHeldSessions[0].reason;
+  delete f.data.notHeldSessions[0].reasonDetail;
+  const before = structuredClone(f.data),
+    normalized = f.c.normalizeDB(f.data),
+    decoded = f.codec.decodeWorkspaceRecords(
+      JSON.parse(JSON.stringify(rows(f, normalized))),
+      { workspaceId: "first" },
+    );
+  assert.deepEqual(plain(normalized.notHeldSessions), before.notHeldSessions);
+  assert.deepEqual(plain(decoded.data.notHeldSessions), before.notHeldSessions);
+  assert.equal(Object.hasOwn(decoded.data.notHeldSessions[0], "reason"), false);
+  assert.equal(
+    Object.hasOwn(decoded.data.notHeldSessions[0], "reasonDetail"),
+    false,
+  );
+  assert.deepEqual(f.data, before);
+});
+
 test("workspace normalization rejects malformed marker lists rather than deleting them", () => {
   const f = fixture();
   for (const value of [
@@ -157,6 +179,10 @@ test("workspace normalization rejects malformed marker lists rather than deletin
     "invalid",
     [{ ...f.marker, period: 12 }],
     [{ ...f.marker, date: "2026-02-30" }],
+    [{ ...f.marker, reason: "unknown" }],
+    [{ ...f.marker, reason: "other", reasonDetail: "   " }],
+    [{ ...f.marker, reason: "exam", reasonDetail: null }],
+    [{ ...f.marker, reason: undefined }],
     [f.marker, f.marker],
   ]) {
     const data = { ...structuredClone(f.data), notHeldSessions: value };
@@ -186,6 +212,38 @@ test("meta record JSON roundtrip retains markers independently of real session r
     JSON.parse(decoded.records.get("meta")).notHeldSessions,
     f.data.notHeldSessions,
   );
+});
+
+test("all explicit reasons survive JSON records and invalid reason metadata blocks record restore", () => {
+  const f = fixture();
+  for (const reason of ["exam", "official_holiday", "other"]) {
+    const data = structuredClone(f.data);
+    Object.assign(data.notHeldSessions[0], {
+      reason,
+      reasonDetail: "  توضیح ثبت‌شده  ",
+    });
+    const before = structuredClone(data),
+      decoded = f.codec.decodeWorkspaceRecords(
+        JSON.parse(JSON.stringify(rows(f, data))),
+        { workspaceId: "first" },
+      );
+    assert.deepEqual(plain(decoded.data.notHeldSessions), data.notHeldSessions);
+    assert.deepEqual(data, before);
+  }
+  for (const extra of [
+    { reason: "unknown" },
+    { reason: "other", reasonDetail: "" },
+    { reason: "exam", reasonDetail: 123 },
+  ]) {
+    const data = structuredClone(f.data);
+    Object.assign(data.notHeldSessions[0], extra);
+    assert.throws(() =>
+      f.codec.decodeWorkspaceRecords(
+        JSON.parse(JSON.stringify(rows(f, data))),
+        { workspaceId: "first" },
+      ),
+    );
+  }
 });
 
 test("not-held markers never become report sessions, absences or attendance observations", () => {
@@ -295,6 +353,19 @@ test("full portable backup validation retains markers while session and grade da
     plain(restored.data.schools[0].classes[0].lessons[0].poudmans[0].podScores),
     { student: { m: 2, c: 2 } },
   );
+  for (const extra of [
+    { reason: "unknown" },
+    { reason: "other", reasonDetail: " \n " },
+    { reason: "exam", reasonDetail: null },
+  ]) {
+    const invalidData = structuredClone(f.data),
+      invalidBackup = structuredClone(backup);
+    Object.assign(invalidData.notHeldSessions[0], extra);
+    invalidBackup.stores.records = JSON.parse(
+      JSON.stringify(rows(f, invalidData)),
+    );
+    assert.throws(() => validate(invalidBackup));
+  }
 });
 
 test("shared annual schedule synchronization does not propagate or overwrite local marker decisions", () => {

@@ -448,8 +448,7 @@
     --button-soft: var(--status-success-soft, #eaf6f0);
     --button-line: var(--status-success-line, #bfded0);
   }
-  #modalBody .session-workspace .session-entry-actions > button.ghost,
-  #modalBody .session-workspace .session-workspace-footer > button.ghost {
+  #modalBody .session-workspace .session-entry-actions > button.ghost {
     --button-fill: var(--theme-nav);
     --button-hover: var(--theme-nav-surface);
     --button-ink: var(--theme-ink);
@@ -540,29 +539,6 @@
     background: var(--theme-surface-subtle);
     color: var(--theme-muted);
     font-size: 12px;
-  }
-}
-
-@media screen {
-  #modalBody
-    .session-workspace
-    .session-workspace-footer
-    > button[data-legacy-click="sessions-dialog:13"] {
-    --button-fill: var(--theme-primary);
-    --button-hover: var(--theme-primary-hover);
-    --button-ink: var(--theme-primary);
-    --button-soft: var(--theme-primary-soft);
-    --button-line: var(--theme-primary-line);
-    background: var(--theme-primary) !important;
-    border-color: var(--theme-primary) !important;
-    color: var(--theme-surface) !important;
-  }
-  #modalBody
-    .session-workspace
-    .session-workspace-footer
-    > button[data-legacy-click="sessions-dialog:13"]:hover:not(:disabled) {
-    background: var(--theme-primary-hover) !important;
-    border-color: var(--theme-primary-hover) !important;
   }
 }
 

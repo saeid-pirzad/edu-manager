@@ -287,13 +287,13 @@ function preparePrint(button) {
   // Report disclosures organize the screen, never filter the printed content.
   copy
     .querySelectorAll(
-      "details.report-class-group, details.report-session-disclosure, details.report-session-compact, details.teaching-report-lesson-group",
+      "details.report-class-group, details.report-session-disclosure, details.report-session-compact, details.teaching-report-lesson-group, details.teaching-report-day",
     )
     .forEach((section) => {
       section.open = true;
       section
         .querySelector(
-          ".report-class-body, .report-session-body, .report-session-content, .teaching-report-lesson-body",
+          ".report-class-body, .report-session-body, .report-session-content, .teaching-report-lesson-body, .teaching-report-day-body",
         )
         ?.style.setProperty("display", "block", "important");
       // Native details content can fragment as an atomic box in PDF output.

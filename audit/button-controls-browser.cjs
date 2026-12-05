@@ -507,7 +507,7 @@ function measure(isClippedAccessibleLabel) {
           button.dataset.uiIcon !== "none" &&
           !button.matches(".backup-automatic-actions > button") &&
           button.matches(
-            ".tabs button,.csv-import-actions button,.week-add,.periodic-export-actions button,.session-workspace-footer button,.backup-action-grid button,.backup-automatic button,.modal-header button",
+            ".tabs button,.csv-import-actions button,.week-add,.periodic-export-actions button,.backup-action-grid button,.backup-automatic button,.modal-header button",
           ),
         icons: icons.map((icon) => ({
           width: icon.getBoundingClientRect().width,
@@ -554,23 +554,37 @@ async function stateChecks() {
     !root.querySelector('[data-session-panel="activity"]').hidden &&
     root.querySelector('[data-session-panel="attendance"]').hidden;
   attendance.click();
-  const copy = root.querySelector(".session-workspace-footer button");
-  const originalDisabled = copy.disabled;
+  const close = document.getElementById("modalClose");
+  const originalDisabled = close.disabled;
   let fired = 0;
   const capture = (event) => {
     fired++;
     event.stopImmediatePropagation();
   };
-  copy.addEventListener("click", capture, true);
-  copy.disabled = true;
+  close.addEventListener("click", capture, true);
+  close.disabled = true;
   await new Promise((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(resolve)),
   );
-  copy.click();
+  close.click();
   const disabled =
-    copy.disabled && fired === 0 && getComputedStyle(copy).cursor !== "pointer";
-  copy.disabled = originalDisabled;
-  copy.removeEventListener("click", capture, true);
+    close.disabled &&
+    fired === 0 &&
+    getComputedStyle(close).cursor !== "pointer";
+  close.disabled = originalDisabled;
+  close.removeEventListener("click", capture, true);
+  return {
+    initial,
+    distinct,
+    changed,
+    restored: attendance.getAttribute("aria-pressed") === "true",
+    disabled,
+    noFooter: !root.querySelector(".session-workspace-footer"),
+  };
+}
+async function copyStateChecks() {
+  const copy = document.querySelector("[data-deputy-copy]");
+  if (!copy || copy.disabled) return { copyAvailable: false };
   const originalNodes = [...copy.childNodes];
   showSuccessCopy(copy);
   await new Promise((resolve) =>
@@ -591,11 +605,6 @@ async function stateChecks() {
     originalNodes.length === copy.childNodes.length &&
     originalNodes.every((node, index) => node === copy.childNodes[index]);
   return {
-    initial,
-    distinct,
-    changed,
-    restored: attendance.getAttribute("aria-pressed") === "true",
-    disabled,
     copyFeedback,
     copyRestored,
   };
@@ -646,6 +655,20 @@ async function run(env) {
             id: "BUTTON-STATES-" + width,
             name:
               "Selected session panel and native disabled action remain meaningful at " +
+              width +
+              "px",
+            pass: Object.values(states).every(Boolean),
+            observed: states,
+          });
+        }
+        if (view === "reports" && !process.env.EDU_BUTTON_AUDIT_BASELINE) {
+          const states = await evaluate(
+            "(" + copyStateChecks.toString() + ")()",
+          );
+          cases.push({
+            id: "BUTTON-COPY-STATES-" + width,
+            name:
+              "Daily deputy copy feedback and original control content restore at " +
               width +
               "px",
             pass: Object.values(states).every(Boolean),

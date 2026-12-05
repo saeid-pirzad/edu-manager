@@ -532,7 +532,7 @@ async function run(env) {
     const lessonGroups = await evaluate(`(()=>{
       const report=document.querySelector('#teachingReportOutput .teaching-report'),groups=[...report.querySelectorAll('details.teaching-report-lesson-group')],rows=[...report.querySelectorAll('.teaching-report-table tbody tr')];
       const selected=groups.find(group=>group.textContent.includes('HISTORY_LESSON_TOPIC'));
-      const result={twoGroups:groups.length===2,closedByDefault:groups.every(group=>!group.open),allPeriodsGrouped:rows.length===3&&groups.reduce((sum,group)=>sum+group.querySelectorAll('.teaching-report-table tbody tr').length,0)===3,noSummaryCards:!report.querySelector('.teaching-report-summary'),noOverviewTable:!report.querySelector('.teaching-report-overview,.teaching-report-lessons'),groupsFollowActions:report.querySelector('.teaching-report-actions').nextElementSibling===groups[0]};
+      const result={twoGroups:groups.length===2,closedByDefault:groups.every(group=>!group.open),firstDayOnlyPerLesson:groups.every(group=>[...group.querySelectorAll('details.teaching-report-day')].every((day,index)=>day.open===(index===0))),allPeriodsGrouped:rows.length===3&&groups.reduce((sum,group)=>sum+group.querySelectorAll('.teaching-report-table tbody tr').length,0)===3,noSummaryCards:!report.querySelector('.teaching-report-summary'),noOverviewTable:!report.querySelector('.teaching-report-overview,.teaching-report-lessons'),groupsFollowActions:report.querySelector('.teaching-report-actions').nextElementSibling===groups[0]};
       if(!selected)return {...result,independentToggle:false,visibleContent:false,canCollapse:false};
       selected.querySelector(':scope > summary').click();
       result.independentToggle=selected.open&&groups.filter(group=>group!==selected).every(group=>!group.open);
@@ -625,7 +625,7 @@ async function run(env) {
     );
     const dayGroups = await evaluate(`(()=>{
       const group=document.querySelector('#teachingReportOutput details.teaching-report-lesson-group'),days=[...group.querySelectorAll('.teaching-report-day')],sessions=[getSessionById(${JSON.stringify(ids.session)}),getSessionById(${JSON.stringify(ids.history)})],dates=[...new Set(sessions.map(session=>session.date))].sort(),periodTitles=['زنگ اول','زنگ دوم'];
-      return {twoOrderedDays:days.length===2&&days.length===dates.length&&days.every((day,index)=>day.querySelector('.teaching-report-day-heading time')?.dateTime===dates[index]),allPeriodsRetained:days.reduce((sum,day)=>sum+new Set([...day.querySelectorAll('.teaching-report-table tbody tr')].map(row=>Number(row.dataset.period))).size,0)===sessions.length,correctDayEvidence:days.every((day,index)=>{
+      return {twoOrderedDays:days.length===2&&days.length===dates.length&&days.every((day,index)=>day.querySelector('.teaching-report-day-heading time')?.dateTime===dates[index]),nativeDisclosures:days.every(day=>day.tagName==='DETAILS'&&!!day.querySelector(':scope > summary.teaching-report-day-heading')&&!!day.querySelector(':scope > .teaching-report-day-body')),firstDayOnly:days.every((day,index)=>day.open===(index===0)),allPeriodsRetained:days.reduce((sum,day)=>sum+new Set([...day.querySelectorAll('.teaching-report-table tbody tr')].map(row=>Number(row.dataset.period))).size,0)===sessions.length,correctDayEvidence:days.every((day,index)=>{
         const expected=sessions.filter(session=>session.date===dates[index]),heading=day.querySelector('.teaching-report-day-heading'),tables=[...day.querySelectorAll('table.teaching-report-table')],table=tables[0],rows=table?[...table.querySelectorAll('tbody tr')]:[],notesBoxes=[...day.querySelectorAll('.teaching-report-notes')],notes=[...day.querySelectorAll('.teaching-report-note[data-period]')];
         return tables.length===1&&table.querySelectorAll('thead tr > th').length===4&&[...table.querySelectorAll('thead tr > th')].every((cell,index)=>cell.textContent.trim()===['ردیف','زنگ','سرفصل','وضعیت'][index])&&!!table.querySelector('col.teaching-report-index-col')&&!!(heading.compareDocumentPosition(table)&Node.DOCUMENT_POSITION_FOLLOWING)&&notesBoxes.length===1&&notesBoxes[0].querySelector(':scope > h5').textContent.includes('یادداشت‌های روز')&&notes.every(note=>note.parentElement===notesBoxes[0])&&rows.every((row,rowIndex)=>row.querySelector('td.teaching-report-index')?.textContent.trim()===(rowIndex+1).toLocaleString('fa-IR')&&row.querySelector('td.teaching-report-period')&&!row.querySelector('[rowspan]')&&(!rowIndex||Number(row.dataset.period)>=Number(rows[rowIndex-1].dataset.period)))&&expected.every(session=>{
           const log=EduTeachingLog.read(session),entries=rows.filter(row=>Number(row.dataset.period)===session.period),note=notes.find(entry=>Number(entry.dataset.period)===session.period);
@@ -644,6 +644,35 @@ async function run(env) {
     await wait(
       "!!document.querySelector('#teachingReportOutput details.teaching-report-lesson-group[open]')",
     );
+    check(
+      "REPORT_FIRST_DAY_VISIBLE_OTHERS_COLLAPSED",
+      await evaluate(`(()=>{
+        const days=[...document.querySelectorAll('#teachingReportOutput details.teaching-report-day')];
+        return days.length===2&&days[0].open&&!days[1].open&&days[0].querySelector('.teaching-report-day-body').getBoundingClientRect().height>0&&days[1].querySelector('.teaching-report-day-body').getBoundingClientRect().height===0&&days.every(day=>day.querySelector(':scope > summary').getBoundingClientRect().height>=44);
+      })()`),
+    );
+    for (const width of [320, 390, 1440]) {
+      await cdp("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await evaluate(
+        "document.querySelector('.teaching-report').scrollIntoView({block:'start'})",
+      );
+      const shot = await cdp("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(
+        path.join(previews, "report-default-days-" + width + ".png"),
+        Buffer.from(shot.data, "base64"),
+      );
+    }
+    await click(
+      "#teachingReportOutput details.teaching-report-day:nth-of-type(2) > summary",
+    );
+    await wait(
+      "[...document.querySelectorAll('#teachingReportOutput details.teaching-report-day')].every(day=>day.open)",
+    );
     for (const width of [320, 390, 768, 1024, 1440]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
         width,
@@ -655,6 +684,18 @@ async function run(env) {
         "(()=>{const body=document.getElementById('app'),report=document.querySelector('.teaching-report'),controls=document.querySelector('.teaching-report-controls');return document.documentElement.scrollWidth<=innerWidth+1&&body.scrollWidth<=body.clientWidth+1&&[report,controls,...controls.querySelectorAll('input,select,button,label'),...report.querySelectorAll('table,td,th,p,li')].every(node=>node.scrollWidth<=node.clientWidth+1);})()",
       );
       check("REPORT_LAYOUT_" + width, fits);
+      const dayToggle = await evaluate(`(()=>{
+        const days=[...document.querySelectorAll('#teachingReportOutput details.teaching-report-day')],summary=days[1].querySelector(':scope > summary'),firstBody=days[0].querySelector('.teaching-report-day-body'),body=days[1].querySelector('.teaching-report-day-body');
+        const initial=days.every(day=>day.open);summary.click();
+        const independentlyCollapsed=days[0].open&&!days[1].open&&firstBody.getBoundingClientRect().height>0&&body.getBoundingClientRect().height===0;
+        summary.click();
+        return {initial,independentlyCollapsed,reopened:days.every(day=>day.open)&&body.getBoundingClientRect().height>0,headingsFit:days.every(day=>{const heading=day.querySelector(':scope > summary'),bounds=heading.getBoundingClientRect();return bounds.height>=44&&heading.scrollWidth<=heading.clientWidth+1&&!!heading.querySelector('.teaching-report-day-chevron');})};
+      })()`);
+      check(
+        "REPORT_DAY_DISCLOSURE_TOGGLE_" + width,
+        Object.values(dayToggle).every(Boolean),
+        dayToggle,
+      );
       const groupLayout = await evaluate(`(()=>{
         const group=document.querySelector('#teachingReportOutput details.teaching-report-lesson-group'),summary=group.querySelector(':scope > summary'),body=group.querySelector('.teaching-report-lesson-body'),bounds=summary.getBoundingClientRect();
         const days=[...body.querySelectorAll('.teaching-report-day')],outlined=node=>{const style=getComputedStyle(node);return ['Top','Right','Bottom','Left'].every(side=>parseFloat(style['border'+side+'Width'])>=1&&style['border'+side+'Style']!=='none');};
@@ -857,6 +898,9 @@ async function run(env) {
         !excelText.includes("PRIVATE_"),
       { file: excelFile, sheets: workbook?.sheets.length },
     );
+    await evaluate(
+      "document.querySelectorAll('#teachingReportOutput details.teaching-report-day[open]').forEach(day=>day.querySelector(':scope > summary').click())",
+    );
     await click(
       "#teachingReportOutput details.teaching-report-lesson-group > summary",
     );
@@ -867,6 +911,13 @@ async function run(env) {
       "globalThis.__EDU_PRINT_TEST__=true;document.querySelector('.teaching-report [data-workspace-action=print]').click()",
     );
     await wait("!!document.querySelector('#printRoot .teaching-report')");
+    check(
+      "REPORT_PRINT_EXPANDS_CLOSED_DAYS_WITHOUT_TOGGLING_SOURCE",
+      await evaluate(`(()=>{
+        const report=document.querySelector('#printRoot .teaching-report');
+        return !document.querySelector('#teachingReportOutput details.teaching-report-day[open]')&&report.querySelectorAll('section.teaching-report-day[data-print-expanded=true]').length===2&&!report.querySelector('details.teaching-report-day');
+      })()`),
+    );
     await evaluate(
       "delete globalThis.__EDU_PRINT_TEST__;addEventListener('beforeprint',()=>{const report=document.querySelector('#printRoot .teaching-report');globalThis.__teachingNativePrint=!!report&&!report.querySelector('input,textarea,select,button,form')&&!report.textContent.includes('PRIVATE_');},{once:true})",
     );
@@ -984,6 +1035,12 @@ async function run(env) {
           .filter(([key]) => key !== "rows")
           .every(([, value]) => value),
       stressPrint,
+    );
+    check(
+      "STRESS_PRINT_PRESERVES_FIRST_DAY_ONLY_ON_SCREEN",
+      await evaluate(
+        "[...document.querySelectorAll('#teachingReportOutput details.teaching-report-day')].every((day,index)=>day.open===(index===0))&&!document.querySelector('#printRoot details.teaching-report-day')",
+      ),
     );
     const stressPdfFile = path.join(previews, "teaching-stress.pdf"),
       stressPdf = await cdp("Page.printToPDF", {

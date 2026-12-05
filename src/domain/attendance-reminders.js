@@ -3,6 +3,11 @@
 
   const DAY_MS = 24 * 60 * 60 * 1000,
     MAX_MARKERS = 5000,
+    reasons = Object.freeze({
+      exam: "امتحانات",
+      official_holiday: "تعطیلی رسمی",
+      other: "علت خاص",
+    }),
     fields = new Set([
       "id",
       "date",
@@ -11,6 +16,8 @@
       "classId",
       "lessonId",
       "recordedAt",
+      "reason",
+      "reasonDetail",
     ]),
     sessionFields = new Set([
       "id",
@@ -68,10 +75,22 @@
       return false;
     return true;
   }
-  function invalidMarkers() {
-    const error = Error("فهرست جلسات برگزارنشده معتبر نیست.");
+  function invalidMarkers(message = "فهرست جلسات برگزارنشده معتبر نیست.") {
+    const error = Error(message);
     error.code = "ATTENDANCE_REMINDER_MARKERS_INVALID";
     throw error;
+  }
+  function normalizeReason(reason, reasonDetail = "") {
+    if (typeof reason !== "string" || !Object.hasOwn(reasons, reason))
+      invalidMarkers("علت برگزارنشدن جلسه را انتخاب کنید.");
+    if (typeof reasonDetail !== "string")
+      invalidMarkers("توضیح علت برگزارنشدن جلسه معتبر نیست.");
+    reasonDetail = reasonDetail.trim();
+    if (Array.from(reasonDetail).length > 500)
+      invalidMarkers("توضیح علت نباید بیش از ۵۰۰ نویسه باشد.");
+    if (reason === "other" && !reasonDetail)
+      invalidMarkers("توضیح علت خاص را وارد کنید.");
+    return { reason, reasonDetail };
   }
   function validateMarkers(markers) {
     if (markers === undefined) return true;
@@ -80,9 +99,13 @@
     const ids = new Set(),
       identities = new Set();
     for (const marker of markers) {
+      if (!isDataObject(marker)) invalidMarkers();
+      const descriptors = Object.getOwnPropertyDescriptors(marker);
       if (
-        !isDataObject(marker) ||
-        Object.keys(marker).some((key) => !fields.has(key)) ||
+        Reflect.ownKeys(descriptors).some(
+          (key) =>
+            !fields.has(key) || !Object.hasOwn(descriptors[key], "value"),
+        ) ||
         ![marker.id, marker.schoolId, marker.classId, marker.lessonId].every(
           isSafeRecordId,
         ) ||
@@ -99,6 +122,17 @@
           marker.recordedAt.slice(0, 19)
       )
         invalidMarkers();
+      const hasReason = Object.hasOwn(descriptors, "reason"),
+        hasDetail = Object.hasOwn(descriptors, "reasonDetail");
+      if (hasDetail && !hasReason) invalidMarkers();
+      if (hasReason) {
+        if (hasDetail && typeof descriptors.reasonDetail.value !== "string")
+          invalidMarkers();
+        normalizeReason(
+          descriptors.reason.value,
+          hasDetail ? descriptors.reasonDetail.value : "",
+        );
+      }
       const key = identityKey(marker);
       if (ids.has(marker.id) || identities.has(key)) invalidMarkers();
       ids.add(marker.id);
@@ -275,6 +309,8 @@
     return { start, end, items, scannedDays };
   }
   root.EduAttendanceReminders = Object.freeze({
+    reasons,
+    normalizeReason,
     validateMarkers,
     isEmptySession,
     build,

@@ -225,11 +225,13 @@ function teachingReportHtml(model) {
       ' زنگ</span><span class="teaching-report-lesson-chevron" aria-hidden="true">' +
       EduIcons.html("chevron-left") +
       '</span></summary><div class="teaching-report-lesson-body">';
-    for (const day of lesson.days) {
+    for (const [dayIndex, day] of lesson.days.entries()) {
       html +=
-        '<section class="teaching-report-day" data-date="' +
+        '<details class="teaching-report-day" data-date="' +
         esc(day.date) +
-        '"><header class="teaching-report-day-heading"><h4><time datetime="' +
+        '"' +
+        (dayIndex === 0 ? " open" : "") +
+        '><summary class="teaching-report-day-heading"><h4><time datetime="' +
         esc(day.date) +
         '"><span>' +
         esc(
@@ -240,9 +242,11 @@ function teachingReportHtml(model) {
         ) +
         "</span><bdi>" +
         esc(faDate(day.date)) +
-        "</bdi></time></h4><span>" +
+        '</bdi></time></h4><span class="teaching-report-day-count">' +
         n(day.entries.length) +
-        ' زنگ</span></header><table class="teaching-report-table" data-mobile-layout="compact"><caption class="sr-only">سرفصل‌های روز ' +
+        ' زنگ</span><span class="teaching-report-day-chevron" aria-hidden="true">' +
+        EduIcons.html("chevron-left") +
+        '</span></summary><div class="teaching-report-day-body"><table class="teaching-report-table" data-mobile-layout="compact"><caption class="sr-only">سرفصل‌های روز ' +
         esc(faDate(day.date)) +
         '</caption><colgroup><col class="teaching-report-index-col"><col class="teaching-report-period-col"><col><col class="teaching-report-status-col"></colgroup><thead><tr><th scope="col">ردیف</th><th scope="col">زنگ</th><th scope="col">سرفصل</th><th scope="col">وضعیت</th></tr></thead><tbody>';
       let rowNumber = 0;
@@ -292,7 +296,7 @@ function teachingReportHtml(model) {
             "</p></section>";
         html += "</div>";
       }
-      html += "</section>";
+      html += "</div></details>";
     }
     html += "</div></details>";
   }

@@ -25,6 +25,13 @@ function fixture() {
   });
   vm.runInContext(
     fs.readFileSync(
+      path.join(__dirname, "../src/domain/attendance-reminders.js"),
+      "utf8",
+    ),
+    context,
+  );
+  vm.runInContext(
+    fs.readFileSync(
       path.join(__dirname, "../src/workspace/sessions/reminder-view.js"),
       "utf8",
     ),
@@ -210,6 +217,57 @@ test("missing sessions offer not-held marking; content-bearing incomplete sessio
   assert.match(incomplete, /۳ نفر از ۲۰ نفر/);
 });
 
+for (const kind of ["missing", "empty"]) {
+  test(
+    kind +
+      " reviews require an explicit cancellation reason without presuming a reason",
+    () => {
+      const c = fixture(),
+        html = c.attendanceReminderDialogHtml(item({ kind })),
+        select = html.match(
+          /<select\b[^>]*id="attendanceCancellationReason"[^>]*>[\s\S]*?<\/select>/,
+        )?.[0],
+        detail = html.match(
+          /<textarea\b[^>]*id="attendanceCancellationDetail"[^>]*>[\s\S]*?<\/textarea>/,
+        )?.[0];
+      assert.ok(select);
+      assert.match(select, /\brequired\b/);
+      assert.match(select, /<option value=""[^>]*>/);
+      for (const reason of ["exam", "official_holiday", "other"])
+        assert.match(select, new RegExp('<option value="' + reason + '"'));
+      assert.doesNotMatch(
+        select,
+        /<option value="(?:exam|official_holiday|other)"[^>]*\bselected\b/,
+      );
+      assert.ok(detail);
+      assert.match(detail, /maxlength="500"/);
+      assert.match(
+        html,
+        /<label\b[^>]*>[\s\S]*?<select\b[^>]*id="attendanceCancellationReason"[\s\S]*?<\/select><\/label>/,
+      );
+      assert.match(
+        html,
+        /<label\b[^>]*>[\s\S]*?<textarea\b[^>]*id="attendanceCancellationDetail"[\s\S]*?<\/textarea><\/label>/,
+      );
+    },
+  );
+}
+
+for (const kind of ["incomplete", "conflict"]) {
+  test(
+    kind +
+      " reviews cannot expose editable cancellation reasons for content-bearing sessions",
+    () => {
+      const c = fixture(),
+        html = c.attendanceReminderDialogHtml(item({ kind }));
+      assert.doesNotMatch(
+        html,
+        /attendanceCancellationReason|attendanceCancellationDetail|attendance-reminder-not-held/,
+      );
+    },
+  );
+}
+
 test("unstarted empty sessions explain the protected replacement and offer both held and not-held choices", () => {
   const c = fixture(),
     row = c.attendanceReminderRowHtml(item({ kind: "empty" })),
@@ -234,7 +292,7 @@ test("unstarted empty sessions explain the protected replacement and offer both 
     /data-mutating="1" data-workspace-action="attendance-reminder-not-held" data-key="reminder-key" data-session="session-one" data-workspace="active"/,
   );
   assert.match(html, /ویرایش را فعال کنید/);
-  assert.match(html, /این زنگ برگزار نشده است<\/button>/);
+  assert.match(html, /ثبت علت و خروج از پیگیری<\/button>/);
   assert.doesNotMatch(html, /<svg|ناقص/);
 });
 
@@ -320,6 +378,74 @@ test("not-held history distinguishes restoring the active workspace from opening
   assert.match(html, /باز کردن برای اصلاح/);
   assert.match(html, /نوبت بسته/);
   assert.match(card, /data-workspace-action="attendance-reminders-not-held"/);
+});
+
+test("not-held history identifies every reason, keeps legacy decisions unknown and escapes their explanations", () => {
+  const c = fixture(),
+    markers = [
+      item({
+        id: "exam-marker",
+        reason: "exam",
+        reasonDetail: "امتحان پایان نوبت",
+      }),
+      item({
+        id: "holiday-marker",
+        reason: "official_holiday",
+        reasonDetail: "تعطیلی رسمی",
+      }),
+      item({
+        id: "other-marker",
+        reason: "other",
+        reasonDetail: '<img src=x onerror="bad()"> & علت خاص',
+      }),
+      item({ id: "legacy-marker" }),
+    ],
+    before = JSON.stringify(markers),
+    html = c.renderNotHeldRemindersHtml(markers);
+  assert.match(html, /امتحانات|امتحان/);
+  assert.match(html, /تعطیلی رسمی/);
+  assert.match(html, /علت خاص/);
+  assert.match(html, /علت ثبت نشده|علت ثبت‌نشده/);
+  assert.match(html, /امتحان پایان نوبت/);
+  assert.match(
+    html,
+    /&lt;img src=x onerror=&quot;bad\(\)&quot;&gt; &amp; علت خاص/,
+  );
+  assert.doesNotMatch(html, /<img|<script/);
+  assert.equal(JSON.stringify(markers), before);
+});
+
+test("not-held reason editing retains the active marker owner and never exposes a peer or closed mutation", () => {
+  const c = fixture(),
+    html = c.renderNotHeldRemindersHtml([
+      item({ id: 'active"marker', sourcePeriodId: "active", reason: "exam" }),
+      item({
+        id: "peer-marker",
+        sourcePeriodId: 'peer"owner',
+        reason: "other",
+        reasonDetail: "علت خاص",
+        closed: true,
+      }),
+    ]),
+    buttons =
+      html.match(
+        /<button[^>]*data-workspace-action="attendance-reminder-reason-edit"[^>]*>[\s\S]*?<\/button>/g,
+      ) || [];
+  assert.equal(buttons.length, 1);
+  const local = buttons.find((button) =>
+      button.includes('data-key="active&quot;marker"'),
+    ),
+    peer = buttons.find((button) => button.includes('data-key="peer-marker"'));
+  assert.ok(local);
+  assert.match(local, /data-workspace="active"/);
+  assert.match(local, /data-mutating="1"/);
+  assert.equal(peer, undefined);
+  assert.doesNotMatch(
+    c.renderNotHeldRemindersHtml([
+      item({ id: "closed-marker", sourcePeriodId: "active", closed: true }),
+    ]),
+    /data-workspace-action="attendance-reminder-reason-edit"/,
+  );
 });
 
 test("not-held history separates its date, status, class, lesson and school without changing marker records", () => {

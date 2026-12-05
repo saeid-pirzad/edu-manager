@@ -248,7 +248,6 @@
 .teaching-report-day {
   min-width: 0;
   margin-top: 16px;
-  padding: 12px;
   border: 1px solid var(--theme-line);
   border-radius: 12px;
   background: var(--theme-surface);
@@ -260,16 +259,32 @@
 .teaching-report-day-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
+  min-height: 44px;
   padding: 10px 12px;
-  margin: -12px -12px 12px;
-  border-bottom: 1px solid var(--theme-line);
-  border-radius: 11px 11px 0 0;
+  margin: 0;
+  border-radius: 11px;
   background: var(--theme-secondary-soft);
   break-after: avoid;
 }
+.teaching-report-day > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.teaching-report-day > summary::-webkit-details-marker {
+  display: none;
+}
+.teaching-report-day > summary:focus-visible {
+  outline: 2px solid var(--theme-secondary);
+  outline-offset: 3px;
+}
+.teaching-report-day[open] > summary,
+.teaching-report-day > header {
+  border-bottom: 1px solid var(--theme-line);
+  border-radius: 11px 11px 0 0;
+}
 .teaching-report-day-heading h4 {
+  flex: 1;
   min-width: 0;
   margin: 0;
   font-size: 13px;
@@ -286,7 +301,7 @@
   font-weight: 400;
   color: var(--theme-muted);
 }
-.teaching-report-day-heading > span {
+.teaching-report-day-count {
   flex-shrink: 0;
   padding: 2px 6px;
   border: 1px solid var(--theme-line);
@@ -295,6 +310,26 @@
   font-size: 11px;
   color: var(--theme-muted);
   white-space: nowrap;
+}
+.teaching-report-day-chevron {
+  display: flex;
+  flex: 0 0 14px;
+  color: var(--theme-secondary);
+  transform: rotate(-90deg);
+}
+.teaching-report-day-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+.teaching-report-day[open] > summary .teaching-report-day-chevron {
+  transform: rotate(90deg);
+}
+.teaching-report-day-body {
+  min-width: 0;
+  padding: 12px;
+}
+details.teaching-report-day:not([open]) > .teaching-report-day-body {
+  display: none;
 }
 .teaching-report .teaching-report-table {
   width: 100%;
@@ -576,17 +611,18 @@
   }
   .teaching-report-day {
     margin-top: 12px;
-    padding: 4px;
   }
   .teaching-report-day-heading {
-    margin: -4px -4px 8px;
     padding: 8px;
+  }
+  .teaching-report-day-body {
+    padding: 4px;
   }
   .teaching-report-day-heading h4 {
     font-size: 12px;
   }
   .teaching-report-day-heading bdi,
-  .teaching-report-day-heading > span {
+  .teaching-report-day-count {
     font-size: 10px;
   }
   .teaching-report-note {
@@ -644,7 +680,8 @@
     border-bottom: 1px solid var(--theme-line);
     break-after: avoid;
   }
-  .teaching-report-lesson-chevron {
+  .teaching-report-lesson-chevron,
+  .teaching-report-day-chevron {
     display: none;
   }
   .teaching-report-day,

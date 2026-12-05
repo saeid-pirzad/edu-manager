@@ -84,18 +84,16 @@ function mountSessionTeachingPanel(root, session, selectedPanel) {
         EduIcons.html("book") +
         "<span>تدریس</span></button>",
     );
-  root
-    .querySelector(".session-workspace-footer")
-    .insertAdjacentHTML(
-      "beforebegin",
-      '<section data-session-panel="teaching" class="session-teaching" aria-label="تدریس و یادداشت جلسه" hidden><p data-teaching-feedback role="alert" hidden></p><form class="session-teaching-topic-form session-teaching-draft" data-workspace-submit="teaching-topic-save" data-mutating="1"><label class="session-field"><span data-teaching-topic-label>سرفصل جدید</span><input name="title" type="text" dir="auto" maxlength="1000" required placeholder="موضوع تدریس"></label><div class="session-teaching-form-actions session-entry-actions"><button type="submit"><span data-teaching-topic-save-label>افزودن</span></button><button type="button" class="ghost" data-mutating="1" data-workspace-action="teaching-topic-cancel" hidden>انصراف</button></div></form><ul class="session-teaching-topics" aria-label="سرفصل‌های جلسه">' +
-        sessionTeachingTopicsHtml(session) +
-        '</ul><form class="session-teaching-note-form session-teaching-draft" data-workspace-submit="teaching-note-save" data-mutating="1"><label class="session-field"><span>یادداشت جلسه</span><textarea name="note" dir="auto" rows="2" maxlength="20000" placeholder="نکته یا تمرین تدریس‌شده…">' +
-        esc(log.note) +
-        '</textarea></label><div class="session-teaching-form-actions session-entry-actions"><button type="submit">' +
-        EduIcons.html("save") +
-        "<span>ذخیره یادداشت</span></button></div></form></section>",
-    );
+  root.insertAdjacentHTML(
+    "beforeend",
+    '<section data-session-panel="teaching" class="session-teaching" aria-label="تدریس و یادداشت جلسه" hidden><p data-teaching-feedback role="alert" hidden></p><form class="session-teaching-topic-form session-teaching-draft" data-workspace-submit="teaching-topic-save" data-mutating="1"><label class="session-field"><span data-teaching-topic-label>سرفصل جدید</span><input name="title" type="text" dir="auto" maxlength="1000" required placeholder="موضوع تدریس"></label><div class="session-teaching-form-actions session-entry-actions"><button type="submit"><span data-teaching-topic-save-label>افزودن</span></button><button type="button" class="ghost" data-mutating="1" data-workspace-action="teaching-topic-cancel" hidden>انصراف</button></div></form><ul class="session-teaching-topics" aria-label="سرفصل‌های جلسه">' +
+      sessionTeachingTopicsHtml(session) +
+      '</ul><form class="session-teaching-note-form session-teaching-draft" data-workspace-submit="teaching-note-save" data-mutating="1"><label class="session-field"><span>یادداشت جلسه</span><textarea name="note" dir="auto" rows="2" maxlength="20000" placeholder="نکته یا تمرین تدریس‌شده…">' +
+      esc(log.note) +
+      '</textarea></label><div class="session-teaching-form-actions session-entry-actions"><button type="submit">' +
+      EduIcons.html("save") +
+      "<span>ذخیره یادداشت</span></button></div></form></section>",
+  );
   for (const form of root.querySelectorAll(".session-teaching-draft"))
     rememberRecordEditor(form);
   if (selectedPanel === "teaching") showSessionPanel("teaching");

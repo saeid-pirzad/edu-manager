@@ -55,6 +55,11 @@ function installWorkspaceActions() {
     ],
     ["attendance-reminder-not-held", () => markAttendanceReminderNotHeld()],
     [
+      "attendance-reminder-reason-edit",
+      (button) => editAttendanceReminderReason(button),
+    ],
+    ["attendance-reminder-reason-save", () => saveAttendanceReminderReason()],
+    [
       "attendance-reminder-record",
       (button) => recordAttendanceReminder(button),
     ],
@@ -188,6 +193,14 @@ function installWorkspaceActions() {
   });
   document.addEventListener("change", (event) => {
     const control = event.target;
+    if (control.id === "attendanceCancellationReason") {
+      const detail = document.getElementById("attendanceCancellationDetail");
+      if (detail) {
+        detail.required = control.value === "other";
+        detail.setAttribute("aria-required", String(detail.required));
+      }
+      return;
+    }
     if (control.matches?.("[data-teaching-report-filter]")) {
       if (allowed(control))
         run(

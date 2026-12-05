@@ -59,7 +59,7 @@ function attendanceReminderRangeHtml(model) {
         esc(faDate(model.start)) +
         "</bdi> تا <bdi>" +
         esc(faDate(model.end)) +
-        '</bdi></span><span class="attendance-reminder-range-note">بر اساس برنامهٔ هفتگی فعلی</span></p>'
+        '</bdi></span><span class="attendance-reminder-range-note">موارد نیازمند تعیین وضعیت بر اساس برنامهٔ هفتگی فعلی</span></p>'
     : '<p class="attendance-reminder-range"><span class="attendance-reminder-range-note">پیگیری زنگ‌های گذشته بر اساس برنامهٔ هفتگی فعلی</span></p>';
 }
 
@@ -214,7 +214,7 @@ function attendanceReminderDialogHtml(item) {
     (conflict ? " is-conflict" : "") +
     '">' +
     (missing
-      ? "برای این زنگ، جلسه‌ای ثبت نشده است. اگر کلاس برگزار شده، حضور‌وغیاب آن را ثبت کنید."
+      ? "برنامهٔ هفتگی برای این زنگ کلاس دارد، اما جلسه‌ای ثبت نشده است. برگزاری کلاس یا علت برگزارنشدن آن را مشخص کنید."
       : empty
         ? "جلسه فقط باز شده و هیچ حضور، نمره یا فعالیتی ثبت نشده است. اگر کلاس برگزار نشده، می‌توانید وضعیت آن را با تأیید خود مشخص کنید."
         : conflict
@@ -260,17 +260,58 @@ function attendanceReminderDialogHtml(item) {
         (empty
           ? "با تأیید شما، فقط همین رکورد خالی با نشان «برگزار نشده» جایگزین می‌شود. این انتخاب، غیبت هنرجویان را ثبت نمی‌کند."
           : "این زنگ از پیگیری خارج می‌شود. این انتخاب، غیبت هنرجویان را ثبت نمی‌کند.") +
-        '</p><button type="button" class="ghost" data-ui-icon="none"' +
+        "</p>" +
+        (foreignEmpty ? "" : attendanceCancellationFieldsHtml()) +
+        '<button type="button" class="ghost" data-ui-icon="none"' +
         (foreignEmpty ? "" : ' data-mutating="1"') +
         ' data-workspace-action="attendance-reminder-not-held"' +
         (empty ? recordAttributes : ' data-key="' + key + '"') +
         ">" +
         (foreignEmpty
           ? "باز کردن برای تعیین وضعیت"
-          : "این زنگ برگزار نشده است") +
+          : "ثبت علت و خروج از پیگیری") +
         "</button></section>"
       : "") +
     '</div><p id="operationError" role="alert"></p><div class="attendance-reminder-dialog-actions"><button type="button" class="ghost" data-workspace-action="close">بستن</button></div></div>'
+  );
+}
+
+function attendanceCancellationFieldsHtml(marker = {}) {
+  return (
+    '<div class="attendance-cancellation-fields"><label><span>علت برگزارنشدن کلاس</span><select id="attendanceCancellationReason" data-mutating="1" required><option value="">علت را انتخاب کنید</option>' +
+    Object.entries(EduAttendanceReminders.reasons)
+      .map(
+        ([value, label]) =>
+          '<option value="' +
+          esc(value) +
+          '"' +
+          (marker.reason === value ? " selected" : "") +
+          ">" +
+          esc(label) +
+          "</option>",
+      )
+      .join("") +
+    '</select></label><label><span>شرح علت <small>برای «علت خاص» الزامی است</small></span><textarea id="attendanceCancellationDetail" data-mutating="1" rows="2" maxlength="500"' +
+    (marker.reason === "other" ? ' required aria-required="true"' : "") +
+    ' placeholder="مثلاً امتحانات نوبت اول یا علت تعطیلی">' +
+    esc(marker.reasonDetail || "") +
+    "</textarea></label></div>"
+  );
+}
+
+function attendanceCancellationReasonDialogHtml(marker) {
+  return (
+    '<div class="attendance-reminder-dialog attendance-cancellation-editor"><section class="attendance-reminder-summary"><h4>' +
+    esc(marker.className || "کلاس") +
+    " · " +
+    esc(marker.lessonName || "درس") +
+    "</h4><p>" +
+    attendanceReminderDate(marker) +
+    "</p><small>" +
+    esc(marker.schoolName || "") +
+    '</small></section><p class="attendance-reminder-explanation">علت این ثبت را اصلاح کنید؛ وضعیت برگزارنشدن و اطلاعات جلسات حفظ می‌شوند.</p>' +
+    attendanceCancellationFieldsHtml(marker) +
+    '<p id="operationError" role="alert"></p><div class="attendance-reminder-dialog-actions"><button type="button" data-mutating="1" data-workspace-action="attendance-reminder-reason-save">ذخیرهٔ علت</button><button type="button" class="ghost" data-workspace-action="close">بستن</button></div></div>'
   );
 }
 
@@ -317,7 +358,35 @@ function attendanceReminderHistoryRowHtml(marker) {
     esc(marker.lessonName || "درس") +
     '</span></div><span class="attendance-reminder-school">' +
     esc(marker.schoolName || "") +
-    '</span></div><button type="button" class="ghost attendance-reminder-history-restore"' +
+    '</span><span class="attendance-cancellation-reason" data-reason="' +
+    esc(
+      Object.hasOwn(EduAttendanceReminders.reasons, marker.reason)
+        ? marker.reason
+        : "unspecified",
+    ) +
+    '">' +
+    esc(
+      Object.hasOwn(EduAttendanceReminders.reasons, marker.reason)
+        ? EduAttendanceReminders.reasons[marker.reason]
+        : "علت ثبت نشده",
+    ) +
+    "</span>" +
+    (marker.reasonDetail
+      ? '<p class="attendance-cancellation-detail" dir="auto">' +
+        esc(marker.reasonDetail) +
+        "</p>"
+      : "") +
+    '</div><div class="attendance-reminder-history-actions">' +
+    (current && !marker.closed
+      ? '<button type="button" class="ghost attendance-reminder-reason-edit" data-mutating="1" data-workspace-action="attendance-reminder-reason-edit" data-key="' +
+        esc(marker.id || marker.key) +
+        '" data-workspace="' +
+        esc(source) +
+        '">' +
+        EduIcons.html("edit") +
+        "<span>اصلاح علت</span></button>"
+      : "") +
+    '<button type="button" class="ghost attendance-reminder-history-restore"' +
     (current ? ' data-mutating="1"' : "") +
     ' data-workspace-action="attendance-reminder-restore" data-key="' +
     esc(marker.id || marker.key) +
@@ -326,7 +395,7 @@ function attendanceReminderHistoryRowHtml(marker) {
     '">' +
     EduIcons.html("undo") +
     (current ? "بازگرداندن یادآور" : "باز کردن برای اصلاح") +
-    "</button></li>"
+    "</button></div></li>"
   );
 }
 
@@ -364,7 +433,7 @@ function renderNotHeldRemindersHtml(markers, page = 0) {
   return (
     '<div class="attendance-reminder-history"><div class="attendance-reminder-history-heading"><span class="attendance-reminder-history-symbol" aria-hidden="true">' +
     EduIcons.html("calendar") +
-    '</span><div><p class="attendance-reminder-intro">ثبت‌های برگزارنشدن جلسه</p><small>برای اصلاح، یادآور را برگردانید.</small></div><span class="attendance-reminder-history-count"><bdi>' +
+    '</span><div><p class="attendance-reminder-intro">ثبت‌های برگزارنشدن جلسه</p><small>علت را اصلاح کنید یا با بازگرداندن، وضعیت جلسه را دوباره بررسی کنید.</small></div><span class="attendance-reminder-history-count"><bdi>' +
     attendanceReminderNumber(rows.length) +
     "</bdi><small>جلسه</small></span></div>" +
     (rows.length

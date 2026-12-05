@@ -150,6 +150,19 @@ async function seedReminders() {
   return globalThis.__attendanceFixture;
 }
 
+function inspectFieldFocusRing(element) {
+  const shadow = getComputedStyle(element).boxShadow,
+    color = shadow.match(/^rgba?\(([^)]+)\)/)?.[1],
+    channels = color?.split(",") || [],
+    alpha = !color ? 0 : channels.length === 4 ? Number(channels[3]) : 1,
+    lengths = shadow
+      .replace(/^rgba?\([^)]+\)\s*/, "")
+      .split(/\s+/)
+      .map(parseFloat),
+    spread = lengths[3] || 0;
+  return { shadow, alpha, spread, visible: alpha > 0 && spread >= 3 };
+}
+
 async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
   const directory = fs.mkdtempSync(
       path.join(os.tmpdir(), "edu-attendance-reminders-"),
@@ -182,6 +195,13 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
         const backup=await EduV24.snapshotInstallation();
         return JSON.stringify({data:db,stores:backup.stores,reportDrafts:backup.reportDrafts,gradeDrafts:backup.gradeDrafts});
       })()`),
+    setCancellation = (reason = "exam", detail = "") =>
+      evaluate(`(()=>{
+        const reason=document.getElementById('attendanceCancellationReason'),
+          detail=document.getElementById('attendanceCancellationDetail');
+        reason.value=${JSON.stringify(reason)};reason.dispatchEvent(new Event('change',{bubbles:true}));
+        detail.value=${JSON.stringify(detail)};detail.dispatchEvent(new Event('input',{bubbles:true}));
+      })()`),
     reviewLayouts = async (kind) => {
       const before = await signature();
       for (const width of [320, 390, 768, 1024, 1440]) {
@@ -206,7 +226,8 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
               inside:parts.every(p=>inside(p,r)),overlap:parts.some((p,i)=>parts.slice(i+1).some(q=>overlaps(p,q))),
               clipped:card.scrollWidth>card.clientWidth+1}}),
             record=root.querySelector('[data-workspace-action=attendance-reminder-record]'),
-            notHeld=root.querySelector('[data-workspace-action=attendance-reminder-not-held]');
+            notHeld=root.querySelector('[data-workspace-action=attendance-reminder-not-held]'),
+            reason=root.querySelector('#attendanceCancellationReason'),detail=root.querySelector('#attendanceCancellationDetail');
           return {width:innerWidth,kind:root.classList.contains('is-${kind}'),
             pageOverflow:document.documentElement.scrollWidth>innerWidth+1,
             modalOverflow:shell.scrollWidth>shell.clientWidth+1,
@@ -221,7 +242,10 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
             choiceStacked:cards.length===2&&cardLayout[0].rect.bottom<=cardLayout[1].rect.top+1,
             choiceSideBySide:cards.length===2&&Math.abs(cardLayout[0].rect.top-cardLayout[1].rect.top)<2&&
               !overlaps(cardLayout[0].rect,cardLayout[1].rect),
-            hasRecord:!!record,hasNotHeld:!!notHeld};
+            hasRecord:!!record,hasNotHeld:!!notHeld,
+            cancellationControls:[reason,detail].filter(Boolean).map(e=>({id:e.id,inside:inside(rect(e),box),
+              clipped:e.scrollWidth>e.clientWidth+1,height:rect(e).height,label:!!e.labels?.length})),
+            reasonRequired:!!reason?.required,detailLimit:detail?.maxLength};
         })()`);
         check(
           "REVIEW_" + kind.toUpperCase() + "_LAYOUT_" + width,
@@ -255,12 +279,28 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
                   : layout.choiceSideBySide))),
           layout,
         );
+        check(
+          "REVIEW_" + kind.toUpperCase() + "_CANCELLATION_CONTROLS_" + width,
+          ["missing", "empty"].includes(kind)
+            ? layout.cancellationControls.length === 2 &&
+                layout.reasonRequired &&
+                layout.detailLimit === 500 &&
+                layout.cancellationControls.every(
+                  (control) =>
+                    control.inside &&
+                    !control.clipped &&
+                    control.label &&
+                    control.height >= 40,
+                )
+            : layout.cancellationControls.length === 0,
+          layout.cancellationControls,
+        );
         await evaluate(
           "document.querySelector('.attendance-reminder-dialog [data-workspace-action=attendance-reminder-record]').focus({preventScroll:true})",
         );
         const expectedFocus = await evaluate(`(()=>{
           const elements=modalFocusableElements(),index=elements.indexOf(document.activeElement);
-          return elements[index+1]?.dataset.workspaceAction;
+          const next=elements[index+1];return next?.id||next?.dataset.workspaceAction;
         })()`);
         await cdp("Input.dispatchKeyEvent", {
           type: "keyDown",
@@ -276,9 +316,10 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
         });
         const focus = await evaluate(`(()=>{
           const button=document.activeElement,style=getComputedStyle(button);
-          return {action:button.dataset.workspaceAction,inside:!!button.closest('.attendance-reminder-dialog'),
+          return {action:button.id||button.dataset.workspaceAction,inside:!!button.closest('.attendance-reminder-dialog'),
             visible:button.getClientRects().length>0,focusVisible:button.matches(':focus-visible'),
-            outline:style.outlineStyle,outlineWidth:parseFloat(style.outlineWidth)};
+            outline:style.outlineStyle,outlineWidth:parseFloat(style.outlineWidth),
+            isField:['SELECT','TEXTAREA'].includes(button.tagName),ring:(${inspectFieldFocusRing.toString()})(button)};
         })()`);
         check(
           "REVIEW_" + kind.toUpperCase() + "_KEYBOARD_" + width,
@@ -286,10 +327,41 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
             focus.inside &&
             focus.visible &&
             focus.focusVisible &&
-            focus.outline !== "none" &&
-            focus.outlineWidth >= 2,
+            ((focus.outline !== "none" && focus.outlineWidth >= 2) ||
+              (focus.isField && focus.ring.visible)),
           { expectedFocus, ...focus },
         );
+        if (["missing", "empty"].includes(kind)) {
+          await evaluate(
+            "document.getElementById('attendanceCancellationDetail').focus({preventScroll:true})",
+          );
+          for (const type of ["keyDown", "keyUp"])
+            await cdp("Input.dispatchKeyEvent", {
+              type,
+              key: "Tab",
+              code: "Tab",
+              windowsVirtualKeyCode: 9,
+            });
+          const notHeldFocus = await evaluate(`(()=>{
+            const button=document.activeElement,style=getComputedStyle(button);
+            return {action:button.dataset.workspaceAction,inside:!!button.closest('.attendance-reminder-dialog'),
+              visible:button.getClientRects().length>0,focusVisible:button.matches(':focus-visible'),
+              outline:style.outlineStyle,width:parseFloat(style.outlineWidth)};
+          })()`);
+          check(
+            "REVIEW_" +
+              kind.toUpperCase() +
+              "_NOT_HELD_BUTTON_KEYBOARD_" +
+              width,
+            notHeldFocus.action === "attendance-reminder-not-held" &&
+              notHeldFocus.inside &&
+              notHeldFocus.visible &&
+              notHeldFocus.focusVisible &&
+              notHeldFocus.outline !== "none" &&
+              notHeldFocus.width >= 2,
+            notHeldFocus,
+          );
+        }
         const shot = await cdp("Page.captureScreenshot", { format: "png" });
         fs.writeFileSync(
           path.join(directory, `review-${kind}-${width}.png`),
@@ -327,16 +399,22 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
                 school=row.querySelector('.attendance-reminder-school'),
                 lesson=row.querySelector('.attendance-reminder-lesson'),
                 action=row.querySelector('.attendance-reminder-history-restore'),
+                edit=row.querySelector('[data-workspace-action=attendance-reminder-reason-edit]'),
+                actions=row.querySelector('.attendance-reminder-history-actions'),
+                reason=row.querySelector('.attendance-cancellation-reason'),
+                detail=row.querySelector('.attendance-cancellation-detail'),
                 rowBox=rect(row),contents=details&&getComputedStyle(details).display==='contents',
-                parts=(contents?[meta,identity,school,action]:[details,action]).filter(Boolean).map(rect),
-                detailParts=[meta,identity,school].filter(Boolean).map(rect),
-                clipped=[row,details,meta,identity,school,lesson,action].filter(Boolean).some(e=>e.scrollWidth>e.clientWidth+1);
-              return {height:rowBox.height,hasParts:!!details&&!!meta&&!!identity&&!!school&&!!lesson&&!!action,
+                parts=(contents?[meta,identity,school,reason,detail,actions]:[details,actions]).filter(Boolean).map(rect),
+                detailParts=[meta,identity,school,reason,detail].filter(Boolean).map(rect),
+                clipped=[row,details,meta,identity,school,lesson,action,actions,edit,reason,detail].filter(Boolean).some(e=>e.scrollWidth>e.clientWidth+1);
+              return {height:rowBox.height,hasParts:!!details&&!!meta&&!!identity&&!!school&&!!lesson&&!!action&&!!edit&&!!actions&&!!reason&&!!detail,
                 inside:parts.every(p=>inside(p,rowBox))&&detailParts.every(p=>inside(p,contents?rowBox:rect(details))),
                 overlap:parts.some((p,i)=>parts.slice(i+1).some(q=>overlaps(p,q)))||
                   detailParts.some((p,i)=>detailParts.slice(i+1).some(q=>overlaps(p,q))),
                 clipped,hasStatus:meta.textContent.includes('برگزار نشده'),hasUndo:!!action.querySelector('svg'),
                 target:{id:action.dataset.key,workspace:action.dataset.workspace,mutating:action.dataset.mutating},
+                editTarget:{id:edit?.dataset.key,workspace:edit?.dataset.workspace,mutating:edit?.dataset.mutating},
+                reason:reason?.dataset.reason,detail:detail?.textContent,
                 identityText:identity.textContent,schoolText:school.textContent};
             }),marker=db.notHeldSessions[0];
           return {width:innerWidth,pageOverflow:document.documentElement.scrollWidth>innerWidth+1,
@@ -365,15 +443,20 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
                 !row.clipped &&
                 row.hasStatus &&
                 row.hasUndo &&
-                row.height <= (width <= 600 ? 140 : 100) &&
+                row.height <= (width <= 600 ? 220 : 160) &&
                 row.target.id === layout.expectedId &&
                 row.target.workspace === layout.expectedWorkspace &&
                 row.target.mutating === "1" &&
+                row.editTarget.id === layout.expectedId &&
+                row.editTarget.workspace === layout.expectedWorkspace &&
+                row.editTarget.mutating === "1" &&
+                row.reason === "exam" &&
+                row.detail === "امتحان پایان نوبت" &&
                 row.identityText.includes("یازدهم تصویرسازی آزمایشی") &&
                 row.identityText.includes("درس آزمایشی رایانه و تصویرسازی") &&
                 row.schoolText.includes("هنرستان آزمایشی پیگیری"),
             ) &&
-            layout.buttons.length === 2 &&
+            layout.buttons.length === 3 &&
             layout.buttons.every(
               (button) =>
                 button.enabled &&
@@ -388,7 +471,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
         );
         const expectedFocus = await evaluate(`(()=>{
           const elements=modalFocusableElements(),index=elements.indexOf(document.activeElement);
-          return elements[index+1]?.dataset.workspaceAction;
+          const next=elements[index+1];return next?.id||next?.dataset.workspaceAction;
         })()`);
         for (const type of ["keyDown", "keyUp"])
           await cdp("Input.dispatchKeyEvent", {
@@ -399,7 +482,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
           });
         const focus = await evaluate(`(()=>{
           const button=document.activeElement,style=getComputedStyle(button);
-          return {action:button.dataset.workspaceAction,inside:!!button.closest('.attendance-reminder-history'),
+          return {action:button.id||button.dataset.workspaceAction,inside:!!button.closest('.attendance-reminder-history'),
             visible:button.getClientRects().length>0,focusVisible:button.matches(':focus-visible'),
             outline:style.outlineStyle,outlineWidth:parseFloat(style.outlineWidth)};
         })()`);
@@ -420,6 +503,79 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
         );
       }
       check("HISTORY_VIEW_NO_WRITES", before === (await signature()));
+    },
+    reasonEditorLayouts = async () => {
+      const before = await signature();
+      for (const width of [320, 390, 1440]) {
+        await cdp("Emulation.setDeviceMetricsOverride", {
+          width,
+          height: 1000,
+          deviceScaleFactor: 1,
+          mobile: false,
+        });
+        await delay(100);
+        const layout = await evaluate(`(()=>{
+          const root=document.querySelector('#modal:not(.hidden) .attendance-cancellation-editor'),
+            shell=root.closest('.modal-dialog'),rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}},
+            box=rect(root),inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1,
+            fields=[...root.querySelectorAll('select,textarea')],buttons=[...root.querySelectorAll('button')];
+          return {pageOverflow:document.documentElement.scrollWidth>innerWidth+1,modalOverflow:shell.scrollWidth>shell.clientWidth+1,
+            fields:fields.map(e=>({id:e.id,inside:inside(rect(e),box),clipped:e.scrollWidth>e.clientWidth+1,
+              labelled:!!e.labels?.length,height:rect(e).height,value:e.value})),
+            buttons:buttons.map(e=>({inside:inside(rect(e),box),clipped:e.scrollWidth>e.clientWidth+1,height:rect(e).height,action:e.dataset.workspaceAction})),
+            reasonRequired:document.getElementById('attendanceCancellationReason').required,
+            detailLimit:document.getElementById('attendanceCancellationDetail').maxLength};
+        })()`);
+        check(
+          "REASON_EDITOR_LAYOUT_" + width,
+          !layout.pageOverflow &&
+            !layout.modalOverflow &&
+            layout.reasonRequired &&
+            layout.detailLimit === 500 &&
+            layout.fields.length === 2 &&
+            layout.fields.every(
+              (e) => e.inside && !e.clipped && e.labelled && e.height >= 44,
+            ) &&
+            layout.fields[0].value === "exam" &&
+            layout.fields[1].value === "امتحان پایان نوبت" &&
+            layout.buttons.length === 2 &&
+            layout.buttons.every(
+              (e) => e.inside && !e.clipped && e.height >= 44,
+            ) &&
+            layout.buttons.some(
+              (e) => e.action === "attendance-reminder-reason-save",
+            ),
+          layout,
+        );
+        await evaluate(
+          "document.getElementById('attendanceCancellationReason').focus({preventScroll:true})",
+        );
+        for (const type of ["keyDown", "keyUp"])
+          await cdp("Input.dispatchKeyEvent", {
+            type,
+            key: "Tab",
+            code: "Tab",
+            windowsVirtualKeyCode: 9,
+          });
+        const focus =
+          await evaluate(`(()=>{const e=document.activeElement,s=getComputedStyle(e);return {id:e.id,visible:e.getClientRects().length>0,
+          focusVisible:e.matches(':focus-visible'),outline:s.outlineStyle,width:parseFloat(s.outlineWidth),ring:(${inspectFieldFocusRing.toString()})(e)}})()`);
+        check(
+          "REASON_EDITOR_KEYBOARD_" + width,
+          focus.id === "attendanceCancellationDetail" &&
+            focus.visible &&
+            focus.focusVisible &&
+            ((focus.outline !== "none" && focus.width >= 2) ||
+              focus.ring.visible),
+          focus,
+        );
+        const shot = await cdp("Page.captureScreenshot", { format: "png" });
+        fs.writeFileSync(
+          path.join(directory, `reason-editor-${width}.png`),
+          Buffer.from(shot.data, "base64"),
+        );
+      }
+      check("REASON_EDITOR_VIEW_NO_WRITES", before === (await signature()));
     },
     footerLayouts = async () => {
       const before = await signature();
@@ -835,16 +991,53 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       ),
     );
     await reviewLayouts("missing");
+    const beforeReasonValidation = await signature();
+    await click("attendance-reminder-not-held");
+    await wait(
+      "!EduV24.test.getState().busy&&!!document.getElementById('operationError')?.textContent",
+    );
+    check(
+      "MISSING_REASON_CANNOT_DISMISS_OR_WRITE",
+      beforeReasonValidation === (await signature()) &&
+        (await evaluate(
+          "!!document.querySelector('#modal:not(.hidden) .attendance-reminder-dialog.is-missing')&&db.notHeldSessions.length===0",
+        )),
+    );
+    await setCancellation("other");
+    await click("attendance-reminder-not-held");
+    await wait(
+      "!EduV24.test.getState().busy&&!!document.getElementById('operationError')?.textContent",
+    );
+    check(
+      "OTHER_REQUIRES_EXPLANATION_WITHOUT_WRITING",
+      beforeReasonValidation === (await signature()),
+    );
+    await setCancellation("other", "x".repeat(501));
+    await click("attendance-reminder-not-held");
+    await wait(
+      "!EduV24.test.getState().busy&&!!document.getElementById('operationError')?.textContent",
+    );
+    check(
+      "OVERSIZE_REASON_DETAIL_CANNOT_WRITE",
+      beforeReasonValidation === (await signature()),
+    );
+    await setCancellation("exam", "امتحان پایان نوبت");
     await click("attendance-reminder-not-held");
     await wait(
       "EduV24.test.getState().db.notHeldSessions.length===1&&!EduV24.test.getState().busy&&document.getElementById('modal').classList.contains('hidden')",
     );
     const marked = await evaluate(
-      "(async()=>({sessions:db.sessions.length,markers:db.notHeldSessions.length,backup:EduV24.validateFullBackup(await EduV24.snapshotInstallation()).find(p=>p.period.id==='reminder-first').data.notHeldSessions.length}))()",
+      "(async()=>{const durable=EduV24.validateFullBackup(await EduV24.snapshotInstallation()).find(p=>p.period.id==='reminder-first').data.notHeldSessions;return {sessions:db.sessions.length,markers:db.notHeldSessions.length,backup:durable.length,reason:db.notHeldSessions[0].reason,detail:db.notHeldSessions[0].reasonDetail,durableReason:durable[0].reason,durableDetail:durable[0].reasonDetail}})()",
     );
     check(
       "NOT_HELD_DURABLE_NO_FAKE_SESSION",
-      marked.sessions === 1 && marked.markers === 1 && marked.backup === 1,
+      marked.sessions === 1 &&
+        marked.markers === 1 &&
+        marked.backup === 1 &&
+        marked.reason === "exam" &&
+        marked.durableReason === "exam" &&
+        marked.detail === "امتحان پایان نوبت" &&
+        marked.durableDetail === marked.detail,
       marked,
     );
     await require("./browser-ready.cjs")({ cdp, evaluate, delay });
@@ -853,11 +1046,15 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       "!!document.querySelector('[data-workspace-action=attendance-reminders-not-held]')",
     );
     const durable = await evaluate(
-      "({markers:db.notHeldSessions.length,sessions:db.sessions.length,missing:!!document.querySelector('#attendanceReminderRegion .attendance-reminder-open[data-key=\"'+db.notHeldSessions[0].date+'|0|reminder-school|reminder-class|reminder-lesson\"]')})",
+      "({markers:db.notHeldSessions.length,sessions:db.sessions.length,reason:db.notHeldSessions[0].reason,detail:db.notHeldSessions[0].reasonDetail,missing:!!document.querySelector('#attendanceReminderRegion .attendance-reminder-open[data-key=\"'+db.notHeldSessions[0].date+'|0|reminder-school|reminder-class|reminder-lesson\"]')})",
     );
     check(
       "RELOAD",
-      durable.markers === 1 && durable.sessions === 1 && !durable.missing,
+      durable.markers === 1 &&
+        durable.sessions === 1 &&
+        !durable.missing &&
+        durable.reason === "exam" &&
+        durable.detail === "امتحان پایان نوبت",
       durable,
     );
     await footerLayouts();
@@ -868,6 +1065,53 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       "!!document.querySelector('[data-workspace-action=attendance-reminder-restore]')",
     );
     await historyLayouts();
+    const beforeReasonEdit = await evaluate("JSON.stringify(db)"),
+      originalMarker = await evaluate("structuredClone(db.notHeldSessions[0])");
+    await click("attendance-reminder-reason-edit");
+    await wait(
+      "!!document.querySelector('#modal:not(.hidden) .attendance-cancellation-editor')",
+    );
+    check(
+      "OPEN_REASON_EDITOR_IS_READ_ONLY",
+      beforeReasonEdit === (await evaluate("JSON.stringify(db)")),
+    );
+    await reasonEditorLayouts();
+    await setCancellation("");
+    await click("attendance-reminder-reason-save");
+    await wait(
+      "!EduV24.test.getState().busy&&!!document.getElementById('operationError')?.textContent",
+    );
+    check(
+      "REASON_EDIT_VALIDATION_PRESERVES_DATA",
+      beforeReasonEdit === (await evaluate("JSON.stringify(db)")),
+    );
+    const editedDetail =
+      'علت خاص آزمایشی <img src=x onerror="bad()"> & بدون غیبت';
+    await setCancellation("other", editedDetail);
+    await click("attendance-reminder-reason-save");
+    await wait(
+      "!EduV24.test.getState().busy&&!!document.querySelector('#modal:not(.hidden) .attendance-reminder-history')",
+    );
+    const reasonEdit = await evaluate(`(async()=>{
+      const before=JSON.parse(${JSON.stringify(beforeReasonEdit)}),marker=db.notHeldSessions[0],
+        expected={...before,notHeldSessions:before.notHeldSessions.map(row=>row.id===${JSON.stringify(originalMarker.id)}?{...row,reason:'other',reasonDetail:${JSON.stringify(editedDetail)}}:row)},
+        durable=EduV24.validateFullBackup(await EduV24.snapshotInstallation()).find(p=>p.period.id==='reminder-first').data,
+        row=document.querySelector('.attendance-reminder-history-item');
+      return {exact:JSON.stringify(db)===JSON.stringify(expected),durable:JSON.stringify(durable)===JSON.stringify(db),
+        id:marker.id,recordedAt:marker.recordedAt,reason:row.querySelector('.attendance-cancellation-reason')?.dataset.reason,
+        text:row.querySelector('.attendance-cancellation-detail')?.textContent,noInjection:!row.querySelector('img,script')};
+    })()`);
+    check(
+      "EDIT_REASON_UPDATES_ONLY_SELECTED_MARKER_DURABLY_AND_ESCAPES_DETAIL",
+      reasonEdit.exact &&
+        reasonEdit.durable &&
+        reasonEdit.id === originalMarker.id &&
+        reasonEdit.recordedAt === originalMarker.recordedAt &&
+        reasonEdit.reason === "other" &&
+        reasonEdit.text === editedDetail &&
+        reasonEdit.noInjection,
+      reasonEdit,
+    );
     await click("attendance-reminder-restore");
     await wait(
       "db.notHeldSessions.length===0&&!EduV24.test.getState().busy&&!!document.querySelector('.attendance-reminder-history .attendance-reminders-empty')",
@@ -907,6 +1151,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       "!!document.querySelector('#modal:not(.hidden) .attendance-reminder-dialog')",
     );
     await evaluate("EduV24.test.failNextWrite()");
+    await setCancellation("official_holiday", "تعطیلی رسمی آزمایشی");
     await click("attendance-reminder-not-held");
     await wait(
       "!EduV24.test.getState().busy&&!!document.getElementById('operationError')?.textContent",
@@ -1047,6 +1292,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       routed,
     );
     await reviewLayouts("empty");
+    await setCancellation("official_holiday", "تعطیلی رسمی آزمایشی");
     const beforeCancel = await signature();
     await click("attendance-reminder-not-held");
     await wait(
@@ -1100,6 +1346,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
     await wait(
       "!!document.querySelector('#modal:not(.hidden) .attendance-reminder-dialog.is-empty')",
     );
+    await setCancellation("official_holiday", "تعطیلی رسمی آزمایشی");
     await click("attendance-reminder-not-held");
     await wait(
       "!db.sessions.some(s=>s.id===__emptyReminderAudit.id)&&db.notHeldSessions.length===1&&!EduV24.test.getState().busy&&document.getElementById('modal').classList.contains('hidden')",
@@ -1117,6 +1364,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       return {onlyExpected:JSON.stringify(db)===JSON.stringify(expected),
         durableSame:JSON.stringify(durable)===JSON.stringify(db),
         markerExact:['date','period','schoolId','classId','lessonId'].every(k=>marker[k]===old[k]),
+        reasonExact:marker.reason==='official_holiday'&&marker.reasonDetail==='تعطیلی رسمی آزمایشی',
         count:db.sessions.length,markers:db.notHeldSessions.length,
         reportCount:report.summary.sessions,beforeReportCount:before.summary.sessions,
         absence:report.summary.absent,beforeAbsence:before.summary.absent,
@@ -1127,6 +1375,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       converted.onlyExpected &&
         converted.durableSame &&
         converted.markerExact &&
+        converted.reasonExact &&
         converted.count === 1 &&
         converted.markers === 1 &&
         converted.noFake &&
@@ -1282,7 +1531,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
   check(
     "PREVIEWS",
     fs.readdirSync(directory).filter((name) => name.endsWith(".png")).length ===
-      59,
+      62,
     { directory, fixture },
   );
 }

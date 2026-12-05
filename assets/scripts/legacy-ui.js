@@ -1157,29 +1157,25 @@ required></label>
  تمرین یا توضیح فعالیت"></label>
       <div class="session-entry-actions"><button type="submit">ثبت فعالیت</button><button type="submit" class="ghost" data-session-next>ثبت و نفر بعد</button></\
 div>
-    </form><div class="session-activity-records">${sessionActivityRecordsHtml(session,c)}`;h+=`</div></section><div class="session-workspace-footer">
-    <button type="button" class="success" data-legacy-click="sessions-dialog:13" data-legacy-click-arg0="${esc(session.id)}" data-legacy-click-arg1="${esc(session.
-schoolId)}" data-legacy-click-arg2="${esc(session.classId)}" data-legacy-click-arg3="${esc(session.schoolId)}" data-legacy-click-arg4="${esc(session.classId)}" \
-data-legacy-click-arg5="${esc(session.lessonId)}">کپی برای معاون</button>
-    <button type="button" class="ghost" data-legacy-click="sessions-dialog:14">بستن</button></div></div>`;if(showModal("ثبت اطلاعات جلسه",h,{preserveEditor})===
-false)return false;if(selectedPanel)showSessionPanel(selectedPanel);const form=document.querySelector("#modalBody .session-entry-form");if(entry){for(const[name,
-value]of Object.entries(entry))form.elements[name].value=value}bindSessionActivityRecords(session);if(!entry||!activitySaved||!finishSessionActivitySave(form,activitySaved))
-refreshSessionActivityInput(form);refreshSessionAttendanceProgress();filterSessionAttendance(document.querySelector("#modalBody .session-attendance-search input"));
-if(selectedPanel)document.getElementById("modalBody").scrollTop=scroll}function getSessionById(id){return db.sessions.find(s=>s.id===id)}async function legacy_setAllAttendance(status,{
-onlyUnset=false}={}){const sess=db.sessions.find(s=>s.id===currentSessionId);if(!sess)return;const c=getClassObj(sess.schoolId,sess.classId);if(!c)return;let changed=false;
-sessionStudents(c,sess).forEach(s=>{if(onlyUnset&&sess.attendance[s.id]||sess.attendance[s.id]===status)return;sess.attendance[s.id]=status;changed=true});if(!changed)
-return false;await saveDB();refreshSessionAttendanceRows(sess)}async function legacy_toggleAtt(btn,status){const wrap=btn.parentElement;const was=btn.classList.
-contains("active");const sess=db.sessions.find(s=>s.id===currentSessionId);if(!sess)return;const sid=wrap.dataset.sid;wrap.querySelectorAll("button").forEach(b=>{
-b.classList.remove("active");if(b.classList.contains("late"))b.innerHTML="تأخیر";else if(b.classList.contains("present"))b.innerHTML="حاضر";else if(b.classList.
-contains("absent"))b.innerHTML="غایب"});if(!was){btn.classList.add("active");if(status==="late"){const mins=prompt("دقیقه تأخیر: عدد صحیح صفر تا ۹۹۹",
-"10");if(mins===null){openSessionModal(sess);return}if(!/^\d{1,3}$/.test(mins.trim())){alert("دقیقه نامعتبر است.");openSessionModal(sess);return}
-if(mins!==null&&mins.trim()!==""){sess.attendance[sid]="late:"+Number(mins);btn.textContent=`تأخیر (${Number(mins)}د)`}else{sess.attendance[sid]="late:0"}}else{
-sess.attendance[sid]=status}}else{delete sess.attendance[sid]}await saveDB({sessionId:sess.id})}async function legacy_changeSessionDate(sessionId){const sess=db.
-sessions.find(s=>s.id===sessionId);if(!sess)return;const newDate=document.getElementById("sessDate").value;if(!newDate)return alert("تاریخ معتبر نیست");
-if(newDate===sess.date)return;const conflict=db.sessions.find(s=>s.id!==sessionId&&s.classId===sess.classId&&s.date===newDate&&s.period===sess.period);if(conflict){
-if(confirm("برای این تاریخ و زنگ جلسه‌ای ثبت شده. آن را باز کنیم؟"))openSessionModal(conflict);return}sess.date=newDate;
-await saveDB({sessionId:sess.id});openSessionModal(sess)}function legacy_updateSessionUnits(){const sess=db.sessions.find(s=>s.id===currentSessionId);if(!sess)return;
-sess.poudmanId=document.getElementById("sessPoudman").value||null;sess.unitId=null;saveDB();const c=getClassObj(sess.schoolId,sess.classId);const lesson=getLessonObj(
+    </form><div class="session-activity-records">${sessionActivityRecordsHtml(session,c)}`;h+=`</div></section></div>`;if(showModal("ثبت اطلاعات جلسه",
+h,{preserveEditor})===false)return false;if(selectedPanel)showSessionPanel(selectedPanel);const form=document.querySelector("#modalBody .session-entry-form");if(entry){
+for(const[name,value]of Object.entries(entry))form.elements[name].value=value}bindSessionActivityRecords(session);if(!entry||!activitySaved||!finishSessionActivitySave(
+form,activitySaved))refreshSessionActivityInput(form);refreshSessionAttendanceProgress();filterSessionAttendance(document.querySelector("#modalBody .session-att\
+endance-search input"));if(selectedPanel)document.getElementById("modalBody").scrollTop=scroll}function getSessionById(id){return db.sessions.find(s=>s.id===id)}
+async function legacy_setAllAttendance(status,{onlyUnset=false}={}){const sess=db.sessions.find(s=>s.id===currentSessionId);if(!sess)return;const c=getClassObj(
+sess.schoolId,sess.classId);if(!c)return;let changed=false;sessionStudents(c,sess).forEach(s=>{if(onlyUnset&&sess.attendance[s.id]||sess.attendance[s.id]===status)
+return;sess.attendance[s.id]=status;changed=true});if(!changed)return false;await saveDB();refreshSessionAttendanceRows(sess)}async function legacy_toggleAtt(btn,status){
+const wrap=btn.parentElement;const was=btn.classList.contains("active");const sess=db.sessions.find(s=>s.id===currentSessionId);if(!sess)return;const sid=wrap.dataset.
+sid;wrap.querySelectorAll("button").forEach(b=>{b.classList.remove("active");if(b.classList.contains("late"))b.innerHTML="تأخیر";else if(b.classList.contains(
+"present"))b.innerHTML="حاضر";else if(b.classList.contains("absent"))b.innerHTML="غایب"});if(!was){btn.classList.add("active");if(status==="late"){const mins=prompt(
+"دقیقه تأخیر: عدد صحیح صفر تا ۹۹۹","10");if(mins===null){openSessionModal(sess);return}if(!/^\d{1,3}$/.test(mins.trim())){alert("دقیقه \
+نامعتبر است.");openSessionModal(sess);return}if(mins!==null&&mins.trim()!==""){sess.attendance[sid]="late:"+Number(mins);btn.textContent=`تأخیر (${Number(
+mins)}د)`}else{sess.attendance[sid]="late:0"}}else{sess.attendance[sid]=status}}else{delete sess.attendance[sid]}await saveDB({sessionId:sess.id})}async function legacy_changeSessionDate(sessionId){
+const sess=db.sessions.find(s=>s.id===sessionId);if(!sess)return;const newDate=document.getElementById("sessDate").value;if(!newDate)return alert("تاریخ معتبر ن\
+یست");if(newDate===sess.date)return;const conflict=db.sessions.find(s=>s.id!==sessionId&&s.classId===sess.classId&&s.date===newDate&&s.period===sess.period);
+if(conflict){if(confirm("برای این تاریخ و زنگ جلسه‌ای ثبت شده. آن را باز کنیم؟"))openSessionModal(conflict);return}sess.
+date=newDate;await saveDB({sessionId:sess.id});openSessionModal(sess)}function legacy_updateSessionUnits(){const sess=db.sessions.find(s=>s.id===currentSessionId);
+if(!sess)return;sess.poudmanId=document.getElementById("sessPoudman").value||null;sess.unitId=null;saveDB();const c=getClassObj(sess.schoolId,sess.classId);const lesson=getLessonObj(
 c,sess.lessonId);const p=lesson.poudmans.find(x=>x.id===sess.poudmanId);document.getElementById("sessUnit").innerHTML='<option value="">— انتخاب —</option>'+
 (p?p.units.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join(""):"")}function legacy_saveSessionUnit(){const sess=db.sessions.find(s=>s.id===currentSessionId);
 if(!sess)return;sess.unitId=document.getElementById("sessUnit").value||null;saveDB()}function legacy_addSessionScore(e,sessionId){e.preventDefault();const sess=db.

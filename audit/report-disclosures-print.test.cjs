@@ -159,24 +159,39 @@ function print(source) {
   });
 }
 
-test("printing closed and open teaching lesson groups expands every cloned lesson into normal document flow without toggling the live report", () => {
+test("printing closed teaching lessons and nested days expands every cloned disclosure without toggling the live report", () => {
   const source = new Element(
-      "article",
-      "report-document teaching-report",
-      "",
-      disclosure(
-        "teaching-report-lesson-group",
-        "teaching-report-lesson-body",
-        "A",
-      ),
-      disclosure(
-        "teaching-report-lesson-group",
-        "teaching-report-lesson-body",
-        "B",
-        true,
-      ),
+    "article",
+    "report-document teaching-report",
+    "",
+    disclosure(
+      "teaching-report-lesson-group",
+      "teaching-report-lesson-body",
+      "A",
     ),
-    before = snapshot(source),
+    disclosure(
+      "teaching-report-lesson-group",
+      "teaching-report-lesson-body",
+      "B",
+      true,
+    ),
+  );
+  for (const [index, lesson] of source.children.entries()) {
+    const body = lesson.querySelector(".teaching-report-lesson-body");
+    for (const [dayIndex, suffix] of ["first", "second"].entries()) {
+      const day = disclosure(
+        "teaching-report-day",
+        "teaching-report-day-body",
+        ["A", "B"][index] + "-" + suffix,
+        dayIndex === 0,
+      );
+      day
+        .querySelector("summary")
+        .setAttribute("class", "teaching-report-day-heading");
+      body.append(day);
+    }
+  }
+  const before = snapshot(source),
     printed = print(source),
     groups = printed.querySelectorAll("section.teaching-report-lesson-group");
   assert.deepEqual(
@@ -189,6 +204,10 @@ test("printing closed and open teaching lesson groups expands every cloned lesso
     0,
   );
   assert.equal(groups.length, 2);
+  assert.equal(
+    printed.querySelectorAll("details.teaching-report-day").length,
+    0,
+  );
   for (const [index, group] of groups.entries()) {
     assert.equal(group.dataset.printExpanded, "true");
     assert.equal(group.querySelector("summary"), null);
@@ -204,6 +223,22 @@ test("printing closed and open teaching lesson groups expands every cloned lesso
     assert.ok(
       group.textContent.includes("full private note " + ["A", "B"][index]),
     );
+    const days = group.querySelectorAll("section.teaching-report-day");
+    assert.equal(days.length, 2);
+    for (const [dayIndex, day] of days.entries()) {
+      const key = ["A", "B"][index] + "-" + ["first", "second"][dayIndex];
+      assert.equal(day.dataset.printExpanded, "true");
+      assert.equal(
+        day.querySelector("header.teaching-report-day-heading").textContent,
+        "Lesson " + key,
+      );
+      assert.deepEqual(
+        day.querySelector(".teaching-report-day-body").rules.get("display"),
+        ["block", "important"],
+      );
+      assert.ok(day.textContent.includes("Topic " + key));
+      assert.ok(day.textContent.includes("full private note " + key));
+    }
   }
 });
 

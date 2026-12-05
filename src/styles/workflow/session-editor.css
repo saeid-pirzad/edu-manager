@@ -605,31 +605,6 @@
     min-width: 44px;
     min-height: 44px;
   }
-  :is(#modalBody, .qb-body) .session-workspace-footer {
-    position: sticky;
-    bottom: -20px;
-    z-index: 4;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px;
-    margin-top: 12px;
-    padding: 12px 0;
-    border-top: 1px solid var(--theme-line-soft);
-    background: var(--theme-surface);
-  }
-  :is(#modalBody, .qb-body) .session-workspace-footer button {
-    min-width: 0;
-    min-height: 46px;
-    margin: 0;
-    padding-inline: 16px;
-    border-radius: 11px;
-    font-size: 13px;
-  }
-  :is(#modalBody, .qb-body) .session-workspace-footer .success {
-    border: 1px solid var(--status-success-line);
-    background: var(--status-success-soft);
-    color: var(--status-success);
-  }
 }
 @media screen and (max-width: 700px) {
   #app .session-create {
@@ -710,12 +685,6 @@
   :is(#modalBody, .qb-body) .session-entry-form {
     padding: 12px;
     gap: 12px 10px;
-  }
-  :is(#modalBody, .qb-body) .session-workspace-footer {
-    bottom: -14px;
-  }
-  :is(#modalBody, .qb-body) .session-workspace-footer button {
-    padding-inline: 12px;
   }
 }
 @media screen and (max-width: 480px) {

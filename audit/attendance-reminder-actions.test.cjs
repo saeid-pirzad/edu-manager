@@ -24,6 +24,8 @@ function fixture() {
     confirmations = [],
     saves = [],
     renders = [],
+    cancellationReason = { value: "exam", focus() {} },
+    cancellationDetail = { value: "", focus() {} },
     modalBody = { firstElementChild: { isConnected: true } },
     region = { isConnected: true, innerHTML: "" },
     modal = { classList: { contains: () => false } },
@@ -97,11 +99,18 @@ function fixture() {
       esc: (value) => String(value).replace(/</g, "&lt;"),
       renderAttendanceReminders: () => "reminders rendered",
       attendanceReminderDialogHtml: () => "dialog",
+      attendanceCancellationReasonDialogHtml: () => "reason editor",
       attendanceReminderListHtml: () => "list",
       renderNotHeldRemindersHtml: () => "history",
       document: {
         getElementById: (id) =>
-          ({ modalBody, modal, attendanceReminderRegion: region })[id],
+          ({
+            modalBody,
+            modal,
+            attendanceReminderRegion: region,
+            attendanceCancellationReason: cancellationReason,
+            attendanceCancellationDetail: cancellationDetail,
+          })[id],
       },
       showModal: () => {
         modalBody.firstElementChild.isConnected = false;
@@ -149,6 +158,8 @@ function fixture() {
     modalBody,
     region,
     button,
+    cancellationReason,
+    cancellationDetail,
   };
 }
 
@@ -188,9 +199,12 @@ test("not-held creates only a persisted meta marker; no session, roster or atten
       "date",
       "period",
       "recordedAt",
+      "reason",
+      "reasonDetail",
     ].sort(),
   );
   assert.equal(f.c.db.notHeldSessions[0].date, "2026-10-24");
+  assert.equal(f.c.db.notHeldSessions[0].reason, "exam");
   assert.equal(f.effects.filter((row) => row === "save").length, 1);
   assert.equal(
     f.confirmations.length,
@@ -198,6 +212,64 @@ test("not-held creates only a persisted meta marker; no session, roster or atten
     "a missing session needs no removal consent",
   );
 });
+
+for (const value of ["", "unknown", "Exam"]) {
+  test(
+    "not-held refuses a missing or unsupported reason without writing: " +
+      value,
+    async () => {
+      const f = fixture();
+      await f.c.openAttendanceReminder(f.button);
+      f.cancellationReason.value = value;
+      const before = structuredClone(f.c.db);
+      await assert.rejects(f.c.markAttendanceReminderNotHeld());
+      assert.deepEqual(f.c.db, before);
+      assert.equal(f.saves.length, 0);
+      assert.equal(f.effects.length, 0);
+      assert.equal(f.modalBody.firstElementChild.isConnected, true);
+    },
+  );
+}
+
+for (const value of ["", "  ", "x".repeat(501)]) {
+  test(
+    "other cancellation requires a nonblank explanation within 500 characters: length " +
+      value.length,
+    async () => {
+      const f = emptySessionFixture();
+      await f.c.openAttendanceReminder(f.button);
+      f.cancellationReason.value = "other";
+      f.cancellationDetail.value = value;
+      const before = structuredClone(f.c.db);
+      await assert.rejects(f.c.markAttendanceReminderNotHeld());
+      assert.deepEqual(f.c.db, before);
+      assert.equal(f.confirmations.length, 0);
+      assert.equal(f.saves.length, 0);
+      assert.equal(f.effects.length, 0);
+    },
+  );
+}
+
+for (const reason of ["exam", "official_holiday", "other"]) {
+  test(
+    "a validated cancellation reason and trimmed explanation survive the durable marker save: " +
+      reason,
+    async () => {
+      const f = fixture();
+      await f.c.openAttendanceReminder(f.button);
+      f.cancellationReason.value = reason;
+      f.cancellationDetail.value = "  علت آزمایشی <img src=x onerror=bad()>  ";
+      assert.equal(await f.c.markAttendanceReminderNotHeld(), true);
+      assert.equal(f.saves.length, 1);
+      assert.equal(f.saves[0].data.notHeldSessions[0].reason, reason);
+      assert.equal(
+        f.saves[0].data.notHeldSessions[0].reasonDetail,
+        "علت آزمایشی <img src=x onerror=bad()>",
+      );
+      assert.equal(f.saves[0].data.sessions.length, 0);
+    },
+  );
+}
 
 test("an untouched opened session is removed only after explicit consent in one full durable save", async () => {
   const f = emptySessionFixture(),
@@ -523,11 +595,198 @@ test("an existing same-identity not-held marker is never duplicated", async () =
   }
   assert.equal(f.c.db.notHeldSessions.length, 1);
   assert.equal(f.c.db.notHeldSessions[0].id, "existing-marker");
+  assert.equal(f.c.db.notHeldSessions[0].reason, "exam");
+});
+
+test("a cancellation reason changed during empty-session consent is never silently accepted", async () => {
+  const f = emptySessionFixture();
+  await f.c.openAttendanceReminder(f.button);
+  const before = structuredClone(f.c.db);
+  f.c.confirm = () => {
+    f.cancellationReason.value = "official_holiday";
+    return true;
+  };
+  await assert.rejects(f.c.markAttendanceReminderNotHeld());
+  assert.deepEqual(f.c.db, before);
+  assert.equal(f.saves.length, 0);
+});
+
+async function reasonEditorFixture() {
+  const f = fixture(),
+    marker = {
+      id: "editable-marker",
+      schoolId: "school",
+      classId: "class",
+      lessonId: "lesson",
+      date: "2026-10-24",
+      period: 0,
+      recordedAt: "2026-11-01T00:00:00.000Z",
+      reason: "exam",
+      reasonDetail: "Original explanation",
+    };
+  f.c.db.notHeldSessions = [
+    marker,
+    { ...marker, id: "preserved-marker", period: 1 },
+  ];
+  f.c.db.sessions = [
+    { id: "real-session", attendance: { student: "present" }, scores: [] },
+  ];
+  await f.c.openAttendanceRemindersList({ notHeld: true });
+  const editButton = {
+    isConnected: true,
+    dataset: { key: marker.id, workspace: "first" },
+  };
+  return { ...f, marker, editButton };
+}
+
+test("opening a reason editor is read-only and saving changes only the selected marker reason", async () => {
+  const f = await reasonEditorFixture(),
+    before = structuredClone(f.c.db);
+  assert.equal(await f.c.editAttendanceReminderReason(f.editButton), true);
+  assert.deepEqual(f.c.db, before);
+  assert.equal(f.saves.length, 0);
+  f.cancellationReason.value = "other";
+  f.cancellationDetail.value = "  علت خاص جدید  ";
+  assert.equal(await f.c.saveAttendanceReminderReason(), true);
+  assert.equal(f.saves.length, 1);
+  const expected = structuredClone(before);
+  Object.assign(expected.notHeldSessions[0], {
+    reason: "other",
+    reasonDetail: "علت خاص جدید",
+  });
+  assert.deepEqual(f.saves[0].data, expected);
+  assert.equal(f.saves[0].options.sessionId, undefined);
+});
+
+for (const [label, mutate] of [
+  [
+    "installation",
+    (f) => {
+      f.c.installationToken = "replacement";
+    },
+  ],
+  [
+    "connection",
+    (f) => {
+      f.c.connection = {};
+    },
+  ],
+  [
+    "database",
+    (f) => {
+      f.c.db = structuredClone(f.c.db);
+    },
+  ],
+  [
+    "workspace",
+    (f) => {
+      f.c.workspace.id = "another";
+    },
+  ],
+  [
+    "revision",
+    (f) => {
+      f.c.workspace.revision++;
+    },
+  ],
+  [
+    "view",
+    (f) => {
+      f.c.state.view = "reports";
+    },
+  ],
+  [
+    "detached modal",
+    (f) => {
+      f.modalBody.firstElementChild.isConnected = false;
+    },
+  ],
+  [
+    "replaced modal",
+    (f) => {
+      f.modalBody.firstElementChild = { isConnected: true };
+    },
+  ],
+  [
+    "closed term",
+    (f) => {
+      f.c.workspace.closed = true;
+    },
+  ],
+  [
+    "locked owner",
+    (f) => {
+      f.c.db.settings.password = "password";
+      f.c.isAuthenticated = false;
+    },
+  ],
+]) {
+  test(
+    "a stale " + label + " prevents reason edits without any save",
+    async () => {
+      const f = await reasonEditorFixture();
+      await f.c.editAttendanceReminderReason(f.editButton);
+      f.cancellationReason.value = "official_holiday";
+      f.cancellationDetail.value = "تعطیلی";
+      mutate(f);
+      const before = structuredClone(f.c.db);
+      await assert.rejects(f.c.saveAttendanceReminderReason());
+      assert.deepEqual(f.c.db, before);
+      assert.equal(f.saves.length, 0);
+    },
+  );
+}
+
+test("a reason editor rejects detached buttons, stale snapshots and foreign marker owners", async () => {
+  for (const change of ["detached", "revision", "foreign"]) {
+    const f = await reasonEditorFixture();
+    if (change === "detached") f.editButton.isConnected = false;
+    if (change === "revision") f.c.workspace.revision++;
+    if (change === "foreign") f.editButton.dataset.workspace = "other";
+    const before = structuredClone(f.c.db);
+    await assert.rejects(f.c.editAttendanceReminderReason(f.editButton));
+    assert.deepEqual(f.c.db, before);
+    assert.equal(f.saves.length, 0);
+  }
+});
+
+test("a reason changed while its report snapshot is checked cannot be saved from an old capture", async () => {
+  const f = await reasonEditorFixture();
+  await f.c.editAttendanceReminderReason(f.editButton);
+  f.cancellationReason.value = "exam";
+  f.cancellationDetail.value = "Captured explanation";
+  const before = structuredClone(f.c.db);
+  f.c.assertReportSnapshot = async () => {
+    f.cancellationReason.value = "official_holiday";
+  };
+  await assert.rejects(f.c.saveAttendanceReminderReason());
+  assert.deepEqual(f.c.db, before);
+  assert.equal(f.saves.length, 0);
+});
+
+test("failed reason persistence preserves the original marker array and never touches attendance", async () => {
+  const f = await reasonEditorFixture(),
+    before = structuredClone(f.c.db),
+    original = f.c.db.notHeldSessions;
+  await f.c.editAttendanceReminderReason(f.editButton);
+  f.cancellationReason.value = "other";
+  f.cancellationDetail.value = "علت جدید";
+  const failure = Error("reason write failed");
+  f.c.saveDBV24 = async () => {
+    throw failure;
+  };
+  await assert.rejects(
+    f.c.saveAttendanceReminderReason(),
+    (error) => error === failure,
+  );
+  assert.deepEqual(f.c.db, before);
+  assert.equal(f.c.db.notHeldSessions, original);
+  assert.equal(f.effects.includes("close"), false);
 });
 
 for (const failedWrite of [false, true]) {
   test(
-    "a matching peer marker does not require a current marker array; failed write: " +
+    "a matching peer marker refuses cross-owner cancellation without creating a current marker array; failing writer: " +
       failedWrite,
     async () => {
       const f = emptySessionFixture(),
@@ -562,18 +821,10 @@ for (const failedWrite of [false, true]) {
         f.c.saveDBV24 = async () => {
           throw failure;
         };
-      if (failedWrite) {
-        await assert.rejects(
-          f.c.markAttendanceReminderNotHeld(),
-          (error) => error === failure,
-        );
-        assert.equal(f.c.db.sessions, originalSessions);
-        assert.equal(f.c.db.sessions[0], f.session);
-      } else {
-        assert.equal(await f.c.markAttendanceReminderNotHeld(), true);
-        assert.equal(f.c.db.sessions.length, 0);
-        assert.equal(f.saves.length, 1);
-      }
+      await assert.rejects(f.c.markAttendanceReminderNotHeld(), /نوبت دیگری/);
+      assert.equal(f.c.db.sessions, originalSessions);
+      assert.equal(f.c.db.sessions[0], f.session);
+      assert.equal(f.saves.length, 0);
       assert.equal(
         (f.c.db.notHeldSessions || []).length,
         0,

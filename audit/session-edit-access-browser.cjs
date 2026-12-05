@@ -45,7 +45,8 @@ async function run({ cdp, evaluate, cases, delay }) {
       const root=document.querySelector('.session-workspace'),controls=[...root.querySelectorAll('[data-mutating="1"],form[data-mutating="1"] input,form[data-mutating="1"] select,form[data-mutating="1"] button')].filter(el=>el.matches('button,input,select,textarea')&&!el.hasAttribute('data-session-edit-control'));
       return {mode:root.dataset.sessionMode,writeControls:controls.length,locked:controls.every(el=>el.disabled),
       search:!root.querySelector('.session-attendance-search input').disabled,tabs:[...root.querySelectorAll('[data-session-tab]')].every(el=>!el.disabled),
-      copy:!root.querySelector('[data-legacy-click="sessions-dialog:13"]').disabled,
+      noDeputyCopy:!root.querySelector('[data-legacy-click="sessions-dialog:13"]'),
+      noFooter:!root.querySelector('.session-workspace-footer'),
       dates:['sessDate','sessPeriod'].every(id=>document.getElementById(id).disabled),unlock:!root.querySelector('[data-session-edit-control]').disabled};
     })()`);
     check(
@@ -55,7 +56,8 @@ async function run({ cdp, evaluate, cases, delay }) {
         initial.locked &&
         initial.search &&
         initial.tabs &&
-        initial.copy &&
+        initial.noDeputyCopy &&
+        initial.noFooter &&
         initial.dates &&
         initial.unlock,
       initial,

@@ -275,9 +275,7 @@ function legacy_openSessionModal(
       <label class="session-field session-field-wide"><span>توضیح <small>(اختیاری)</small></span><input name="note" aria-label="توضیح فعالیت" placeholder="موضوع تمرین یا توضیح فعالیت"></label>
       <div class="session-entry-actions"><button type="submit">ثبت فعالیت</button><button type="submit" class="ghost" data-session-next>ثبت و نفر بعد</button></div>
     </form><div class="session-activity-records">${sessionActivityRecordsHtml(session, c)}`;
-  h += `</div></section><div class="session-workspace-footer">
-    <button type="button" class="success" data-legacy-click="sessions-dialog:13" data-legacy-click-arg0="${esc(session.id)}" data-legacy-click-arg1="${esc(session.schoolId)}" data-legacy-click-arg2="${esc(session.classId)}" data-legacy-click-arg3="${esc(session.schoolId)}" data-legacy-click-arg4="${esc(session.classId)}" data-legacy-click-arg5="${esc(session.lessonId)}">کپی برای معاون</button>
-    <button type="button" class="ghost" data-legacy-click="sessions-dialog:14">بستن</button></div></div>`;
+  h += `</div></section></div>`;
   if (showModal("ثبت اطلاعات جلسه", h, { preserveEditor }) === false)
     return false;
   if (selectedPanel) showSessionPanel(selectedPanel);

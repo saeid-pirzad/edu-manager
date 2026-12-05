@@ -273,11 +273,33 @@ function currentAttendanceReminderDialog() {
   const dialog = attendanceReminderDialog;
   if (
     !dialog?.root?.isConnected ||
+    document.getElementById("modalBody").firstElementChild !== dialog.root ||
     document.getElementById("modal").classList.contains("hidden")
   )
     throw Error("پنجرهٔ بررسی تغییر کرده است؛ یادآور را دوباره باز کنید.");
   dialog.snapshot.origin.assert();
   return dialog;
+}
+
+function readAttendanceCancellationReason() {
+  const reason = document.getElementById("attendanceCancellationReason"),
+    detail = document.getElementById("attendanceCancellationDetail");
+  try {
+    return EduAttendanceReminders.normalizeReason(
+      reason?.value,
+      detail?.value || "",
+    );
+  } catch (error) {
+    (reason?.value === "other" ? detail : reason)?.focus?.();
+    throw error;
+  }
+}
+
+function attendanceCancellationSignature() {
+  return JSON.stringify([
+    document.getElementById("attendanceCancellationReason")?.value || "",
+    document.getElementById("attendanceCancellationDetail")?.value || "",
+  ]);
 }
 
 function assertEmptyAttendanceReminderTarget(dialog) {
@@ -368,6 +390,8 @@ async function markAttendanceReminderNotHeld() {
     if (item.kind === "empty" && item.sourcePeriodId !== workspace.id)
       return await openEmptyReminderOwner(dialog);
     assertEntityWritable();
+    const cancellation = readAttendanceCancellationReason(),
+      cancellationSignature = attendanceCancellationSignature();
     let empty = null;
     if (item.kind === "empty") {
       empty = assertEmptyAttendanceReminderTarget(dialog);
@@ -399,6 +423,13 @@ async function markAttendanceReminderNotHeld() {
         (part.period.id === workspace.id ? db : part.data).notHeldSessions || []
       ).some(matchesMarker),
     );
+    if (attendanceCancellationSignature() !== cancellationSignature)
+      throw Error("علت هنگام بررسی تغییر کرد؛ دوباره ثبت کنید.");
+    const existingLocalMarker = (db.notHeldSessions || []).find(matchesMarker);
+    if (alreadyMarked && !existingLocalMarker)
+      throw Error(
+        "این زنگ در نوبت دیگری برگزارنشده ثبت شده است؛ علت را در همان نوبت اصلاح کنید.",
+      );
     const previousData = db,
       previousWorkspace = workspace,
       previousRevision = workspace.revision,
@@ -408,7 +439,13 @@ async function markAttendanceReminderNotHeld() {
     // One full replacement plan commits removal and marker together. A scoped
     // session-only save would leave the old empty record in IndexedDB.
     if (empty) db.sessions = db.sessions.filter((row) => row !== empty);
-    if (!alreadyMarked)
+    if (existingLocalMarker)
+      db.notHeldSessions = db.notHeldSessions.map((marker) =>
+        marker === existingLocalMarker
+          ? { ...marker, ...cancellation }
+          : marker,
+      );
+    else
       db.notHeldSessions = [
         ...(db.notHeldSessions || []),
         {
@@ -419,6 +456,7 @@ async function markAttendanceReminderNotHeld() {
           date: item.date,
           period: item.period,
           recordedAt: new Date().toISOString(),
+          ...cancellation,
         },
       ];
     const plannedSessions = db.sessions,
@@ -435,7 +473,6 @@ async function markAttendanceReminderNotHeld() {
       // memory. Never overwrite a successful reload, a published commit or
       // later changes while recovering only this operation's array swaps.
       if (
-        empty &&
         db === previousData &&
         workspace === previousWorkspace &&
         workspace.revision === previousRevision &&
@@ -464,6 +501,94 @@ async function markAttendanceReminderNotHeld() {
       attendanceReminderDialog = null;
       closeModal();
       await refreshAttendanceReminders();
+    }
+    return true;
+  } finally {
+    attendanceReminderBusy = false;
+  }
+}
+
+async function editAttendanceReminderReason(button) {
+  const dialog = currentAttendanceReminderDialog();
+  if (!dialog.list || !dialog.notHeld)
+    throw Error("ثبت برگزارنشدن را از فهرست انتخاب کنید.");
+  await assertAttendanceReminderSnapshot(dialog.snapshot);
+  if (currentAttendanceReminderDialog() !== dialog || !button.isConnected)
+    throw Error("فهرست تغییر کرده است؛ دوباره آن را باز کنید.");
+  const marker = dialog.snapshot.model.notHeld.find(
+    (row) =>
+      row.id === button.dataset.key &&
+      row.sourcePeriodId === button.dataset.workspace,
+  );
+  if (!marker || marker.sourcePeriodId !== workspace.id)
+    throw Error("برای اصلاح علت، ابتدا نوبت مربوط به این جلسه را باز کنید.");
+  assertEntityWritable();
+  if (
+    showModal(
+      "اصلاح علت برگزارنشدن کلاس",
+      attendanceCancellationReasonDialogHtml(marker),
+    ) === false
+  )
+    return false;
+  attendanceReminderDialog = {
+    snapshot: dialog.snapshot,
+    reasonMarker: marker,
+    root: document.getElementById("modalBody").firstElementChild,
+  };
+  return true;
+}
+
+async function saveAttendanceReminderReason() {
+  if (attendanceReminderBusy) return false;
+  attendanceReminderBusy = true;
+  try {
+    const dialog = currentAttendanceReminderDialog(),
+      marker = dialog.reasonMarker;
+    if (!marker || marker.sourcePeriodId !== workspace.id)
+      throw Error("فرم علت تغییر کرده است؛ دوباره آن را باز کنید.");
+    const cancellation = readAttendanceCancellationReason(),
+      cancellationSignature = attendanceCancellationSignature();
+    await assertAttendanceReminderSnapshot(dialog.snapshot);
+    if (currentAttendanceReminderDialog() !== dialog)
+      throw Error("فرم تغییر کرده است؛ علت ذخیره نشد.");
+    assertEntityWritable();
+    if (attendanceCancellationSignature() !== cancellationSignature)
+      throw Error("علت هنگام بررسی تغییر کرد؛ دوباره ثبت کنید.");
+    const current = (db.notHeldSessions || []).find(
+      (row) => row.id === marker.id,
+    );
+    if (
+      !current ||
+      ["schoolId", "classId", "lessonId", "date", "period"].some(
+        (key) => current[key] !== marker[key],
+      )
+    )
+      throw Error("ثبت برگزارنشدن تغییر کرده است؛ فهرست را دوباره باز کنید.");
+    const previousData = db,
+      previousWorkspace = workspace,
+      revision = workspace.revision,
+      previous = db.notHeldSessions,
+      planned = previous.map((row) =>
+        row === current ? { ...row, ...cancellation } : row,
+      );
+    db.notHeldSessions = planned;
+    try {
+      await saveDBV24({ action: "اصلاح علت برگزارنشدن کلاس" });
+    } catch (error) {
+      if (
+        db === previousData &&
+        workspace === previousWorkspace &&
+        workspace.revision === revision &&
+        connection === dialog.snapshot.origin.connection &&
+        installationToken === dialog.snapshot.origin.installation &&
+        db.notHeldSessions === planned
+      )
+        db.notHeldSessions = previous;
+      throw error;
+    }
+    if (dialog.root.isConnected && attendanceReminderDialog === dialog) {
+      await refreshAttendanceReminders();
+      await openAttendanceRemindersList({ notHeld: true });
     }
     return true;
   } finally {

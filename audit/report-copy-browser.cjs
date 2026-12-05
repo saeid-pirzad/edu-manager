@@ -22,11 +22,7 @@ async function reportCopyFlow() {
       }
       throw Error(message || "Report-copy browser regression timed out");
     },
-    sessionButton = () => {
-      closeModal();
-      openSessionModal(getSessionById(ids.session));
-      return document.querySelector('[data-legacy-click="sessions-dialog:13"]');
-    },
+    dailyButton = () => document.querySelector("[data-deputy-copy]"),
     copy = async (button) => {
       if (!button || button.disabled)
         throw Error("The actual report copy button is missing or disabled");
@@ -145,16 +141,26 @@ async function reportCopyFlow() {
     });
     db.sessions.push({
       ...structuredClone(db.sessions[0]),
-      id: ids.session + "_unrelated",
+      id: ids.session + "_second_bell",
       period: 1,
       scores: [],
     });
-    const scheduledDay = getDayIdxFromDate(db.sessions[0].date);
+    db.sessions.push({
+      ...structuredClone(db.sessions[0]),
+      id: ids.session + "_other_date",
+      date: EduPeriodicReports.addDays(db.sessions[0].date, 1),
+      scores: [],
+    });
+    const scheduledDays = db.sessions.map((session) =>
+      getDayIdxFromDate(session.date),
+    );
     db.activeDays = [
-      ...new Set([...(db.activeDays || [0, 1, 2, 3, 4, 5]), scheduledDay]),
+      ...new Set([...(db.activeDays || [0, 1, 2, 3, 4, 5]), ...scheduledDays]),
     ];
-    for (const period of [0, 1])
-      db.masterSchedule[scheduledDay + "-" + period + "-all"] = {
+    for (const session of db.sessions)
+      db.masterSchedule[
+        getDayIdxFromDate(session.date) + "-" + session.period + "-all"
+      ] = {
         schoolId: ids.school,
         classId: ids.classroom,
         lessonId: ids.lesson,
@@ -162,9 +168,9 @@ async function reportCopyFlow() {
     await saveDB({ action: "Synthetic two-window report-copy fixture" });
     window.__eduCopyGuardCalls = [];
     window.__eduCopyGuardResults = [];
-    const originalCopy = EduV24.copyReport;
-    EduV24.copyReport = (...args) =>
-      Promise.resolve(originalCopy(...args)).then((result) => {
+    const originalOutput = EduPeriodicReports.output;
+    EduPeriodicReports.output = (...args) =>
+      Promise.resolve(originalOutput(...args)).then((result) => {
         window.__eduCopyGuardResults.push(result);
         return result;
       });
@@ -176,29 +182,76 @@ async function reportCopyFlow() {
       });
     };
 
-    for (const [index, route, button] of [[3, "session", sessionButton]]) {
-      const before = window.__eduCopyGuardCalls.length,
-        result = await copy(await button()),
-        delivery = window.__eduCopyGuardCalls.at(-1);
-      check(
-        "COPY_GUARD0" + index,
-        "the actual " + route + " copy button delivers an authorized report",
-        result === true &&
-          window.__eduCopyGuardCalls.length === before + 1 &&
-          delivery.text.includes("COPY_GUARD_STUDENT") &&
-          delivery.text.includes("COPY_GUARD_LESSON"),
-        { route: delivery?.route, result },
-      );
-    }
+    openSessionModal(getSessionById(ids.session));
+    const sessionHasUnsavedChanges = hasRecordEditorChanges();
+    check(
+      "COPY_GUARD01",
+      "the session viewer retains its header close action without a footer or per-bell deputy copy control",
+      !document.querySelector(
+        '#modal [data-legacy-click="sessions-dialog:13"]',
+      ) &&
+        !document.querySelector("#modal .session-workspace-footer") &&
+        !!document.querySelector("#modal .modal-header #modalClose") &&
+        !sessionHasUnsavedChanges,
+    );
+    if (sessionHasUnsavedChanges)
+      throw Error("The untouched session viewer fixture has unsaved changes");
+    document.getElementById("modalClose").click();
+    check(
+      "COPY_GUARD01_CLOSE",
+      "the session viewer can still be closed from its header",
+      document.getElementById("modal").classList.contains("hidden"),
+    );
+    goReports();
+    state.reportTab = "daily";
+    EduPeriodicReports.selectScope(ids.school);
+    Object.assign(EduPeriodicReports.filters, {
+      mode: "daily",
+      date: db.sessions[0].date,
+      detailLevel: "summary",
+    });
+    render();
+    const beforePrepare = window.__eduCopyGuardCalls.length,
+      unprepared = await EduPeriodicReports.output("deputy");
+    check(
+      "COPY_GUARD02",
+      "daily deputy copying waits for an explicitly prepared report",
+      dailyButton()?.disabled &&
+        unprepared === false &&
+        window.__eduCopyGuardCalls.length === beforePrepare,
+      { unprepared },
+    );
+    document
+      .querySelector('[data-legacy-click="reports-periodic-render:9"]')
+      .click();
+    await wait(
+      () => EduPeriodicReports.getLast() && !dailyButton()?.disabled,
+      "The actual daily report did not prepare",
+    );
+    const before = window.__eduCopyGuardCalls.length,
+      result = await copy(dailyButton()),
+      delivery = window.__eduCopyGuardCalls.at(-1);
+    check(
+      "COPY_GUARD03",
+      "the actual daily deputy button delivers all bells on the selected date",
+      result === true &&
+        window.__eduCopyGuardCalls.length === before + 1 &&
+        delivery.text.includes("COPY_GUARD_STUDENT") &&
+        delivery.text.includes("COPY_GUARD_LESSON") &&
+        delivery.text.includes("زنگ ۱") &&
+        delivery.text.includes("زنگ ۲") &&
+        (delivery.text.match(/تاریخ:/g) || []).length === 2,
+      { route: delivery?.route, result },
+    );
 
-    const sessionDelivery = window.__eduCopyGuardCalls.at(-1),
-      deputyText = sessionDelivery?.text || "",
-      deputyHTML = sessionDelivery?.html || "",
+    const dailyDelivery = window.__eduCopyGuardCalls.at(-1),
+      deputyText = dailyDelivery?.text || "",
+      deputyHTML = dailyDelivery?.html || "",
       rich = document.createElement("div");
     rich.innerHTML = deputyHTML;
     check(
       "COPY_FORMAT01",
-      "the session button delivers the shared deputy attendance format without present names or academic activities",
+      "the daily button delivers deputy attendance without present names or academic activities",
       deputyText.startsWith("📋 گزارش کلی برای معاون\n") &&
         deputyText.includes("مدرسه: COPY_GUARD_SCHOOL") &&
         deputyText.includes("سال تحصیلی: " + year) &&
@@ -212,15 +265,15 @@ async function reportCopyFlow() {
         !deputyText.includes("COPY_GUARD_PRESENT_PRIVATE") &&
         !deputyText.includes("COPY_GUARD_ACTIVITY") &&
         !deputyText.includes("نمره کلاسی") &&
-        (deputyText.match(/تاریخ:/g) || []).length === 1,
-      { route: sessionDelivery?.route, text: deputyText },
+        (deputyText.match(/تاریخ:/g) || []).length === 2,
+      { route: dailyDelivery?.route, text: deputyText },
     );
     const boldLabels = [...rich.querySelectorAll("strong")].map(
       (node) => node.textContent,
     );
     check(
       "COPY_FORMAT02",
-      "the session button supplies rich RTL attendance labels and escapes names for the clipboard",
+      "the daily button supplies rich RTL attendance labels and escapes names for the clipboard",
       !!rich.querySelector('div[dir="rtl"]') &&
         ["حاضر", "غایب", "تأخیر", "مرخصی", "تعیین‌نشده"].every((label) =>
           boldLabels.includes(label),
@@ -243,29 +296,30 @@ async function reportCopyFlow() {
       });
       const selectedFilters = JSON.stringify(EduPeriodicReports.filters),
         before = window.__eduCopyGuardCalls.length,
-        result = await copy(sessionButton()),
-        isolated = window.__eduCopyGuardCalls.at(-1);
+        result = await EduPeriodicReports.output("deputy");
       check(
         "COPY_FORMAT03",
-        "session deputy copy ignores unrelated report filters and excludes the other stored session",
-        result === true &&
-          window.__eduCopyGuardCalls.length === before + 1 &&
-          isolated.text === deputyText &&
-          isolated.html === deputyHTML &&
+        "daily deputy copying rejects an old prepared report after scope changes",
+        result === false &&
+          window.__eduCopyGuardCalls.length === before &&
           JSON.stringify(EduPeriodicReports.filters) === selectedFilters &&
-          (isolated.text.match(/تاریخ:/g) || []).length === 1 &&
-          !isolated.text.includes("UNRELATED_"),
-        { result, route: isolated?.route },
+          dailyButton()?.disabled,
+        { result },
       );
     } finally {
       Object.assign(EduPeriodicReports.filters, reportFilters);
     }
+    render();
+    if (!(await EduPeriodicReports.generate()))
+      throw Error(
+        "The daily report could not be prepared for peer invalidation",
+      );
     // Keep only synthetic fixture helpers for the second phase. The Node
     // wrapper creates a genuine peer target without depending on popup policy.
     window.__eduCopyGuard = {
       ids,
       wait,
-      sessionButton,
+      dailyButton,
       copy,
       periodId: EduV24.getReportContext().id,
       beforeRevision: EduV24.getReportContext().revision,
@@ -287,7 +341,7 @@ async function staleReportCopyFlow(peer) {
   const cases = [],
     check = (id, name, pass, observed = {}) =>
       cases.push({ id, name, pass: !!pass, observed }),
-    { ids, wait, sessionButton, copy, periodId, beforeRevision } =
+    { ids, wait, dailyButton, periodId, beforeRevision } =
       window.__eduCopyGuard;
   try {
     await wait(
@@ -308,16 +362,19 @@ async function staleReportCopyFlow(peer) {
         primaryBlocked: EduV24.getReportContext().blocked,
       },
     );
-    for (const [index, route, button] of [[5, "session", sessionButton]]) {
-      const before = window.__eduCopyGuardCalls.length,
-        result = await copy(await button());
-      check(
-        "COPY_GUARD0" + index,
-        "the actual stale " + route + " button cannot deliver old report data",
-        result === false && window.__eduCopyGuardCalls.length === before,
-        { result, delivered: window.__eduCopyGuardCalls.length - before },
-      );
-    }
+    const before = window.__eduCopyGuardCalls.length,
+      button = dailyButton();
+    button?.click();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const result = await EduPeriodicReports.output("deputy");
+    check(
+      "COPY_GUARD05",
+      "a real peer attendance save disables daily deputy copying and rejects stale delivery",
+      button?.disabled &&
+        result === false &&
+        window.__eduCopyGuardCalls.length === before,
+      { result, delivered: window.__eduCopyGuardCalls.length - before },
+    );
   } catch (error) {
     check("COPY_GUARD99", "two-window report-copy flow completed", false, {
       error: error.stack || error.message,

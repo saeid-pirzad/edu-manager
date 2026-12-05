@@ -614,11 +614,9 @@ test("lesson disclosures keep each school's class and ordered bells together exa
     source.schools[0].classes[0].lessons[0].name;
   const model = c.buildTeachingReportModel(source),
     html = c.teachingReportHtml(model),
-    disclosures = [
-      ...html.matchAll(
-        /<details class="teaching-report-lesson-group">([\s\S]*?)<\/details>/g,
-      ),
-    ],
+    disclosures = html
+      .split('<details class="teaching-report-lesson-group">')
+      .slice(1),
     primary = model.lessons.find((lesson) => lesson.lessonId === "lesson");
   assert.deepEqual(plain(model.overview), {
     lessons: 4,
@@ -648,29 +646,47 @@ test("lesson disclosures keep each school's class and ordered bells together exa
     ),
     plain(model.sessions.map((session) => session.id).sort()),
   );
-  for (const [index, match] of disclosures.entries()) {
+  for (const [index, content] of disclosures.entries()) {
     const group = model.lessons[index];
     assert.match(
-      match[1],
+      content,
       /^<summary>[\s\S]*?<\/summary><div class="teaching-report-lesson-body">/,
     );
-    assert.ok(match[1].includes(esc(group.className)));
-    assert.ok(match[1].includes(esc(group.schoolName)));
+    assert.ok(content.includes(esc(group.className)));
+    assert.ok(content.includes(esc(group.schoolName)));
     assert.equal(
-      (match[1].match(/class="teaching-report-table"/g) || []).length,
+      (content.match(/class="teaching-report-table"/g) || []).length,
       group.days.length,
     );
     assert.equal(
-      (match[1].match(/<tr data-period=/g) || []).length,
+      (content.match(/<tr data-period=/g) || []).length,
       group.days
         .flatMap((day) => day.entries)
         .reduce((sum, session) => sum + Math.max(session.topics.length, 1), 0),
     );
     for (const session of group.days.flatMap((day) => day.entries))
       if (session.note.trim())
-        assert.equal(match[1].split(esc(session.note)).length - 1, 1);
+        assert.equal(content.split(esc(session.note)).length - 1, 1);
+    const days = [
+      ...content.matchAll(
+        /<details class="teaching-report-day" data-date="([^"]+)"( open)?>/g,
+      ),
+    ];
+    assert.equal(days.length, group.days.length);
+    assert.deepEqual(
+      days.map((day) => ({ date: day[1], open: !!day[2] })),
+      plain(
+        group.days.map((day, dayIndex) => ({
+          date: day.date,
+          open: dayIndex === 0,
+        })),
+      ),
+    );
   }
-  assert.doesNotMatch(html, /<details[^>]*\sopen(?:[\s=>])/);
+  assert.doesNotMatch(
+    html,
+    /<details class="teaching-report-lesson-group"[^>]*\sopen(?:[\s=>])/,
+  );
 });
 
 test("each lesson groups its bells by calendar date in chronological order without moving notes or changing totals", () => {
@@ -703,6 +719,18 @@ test("each lesson groups its bells by calendar date in chronological order witho
     model.summary.sessions,
   );
   assert.equal((html.match(/class="teaching-report-day"/g) || []).length, 2);
+  assert.equal(
+    (html.match(/class="teaching-report-day-body"/g) || []).length,
+    2,
+  );
+  assert.match(
+    html,
+    /<details class="teaching-report-day" data-date="2026-11-01" open><summary class="teaching-report-day-heading">/,
+  );
+  assert.match(
+    html,
+    /<details class="teaching-report-day" data-date="2026-11-02"><summary class="teaching-report-day-heading">/,
+  );
   assert.equal((html.match(/class="teaching-report-table"/g) || []).length, 2);
   assert.match(html, /<time datetime="2026-11-01"><span>یکشنبه<\/span>/);
   assert.match(html, /<time datetime="2026-11-02"><span>دوشنبه<\/span>/);
