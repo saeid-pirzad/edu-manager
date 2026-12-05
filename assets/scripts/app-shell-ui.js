@@ -100,28 +100,25 @@ strong.title=strong.textContent}const nav=app.querySelector(".navigation-menu");
 "aria-label","ابزارها و تنظیمات برنامه")}const gradeArea=app.querySelector("#lessonGradesArea");if(gradeArea){for(const card of gradeArea.querySelectorAll(
 ".card")){if(!card.classList.contains("mobile-grade-panel"))card.classList.add("mobile-grade-panel");if(!card.dataset.gradeHelpRemoved){const intro=[...card.children].
 find(x=>x.tagName==="P");intro?.remove();card.dataset.gradeHelpRemoved="true"}}}}function polishReportFilters(){if(state.view!=="reports")return;const tabs=document.
-querySelector(".report-navigation"),active=tabs?.querySelector(".active");if(tabs&&active&&tabs.scrollWidth>tabs.clientWidth){const box2=tabs.getBoundingClientRect(),
-r=active.getBoundingClientRect();if(r.left<box2.left||r.right>box2.right)tabs.scrollLeft+=r.left-(box2.left+(box2.width-r.width)/2)}const names={schoolId:"مدرسه",
+querySelector(".report-navigation"),active=tabs?.querySelector(".active");if(tabs&&active&&tabs.scrollWidth>tabs.clientWidth){const box=tabs.getBoundingClientRect(),
+r=active.getBoundingClientRect();if(r.left<box.left||r.right>box.right)tabs.scrollLeft+=r.left-(box.left+(box.width-r.width)/2)}const names={schoolId:"مدرسه",
 classId:"کلاس",lessonId:"درس",studentId:"هنرجو",date:"تاریخ جلسه",period:"زنگ"};for(const control of document.querySelectorAll('#app sel\
 ect[onchange*="Filter"],#app input[type="date"][onchange*="GlobalFilter"],#app select[data-legacy-change],#app input[type="date"][data-legacy-change]')){const action=control.
 getAttribute("onchange")||EduLegacyEvents.source(control.getAttribute("data-legacy-change")),key=action.match(/["']([^"']+)["']/)?.[1],caption=names[key];if(!caption||
 control.closest("label")||control.labels?.length)continue;const label=document.createElement("label");label.className="report-filter-field";const pairedDate=control.
 type==="date"&&control.nextElementSibling?.dataset.gregorianTarget==="true"?control.nextElementSibling:null;const text=document.createElement("span");text.textContent=
 caption;control.before(label);label.append(text,control);if(pairedDate){label.append(pairedDate);pairedDate.setAttribute("aria-label",caption)}const row=label.parentElement;
-if(!row.classList.contains("report-filter-grid"))row.classList.add("report-filter-grid");row.closest(".card")?.classList.add("report-filter-card")}const box=document.
-querySelector("#app .filter-box");if(box&&box.tagName!=="DETAILS"){const details=document.createElement("details");details.className="filter-box report-options";
-details.open=!!state.reportOptionsOpen;details.ontoggle=()=>{state.reportOptionsOpen=details.open};const summary=document.createElement("summary");summary.textContent=
-"تنظیم محتوای گزارش و نمایش اسامی";details.append(summary);while(box.firstChild)details.append(box.firstChild);box.replaceWith(details)}}
-const designRootIds=["app","modal","calPopup","mobileBar","pwaWelcome"],dirtyRoots=new Set;let fullDesign=true;const designObserver=new MutationObserver(schedule);
-function observeDesignRoots(){for(const id of designRootIds){const root=document.getElementById(id);if(root)designObserver.observe(root,{childList:true,subtree:true})}
-designObserver.observe(document.body,{childList:true})}function enhance(){const appChanged=fullDesign||dirtyRoots.has("app"),modalChanged=fullDesign||dirtyRoots.
-has("modal"),roots=fullDesign?[document]:[...dirtyRoots].map(id=>document.getElementById(id)).filter(Boolean),tableSelector=[appChanged?"#app table":"",modalChanged?
-"#modalBody table":""].filter(Boolean).join(",");dirtyRoots.clear();fullDesign=false;designObserver.disconnect();try{if(appChanged){polishReportFilters();mobileExperience();
-polishExperience()}labelPlaceholderInputs(appChanged,modalChanged);updateDesign(appChanged);decorateIcons(roots);const tables=tableSelector?[...document.querySelectorAll(
-tableSelector)].filter(table=>!table.closest(".qb-page")):[];for(const table of tables){if(!table.dataset.responsiveSized&&table.dataset.mobileLayout!=="compact"){
-const columns=Math.max(1,...[...table.rows].slice(0,3).map(row=>[...row.cells].reduce((n,cell)=>n+cell.colSpan,0)));table.style.minWidth=(columns>=4?columns*120:
-Math.min(380,columns*140))+"px";table.dataset.responsiveSized="1"}}for(const container of queryRoots(roots,".table-scroll")){if(container.closest(".qb-page"))continue;
-if(!container.hasAttribute("tabindex")){container.tabIndex=0;container.setAttribute("role","region");container.setAttribute("aria-label","جدول با پیمایش افقی")}}
+if(!row.classList.contains("report-filter-grid"))row.classList.add("report-filter-grid");row.closest(".card")?.classList.add("report-filter-card")}}const designRootIds=[
+"app","modal","calPopup","mobileBar","pwaWelcome"],dirtyRoots=new Set;let fullDesign=true;const designObserver=new MutationObserver(schedule);function observeDesignRoots(){
+for(const id of designRootIds){const root=document.getElementById(id);if(root)designObserver.observe(root,{childList:true,subtree:true})}designObserver.observe(
+document.body,{childList:true})}function enhance(){const appChanged=fullDesign||dirtyRoots.has("app"),modalChanged=fullDesign||dirtyRoots.has("modal"),roots=fullDesign?
+[document]:[...dirtyRoots].map(id=>document.getElementById(id)).filter(Boolean),tableSelector=[appChanged?"#app table":"",modalChanged?"#modalBody table":""].filter(
+Boolean).join(",");dirtyRoots.clear();fullDesign=false;designObserver.disconnect();try{if(appChanged){polishReportFilters();mobileExperience();polishExperience()}
+labelPlaceholderInputs(appChanged,modalChanged);updateDesign(appChanged);decorateIcons(roots);const tables=tableSelector?[...document.querySelectorAll(tableSelector)].
+filter(table=>!table.closest(".qb-page")):[];for(const table of tables){if(!table.dataset.responsiveSized&&table.dataset.mobileLayout!=="compact"){const columns=Math.
+max(1,...[...table.rows].slice(0,3).map(row=>[...row.cells].reduce((n,cell)=>n+cell.colSpan,0)));table.style.minWidth=(columns>=4?columns*120:Math.min(380,columns*
+140))+"px";table.dataset.responsiveSized="1"}}for(const container of queryRoots(roots,".table-scroll")){if(container.closest(".qb-page"))continue;if(!container.
+hasAttribute("tabindex")){container.tabIndex=0;container.setAttribute("role","region");container.setAttribute("aria-label","جدول با پیمایش افقی")}}
 for(const table of tables){if(table.dataset.mobileLayout==="compact"||table.closest(".responsive-scroll,.table-scroll"))continue;const wrap=document.createElement(
 "div");wrap.className="responsive-scroll";wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","جدول؛ برای دیدن ستون‌های دیگر افقی \
 پیمایش کنید");table.before(wrap);wrap.append(table)}styleDataTables(tables);for(const grid of appChanged?document.querySelectorAll("#app .schedule-gri\
