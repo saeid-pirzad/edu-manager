@@ -61,7 +61,6 @@
   gap: 8px;
   padding: 7px 10px;
   border: 1px solid var(--theme-secondary-line);
-  border-inline-start: 3px solid var(--theme-highlight);
   background: var(--theme-secondary-soft);
   border-radius: 6px;
   break-after: avoid;
@@ -97,7 +96,6 @@
   padding: 6px 10px;
   background: #e9edf2;
   border: 0;
-  border-inline-start: 3px solid var(--theme-nav);
   border-radius: 6px;
   break-after: avoid;
 }

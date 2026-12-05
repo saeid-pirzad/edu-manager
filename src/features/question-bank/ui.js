@@ -796,6 +796,7 @@
       commit,
       preview,
       content,
+      render,
     });
     function unitLabel() {
       return bank.courses.find((c) => c.id === courseId)?.structure === "module"
@@ -1285,6 +1286,7 @@
       if (tab === "questions" || tab === "builder") {
         const toolbar = el("div", undefined, "qb-actions qb-toolbar");
         toolbar.classList.toggle("qb-course-required", !courseId);
+        toolbar.classList.toggle("qb-builder-course", tab === "builder");
         panel.append(toolbar);
         const course = select(
           toolbar,
@@ -1303,49 +1305,25 @@
             render();
           });
         };
-        const courseActions = el(
-          "div",
-          undefined,
-          "qb-actions qb-course-actions",
-        );
-        toolbar.append(courseActions);
-        entityMenu(
-          courseActions,
-          "درس",
-          Boolean(courseId),
-          () => manageCourse(),
-          () => manageCourse(true),
-          () =>
-            discard(() =>
-              removeCourse(bank.courses.find((c) => c.id === courseId)),
-            ),
-          [
-            [
-              "افزودن نمونهٔ یازدهم شبکه و نرم‌افزار",
-              () =>
-                discard(() =>
-                  confirmAction(
-                    "۲ درس، ۲۴ سؤال تألیفی و ۴ آزمون آزمایشی اضافه شوند؟ اطلاعات موجود حفظ می‌شود. این نمونه‌ها محتوای رسمی کتاب درسی نیستند و در پشتیبان بانک سؤال نیز ذخیره خواهند شد.",
-                    async () => {
-                      try {
-                        const next = root.EduQuestionBankSample.addTo(bank);
-                        if (await commit(next)) {
-                          courseId = "net11-web";
-                          unitId = "";
-                          tab = "questions";
-                          page = 0;
-                          render();
-                        }
-                      } catch (e) {
-                        error(e);
-                      }
-                    },
-                  ),
-                ),
-              false,
-            ],
-          ],
-        );
+        if (tab === "questions") {
+          const courseActions = el(
+            "div",
+            undefined,
+            "qb-actions qb-course-actions",
+          );
+          toolbar.append(courseActions);
+          entityMenu(
+            courseActions,
+            "درس",
+            Boolean(courseId),
+            () => manageCourse(),
+            () => manageCourse(true),
+            () =>
+              discard(() =>
+                removeCourse(bank.courses.find((c) => c.id === courseId)),
+              ),
+          );
+        }
       }
       if (tab === "exams") {
         exams(panel);
@@ -1353,10 +1331,19 @@
         const empty = el("div", undefined, "qb-empty");
         empty.insertAdjacentHTML("afterbegin", root.EduIcons.html("book"));
         empty.append(
-          el("h4", "ابتدا درس را انتخاب کنید"),
+          el(
+            "h4",
+            tab === "builder" && !bank.courses.length
+              ? "ابتدا درس را ایجاد کنید"
+              : "ابتدا درس را انتخاب کنید",
+          ),
           el(
             "p",
-            "درس این تب را انتخاب کنید. برای ساخت درس تازه، منوی بیشتر کنار انتخاب‌گر را باز کنید.",
+            tab === "builder"
+              ? bank.courses.length
+                ? "برای طراحی آزمون، ابتدا درس را انتخاب کنید. اگر در فهرست نیست، آن را در تب «بانک سؤال» ایجاد کنید."
+                : "در تب «بانک سؤال»، درس و سؤال‌های آن را ثبت کنید؛ سپس به این تب برگردید و درس را انتخاب کنید."
+              : "درس این تب را انتخاب کنید. برای ساخت درس تازه، منوی بیشتر کنار انتخاب‌گر را باز کنید.",
           ),
         );
         panel.append(empty);

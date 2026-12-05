@@ -2,10 +2,35 @@
 // Business regressions run only against the shared harness's isolated browser.
 // This never opens the user's profile or imports fixtures into their school data.
 const { main } = require("./data-integrity.cjs");
+const fs = require("node:fs");
+const path = require("node:path");
+
+function inspectConfirmationSpacing() {
+  const panel = document.querySelector(".qb-page > .qb-confirm"),
+    page = panel.parentElement,
+    box = panel.getBoundingClientRect(),
+    header = page.querySelector(".qb-page-header").getBoundingClientRect(),
+    body = page.querySelector(".qb-body").getBoundingClientRect(),
+    style = getComputedStyle(panel),
+    observed = {
+      marginTop: style.marginTop,
+      marginBottom: style.marginBottom,
+      above: box.top - header.bottom,
+      below: body.top - box.bottom,
+    };
+  if (
+    observed.marginTop !== "16px" ||
+    observed.marginBottom !== "16px" ||
+    observed.above < 15.9 ||
+    observed.below < 15.9
+  )
+    throw Error(JSON.stringify(observed));
+  return true;
+}
 
 main({
   stage: "question-bank-business",
-  runExtra: async ({ evaluate, cases, delay, cdp }) => {
+  runExtra: async ({ evaluate, cases, delay, cdp, root }) => {
     const check = (name, result) => {
       const pass = result === true;
       cases.push({ name: `question bank business: ${name}`, pass });
@@ -104,6 +129,51 @@ main({
         const selected=tabs.filter(button=>button.getAttribute('aria-pressed')==='true');
         return tabs.length===3&&selected.length===1&&selected[0].textContent.trim()==='طراحی آزمون'
           &&tabs.filter(button=>button.getAttribute('aria-pressed')==='false').length===2;
+      })()`),
+    );
+    check(
+      "Back from a pristine exam form clears only its course and returns to selection without confirmation",
+      await evaluate(`(async()=>{
+        const bank=await EduQuestionBankRepository.read();
+        window.__businessBuilderBack={bank:JSON.stringify(bank),exams:JSON.stringify(bank.exams),school:JSON.stringify(db),
+          fields:()=>JSON.stringify([...document.querySelectorAll('.qb-builder input,.qb-builder select,.qb-builder textarea')].map(field=>({type:field.type,value:field.value,checked:field.type==='checkbox'?field.checked:undefined})))};
+        __qbBusiness.click('بازگشت');
+        const page=document.querySelector('.qb-page');
+        const observed={noConfirmation:!page.querySelector('.qb-confirm'),courseCleared:page.querySelector('.qb-builder-course select').value==='',formClosed:!page.querySelector('form,.qb-builder'),guidance:page.querySelector('.qb-empty h4')?.textContent==='ابتدا درس را انتخاب کنید',sameTab:[...page.querySelectorAll('.qb-tabs button')].find(button=>button.getAttribute('aria-pressed')==='true')?.textContent.trim()==='طراحی آزمون',clean:!EduQuestionBankUI.hasPendingChanges(),bankUnchanged:JSON.stringify(await EduQuestionBankRepository.read())===__businessBuilderBack.bank};
+        if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify(observed));
+        __qbBusiness.chooseCourse('business-a');return true;
+      })()`),
+    );
+    check(
+      "Back from a dirty exam requests confirmation and cancellation preserves the same form, course, units and edited fields",
+      await evaluate(`(async()=>{
+        __qbBusiness.click('انتخاب همه');
+        for(const [label,value] of [['عنوان آزمون','پیش‌نویس بازگشت آزمون'],['نام مدرسه (اختیاری)','مدرسه پیش‌نویس'],['نام دبیر (اختیاری)','دبیر پیش‌نویس'],['مدت آزمون (دقیقه)','45'],['نمرهٔ کل آزمون','12.5'],['تعداد چهارگزینه‌ای','1'],['تعداد تشریحی','1']])__qbBusiness.fill(label,value);
+        const probe=__businessBuilderBack;probe.form=document.querySelector('.qb-builder');probe.values=probe.fields();
+        __qbBusiness.click('بازگشت');
+        const confirmation=document.querySelector('.qb-confirm');
+        if(!confirmation)throw Error('Dirty exam Back silently discarded the draft');
+        const guarded=confirmation.textContent.includes('ذخیره نشده')&&document.querySelector('.qb-builder')===probe.form&&document.querySelector('.qb-builder-course select').value==='business-a';
+        __qbBusiness.cancel();
+        const observed={guarded,confirmationClosed:!document.querySelector('.qb-confirm'),sameForm:document.querySelector('.qb-builder')===probe.form,sameCourse:document.querySelector('.qb-builder-course select').value==='business-a',fieldsPreserved:probe.fields()===probe.values,unitsSelected:document.querySelectorAll('.qb-builder-units input:checked').length===2,stillDirty:EduQuestionBankUI.hasPendingChanges(),bankUnchanged:JSON.stringify(await EduQuestionBankRepository.read())===probe.bank};
+        if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify(observed));return true;
+      })()`),
+    );
+    check(
+      "confirmed exam Back clears its scope and discarded draft without resurrecting it through tabs or reselection or changing saved exams",
+      await evaluate(`(async()=>{
+        const probe=__businessBuilderBack;
+        __qbBusiness.click('بازگشت');__qbBusiness.confirm();
+        const cleared=!document.querySelector('.qb-confirm,.qb-builder')&&document.querySelector('.qb-builder-course select').value===''&&document.querySelector('.qb-empty h4')?.textContent==='ابتدا درس را انتخاب کنید'&&!EduQuestionBankUI.hasPendingChanges();
+        __qbBusiness.click('بانک سؤال');
+        const questionScope=document.querySelector('.qb-toolbar select').value==='business-a'&&document.querySelector('.qb-section-picker select').value==='';
+        __qbBusiness.click('طراحی آزمون');
+        const staysCleared=document.querySelector('.qb-builder-course select').value===''&&!document.querySelector('.qb-builder')&&!!document.querySelector('.qb-empty');
+        __qbBusiness.chooseCourse('business-a');
+        const freshForm=document.querySelector('.qb-builder')!==probe.form&&__qbBusiness.field('عنوان آزمون').value===''&&__qbBusiness.field('نام مدرسه (اختیاری)').value===''&&__qbBusiness.field('نام دبیر (اختیاری)').value===''&&__qbBusiness.field('مدت آزمون (دقیقه)').value==='60'&&__qbBusiness.field('نمرهٔ کل آزمون').value==='20'&&[...document.querySelectorAll('.qb-count-field input')].every(input=>input.value==='0');
+        const bank=await EduQuestionBankRepository.read(),observed={cleared,questionScope,staysCleared,freshForm,noSelectedUnits:document.querySelectorAll('.qb-builder-units input').length===2&&!document.querySelector('.qb-builder-units input:checked'),clean:!EduQuestionBankUI.hasPendingChanges(),bankUnchanged:JSON.stringify(bank)===probe.bank,examsUnchanged:JSON.stringify(bank.exams)===probe.exams,schoolUnchanged:JSON.stringify(db)===probe.school};
+        delete window.__businessBuilderBack;
+        if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify(observed));return true;
       })()`),
     );
     check(
@@ -215,6 +285,7 @@ main({
     );
     await evaluate(`(async()=>{
       await EduQuestionBankUI.open();
+      __qbBusiness.click('بانک سؤال');
       __qbBusiness.chooseCourse('business-a');__qbBusiness.click('ویرایش درس');
       const repository=EduQuestionBankRepository;
       window.__businessSaveOriginal=repository.save;
@@ -270,6 +341,7 @@ main({
     );
     await evaluate(`(async()=>{
       __qbBusiness.click('بستن');__qbBusiness.confirm();await EduQuestionBankUI.open();
+      __qbBusiness.click('بانک سؤال');
       __qbBusiness.chooseCourse('business-a');__qbBusiness.click('درس جدید');
       __qbBusiness.fill('عنوان درس','ریاضی نمونه');__qbBusiness.submit();
     })()`);
@@ -309,7 +381,7 @@ main({
       service.subscribe=listener=>{listeners.add(listener);listener(state);return()=>listeners.delete(listener);};
       service.init=async()=>{};service.state=()=>state;service.supported=()=>true;
       try{
-        await EduQuestionBankUI.open();__qbBusiness.chooseCourse('business-a');__qbBusiness.click('ویرایش درس');__qbBusiness.submit();await settled();
+        await EduQuestionBankUI.open();__qbBusiness.click('بانک سؤال');__qbBusiness.chooseCourse('business-a');__qbBusiness.click('ویرایش درس');__qbBusiness.submit();await settled();
         const warningShown=document.querySelector('.qb-message').textContent.includes('FILE-PERMISSION-PROBE');
         emit({state:'active',connected:true,message:'FILE-ACTIVE-PROBE'});
         const activeClears=warningShown&&document.querySelector('.qb-message').hidden;
@@ -396,6 +468,28 @@ main({
       "changing course with an unsaved plan requires confirmation",
       await evaluate(`!!document.querySelector('.qb-confirm')`),
     );
+    for (const width of [390, 1440]) {
+      await cdp("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await delay(80);
+      check(
+        `the draft confirmation has 16px outer margins and real clearance from the heading and editor at ${width}`,
+        await evaluate("(" + inspectConfirmationSpacing.toString() + ")()"),
+      );
+      await evaluate(
+        "document.querySelector('.qb-confirm').scrollIntoView({block:'center',behavior:'instant'})",
+      );
+      const shot = await cdp("Page.captureScreenshot", { format: "png" });
+      fs.mkdirSync(path.join(root, ".cache"), { recursive: true });
+      fs.writeFileSync(
+        path.join(root, ".cache", `question-bank-confirmation-${width}.png`),
+        Buffer.from(shot.data, "base64"),
+      );
+    }
     await evaluate(`__qbBusiness.cancel()`);
     check(
       "cancelling a course switch restores the picker and keeps scope and draft",
@@ -585,6 +679,7 @@ main({
           const message=panel.querySelector('p'),text=message.getBoundingClientRect();
           return panel.tagName==='SECTION'&&panel.parentElement===page&&!document.querySelector('dialog:modal')
             &&box.left>=0&&box.right<=innerWidth+1&&box.top>=0&&box.bottom<=bounds.bottom+1
+            &&(${inspectConfirmationSpacing.toString()})()
             &&getComputedStyle(message).overflowY==='auto'&&message.scrollHeight>message.clientHeight
             &&[...panel.querySelectorAll('button')].every(button=>{
               const b=button.getBoundingClientRect();
@@ -675,6 +770,7 @@ main({
       ),
     );
     await evaluate(`(async()=>{__qbBusiness.click('بستن');await EduQuestionBankUI.open();
+      __qbBusiness.click('بانک سؤال');
       __qbBusiness.chooseCourse('business-a');__qbBusiness.click('ویرایش درس');
       __qbBusiness.click('حذف درس');__qbBusiness.confirm();})()`);
     await waitFor(`!document.querySelector('.qb-form')`);

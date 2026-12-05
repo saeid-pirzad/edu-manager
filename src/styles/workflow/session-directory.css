@@ -143,7 +143,6 @@
       var(--theme-surface) 60%,
       var(--theme-primary-soft)
     );
-    box-shadow: inset -3px 0 0 var(--theme-primary);
   }
   #app button.session-open {
     display: grid;

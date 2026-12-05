@@ -33,7 +33,6 @@
   margin-bottom: 16px;
 }
 .dashboard-entity {
-  border-inline-start: 4px solid var(--brand-red, #ed1c24);
   box-shadow: 0 4px 16px #2d344008;
 }
 .dashboard-entity-info p {
@@ -74,12 +73,6 @@
 #app .student-avatar {
   background: var(--theme-teal-soft, #fffaed);
   color: var(--theme-teal, #7c5105);
-}
-#app .lesson-item {
-  border-inline-start: 3px solid var(--brand-orange, #fcaf17);
-}
-#app .session-card {
-  border-inline-start: 3px solid var(--status-success-fill, #19775c);
 }
 #app .assessment-stage > summary {
   background: var(--theme-teal-soft, #fffaed);

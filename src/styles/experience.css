@@ -209,9 +209,6 @@
     flex-shrink: 0;
     font-size: 0.7rem;
   }
-  .list-item[role="link"] {
-    border-inline-start: 3px solid var(--theme-primary-line);
-  }
   .card > h3 {
     line-height: 1.8;
   }

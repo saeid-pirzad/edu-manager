@@ -630,7 +630,9 @@ main({
       );
     };
     const captureEditor = async (name) => {
-      for (const width of [390, 768, 1440]) {
+      for (const width of name === "unit"
+        ? [320, 390, 768, 1440]
+        : [390, 768, 1440]) {
         await cdp("Emulation.setDeviceMetricsOverride", {
           width,
           height: 900,
@@ -666,6 +668,16 @@ main({
           `${name} form has no nested card or boxed field groups ${width}`,
           await evaluate("(" + inspectFlatEditor.toString() + ")()"),
         );
+        if (name === "unit")
+          check(
+            `the new chapter title spans the full form width and keeps save/back actions usable ${width}`,
+            await evaluate(`(()=>{
+              const form=document.querySelector('.qb-form[data-qb-editor="unit"]'),fields=form.querySelector('.qb-form-fields'),input=fields.querySelector('input'),label=input.closest('label'),actions=form.querySelector('.record-editor-actions'),save=actions.querySelector('button[type=submit]'),back=[...actions.querySelectorAll('button')].find(button=>button.textContent.trim()==='بازگشت');
+              const bounds=fields.getBoundingClientRect(),style=getComputedStyle(fields),left=bounds.left+parseFloat(style.paddingLeft)+parseFloat(style.borderLeftWidth),right=bounds.right-parseFloat(style.paddingRight)-parseFloat(style.borderRightWidth),labelBox=label.getBoundingClientRect(),inputBox=input.getBoundingClientRect(),labelStyle=getComputedStyle(label);
+              const observed={fullGrid:labelStyle.gridColumnStart==='1'&&labelStyle.gridColumnEnd==='-1',fullLabel:Math.abs(labelBox.left-left)<1&&Math.abs(labelBox.right-right)<1,fullInput:Math.abs(inputBox.left-left)<1&&Math.abs(inputBox.right-right)<1,actions:actions.querySelectorAll('button').length===2&&!!save&&!!back&&!save.disabled&&!back.disabled&&[save,back].every(button=>button.getBoundingClientRect().height>=44),noOverflow:[fields,label,input,actions,document.querySelector('.qb-body')].every(node=>node.scrollWidth<=node.clientWidth+1)};
+              if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify({observed,available:{left,right},label:labelBox.toJSON(),input:inputBox.toJSON(),columns:style.gridTemplateColumns}));return true;
+            })()`),
+          );
         const comparison = await evaluate(
           "(" + compareClassFormDesign.toString() + ")()",
         );
@@ -827,6 +839,26 @@ main({
         })()`,
       ),
     );
+    check(
+      "an empty exam workspace directs course creation to the question bank without exposing management actions or writing data",
+      await evaluate(`(async()=>{
+        const before=JSON.stringify(await EduQuestionBankRepository.read()),school=JSON.stringify(db);
+        document.querySelectorAll('.qb-tabs button')[1].click();
+        const page=document.querySelector('.qb-page'),picker=page.querySelector('.qb-builder-course select'),empty=page.querySelector('.qb-empty');
+        const observed={
+          noCourses:!(await EduQuestionBankRepository.read()).courses.length,
+          placeholder:picker?.value===''&&picker.options.length===1,
+          guidance:empty?.querySelector('h4')?.textContent==='ابتدا درس را ایجاد کنید'&&empty.querySelector('p')?.textContent.includes('بانک سؤال')&&empty.querySelector('p')?.textContent.includes('درس و سؤال‌های آن را ثبت کنید'),
+          noManagement:!page.querySelector('.qb-context-action,.qb-entity-menu,.qb-course-actions')&&![...page.querySelectorAll('button')].some(button=>/درس جدید|ویرایش درس|حذف درس|بیشتر درس/.test(button.textContent)),
+          noForm:!page.querySelector('form')
+        };
+        document.querySelector('.qb-tabs button').click();
+        observed.bankUnchanged=JSON.stringify(await EduQuestionBankRepository.read())===before;
+        observed.schoolUnchanged=JSON.stringify(db)===school;
+        if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify(observed));
+        return true;
+      })()`),
+    );
     for (const width of [320, 390, 768, 1440]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
         width,
@@ -854,7 +886,7 @@ main({
         check(
           `initial course and empty cards align with tabs ${index} ${width}`,
           await evaluate(
-            `(()=>{const tabs=document.querySelector('.qb-tabs').getBoundingClientRect();return ['.qb-course-required','.qb-panel>.qb-empty'].every(selector=>{const r=document.querySelector(selector).getBoundingClientRect();return Math.abs(r.left-tabs.left)<1&&Math.abs(r.right-tabs.right)<1;})&&document.querySelector('.qb-body').scrollWidth<=document.querySelector('.qb-body').clientWidth+1;})()`,
+            `(()=>{const tabs=document.querySelector('.qb-tabs').getBoundingClientRect(),builder=${index === 1};return ['.qb-course-required','.qb-panel>.qb-empty'].every(selector=>{const r=document.querySelector(selector).getBoundingClientRect();return Math.abs(r.left-tabs.left)<1&&Math.abs(r.right-tabs.right)<1;})&&(!builder||(!document.querySelector('.qb-page .qb-context-action,.qb-page .qb-entity-menu,.qb-page .qb-course-actions')&&document.querySelector('.qb-empty h4').textContent==='ابتدا درس را ایجاد کنید'))&&document.querySelector('.qb-body').scrollWidth<=document.querySelector('.qb-body').clientWidth+1;})()`,
           ),
         );
       }
@@ -968,6 +1000,28 @@ main({
         `(()=>{const picker=()=>document.querySelector('.qb-toolbar select'),tabs=()=>[...document.querySelectorAll('.qb-tabs button')].slice(0,2);const id=picker().value;picker().value='';picker().dispatchEvent(new Event('change'));const empty=!!document.querySelector('.qb-empty')&&tabs().every(b=>!b.disabled&&!b.hidden);picker().value=id;picker().dispatchEvent(new Event('change'));return empty&&!!document.querySelector('.qb-question-library');})()`,
       ),
     );
+    check(
+      "the exam designer only selects an existing course and explains where a missing course belongs without creating an exam or changing the question scope",
+      await evaluate(`(async()=>{
+        const before=JSON.stringify(await EduQuestionBankRepository.read()),school=JSON.stringify(db),questionCourse=document.querySelector('.qb-toolbar select').value;
+        __qbClick('طراحی آزمون');
+        let picker=document.querySelector('.qb-builder-course select');picker.value='';picker.dispatchEvent(new Event('change'));
+        picker=document.querySelector('.qb-builder-course select');
+        const empty=document.querySelector('.qb-empty'),page=document.querySelector('.qb-page');
+        const guidance=empty?.querySelector('h4')?.textContent==='ابتدا درس را انتخاب کنید'&&empty.querySelector('p')?.textContent.includes('اگر در فهرست نیست')&&empty.querySelector('p')?.textContent.includes('بانک سؤال');
+        const options=picker.value===''&&picker.options.length===2&&[...picker.options].some(option=>option.value===questionCourse&&option.textContent==='درس آزمایشی');
+        const emptyNoManagement=!page.querySelector('.qb-context-action,.qb-entity-menu,.qb-course-actions,form');
+        picker.value=questionCourse;picker.dispatchEvent(new Event('change'));
+        const selected=document.querySelector('.qb-builder-course select').value===questionCourse&&!!document.querySelector('.qb-builder')&&!page.querySelector('.qb-context-action,.qb-entity-menu,.qb-course-actions');
+        __qbClick('بانک سؤال');
+        const questionScope=document.querySelector('.qb-toolbar select').value===questionCourse&&!!document.querySelector('.qb-question-library');
+        const observed={guidance,options,emptyNoManagement,selected,questionScope,
+          bankUnchanged:JSON.stringify(await EduQuestionBankRepository.read())===before,
+          schoolUnchanged:JSON.stringify(db)===school};
+        if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify(observed));
+        return true;
+      })()`),
+    );
     await evaluate(
       `__qbClick('فصل جدید');__qbFill('عنوان فصل','بخش آزمایشی');document.querySelector('.qb-page form').requestSubmit();`,
     );
@@ -1006,7 +1060,7 @@ main({
     await captureEditor("question");
     check(
       "course, section and question cards match actual class creation forms at every editor viewport",
-      designComparisons.length === 9 &&
+      designComparisons.length === 10 &&
         designComparisons.every(({ pass }) => pass),
     );
     await evaluate(
@@ -1059,17 +1113,43 @@ main({
       })()`),
     );
     check(
-      "more menu supports keyboard navigation and direct deletion can be cancelled without changing data",
+      "the question-bank management menu supports keyboard navigation and cancelled deletion without changing data or the separate exam selection",
       await evaluate(`(async()=>{
         const before=JSON.stringify(await EduQuestionBankRepository.read());
+        const builderSnapshot=()=>JSON.stringify({course:document.querySelector('.qb-builder-course select').value,fields:[...document.querySelectorAll('.qb-builder input,.qb-builder select,.qb-builder textarea')].map(field=>({type:field.type,value:field.value,checked:field.type==='checkbox'?field.checked:undefined}))});
+        const builderBefore=builderSnapshot();
+        __qbClick('بانک سؤال');
+        if(document.querySelector('.qb-confirm'))throw Error('The clean exam scope unexpectedly prompted a discard');
+        const questionCourse=document.querySelector('.qb-toolbar select').value,questionUnit=document.querySelector('.qb-section-picker select').value;
         const trigger=document.querySelector('.qb-toolbar .qb-context-action');trigger.click();
         const menu=document.getElementById(trigger.getAttribute('aria-controls'));
         const items=[...menu.querySelectorAll('[role=menuitem]')];
-        const opened=menu.matches(':popover-open')&&items.length===4&&document.activeElement===items[0];
-        menu.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));const keyboard=document.activeElement===items[3]&&items[3].textContent==='افزودن نمونهٔ یازدهم شبکه و نرم‌افزار';
+        const opened=!menu.hidden&&trigger.getAttribute('aria-expanded')==='true'&&items.length===3&&document.activeElement===items[0];
+        menu.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));const keyboard=document.activeElement===items[2]&&items[2].textContent==='حذف درس';
         items[2].click();const confirmation=!!document.querySelector('.qb-confirm')&&!menu.matches(':popover-open');
         __qbClick('انصراف',document.querySelector('.qb-confirm'));
-        return opened&&keyboard&&confirmation&&JSON.stringify(await EduQuestionBankRepository.read())===before;
+        const questionPreserved=document.querySelector('.qb-toolbar select').value===questionCourse&&document.querySelector('.qb-section-picker select').value===questionUnit;
+        __qbClick('طراحی آزمون');
+        return opened&&keyboard&&confirmation&&questionPreserved&&builderSnapshot()===builderBefore&&!document.querySelector('.qb-page .qb-context-action,.qb-page .qb-entity-menu')&&JSON.stringify(await EduQuestionBankRepository.read())===before;
+      })()`),
+    );
+    check(
+      "an unsaved exam draft survives cancelled navigation to course management and is discarded only after explicit confirmation",
+      await evaluate(`(async()=>{
+        const before=JSON.stringify(await EduQuestionBankRepository.read()),school=JSON.stringify(db),form=document.querySelector('.qb-builder'),course=document.querySelector('.qb-builder-course select').value;
+        const selected=()=>JSON.stringify([...document.querySelectorAll('.qb-unit-selection input[type=checkbox]')].map(input=>({id:input.value,checked:input.checked})));
+        const sections=selected();__qbFill('عنوان آزمون','پیش‌نویسِ حفظ‌شدهٔ طراحی آزمون');
+        __qbClick('بانک سؤال');
+        const confirmation=document.querySelector('.qb-confirm');
+        const guarded=!!confirmation&&document.querySelector('.qb-builder')===form&&confirmation.textContent.includes('ذخیره نشده')&&!document.querySelector('.qb-page .qb-context-action,.qb-page .qb-entity-menu');
+        if(!confirmation)throw Error('The unsaved exam draft was silently discarded');
+        __qbClick('انصراف',confirmation);
+        const preserved=document.querySelector('.qb-builder')===form&&document.querySelector('.qb-builder-course select').value===course&&selected()===sections&&[...form.querySelectorAll('label')].find(label=>label.firstChild.textContent==='عنوان آزمون').querySelector('input').value==='پیش‌نویسِ حفظ‌شدهٔ طراحی آزمون';
+        __qbClick('بانک سؤال');__qbClick('تأیید',document.querySelector('.qb-confirm'));__qbClick('طراحی آزمون');
+        const explicitDiscard=document.querySelector('.qb-builder')!==form&&document.querySelector('.qb-builder-course select').value===course&&selected()===sections&&[...document.querySelectorAll('.qb-builder label')].find(label=>label.firstChild.textContent==='عنوان آزمون').querySelector('input').value==='';
+        const observed={guarded,preserved,explicitDiscard,bankUnchanged:JSON.stringify(await EduQuestionBankRepository.read())===before,schoolUnchanged:JSON.stringify(db)===school};
+        if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify(observed));
+        return true;
       })()`),
     );
     await evaluate(
@@ -1392,7 +1472,7 @@ main({
             `Array.from(document.querySelectorAll('.qb-course-actions>button,.qb-tabs button,.qb-form>.record-editor-actions>button'),b=>({text:b.textContent,tab:!!b.closest('.qb-tabs'),height:b.getBoundingClientRect().height,width:b.clientWidth,scroll:b.scrollWidth}))`,
           );
           const fits =
-            actions.length === 6 &&
+            actions.length === 5 &&
             actions.filter((action) => action.tab).length === 3 &&
             actions.every(
               (b) =>
@@ -1413,9 +1493,9 @@ main({
         }
         if (view === "builder")
           check(
-            `builder course selector and menu button have identical height and alignment ${width}`,
+            `builder course selection is full-width and has no course-management menu or buttons ${width}`,
             await evaluate(
-              `(()=>{const row=document.querySelector('.qb-builder-course'),select=row.querySelector('select').getBoundingClientRect(),button=row.querySelector('.qb-context-action').getBoundingClientRect();return Math.abs(select.height-button.height)<1&&Math.abs(select.top-button.top)<1&&Math.abs(select.bottom-button.bottom)<1&&button.height>=44&&Math.abs(button.width-button.height)<1&&row.scrollWidth<=row.clientWidth+1;})()`,
+              `(()=>{const row=document.querySelector('.qb-builder-course'),select=row.querySelector('select').getBoundingClientRect(),bounds=row.getBoundingClientRect(),style=getComputedStyle(row),left=bounds.left+parseFloat(style.paddingLeft)+parseFloat(style.borderLeftWidth),right=bounds.right-parseFloat(style.paddingRight)-parseFloat(style.borderRightWidth);const observed={oneColumn:style.gridTemplateColumns.split(' ').length===1,fullWidth:Math.abs(select.left-left)<1&&Math.abs(select.right-right)<1,touch:select.height>=44,noManagement:!document.querySelector('.qb-page .qb-context-action,.qb-page .qb-entity-menu,.qb-page .qb-course-actions')&&![...document.querySelectorAll('.qb-page button')].some(button=>/درس جدید|ویرایش درس|حذف درس|بیشتر درس/.test(button.textContent)),noOverflow:row.scrollWidth<=row.clientWidth+1};if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify({observed,select:select.toJSON(),row:bounds.toJSON(),grid:style.gridTemplateColumns}));return true;})()`,
             ),
           );
         if (view === "builder")

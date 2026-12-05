@@ -1,4 +1,7 @@
 @media screen {
+  .qb-toolbar.qb-builder-course {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .qb-body:has(.qb-builder) > .qb-tabs {
     margin-inline-end: var(--qb-builder-scrollbar, 0px);
   }
@@ -31,7 +34,7 @@
   .qb-builder .qb-builder-course {
     --qb-course-control-size: 44px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--qb-course-control-size);
+    grid-template-columns: minmax(0, 1fr);
     align-items: end;
     gap: 8px;
     margin: 0 0 10px;
@@ -50,31 +53,6 @@
     margin: 0;
     padding-block: 6px !important;
     border-radius: 8px !important;
-  }
-  #app .qb-builder .qb-builder-course > .qb-course-actions {
-    display: flex;
-    align-items: center;
-    padding: 0;
-    margin: 0;
-  }
-  #app
-    .qb-page
-    .qb-body
-    .qb-builder
-    .qb-builder-course
-    button.qb-context-action {
-    box-sizing: border-box;
-    flex: 0 0 var(--qb-course-control-size);
-    width: var(--qb-course-control-size);
-    min-width: var(--qb-course-control-size);
-    height: var(--qb-course-control-size) !important;
-    min-height: var(--qb-course-control-size) !important;
-    margin: 0;
-    padding: 0 !important;
-    border-radius: 8px;
-  }
-  .qb-builder .qb-builder-course .qb-context-action > .ui-button-label {
-    display: none;
   }
   .qb-builder-units {
     display: grid;
@@ -239,8 +217,5 @@
   }
   .qb-builder .qb-count-title {
     font-size: 10px;
-  }
-  .qb-builder .qb-builder-course .qb-context-action > .ui-button-label {
-    display: none;
   }
 }

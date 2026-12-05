@@ -15,6 +15,7 @@
     commit,
     preview,
     content,
+    render,
   }) {
     function builder(parent) {
       const f = form(
@@ -277,7 +278,16 @@
             : "مدت آزمون را از ۱ تا ۶۰۰ دقیقه وارد کنید.",
         );
       };
-      saveButton(f, "ساخت آزمون");
+      saveButton(f, "ساخت آزمون", () => {
+        state.courseId = "";
+        state.unitId = "";
+        Object.assign(tabScopes.builder, {
+          courseId: "",
+          unitId: "",
+          unitIds: [],
+        });
+        render();
+      });
       requestAnimationFrame(() => {
         if (!f.isConnected) return;
         const fields = f.querySelector(".qb-form-fields");

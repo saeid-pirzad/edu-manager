@@ -2,7 +2,8 @@
 const fs = require("node:fs"),
   os = require("node:os"),
   path = require("node:path"),
-  { main } = require("./data-integrity.cjs");
+  { main } = require("./data-integrity.cjs"),
+  { settleThemePaint } = require("./theme-browser.cjs");
 
 async function seedReminders() {
   const year = EduAcademicYear.current(),
@@ -314,6 +315,8 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
           code: "Tab",
           windowsVirtualKeyCode: 9,
         });
+        // Inspect the native focus ring after its finite CSS transition.
+        await evaluate("(" + settleThemePaint.toString() + ")()");
         const focus = await evaluate(`(()=>{
           const button=document.activeElement,style=getComputedStyle(button);
           return {action:button.id||button.dataset.workspaceAction,inside:!!button.closest('.attendance-reminder-dialog'),
@@ -557,6 +560,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
             code: "Tab",
             windowsVirtualKeyCode: 9,
           });
+        await evaluate("(" + settleThemePaint.toString() + ")()");
         const focus =
           await evaluate(`(()=>{const e=document.activeElement,s=getComputedStyle(e);return {id:e.id,visible:e.getClientRects().length>0,
           focusVisible:e.matches(':focus-visible'),outline:s.outlineStyle,width:parseFloat(s.outlineWidth),ring:(${inspectFieldFocusRing.toString()})(e)}})()`);

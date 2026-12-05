@@ -71,7 +71,6 @@
   color: var(--status-danger);
 }
 .dashboard-work-notice {
-  border-inline-start: 3px solid var(--status-warning-fill);
   padding: 10px 12px;
   background: var(--status-warning-soft);
   border-radius: 8px;

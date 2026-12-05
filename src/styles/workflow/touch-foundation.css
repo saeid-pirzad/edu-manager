@@ -888,15 +888,9 @@
     justify-content: center;
     gap: 10px;
   }
-  .dashboard-entity:nth-child(3n + 2) {
-    border-inline-start-color: var(--status-success-fill);
-  }
   .dashboard-entity:nth-child(3n + 2) .dashboard-entity-symbol {
     background: var(--status-success-soft);
     color: var(--touch-teal);
-  }
-  .dashboard-entity:nth-child(3n) {
-    border-inline-start-color: var(--status-warning-fill);
   }
   .dashboard-entity:nth-child(3n) .dashboard-entity-symbol {
     background: var(--theme-primary-soft);
@@ -944,7 +938,6 @@
   }
   :is(#modalBody, .qb-body) .record-editor-context {
     background: var(--theme-primary-soft);
-    border-inline-start: 3px solid var(--brand-orange);
     border-radius: 12px;
     padding: 14px;
   }

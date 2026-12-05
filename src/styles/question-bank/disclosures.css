@@ -71,7 +71,7 @@
   padding: 10px 16px;
   border: 0;
   border-bottom: 1px solid var(--status-warning-line);
-  margin: 0;
+  margin: 16px 0;
   background: var(--status-warning-soft);
   color: var(--theme-ink);
   font: inherit;

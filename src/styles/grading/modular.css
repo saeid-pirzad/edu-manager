@@ -10,11 +10,11 @@
   }
   .modular-gradebook .assessment-student:focus-within {
     background: var(--theme-surface-subtle);
-    box-shadow: inset -3px 0 0 var(--theme-primary-line);
+    box-shadow: inset 0 0 0 1px var(--theme-primary-line);
   }
   .modular-gradebook .assessment-student[data-edit-state="error"] {
     background: var(--status-danger-soft);
-    box-shadow: inset -3px 0 0 var(--status-danger-fill);
+    box-shadow: inset 0 0 0 1px var(--status-danger-fill);
   }
   .gradebook
     .assessment-student[data-edit-state="pending"]

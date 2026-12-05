@@ -22,6 +22,8 @@
     tabScopes,
     confirmAction,
   }) {
+    let closeOpenMenu = null;
+
     function form(parent, submit, { title, subtitle, kind }) {
       const panel = el(
         "details",
@@ -57,7 +59,7 @@
       parent.append(panel);
       return f;
     }
-    function saveButton(f, label = "ذخیره") {
+    function saveButton(f, label = "ذخیره", onBack = render) {
       const b = el("button", label);
       b.type = "submit";
       b.className = "ui-button ui-button-flat";
@@ -70,7 +72,7 @@
         "record-editor-actions qb-field-wide",
       );
       actions.append(b);
-      button("بازگشت", () => discard(render), actions);
+      button("بازگشت", () => discard(onBack), actions);
       const fields = el(
         "div",
         undefined,
@@ -79,64 +81,150 @@
       fields.append(...f.childNodes);
       f.append(fields, actions);
     }
-    function entityMenu(
-      parent,
-      label,
-      selected,
-      add,
-      edit,
-      remove,
-      extra = [],
-    ) {
+    function entityMenu(parent, label, selected, add, edit, remove) {
       const trigger = contextAction(`بیشتر ${label}`, () => {}, parent);
       trigger.querySelector("svg")?.remove();
       trigger.insertAdjacentHTML("afterbegin", root.EduIcons.html("more"));
       const menu = el("div", undefined, "qb-entity-menu");
       menu.id = `qb-menu-${crypto.randomUUID()}`;
-      menu.setAttribute("popover", "auto");
+      // Older browsers treat an unsupported popover as an ordinary visible div.
+      // Keep an explicit closed state and fall back if any native step fails.
+      menu.hidden = true;
+      let nativePopover =
+        typeof menu.showPopover === "function" &&
+        typeof menu.hidePopover === "function";
+      if (nativePopover) {
+        try {
+          menu.matches(":popover-open");
+          // Own dismissal too: auto light-dismiss can race a second trigger click.
+          menu.setAttribute("popover", "manual");
+        } catch {
+          nativePopover = false;
+        }
+      }
       menu.setAttribute("role", "menu");
       menu.setAttribute("aria-label", `مدیریت ${label}`);
       parent.append(menu);
       trigger.setAttribute("aria-haspopup", "menu");
       trigger.setAttribute("aria-controls", menu.id);
       trigger.setAttribute("aria-expanded", "false");
+      let opened = false,
+        removeListeners = () => {};
+      function useFallback() {
+        nativePopover = false;
+        menu.removeAttribute("popover");
+      }
+      function close(restoreFocus = false) {
+        if (!opened) return;
+        opened = false;
+        removeListeners();
+        if (nativePopover) {
+          try {
+            if (menu.matches(":popover-open")) menu.hidePopover();
+            if (menu.matches(":popover-open")) useFallback();
+          } catch {
+            useFallback();
+          }
+        }
+        menu.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+        if (closeOpenMenu === close) closeOpenMenu = null;
+        if (restoreFocus && trigger.isConnected)
+          trigger.focus({ preventScroll: true });
+      }
       const actions = [
         [`${label} جدید`, add, false],
         [`ویرایش ${label}`, edit, !selected],
         [`حذف ${label}`, remove, !selected],
-        ...extra,
       ].map(([title, action, disabled]) => {
         const item = button(
           title,
           () => {
-            menu.hidePopover();
-            trigger.focus();
+            if (disabled || !state.alive || !menu.isConnected) return;
+            close(true);
             action();
           },
           menu,
         );
         item.setAttribute("role", "menuitem");
+        item.tabIndex = -1;
         item.disabled = disabled;
         return item;
       });
-      trigger.onclick = () => {
-        if (menu.matches(":popover-open")) return menu.hidePopover();
-        menu.showPopover();
+      function open(last = false) {
+        if (!state.alive || !trigger.isConnected) return;
+        closeOpenMenu?.();
+        menu.hidden = false;
+        if (nativePopover) {
+          try {
+            menu.showPopover();
+            if (!menu.matches(":popover-open")) useFallback();
+          } catch {
+            useFallback();
+          }
+        }
+        opened = true;
+        closeOpenMenu = close;
+        trigger.setAttribute("aria-expanded", "true");
         const rect = trigger.getBoundingClientRect();
         menu.style.left = `${Math.max(8, Math.min(rect.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8))}px`;
         menu.style.top = `${Math.max(8, Math.min(rect.bottom + 6, innerHeight - menu.offsetHeight - 8))}px`;
-        actions.find((item) => !item.disabled)?.focus();
+        const enabled = actions.filter((item) => !item.disabled);
+        (last ? enabled.at(-1) : enabled[0])?.focus({ preventScroll: true });
+        const outside = (event) => {
+          if (!menu.contains(event.target) && !trigger.contains(event.target))
+            close();
+        };
+        const escape = (event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            close(true);
+          }
+        };
+        const moved = (event) => {
+          if (event.target === root || !menu.contains(event.target)) close();
+        };
+        const detached = new MutationObserver(() => {
+          if (!menu.isConnected || !trigger.isConnected || !state.alive)
+            close();
+        });
+        document.addEventListener("click", outside, true);
+        document.addEventListener("focusin", outside);
+        document.addEventListener("keydown", escape, true);
+        root.addEventListener("resize", moved);
+        root.addEventListener("scroll", moved, true);
+        detached.observe(document.body, { childList: true, subtree: true });
+        removeListeners = () => {
+          document.removeEventListener("click", outside, true);
+          document.removeEventListener("focusin", outside);
+          document.removeEventListener("keydown", escape, true);
+          root.removeEventListener("resize", moved);
+          root.removeEventListener("scroll", moved, true);
+          detached.disconnect();
+          removeListeners = () => {};
+        };
+      }
+      trigger.onclick = () => {
+        if (opened) close(true);
+        else open();
+      };
+      trigger.onkeydown = (event) => {
+        if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+          event.preventDefault();
+          open(event.key === "ArrowUp");
+        }
       };
       menu.addEventListener("toggle", () => {
-        trigger.setAttribute(
-          "aria-expanded",
-          String(menu.matches(":popover-open")),
-        );
+        if (nativePopover && !menu.matches(":popover-open")) close();
       });
       menu.onkeydown = (event) => {
         const enabled = actions.filter((item) => !item.disabled);
         const index = enabled.indexOf(document.activeElement);
-        if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+        if (
+          opened &&
+          enabled.length &&
+          ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)
+        ) {
           event.preventDefault();
           const next =
             event.key === "Home"
@@ -150,8 +238,7 @@
           enabled[next].focus();
         } else if (event.key === "Escape") {
           event.preventDefault();
-          menu.hidePopover();
-          trigger.focus();
+          close(true);
         }
       };
     }
@@ -286,6 +373,7 @@
           },
         );
         const name = field(f, `عنوان ${unitLabel()}`, existing?.title || "");
+        name.parentElement.classList.add("qb-field-wide");
         name.placeholder = `${unitLabel()} اول`;
         if (existing) {
           const remove = button(

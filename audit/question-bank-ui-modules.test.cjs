@@ -121,7 +121,7 @@ function descendants(node) {
   return node.children.flatMap((child) => [child, ...descendants(child)]);
 }
 
-function formFixture() {
+function formFixture({ onDiscard } = {}) {
   const view = dom(),
     inputs = [],
     errors = [],
@@ -192,7 +192,7 @@ function formFixture() {
       new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(
         value,
       ),
-    discard: (action) => action(),
+    discard: (action) => (onDiscard ? onDiscard(action) : action()),
     render: () => {
       renders++;
     },
@@ -382,6 +382,21 @@ test("question editor rejects visually duplicated Persian choices without commit
   assert.match(f.errors[0].message, /چهار پاسخ متمایز/);
 });
 
+test("new and edited section titles use the existing full-row field layout", () => {
+  for (const edit of [false, true]) {
+    const f = formFixture();
+    f.forms.manageUnit(edit ? f.state.bank.units[0] : undefined);
+    assert.equal(f.form().dataset.qbEditor, "unit");
+    assert.ok(
+      f
+        .input("عنوان فصل")
+        .parentElement.className.split(" ")
+        .includes("qb-field-wide"),
+    );
+    assert.equal(f.saved.length, 0);
+  }
+});
+
 test("unit editor reads live course and bank state when its deferred submit runs", async () => {
   const f = formFixture();
   f.forms.manageUnit();
@@ -425,6 +440,68 @@ test("import callbacks preserve destination guards, pending state and scoped com
   options.onClose();
   assert.equal(f.state.dirty, false);
   assert.equal(f.renders(), 1);
+});
+
+test("builder back delegates to the discard guard before clearing only its selected course and sections", () => {
+  for (const deferred of [false, true]) {
+    let pending;
+    const f = formFixture({
+      onDiscard: deferred ? (action) => (pending = action) : undefined,
+    });
+    f.state.tab = "builder";
+    Object.assign(f.deps.tabScopes.builder, {
+      courseId: "course",
+      unitId: "unit",
+      unitIds: ["unit"],
+    });
+    f.deps.tabScopes.questions = { courseId: "course", unitId: "unit" };
+    const bank = JSON.stringify(f.state.bank);
+    f.builder.builder(f.content);
+    f.input("عنوان آزمون").value = deferred ? "پیش‌نویس آزمون" : "";
+    const back = f.nodes.findLast(
+      (node) => node.tag === "button" && node.textContent === "بازگشت",
+    );
+    back.onclick();
+    if (deferred) {
+      assert.equal(typeof pending, "function");
+      assert.equal(f.state.courseId, "course");
+      assert.equal(f.state.unitId, "unit");
+      assert.equal(f.input("عنوان آزمون").value, "پیش‌نویس آزمون");
+      assert.deepEqual(Array.from(f.deps.tabScopes.builder.unitIds), ["unit"]);
+      assert.equal(f.renders(), 0);
+      pending();
+    }
+    assert.equal(f.state.courseId, "");
+    assert.equal(f.state.unitId, "");
+    assert.deepEqual(JSON.parse(JSON.stringify(f.deps.tabScopes.builder)), {
+      courseId: "",
+      unitId: "",
+      unitIds: [],
+    });
+    assert.deepEqual(f.deps.tabScopes.questions, {
+      courseId: "course",
+      unitId: "unit",
+    });
+    assert.equal(f.state.tab, "builder");
+    assert.equal(f.renders(), 1);
+    assert.equal(JSON.stringify(f.state.bank), bank);
+    assert.equal(f.saved.length, 0);
+    assert.equal(f.previews.length, 0);
+  }
+});
+
+test("ordinary editor back retains its default render action without clearing course selection", () => {
+  const f = formFixture();
+  const bank = JSON.stringify(f.state.bank);
+  f.forms.manageUnit();
+  f.nodes
+    .findLast((node) => node.tag === "button" && node.textContent === "بازگشت")
+    .onclick();
+  assert.equal(f.state.courseId, "course");
+  assert.equal(f.state.unitId, "unit");
+  assert.equal(f.renders(), 1);
+  assert.equal(JSON.stringify(f.state.bank), bank);
+  assert.equal(f.saved.length, 0);
 });
 
 test("builder preserves section selection, capacity validity and generated exam submission", async () => {

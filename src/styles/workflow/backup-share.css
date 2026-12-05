@@ -68,7 +68,6 @@
   }
   :is(#modalBody, .qb-body) .backup-share .backup-share-note {
     padding: 10px 12px;
-    border-inline-start: 3px solid var(--theme-primary-line);
     border-radius: 6px;
     background: var(--theme-surface-subtle);
     font-size: 11px;

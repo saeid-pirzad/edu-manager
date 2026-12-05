@@ -85,7 +85,6 @@
 }
 .qb-import-status {
   padding: 10px 12px;
-  border-inline-start: 3px solid var(--status-info);
   border-radius: 8px;
   background: var(--status-info-soft);
 }

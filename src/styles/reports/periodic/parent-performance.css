@@ -25,7 +25,6 @@
   margin-top: 24px;
   padding: 14px;
   border: 1px solid var(--theme-primary-line);
-  border-inline-start: 4px solid var(--theme-primary);
   border-radius: 12px;
   background: var(--theme-surface);
   box-shadow: 0 3px 12px rgb(0 0 0 / 5%);

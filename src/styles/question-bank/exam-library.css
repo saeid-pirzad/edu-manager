@@ -6,7 +6,6 @@
   align-items: center;
   gap: 10px 16px;
   padding: 10px 12px;
-  border-inline-start: 3px solid var(--theme-primary-line);
 }
 .qb-exam-results {
   display: grid;

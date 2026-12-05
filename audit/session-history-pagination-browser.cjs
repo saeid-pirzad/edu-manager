@@ -57,6 +57,28 @@ main({
         })()`),
         );
         check(
+          "history uses calm date and count accents with uniform borders and no side stripe or shadow while preserving the compact layout " +
+            width,
+          await evaluate(`(()=>{
+          const section=document.querySelector('.session-setup-history'),header=section.querySelector('header'),title=header.querySelector('h4'),badge=header.querySelector('span');
+          const rect=e=>e.getBoundingClientRect(),style=e=>getComputedStyle(e),blue=color=>{const values=color.match(/[\\d.]+/g)?.slice(0,3).map(Number)||[];return values.length===3&&values[2]-values[0]>=20};
+          const titleBox=rect(title),badgeBox=rect(badge),rows=[...section.querySelectorAll('.session-setup-recent-item')];
+          return style(title).color===style(rows[0]).color&&blue(style(badge).color)&&style(badge).backgroundColor!=='rgba(0, 0, 0, 0)'&&style(badge).boxShadow==='none'&&style(badge).backgroundImage==='none'&&
+            titleBox.left>=badgeBox.right+7&&rect(header).height<=24&&style(title).fontSize==='13px'&&style(badge).fontSize==='11px'&&
+            rows.every((row,index)=>{
+              const box=rect(row),copy=row.querySelector('.session-setup-recent-copy'),date=copy.querySelector('strong'),meta=copy.querySelector('small'),arrow=row.querySelector('.session-setup-recent-arrow'),cs=style(row);
+              return box.height>=44&&box.height<=56&&cs.padding==='7px 10px'&&cs.borderRadius==='10px'&&
+                ['Top','Right','Bottom','Left'].every(side=>cs['border'+side+'Width']==='1px'&&cs['border'+side+'Style']==='solid'&&cs['border'+side+'Color']===cs.borderTopColor)&&
+                cs.boxShadow==='none'&&cs.backgroundImage==='none'&&['::before','::after'].every(pseudo=>{const ps=getComputedStyle(row,pseudo);return ['none','normal'].includes(ps.content)||ps.display==='none'})&&
+                blue(style(date).color)&&blue(style(arrow).color)&&style(arrow).boxShadow==='none'&&style(arrow).backgroundImage==='none'&&
+                style(date).color!==style(meta).color&&style(date).fontSize==='12px'&&style(meta).fontSize==='10px'&&
+                rect(copy).left>=rect(arrow).right+7&&rect(copy).right<=box.right-9&&
+                rect(arrow.querySelector('svg')).width===18&&rect(arrow.querySelector('svg')).height===18&&
+                row.scrollWidth<=row.clientWidth+1&&(!index||box.top>=rect(rows[index-1]).bottom+5);
+            });
+        })()`),
+        );
+        check(
           "all 18 dates remain reachable and ordered without changing the form or stored session data " +
             width,
           await evaluate(`(()=>{

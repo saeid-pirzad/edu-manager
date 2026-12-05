@@ -606,9 +606,6 @@
     padding: 12px;
     border-radius: 14px;
   }
-  #app .week-slot-list .week-slot.is-filled {
-    border-inline-start: 3px solid var(--theme-primary-line, #fbd0d1);
-  }
   #app .week-slot-list .week-period {
     grid-column: 1;
     grid-row: 1;

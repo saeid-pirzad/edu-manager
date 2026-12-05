@@ -29,7 +29,6 @@
   }
   #app :is(.dashboard-entity, .lesson-item, .student-profile) {
     border-color: var(--surface-line);
-    border-inline-start-color: var(--surface-line);
     box-shadow: var(--surface-inner-shadow);
   }
   #app .session-card:not(.is-today) {
@@ -122,14 +121,12 @@
   /* Focus belongs to the active card without moving it or hiding the control outline. */
   #app :is(.dashboard-entity, .lesson-item, .student-profile):focus-within {
     border-color: var(--surface-hover-line);
-    border-inline-start-color: var(--surface-hover-line);
     box-shadow: 0 0 0 2px var(--theme-focus-soft);
   }
 }
 @media screen and (hover: hover) and (pointer: fine) {
   #app :is(.dashboard-entity, .lesson-item, .student-profile):hover {
     border-color: var(--surface-hover-line);
-    border-inline-start-color: var(--surface-hover-line);
     box-shadow: var(--theme-shadow-md);
   }
   #app .create-panel:not([open]):hover,
