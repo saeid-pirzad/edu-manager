@@ -60,7 +60,12 @@ test("release verification and CI include the complete-year backup and full sess
   );
   assert.equal(
     manifest.scripts["test:session-history"],
-    "npm run build:check && node audit/session-history-pagination-browser.cjs",
+    "npm run build:check && node audit/session-history-pagination-browser.cjs && npm run test:teaching",
+  );
+  assert.equal(
+    manifest.scripts["test:teaching"],
+    "npm run build:check && node audit/session-teaching-browser.cjs",
+    "session teaching, complete backups and real report outputs must remain release checks",
   );
   assert.ok(
     manifest.scripts["check:release"]

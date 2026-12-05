@@ -48,16 +48,6 @@ function fixture() {
     context = vm.createContext({
       db: source,
       currentSessionId: session.id,
-      globalFilter: {
-        showAttendance: true,
-        showScores: true,
-        showPosNeg: true,
-        showHomework: true,
-        showPresentNames: true,
-        showAbsentNames: true,
-        showLateNames: true,
-        reportMode: "detailed",
-      },
       EduIcons: { html: () => "" },
       DAYS: [
         "Saturday",
@@ -97,11 +87,9 @@ function fixture() {
   context.window = context;
   for (const file of [
     "domain/reporting/attendance.js",
-    "domain/reporting/activity-report.js",
     "legacy/sessions/dialog.js",
     "legacy/ui/lesson.js",
     "legacy/ui/dashboard.js",
-    "legacy/reports/comprehensive.js",
   ])
     vm.runInContext(
       fs.readFileSync(path.join(__dirname, "../src", file), "utf8"),
@@ -150,20 +138,5 @@ test("today agenda never describes an empty historical roster as completed atten
     html = f.context.renderTodayAgenda();
   assert.doesNotMatch(html, /حضوروغیاب کامل/);
   assert.match(html, /فهرست|بدون|فاقد|بررسی/);
-  assert.equal(JSON.stringify(f.source), before);
-});
-
-test("copied detailed activity report retains homework explanations shown on screen", () => {
-  const f = fixture();
-  f.session.scores.push({
-    studentId: "on-time",
-    type: "homework",
-    value: 1,
-    note: "HOMEWORK_DETAILS",
-  });
-  const before = JSON.stringify(f.source);
-  f.context.generateGlobalReport();
-  assert.match(f.output.innerHTML, /HOMEWORK_DETAILS/);
-  assert.match(f.context.buildGlobalReportText(f.source), /HOMEWORK_DETAILS/);
   assert.equal(JSON.stringify(f.source), before);
 });

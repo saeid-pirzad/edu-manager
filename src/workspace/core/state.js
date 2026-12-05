@@ -14,7 +14,6 @@ const old = {
   checkPassword: legacy_checkPassword,
   buildLessonGradesHtml: legacy_buildLessonGradesHtml,
   renderLessonStudents: legacy_renderLessonStudents,
-  buildLessonReportHtml: legacy_buildLessonReportHtml,
 };
 let connection,
   workspace,

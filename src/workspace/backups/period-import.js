@@ -671,7 +671,7 @@ async function confirmImport() {
           classId: null,
           lessonId: null,
           tab: "students",
-          reportTab: "comprehensive",
+          reportTab: "daily",
         };
         closeModal();
         scheduleSingleFile();

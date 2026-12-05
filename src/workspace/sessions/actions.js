@@ -3,12 +3,30 @@ function sessionRoster(c, x) {
 }
 
 function emptySessionRosterClass(session) {
-  if (
-    !Array.isArray(session?.roster) ||
-    session.roster.length !== 0 ||
-    !EduAttendanceReminders.isEmptySession(session)
-  )
+  if (!Array.isArray(session?.roster) || session.roster.length !== 0)
     return null;
+  let candidate = session;
+  if (Object.hasOwn(session, "teachingLog")) {
+    const descriptors = Object.getOwnPropertyDescriptors(session),
+      log = descriptors.teachingLog;
+    if (
+      !Object.hasOwn(log, "value") ||
+      !log.enumerable ||
+      typeof globalThis.EduTeachingLog?.validate !== "function"
+    )
+      return null;
+    try {
+      EduTeachingLog.validate(log.value);
+    } catch {
+      return null;
+    }
+    // A validated private plan is independent of student membership. Ignore it
+    // only for roster repair, preserving every other descriptor and the actual
+    // stored plan. The stricter not-held/deletion predicate remains unchanged.
+    delete descriptors.teachingLog;
+    candidate = Object.create(Object.getPrototypeOf(session), descriptors);
+  }
+  if (!EduAttendanceReminders.isEmptySession(candidate)) return null;
   const cls = getClassObj(session.schoolId, session.classId);
   return Array.isArray(cls?.students) && cls.students.length ? cls : null;
 }
@@ -27,7 +45,7 @@ async function restoreEmptySessionRosterV24(button) {
     );
   if (!cls)
     throw Error(
-      "دریافت فهرست فقط برای جلسهٔ کاملاً خالی و کلاس دارای هنرجوی فعال امکان‌پذیر است.",
+      "دریافت فهرست فقط برای جلسهٔ بدون فهرست و بدون ثبت حضور، نمره یا فعالیت و کلاس دارای هنرجوی فعال امکان‌پذیر است.",
     );
   const roster = snapshotRoster(cls),
     signature = JSON.stringify(roster);
@@ -232,8 +250,8 @@ async function deleteSessionsV24({ id, classId, lessonId }) {
     if (
       !confirm(
         id
-          ? "آیا از حذف این جلسه مطمئن هستید؟ اطلاعات حضور و نمرات آن پاک خواهد شد."
-          : "⚠️ هشدار: آیا از حذف تمام جلسات این درس مطمئن هستید؟ تمام حضور و غیاب‌ها و نمرات ثبت شده در این جلسات برای همیشه پاک می‌شوند.",
+          ? "آیا از حذف این جلسه مطمئن هستید؟ اطلاعات حضور، فعالیت، نمرات و یادداشت‌های تدریس آن پاک خواهد شد."
+          : "⚠️ هشدار: آیا از حذف تمام جلسات این درس مطمئن هستید؟ تمام حضور و غیاب‌ها، فعالیت‌ها، نمرات و یادداشت‌های تدریس این جلسات برای همیشه پاک می‌شوند.",
       )
     )
       return false;

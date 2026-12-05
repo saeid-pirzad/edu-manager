@@ -173,27 +173,6 @@ test("student report navigation validates membership and supports returning to t
   assert.equal(context.karnamehFilter.classId, c.id);
   assert.equal(renders, 2);
 });
-test("choosing a lesson without a class resolves its school and class", () => {
-  const context = vm.createContext({
-    db: {
-      schools: [
-        {
-          id: "school",
-          classes: [{ id: "class", lessons: [{ id: "lesson" }] }],
-        },
-      ],
-    },
-    lessonReportFilter: { schoolId: "", classId: "", lessonId: "" },
-    render: () => {},
-  });
-  vm.runInContext(source("src/legacy/reports/lesson.js"), context);
-  context.updateLessonReportFilter("lessonId", "lesson");
-  assert.equal(context.lessonReportFilter.classId, "class");
-  assert.equal(context.lessonReportFilter.schoolId, "school");
-  context.updateLessonReportFilter("schoolId", "other");
-  context.updateLessonReportFilter("lessonId", "lesson");
-  assert.equal(context.lessonReportFilter.lessonId, "");
-});
 test("print uses the clicked report and counts merged columns for page orientation", () => {
   const created = [];
   const copy = {

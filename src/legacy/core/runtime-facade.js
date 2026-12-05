@@ -77,15 +77,6 @@ function renderLessonStudents(...args) {
   );
 }
 
-function buildLessonReportHtml(...args) {
-  return EduRuntimeAPI.invoke(
-    "buildLessonReportHtml",
-    legacy_buildLessonReportHtml,
-    this,
-    args,
-  );
-}
-
 function defaultDB(...args) {
   return EduRuntimeAPI.invoke("defaultDB", legacy_defaultDB, this, args);
 }

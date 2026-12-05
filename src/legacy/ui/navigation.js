@@ -6,7 +6,7 @@ function goSchools() {
     lessonId: null,
     tab: "lessons",
     masterFilter: null,
-    reportTab: "comprehensive",
+    reportTab: "daily",
   };
   render();
 }
@@ -43,12 +43,20 @@ function goMaster(filterClassId) {
 }
 function goReports() {
   state.view = "reports";
-  state.reportTab = ["daily", "weekly", "monthly", "annual"].includes(
-    state.reportTab,
-  )
-    ? state.reportTab
-    : "daily";
+  state.reportTab = normalizeReportTab(state.reportTab);
   render();
+}
+function normalizeReportTab(tab) {
+  return [
+    "teaching",
+    "karnameh",
+    "daily",
+    "weekly",
+    "monthly",
+    "annual",
+  ].includes(tab)
+    ? tab
+    : "daily";
 }
 function goQuestionBank() {
   state.view = "question-bank";
@@ -59,6 +67,6 @@ function setTab(t) {
   render();
 }
 function setReportTab(t) {
-  state.reportTab = t;
+  state.reportTab = normalizeReportTab(t);
   render();
 }

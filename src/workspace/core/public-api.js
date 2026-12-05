@@ -41,14 +41,6 @@ function installRuntimeAPI() {
           : old.buildLessonGradesHtml(c, l),
     renderLessonStudents: (c, l) =>
       l.gradingPolicy ? courseUI.table(c, l) : old.renderLessonStudents(c, l),
-    buildLessonReportHtml: (c, l) =>
-      l.gradeMode === "kardanesh" || l.gradingPolicy
-        ? '<div class="card report-document grade-report"><button class="no-print" data-workspace-action="print">چاپ / PDF</button>' +
-          (l.gradeMode === "kardanesh"
-            ? termAssessmentReport(c, l)
-            : courseUI.table(c, l)) +
-          "</div>"
-        : old.buildLessonReportHtml(c, l),
     defaultDB: v24DefaultDB,
     prepareDB: normalizeDB,
     validateDB: validateV24,
@@ -146,6 +138,7 @@ function installRuntimeAPI() {
     openYearSession,
     prepareForUpdate,
     prepareReportSnapshot,
+    renderTeachingReportTabHtml,
     renderAcademicKarnameh,
     periodicKarnamehHtml,
     initPeriodicKarnameh,

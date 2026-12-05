@@ -186,6 +186,12 @@ function legacy_validateDB(d) {
   const slots = new Set();
   d.sessions.forEach((x) => {
     uid(x.id);
+    if (Object.hasOwn(x, "teachingLog")) {
+      const validateTeachingLog = globalThis.EduTeachingLog?.validate;
+      if (typeof validateTeachingLog !== "function")
+        throw Error("اعتبارسنجی برنامه و یادداشت تدریس آماده نیست.");
+      validateTeachingLog(x.teachingLog);
+    }
     const c = classes.get(x.classId),
       l = lessons.get(x.lessonId);
     if (!c || c.schoolId !== x.schoolId || !l || l.classId !== x.classId)

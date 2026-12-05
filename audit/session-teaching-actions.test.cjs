@@ -1,0 +1,583 @@
+"use strict";
+const { test } = require("node:test"),
+  assert = require("node:assert/strict"),
+  fs = require("node:fs"),
+  path = require("node:path"),
+  vm = require("node:vm");
+
+const plain = (value) => JSON.parse(JSON.stringify(value));
+function deferred() {
+  let resolve;
+  const promise = new Promise((accept) => {
+    resolve = accept;
+  });
+  return { promise, resolve };
+}
+
+// Persistence deliberately models the existing save boundary: failure reloads
+// the last durable database. These tests exercise commands, not that boundary.
+function fixture(log) {
+  const session = {
+      id: "session",
+      schoolId: "school",
+      classId: "class",
+      lessonId: "lesson",
+      date: "2026-11-05",
+      period: 0,
+      attendance: { student: "present" },
+      scores: [{ studentId: "student", type: "positive", value: 0.25 }],
+      roster: [{ id: "student", name: "Synthetic student" }],
+    },
+    unrelated = {
+      ...structuredClone(session),
+      id: "unrelated",
+      teachingLog: { topics: [], note: "Other session private note" },
+    },
+    writes = [],
+    dom = {
+      editable: true,
+      token: 0,
+      confirm: true,
+      confirmations: [],
+      locks: 0,
+      refreshes: 0,
+      remembers: 0,
+    },
+    persistence = { wait: null, error: null, commits: 0, durable: null },
+    topics = {
+      innerHTML: "original durable topics",
+      contains: () => false,
+    },
+    feedback = { textContent: "", hidden: true };
+  if (log !== undefined) session.teachingLog = structuredClone(log);
+  let root;
+  function makeForm(kind, name, value) {
+    const nodes = {
+        "[data-teaching-topic-label]": { textContent: "New topic" },
+        "[data-teaching-topic-save-label]": { textContent: "Add" },
+        '[data-workspace-action="teaching-topic-cancel"]': { hidden: true },
+      },
+      input = { name, type: name === "note" ? "textarea" : "text", value };
+    input.focus = () => {
+      c.document.activeElement = input;
+    };
+    return {
+      dataset: {},
+      elements: { [name]: input },
+      classList: { contains: (label) => label === kind },
+      closest: () => root,
+      querySelector: (selector) => nodes[selector] || null,
+      querySelectorAll: () => [input],
+      pending: false,
+    };
+  }
+  const topicForm = makeForm("session-teaching-topic-form", "title", ""),
+    noteForm = makeForm("session-teaching-note-form", "note", log?.note || "");
+  root = {
+    dataset: { sessionId: "session" },
+    isConnected: true,
+    querySelector(selector) {
+      return (
+        {
+          ".session-teaching-topics": topics,
+          ".session-teaching-topic-form": topicForm,
+          ".session-teaching-note-form": noteForm,
+          "[data-teaching-feedback]": feedback,
+        }[selector] || null
+      );
+    },
+    querySelectorAll: () => [topicForm, noteForm],
+  };
+  dom.accessRoot = root;
+  const c = vm.createContext({
+    workspace: { id: "first", closed: false },
+    db: { settings: {}, schools: [], sessions: [session, unrelated] },
+    connection: {},
+    installationToken: "installation",
+    currentSessionId: "session",
+    periodLoading: false,
+    resetBusy: false,
+    connectionRetired: false,
+    busy: 0,
+    document: {
+      activeElement: null,
+      body: {},
+      querySelectorAll: () => [topicForm, noteForm],
+    },
+    currentSessionEditAccess: () => ({ root: dom.accessRoot }),
+    assertSessionEditable(id) {
+      if (
+        !dom.editable ||
+        c.workspace.closed ||
+        id !== "session" ||
+        c.periodLoading ||
+        c.resetBusy ||
+        c.connectionRetired
+      )
+        throw Error("Session is read-only");
+      return dom.token;
+    },
+    isSessionEditable: (id, token) =>
+      id === "session" &&
+      dom.editable &&
+      !c.workspace.closed &&
+      (token === undefined || token === dom.token),
+    getSessionById: (id) => c.db.sessions.find((item) => item.id === id),
+    uid: (() => {
+      let next = 0;
+      return () => "new-topic-" + ++next;
+    })(),
+    esc: (value) =>
+      String(value).replace(/[&<>"']/g, (character) => {
+        return {
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        }[character];
+      }),
+    EduIcons: { html: () => "<svg></svg>" },
+    confirm: (message) => {
+      dom.confirmations.push(message);
+      return dom.confirm;
+    },
+    recordEditorState: (form) =>
+      JSON.stringify(
+        Object.values(form.elements).map((input) => [input.name, input.value]),
+      ),
+    rememberRecordEditor(form) {
+      form.dataset.savedState = c.recordEditorState(form);
+      dom.remembers++;
+    },
+    beginRecordEditorSave(form) {
+      assert.equal(form.pending, false);
+      form.pending = true;
+      dom.locks++;
+      return () => {
+        form.pending = false;
+        dom.locks--;
+      };
+    },
+    syncControlLocks: () => dom.refreshes++,
+    async saveDBV24(scope) {
+      writes.push(plain(scope));
+      c.busy++;
+      try {
+        if (persistence.wait) await persistence.wait;
+        if (persistence.error) {
+          c.db = structuredClone(persistence.durable);
+          throw persistence.error;
+        }
+        persistence.durable = structuredClone(c.db);
+        persistence.commits++;
+      } finally {
+        c.busy--;
+      }
+    },
+  });
+  for (const filename of [
+    "domain/data-boundary.js",
+    "domain/teaching-log.js",
+    "workspace/sessions/actions.js",
+    "workspace/sessions/teaching.js",
+  ])
+    vm.runInContext(
+      fs.readFileSync(path.join(__dirname, "../src", filename), "utf8"),
+      c,
+    );
+  c.rememberRecordEditor(topicForm);
+  c.rememberRecordEditor(noteForm);
+  persistence.durable = structuredClone(c.db);
+  return {
+    c,
+    session,
+    unrelated,
+    writes,
+    dom,
+    root,
+    topics,
+    feedback,
+    topicForm,
+    noteForm,
+    persistence,
+    control(dataset, checked = false) {
+      const topic = c.EduTeachingLog.read(
+          c.getSessionById("session"),
+        ).topics.find((item) => item.id === dataset.teachingTopicToggle),
+        renderedTopic = { dataset: { done: String(topic?.done ?? false) } };
+      return {
+        dataset,
+        checked,
+        isConnected: true,
+        closest: (selector) =>
+          selector === ".session-teaching-topic" ? renderedTopic : root,
+      };
+    },
+    log: () => plain(c.getSessionById("session").teachingLog),
+    run: (control, action) => c.runSessionTeachingAction(control, action),
+  };
+}
+
+const oneTopic = () => ({
+  topics: [{ id: "topic", title: "IP addressing", done: false }],
+  note: "",
+});
+
+test("rendering topics and checking draft state never creates stored teaching data", () => {
+  const f = fixture(undefined),
+    before = JSON.stringify(f.c.db);
+  assert.match(
+    f.c.sessionTeachingTopicsHtml(f.session),
+    /session-teaching-empty/,
+  );
+  for (const form of [f.topicForm, f.noteForm])
+    assert.equal(form.dataset.savedState, f.c.recordEditorState(form));
+  f.noteForm.elements.note.value = "Draft only";
+  assert.notEqual(
+    f.noteForm.dataset.savedState,
+    f.c.recordEditorState(f.noteForm),
+  );
+  assert.equal(Object.hasOwn(f.session, "teachingLog"), false);
+  assert.equal(JSON.stringify(f.c.db), before);
+  assert.equal(f.writes.length, 0);
+});
+
+for (const [label, change] of [
+  ["read-only session", (f) => (f.dom.editable = false)],
+  ["closed term", (f) => (f.c.workspace.closed = true)],
+  ["disconnected root", (f) => (f.root.isConnected = false)],
+  ["foreign root", (f) => (f.dom.accessRoot = {})],
+  ["root for another session", (f) => (f.root.dataset.sessionId = "other")],
+  ["switched current session", (f) => (f.c.currentSessionId = "other")],
+  ["missing session", (f) => (f.c.db.sessions = [])],
+  ["pending save", (f) => (f.c.busy = 1)],
+  ["period loading", (f) => (f.c.periodLoading = true)],
+  ["reset in progress", (f) => (f.c.resetBusy = true)],
+  ["retired connection", (f) => (f.c.connectionRetired = true)],
+])
+  test(`all teaching mutations reject ${label} before any write`, async () => {
+    for (const action of ["add", "note", "toggle", "remove"]) {
+      const f = fixture(oneTopic());
+      f.topicForm.elements.title.value = "New topic";
+      f.noteForm.elements.note.value = "New private note";
+      const control = f.control(
+        {
+          teachingTopicToggle: "topic",
+          teachingTopicDelete: "topic",
+        },
+        true,
+      );
+      change(f);
+      const before = JSON.stringify(f.c.db),
+        invoke = {
+          add: () => f.c.saveTeachingTopic(f.topicForm),
+          note: () => f.c.saveTeachingNote(f.noteForm),
+          toggle: () => f.c.toggleTeachingTopic(control),
+          remove: () => f.c.deleteTeachingTopic(control),
+        }[action];
+      await assert.rejects(invoke());
+      assert.equal(JSON.stringify(f.c.db), before);
+      assert.equal(f.writes.length, 0);
+      assert.equal(f.dom.confirmations.length, 0);
+      assert.equal(f.dom.locks, 0);
+      if (action === "toggle") assert.equal(control.checked, false);
+    }
+  });
+
+for (const done of [false, true])
+  for (const reason of ["busy", "read-only"])
+    test(`rejected ${reason} toggle restores the rendered ${done ? "completed" : "unfinished"} checkbox`, async () => {
+      const log = oneTopic();
+      log.topics[0].done = done;
+      const f = fixture(log),
+        before = JSON.stringify(f.c.db),
+        control = f.control({ teachingTopicToggle: "topic" }, !done);
+      if (reason === "busy") f.c.busy = 1;
+      else f.dom.editable = false;
+      assert.equal(
+        await f.run(control, () => f.c.toggleTeachingTopic(control)),
+        false,
+      );
+      assert.equal(control.checked, done);
+      assert.equal(JSON.stringify(f.c.db), before);
+      assert.equal(f.topics.innerHTML, "original durable topics");
+      assert.equal(f.writes.length, 0);
+      assert.equal(f.persistence.commits, 0);
+      assert.equal(f.feedback.hidden, false);
+    });
+
+for (const [label, change] of [
+  ["revoked lease", (f) => f.dom.token++],
+  ["workspace switch", (f) => (f.c.workspace.id = "second")],
+  ["connection replacement", (f) => (f.c.connection = {})],
+  ["installation replacement", (f) => (f.c.installationToken = "other")],
+  ["database replacement", (f) => (f.c.db = structuredClone(f.c.db))],
+  [
+    "session object replacement",
+    (f) => (f.c.db.sessions[0] = structuredClone(f.session)),
+  ],
+])
+  test(`captured teaching editor rejects ${label} before mutation`, async () => {
+    const f = fixture(oneTopic()),
+      editor = f.c.currentTeachingEditor(f.noteForm);
+    change(f);
+    const before = JSON.stringify(f.c.db);
+    await assert.rejects(
+      f.c.commitSessionTeaching(editor, { type: "note", value: "Stale write" }),
+    );
+    assert.equal(JSON.stringify(f.c.db), before);
+    assert.equal(f.writes.length, 0);
+  });
+
+test("teaching CRUD persists only the selected session without touching student evidence", async () => {
+  const f = fixture(undefined),
+    original = plain(f.session),
+    otherBefore = plain(f.unrelated);
+  f.topicForm.elements.title.value = "  IP addressing  ";
+  assert.equal(await f.c.saveTeachingTopic(f.topicForm), true);
+  assert.deepEqual(f.log(), {
+    topics: [{ id: "new-topic-1", title: "IP addressing", done: false }],
+    note: "",
+  });
+  assert.equal(f.topicForm.elements.title.value, "");
+  for (const form of [f.topicForm, f.noteForm])
+    assert.equal(form.dataset.savedState, f.c.recordEditorState(form));
+  assert.equal(
+    f.c.editTeachingTopic(f.control({ teachingTopicEdit: "new-topic-1" })),
+    true,
+  );
+  f.topicForm.elements.title.value = "Subnetting";
+  await f.c.saveTeachingTopic(f.topicForm);
+  await f.c.toggleTeachingTopic(
+    f.control({ teachingTopicToggle: "new-topic-1" }, true),
+  );
+  f.noteForm.elements.note.value = "Covered IPv4; review masks next lesson.";
+  await f.c.saveTeachingNote(f.noteForm);
+  assert.equal(f.log().topics[0].done, true);
+  assert.equal(f.log().topics[0].title, "Subnetting");
+  for (const form of [f.topicForm, f.noteForm])
+    assert.equal(form.dataset.savedState, f.c.recordEditorState(form));
+  await f.c.deleteTeachingTopic(
+    f.control({ teachingTopicDelete: "new-topic-1" }),
+  );
+  assert.deepEqual(f.log(), {
+    topics: [],
+    note: "Covered IPv4; review masks next lesson.",
+  });
+  assert.deepEqual(plain(f.unrelated), otherBefore);
+  const studentEvidence = plain(f.session);
+  delete studentEvidence.teachingLog;
+  delete original.teachingLog;
+  assert.deepEqual(studentEvidence, original);
+  assert.equal(f.writes.length, 5);
+  assert.ok(f.writes.every((scope) => scope.sessionId === "session"));
+  assert.ok(
+    f.writes.every((scope) =>
+      Object.keys(scope).every((key) => ["sessionId", "action"].includes(key)),
+    ),
+  );
+  assert.equal(f.persistence.commits, 5);
+  assert.equal(f.dom.locks, 0);
+});
+
+for (const [label, fail] of [
+  ["success", false],
+  ["write failure", true],
+])
+  test(`completion checkbox remains durable while waiting and after ${label}`, async () => {
+    const f = fixture(oneTopic()),
+      gate = deferred(),
+      control = f.control({ teachingTopicToggle: "topic" }, true);
+    f.persistence.wait = gate.promise;
+    if (fail) f.persistence.error = Error("Injected quota failure");
+    const result = f.run(control, () => f.c.toggleTeachingTopic(control));
+    assert.equal(control.checked, false);
+    assert.equal(f.topics.innerHTML, "original durable topics");
+    assert.equal(f.persistence.commits, 0);
+    gate.resolve();
+    assert.equal(await result, !fail);
+    if (fail) {
+      assert.equal(control.checked, false);
+      assert.equal(f.topics.innerHTML, "original durable topics");
+      assert.equal(f.log().topics[0].done, false);
+      assert.equal(f.feedback.hidden, false);
+      assert.match(f.feedback.textContent, /Injected quota failure/);
+    } else {
+      assert.equal(f.log().topics[0].done, true);
+      assert.match(f.topics.innerHTML, / checked/);
+      assert.equal(f.feedback.hidden, true);
+    }
+  });
+
+for (const kind of ["topic", "note"])
+  test(`failed ${kind} save preserves submitted text, dirty draft and unlocks controls`, async () => {
+    const f = fixture(oneTopic()),
+      form = kind === "topic" ? f.topicForm : f.noteForm,
+      input = kind === "topic" ? form.elements.title : form.elements.note,
+      savedState = form.dataset.savedState;
+    input.value = "Important unsaved teaching evidence";
+    f.persistence.error = Error("Injected storage failure");
+    const remembers = f.dom.remembers;
+    assert.equal(
+      await f.run(form, () =>
+        kind === "topic"
+          ? f.c.saveTeachingTopic(form)
+          : f.c.saveTeachingNote(form),
+      ),
+      false,
+    );
+    assert.equal(input.value, "Important unsaved teaching evidence");
+    assert.equal(form.dataset.savedState, savedState);
+    assert.equal(f.dom.remembers, remembers);
+    assert.notEqual(form.dataset.savedState, f.c.recordEditorState(form));
+    assert.equal(form.pending, false);
+    assert.equal(f.dom.locks, 0);
+    assert.equal(f.persistence.commits, 0);
+    assert.equal(f.topics.innerHTML, "original durable topics");
+  });
+
+for (const kind of ["topic", "note"])
+  test(`${kind} text typed while a save is pending remains unsaved after commit`, async () => {
+    const f = fixture(undefined),
+      form = kind === "topic" ? f.topicForm : f.noteForm,
+      input = kind === "topic" ? form.elements.title : form.elements.note,
+      gate = deferred();
+    input.value = "Submitted evidence";
+    const submitted = f.c.recordEditorState(form);
+    f.persistence.wait = gate.promise;
+    const result =
+      kind === "topic"
+        ? f.c.saveTeachingTopic(form)
+        : f.c.saveTeachingNote(form);
+    assert.equal(form.pending, true);
+    input.value = "New evidence typed during pending write";
+    gate.resolve();
+    assert.equal(await result, true);
+    assert.equal(input.value, "New evidence typed during pending write");
+    assert.equal(form.dataset.savedState, submitted);
+    assert.notEqual(form.dataset.savedState, f.c.recordEditorState(form));
+    assert.equal(
+      kind === "topic" ? f.log().topics[0].title : f.log().note,
+      "Submitted evidence",
+    );
+    assert.equal(form.pending, false);
+  });
+
+for (const [label, log, invoke] of [
+  [
+    "last note",
+    { topics: [], note: "Existing note" },
+    (f) => {
+      f.noteForm.elements.note.value = "";
+      return f.c.saveTeachingNote(f.noteForm);
+    },
+  ],
+  [
+    "last topic",
+    oneTopic(),
+    (f) => f.c.deleteTeachingTopic(f.control({ teachingTopicDelete: "topic" })),
+  ],
+])
+  test(`clearing the ${label} removes the optional field instead of storing an empty plan`, async () => {
+    const f = fixture(log);
+    assert.equal(await invoke(f), true);
+    assert.equal(Object.hasOwn(f.session, "teachingLog"), false);
+    assert.equal(
+      Object.hasOwn(f.persistence.durable.sessions[0], "teachingLog"),
+      false,
+    );
+    assert.equal(f.writes.length, 1);
+  });
+
+for (const [label, fill] of [
+  ["blank title", (f) => (f.topicForm.elements.title.value = " \n ")],
+  ["long title", (f) => (f.topicForm.elements.title.value = "A".repeat(501))],
+  [
+    "long Unicode title",
+    (f) => (f.topicForm.elements.title.value = "😀".repeat(501)),
+  ],
+  ["long note", (f) => (f.noteForm.elements.note.value = "A".repeat(10001))],
+  [
+    "long Unicode note",
+    (f) => (f.noteForm.elements.note.value = "😀".repeat(10001)),
+  ],
+  [
+    "full topic capacity",
+    (f) => {
+      f.session.teachingLog.topics = Array.from(
+        { length: 100 },
+        (_, index) => ({
+          id: "topic-" + index,
+          title: "Topic " + index,
+          done: false,
+        }),
+      );
+      f.topicForm.elements.title.value = "Excess topic";
+    },
+  ],
+])
+  test(`${label} is rejected before mutation, reset or persistence`, async () => {
+    const f = fixture(oneTopic());
+    fill(f);
+    const before = JSON.stringify(f.c.db),
+      remembers = f.dom.remembers;
+    await assert.rejects(
+      label.includes("note")
+        ? f.c.saveTeachingNote(f.noteForm)
+        : f.c.saveTeachingTopic(f.topicForm),
+    );
+    assert.equal(JSON.stringify(f.c.db), before);
+    assert.equal(f.writes.length, 0);
+    assert.equal(f.dom.remembers, remembers);
+    assert.equal(f.dom.locks, 0);
+  });
+
+test("exact Unicode title and note limits are accepted without truncation", async () => {
+  const f = fixture(undefined);
+  f.topicForm.elements.title.value = "😀".repeat(500);
+  await f.c.saveTeachingTopic(f.topicForm);
+  f.noteForm.elements.note.value = "😀".repeat(10000);
+  await f.c.saveTeachingNote(f.noteForm);
+  assert.equal([...f.log().topics[0].title].length, 500);
+  assert.equal([...f.log().note].length, 10000);
+  assert.equal(f.writes.length, 2);
+});
+
+test("declining topic deletion or discarding an edit preserves drafts and database", async () => {
+  const f = fixture(oneTopic()),
+    before = JSON.stringify(f.c.db);
+  f.dom.confirm = false;
+  f.topicForm.elements.title.value = "Keep this draft";
+  assert.equal(
+    f.c.editTeachingTopic(f.control({ teachingTopicEdit: "topic" })),
+    false,
+  );
+  assert.equal(f.c.cancelTeachingTopic(f.topicForm), false);
+  assert.equal(
+    await f.c.deleteTeachingTopic(f.control({ teachingTopicDelete: "topic" })),
+    false,
+  );
+  assert.equal(f.topicForm.elements.title.value, "Keep this draft");
+  assert.equal(JSON.stringify(f.c.db), before);
+  assert.equal(f.writes.length, 0);
+});
+
+test("a committed old dialog never resets or refreshes a replacement session window", async () => {
+  const f = fixture(undefined),
+    gate = deferred();
+  f.topicForm.elements.title.value = "Submitted topic";
+  f.persistence.wait = gate.promise;
+  const result = f.c.saveTeachingTopic(f.topicForm),
+    remembers = f.dom.remembers;
+  f.c.currentSessionId = "unrelated";
+  f.root.isConnected = false;
+  gate.resolve();
+  assert.equal(await result, true);
+  assert.equal(f.topicForm.elements.title.value, "Submitted topic");
+  assert.equal(f.dom.remembers, remembers);
+  assert.equal(f.topics.innerHTML, "original durable topics");
+  assert.equal(f.dom.refreshes, 0);
+  assert.equal(f.persistence.commits, 1);
+  assert.equal(f.dom.locks, 0);
+});

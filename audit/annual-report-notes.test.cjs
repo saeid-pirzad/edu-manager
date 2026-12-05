@@ -46,7 +46,6 @@ function fixture(saved = new Map()) {
         },
       ],
     },
-    globalFilter: {},
     document: {
       querySelectorAll: () => [],
       getElementById(id) {

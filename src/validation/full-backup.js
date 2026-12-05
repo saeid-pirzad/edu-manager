@@ -122,6 +122,17 @@ globalThis.EduFullBackupValidator = Object.freeze({
       for (const row of value.stores.records) {
         if (!isDataObject(row) || !isSafeRecordId(row.workspace))
           throw Error("رکورد داده باید متعلق به یک ترم معتبر باشد.");
+        if (
+          typeof row.logical === "string" &&
+          row.logical.startsWith("session:") &&
+          isDataObject(row.value) &&
+          Object.hasOwn(row.value, "teachingLog")
+        ) {
+          const validateTeachingLog = globalThis.EduTeachingLog?.validate;
+          if (typeof validateTeachingLog !== "function")
+            throw Error("اعتبارسنجی برنامه و یادداشت تدریس آماده نیست.");
+          validateTeachingLog(row.value.teachingLog);
+        }
         if (!recordsByWorkspace.has(row.workspace))
           recordsByWorkspace.set(row.workspace, []);
         recordsByWorkspace.get(row.workspace).push(row);

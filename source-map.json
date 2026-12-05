@@ -15,10 +15,8 @@
         "src/legacy/ui/header-menus.js",
         "src/legacy/ui/clipboard.js",
         "src/legacy/events/ui-clipboard.js",
-        "src/legacy/reports/comprehensive.js",
-        "src/legacy/events/reports-comprehensive.js",
-        "src/legacy/reports/lesson.js",
-        "src/legacy/events/reports-lesson.js",
+        "src/legacy/reports/navigation.js",
+        "src/legacy/events/reports-navigation.js",
         "src/legacy/reports/student.js",
         "src/legacy/events/reports-student.js",
         "src/legacy/grading/bulk-editor.js",
@@ -100,6 +98,7 @@
         "src/workspace/ui/locks-render.js",
         "src/workspace/sessions/edit-access.js",
         "src/workspace/sessions/actions.js",
+        "src/workspace/sessions/teaching.js",
         "src/workspace/sessions/year-view.js",
         "src/workspace/schedule/actions.js",
         "src/workspace/sessions/reminder-view.js",
@@ -132,6 +131,7 @@
         "src/workspace/entities/create.js",
         "src/workspace/reports/year-notes-scope.js",
         "src/workspace/reports/snapshots.js",
+        "src/workspace/reports/teaching.js",
         "src/workspace/settings/editor.js",
         "src/workspace/entities/edit.js",
         "src/workspace/students/membership.js",
@@ -186,7 +186,7 @@
     {
       "output": "assets/scripts/data-boundary.js",
       "scope": "global",
-      "sources": ["src/domain/data-boundary.js"]
+      "sources": ["src/domain/data-boundary.js", "src/domain/teaching-log.js"]
     },
     {
       "output": "assets/scripts/data-store-runtime.js",
@@ -249,7 +249,6 @@
       "scope": "global",
       "sources": [
         "src/domain/reporting/attendance.js",
-        "src/domain/reporting/activity-report.js",
         "src/domain/reporting/date-ranges.js",
         "src/domain/reporting/parent-performance.js",
         "src/domain/reporting/periodic-model.js",
@@ -371,6 +370,8 @@
         "src/styles/dashboard/today-agenda.css",
         "src/styles/attendance-reminders.css",
         "src/styles/session-edit-access.css",
+        "src/styles/session-teaching.css",
+        "src/styles/reports/teaching.css",
         "src/styles/welcome-banner.css",
         "src/styles/about-dialog.css",
         "src/styles/backups/foundation.css",

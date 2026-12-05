@@ -60,26 +60,9 @@ let state = {
   lessonId: null,
   tab: "lessons",
   masterFilter: null,
-  reportTab: "comprehensive",
+  reportTab: "daily",
 };
 let currentSessionId = null;
 let isAuthenticated = false;
 
-let globalFilter = {
-  schoolId: "",
-  classId: "",
-  lessonId: "",
-  studentId: "",
-  period: "",
-  date: "",
-  showAttendance: true,
-  showScores: true,
-  showPosNeg: true,
-  showHomework: true,
-  reportMode: "detailed",
-  showPresentNames: true,
-  showAbsentNames: true,
-  showLateNames: true,
-};
-let lessonReportFilter = { schoolId: "", classId: "", lessonId: "" };
 let karnamehFilter = { schoolId: "", classId: "", studentId: "" };

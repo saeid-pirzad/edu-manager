@@ -46,6 +46,7 @@ function fixture({ editable = true } = {}) {
       isConnected: true,
       dataset: { sessionId: id },
       notice: "",
+      attendanceEmpty: { innerHTML: "" },
       contains: (control) =>
         [root.editButton, root.recoveryButton].includes(control),
       querySelector(selector) {
@@ -58,6 +59,8 @@ function fixture({ editable = true } = {}) {
         if (selector === "[data-session-edit-control]") return root.editButton;
         if (selector === "[data-session-roster-recovery]")
           return root.recoveryButton;
+        if (selector === ".session-attendance-list .empty")
+          return root.attendanceEmpty;
         return (
           nodes[
             selector.match(/data-session-edit-(title|description|label)/)?.[1]
@@ -141,6 +144,7 @@ function fixture({ editable = true } = {}) {
     lockControls: () => c.syncSessionEditNotice(),
     syncControlLocks: () => c.syncSessionEditNotice(),
     getSessionById: (id) => c.db.sessions.find((row) => row.id === id),
+    mountSessionTeachingPanel() {},
     getClassObj: (schoolId, classId) =>
       c.db.schools
         .find((school) => school.id === schoolId)
@@ -164,6 +168,7 @@ function fixture({ editable = true } = {}) {
     "calendar",
     "academic-year",
     "data-boundary",
+    "teaching-log",
     "session-slots",
     "attendance-reminders",
   ])
@@ -205,6 +210,143 @@ test("empty-roster eligibility identifies only a content-free session with curre
   assert.equal(JSON.stringify(f.c.db), before);
   assert.equal(f.writes.length, 0);
 });
+
+for (const [label, log] of [
+  ["empty optional log", { topics: [], note: "" }],
+  [
+    "unfinished plan",
+    {
+      topics: [{ id: "topic", title: "IPv4 addressing", done: false }],
+      note: "",
+    },
+  ],
+  [
+    "completed plan",
+    {
+      topics: [{ id: "topic", title: "IPv4 addressing", done: true }],
+      note: "",
+    },
+  ],
+  ["private note", { topics: [], note: "Review subnet masks next session." }],
+  ["whitespace note", { topics: [], note: " " }],
+])
+  test(`roster recovery preserves a valid ${label} without weakening not-held protection`, async () => {
+    const f = fixture();
+    f.session.teachingLog = structuredClone(log);
+    const originalLog = f.session.teachingLog,
+      before = plain(f.session);
+    assert.equal(f.c.emptySessionRosterClass(f.session), f.classroom);
+    assert.equal(f.c.EduAttendanceReminders.isEmptySession(f.session), false);
+    assert.deepEqual(plain(f.session), before);
+    assert.equal(f.writes.length, 0);
+    f.c.openSessionModalV24(f.session);
+    assert.match(
+      f.dom.root.attendanceEmpty.innerHTML,
+      /data-workspace-action="session-restore-roster"/,
+    );
+    assert.equal(await f.run(), true);
+    assert.equal(f.session.teachingLog, originalLog);
+    assert.deepEqual(plain(f.session.teachingLog), log);
+    assert.equal(f.session.roster.length, 2);
+    const repaired = plain(f.session);
+    repaired.roster = [];
+    assert.deepEqual(repaired, before);
+    assert.equal(f.writes.length, 1);
+    assert.deepEqual(Object.keys(f.writes[0]).sort(), ["action", "sessionId"]);
+    assert.equal(f.writes[0].sessionId, "session");
+    assert.equal(f.c.EduAttendanceReminders.isEmptySession(f.session), false);
+  });
+
+for (const [label, log] of [
+  ["null log", null],
+  ["extra log field", { topics: [], note: "", extra: "unrecognized" }],
+  ["non-string note", { topics: [], note: 12 }],
+  [
+    "invalid done flag",
+    { topics: [{ id: "topic", title: "IPv4", done: "false" }], note: "" },
+  ],
+  [
+    "duplicate topics",
+    {
+      topics: [
+        { id: "topic", title: "IPv4", done: false },
+        { id: "topic", title: "IPv6", done: false },
+      ],
+      note: "",
+    },
+  ],
+])
+  test(`roster repair refuses ${label} before confirmation or mutation`, async () => {
+    const f = fixture();
+    f.session.teachingLog = log;
+    const before = JSON.stringify(f.c.db);
+    assert.equal(f.c.emptySessionRosterClass(f.session), null);
+    await assert.rejects(f.run());
+    assert.equal(JSON.stringify(f.c.db), before);
+    assert.equal(f.confirmations.length, 0);
+    assert.equal(f.writes.length, 0);
+  });
+
+test("roster repair fails closed without the teaching validator but legacy sessions remain eligible", async () => {
+  const f = fixture();
+  f.session.teachingLog = { topics: [], note: "Private plan" };
+  f.c.EduTeachingLog = undefined;
+  const before = JSON.stringify(f.c.db);
+  assert.equal(f.c.emptySessionRosterClass(f.session), null);
+  await assert.rejects(f.run());
+  assert.equal(JSON.stringify(f.c.db), before);
+  assert.equal(f.confirmations.length, 0);
+  assert.equal(f.writes.length, 0);
+  delete f.session.teachingLog;
+  assert.equal(f.c.emptySessionRosterClass(f.session), f.classroom);
+});
+
+for (const field of ["teachingLog", "attendance", "unknownLegacyNote"])
+  test(`roster repair never evaluates an accessor for ${field}`, async () => {
+    const f = fixture();
+    let reads = 0;
+    f.session.teachingLog = { topics: [], note: "Private plan" };
+    Object.defineProperty(f.session, field, {
+      configurable: true,
+      enumerable: true,
+      get() {
+        reads++;
+        throw Error("Accessor must not be evaluated");
+      },
+    });
+    const before = Object.getOwnPropertyDescriptors(f.session);
+    assert.equal(f.c.emptySessionRosterClass(f.session), null);
+    await assert.rejects(f.run());
+    assert.equal(reads, 0);
+    assert.deepEqual(Object.getOwnPropertyDescriptors(f.session), before);
+    assert.equal(f.confirmations.length, 0);
+    assert.equal(f.writes.length, 0);
+  });
+
+for (const [label, mutate] of [
+  ["unknown data", (session) => (session.legacyNote = "")],
+  ["unknown symbol", (session) => (session[Symbol("legacy")] = "")],
+  ["attendance", (session) => (session.attendance.first = "present")],
+  [
+    "student activity",
+    (session) =>
+      session.scores.push({ studentId: "first", type: "positive", value: 0 }),
+  ],
+  ["selected module", (session) => (session.poudmanId = "module")],
+  ["selected unit", (session) => (session.unitId = "unit")],
+])
+  test(`a valid teaching plan does not bypass roster protection for ${label}`, async () => {
+    const f = fixture();
+    f.session.teachingLog = { topics: [], note: "Private plan" };
+    mutate(f.session);
+    const before = Object.getOwnPropertyDescriptors(f.session);
+    assert.equal(f.c.emptySessionRosterClass(f.session), null);
+    await assert.rejects(f.run());
+    assert.deepEqual(Object.getOwnPropertyDescriptors(f.session), before);
+    assert.equal(f.confirmations.length, 0);
+    assert.equal(f.writes.length, 0);
+  });
+
 for (const [name, change] of [
   [
     "missing frozen roster",
@@ -468,6 +610,48 @@ test("failed roster persistence uses real save rollback without retaining a part
   };
   assert.equal(await f.run(), true);
   assert.equal(f.c.getSessionById("session").roster.length, 2);
+  assert.deepEqual(f.writes, ["retry committed"]);
+  assert.equal(f.c.busy, 0);
+});
+
+test("failed roster repair and retry preserve the private plan through real rollback", async () => {
+  const f = fixture(),
+    log = {
+      topics: [{ id: "topic", title: "IPv4 addressing", done: false }],
+      note: "Private plan that must survive a failed roster repair.",
+    };
+  f.session.teachingLog = structuredClone(log);
+  const durable = structuredClone(f.c.db);
+  f.c.readWorkspaceSnapshot = async () => ({
+    period: { ...f.c.workspace },
+    data: structuredClone(durable),
+    installationToken: f.c.installationToken,
+  });
+  vm.runInContext(
+    fs.readFileSync(
+      path.join(__dirname, "../src/workspace/data/save.js"),
+      "utf8",
+    ),
+    f.c,
+  );
+  f.c.commitRecords = async () => {
+    throw Error("injected roster quota");
+  };
+  await assert.rejects(f.run(), /injected roster quota/);
+  assert.deepEqual(plain(f.c.db), plain(durable));
+  assert.deepEqual(plain(f.c.getSessionById("session").teachingLog), log);
+  assert.equal(f.c.getSessionById("session").roster.length, 0);
+  assert.equal(f.c.isSessionEditable("session"), true);
+  assert.equal(f.modals.length, 0);
+  assert.equal(f.c.busy, 0);
+  f.c.commitRecords = async () => f.writes.push("retry committed");
+  assert.equal(await f.run(), true);
+  const saved = f.c.getSessionById("session");
+  assert.equal(saved.roster.length, 2);
+  assert.deepEqual(plain(saved.teachingLog), log);
+  assert.deepEqual(plain(saved.attendance), {});
+  assert.deepEqual(plain(saved.scores), []);
+  assert.equal(f.c.EduAttendanceReminders.isEmptySession(saved), false);
   assert.deepEqual(f.writes, ["retry committed"]);
   assert.equal(f.c.busy, 0);
 });

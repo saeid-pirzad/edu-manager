@@ -604,7 +604,7 @@ async function restoreFullBackup() {
       classId: null,
       lessonId: null,
       tab: "students",
-      reportTab: "comprehensive",
+      reportTab: "daily",
     };
     rememberPeriod(workspace.id);
     await loadDrafts();

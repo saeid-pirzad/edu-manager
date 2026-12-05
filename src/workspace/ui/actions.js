@@ -20,6 +20,24 @@ function installWorkspaceActions() {
     ],
     ["record-enable-edit", (button) => enableRecordEditAccess(button)],
     ["session-toggle-edit", (button) => toggleSessionEditing(button)],
+    ["session-teaching-tab", () => showSessionPanel("teaching")],
+    [
+      "teaching-topic-edit",
+      (button) =>
+        runSessionTeachingAction(button, () => editTeachingTopic(button)),
+    ],
+    [
+      "teaching-topic-delete",
+      (button) =>
+        runSessionTeachingAction(button, () => deleteTeachingTopic(button)),
+    ],
+    [
+      "teaching-topic-cancel",
+      (button) =>
+        runSessionTeachingAction(button, () => cancelTeachingTopic(button)),
+    ],
+    ["teaching-report-generate", (button) => generateTeachingReport(button)],
+    ["teaching-report-excel", (button) => exportTeachingReportExcel(button)],
     [
       "session-restore-roster",
       (button) => restoreEmptySessionRosterV24(button),
@@ -105,7 +123,13 @@ function installWorkspaceActions() {
     ["confirm-undo", () => confirmUndo()],
     ["raw-recovery", () => rawRecoveryV24()],
     ["choose-import", () => chooseBackupImport()],
-    ["print", (button) => printCurrentKarnameh(button)],
+    [
+      "print",
+      (button) =>
+        button.closest(".teaching-report")
+          ? printTeachingReport(button)
+          : printCurrentKarnameh(button),
+    ],
     ["close", () => closeModal()],
     ["reload", () => location.reload()],
   ]);
@@ -121,6 +145,14 @@ function installWorkspaceActions() {
     return Number(value);
   }
   const submissions = new Map([
+    [
+      "teaching-topic-save",
+      (form) => runSessionTeachingAction(form, () => saveTeachingTopic(form)),
+    ],
+    [
+      "teaching-note-save",
+      (form) => runSessionTeachingAction(form, () => saveTeachingNote(form)),
+    ],
     ["save-membership", () => saveMembership()],
     ["save-student", () => saveStudent()],
     ["save-entity", () => saveEntityEditor()],
@@ -153,6 +185,28 @@ function installWorkspaceActions() {
     if (!allowed(form)) return;
     const handler = submissions.get(form.dataset.workspaceSubmit);
     if (handler) run(handler, form);
+  });
+  document.addEventListener("change", (event) => {
+    const control = event.target;
+    if (control.matches?.("[data-teaching-report-filter]")) {
+      if (allowed(control))
+        run(
+          (input) =>
+            setTeachingReportFilter(
+              input.dataset.teachingReportFilter,
+              input.value,
+            ),
+          control,
+        );
+      return;
+    }
+    if (!control.matches?.("input[data-teaching-topic-toggle]")) return;
+    if (!allowed(control)) return;
+    run(
+      (input) =>
+        runSessionTeachingAction(input, () => toggleTeachingTopic(input)),
+      control,
+    );
   });
   globalThis.addEventListener?.("edu-question-bank-file-status", () => {
     paintQuestionBankFileNotice();

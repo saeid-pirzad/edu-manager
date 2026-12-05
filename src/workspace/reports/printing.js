@@ -269,13 +269,10 @@ function preparePrint(button) {
   let source = isModal
     ? document.getElementById("modalBody")
     : button?.closest(
-        ".report-document,#karnamehTabOutput,#lessonReportTabOutput,#lessonReportOutput,#globalReportOutput,#periodicReportOutput",
+        ".report-document,#karnamehTabOutput,#periodicReportOutput",
       ) ||
       button?.closest(".card") ||
       document.getElementById("karnamehTabOutput") ||
-      document.getElementById("lessonReportTabOutput") ||
-      document.getElementById("lessonReportOutput") ||
-      document.getElementById("globalReportOutput") ||
       document.getElementById("periodicReportOutput") ||
       document.getElementById("app");
   if (!source) throw Error("گزارشی برای چاپ انتخاب نشده است.");

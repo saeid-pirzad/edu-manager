@@ -679,13 +679,13 @@ async function inspectMobileUx(settlePaint) {
     "report tabs stay compact and readable in one row without horizontal scrolling",
     fits() &&
       reportNavigation.scrollWidth <= reportNavigation.clientWidth + 1 &&
-      reportTabMetrics.length === 5 &&
+      reportTabMetrics.length === 6 &&
       reportTabMetrics.every(
         (tab) =>
           tab.width >= 44 &&
           tab.height >= 44 &&
-          tab.height <= (innerWidth < 640 ? 56 : 46) &&
-          tab.font === "12px" &&
+          tab.height <= (innerWidth < 640 ? 64 : 46) &&
+          tab.font === (innerWidth < 640 ? "11px" : "12px") &&
           tab.weight === "500" &&
           tab.shadow === "none" &&
           !tab.clipped &&
@@ -694,7 +694,14 @@ async function inspectMobileUx(settlePaint) {
       ),
     reportTabMetrics,
   );
-  for (const mode of ["karnameh", "daily", "weekly", "monthly", "annual"]) {
+  for (const mode of [
+    "teaching",
+    "karnameh",
+    "daily",
+    "weekly",
+    "monthly",
+    "annual",
+  ]) {
     document
       .querySelector(
         '.report-navigation [data-legacy-click-arg2="' + mode + '"]',

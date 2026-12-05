@@ -20,15 +20,17 @@ if(value?.format!=="EduManager.FullBackup"||![1,2].includes(value.version)||![25
 ‌شود.");assertSafeDataTree(value);for(const name of backupStores)if(!Array.isArray(value.stores?.[name]))throw Error("بخش پشتیبان ناقص است: "+
 name);if(value.reportDrafts!==void 0&&(!value.reportDrafts||typeof value.reportDrafts!=="object"||Array.isArray(value.reportDrafts)))throw Error("فهرست توضیحات \
 پشتیبان معتبر نیست.");const ids=new Set,recordsByWorkspace=new Map,recordSets=new Map,periods=[];for(const row of value.stores.records){if(!isDataObject(
-row)||!isSafeRecordId(row.workspace))throw Error("رکورد داده باید متعلق به یک ترم معتبر باشد.");if(!recordsByWorkspace.has(row.
-workspace))recordsByWorkspace.set(row.workspace,[]);recordsByWorkspace.get(row.workspace).push(row)}for(const period of value.stores.catalog){if(!isDataObject(period)||
-!isSafeRecordId(period.id)||ids.has(period.id)||!Number.isSafeInteger(period.revision)||period.revision<0||typeof period.closed!=="boolean"||typeof period.createdAt!==
-"string"||!Number.isFinite(Date.parse(period.createdAt)))throw Error("شناسنامه ترم در پشتیبان نامعتبر است.");if(period.termKind!=null&&
-!["first","second","summer"].includes(period.termKind))throw Error("نوع نوبت تحصیلی در پشتیبان معتبر نیست.");validateReportNotes(
-period.reportNotesRecovery,period.id);if(period.reportSource!=null&&!["primary","secondary"].includes(period.reportSource))throw Error("نوع منبع گزارش در پشتیبا\
-ن معتبر نیست.");validateReportNotes(value.reportDrafts?.[period.id],period.id);ids.add(period.id);const records=recordsByWorkspace.get(period.id)||[];
-const logical=new Map(records.map(r=>[r.logical,r.value]));const meta=logical.get("meta");if(!meta||!Array.isArray(meta.layout)||logical.size!==records.length||
-records.some(r=>r.key!==period.id+"|"+r.logical))throw Error("رکوردهای ترم ناقص یا تکراری است.");const normalized=decodeWorkspaceRecords(
+row)||!isSafeRecordId(row.workspace))throw Error("رکورد داده باید متعلق به یک ترم معتبر باشد.");if(typeof row.logical==="strin\
+g"&&row.logical.startsWith("session:")&&isDataObject(row.value)&&Object.hasOwn(row.value,"teachingLog")){const validateTeachingLog=globalThis.EduTeachingLog?.validate;
+if(typeof validateTeachingLog!=="function")throw Error("اعتبارسنجی برنامه و یادداشت تدریس آماده نیست.");validateTeachingLog(
+row.value.teachingLog)}if(!recordsByWorkspace.has(row.workspace))recordsByWorkspace.set(row.workspace,[]);recordsByWorkspace.get(row.workspace).push(row)}for(const period of value.
+stores.catalog){if(!isDataObject(period)||!isSafeRecordId(period.id)||ids.has(period.id)||!Number.isSafeInteger(period.revision)||period.revision<0||typeof period.
+closed!=="boolean"||typeof period.createdAt!=="string"||!Number.isFinite(Date.parse(period.createdAt)))throw Error("شناسنامه ترم در پشتیبان نامعتبر است.");
+if(period.termKind!=null&&!["first","second","summer"].includes(period.termKind))throw Error("نوع نوبت تحصیلی در پشتیبان معتبر نیست.");
+validateReportNotes(period.reportNotesRecovery,period.id);if(period.reportSource!=null&&!["primary","secondary"].includes(period.reportSource))throw Error("نوع \
+منبع گزارش در پشتیبان معتبر نیست.");validateReportNotes(value.reportDrafts?.[period.id],period.id);ids.add(period.id);const records=recordsByWorkspace.
+get(period.id)||[];const logical=new Map(records.map(r=>[r.logical,r.value]));const meta=logical.get("meta");if(!meta||!Array.isArray(meta.layout)||logical.size!==
+records.length||records.some(r=>r.key!==period.id+"|"+r.logical))throw Error("رکوردهای ترم ناقص یا تکراری است.");const normalized=decodeWorkspaceRecords(
 records,{workspaceId:period.id}).data;recordSets.set(period.id,new Map(records.map(row=>[row.logical,row.value])));if(normalized.settings.academicYear!==period.
 year||normalized.settings.academicTerm!==period.term)throw Error("عنوان ترم با اطلاعات پشتیبان سازگار نیست.");periods.push({period,
 data:normalized})}if(Object.keys(value.reportDrafts||{}).some(id=>!ids.has(id)))throw Error("توضیحات گزارش متعلق به ترم ناموجود است.");

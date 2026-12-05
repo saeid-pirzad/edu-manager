@@ -1,0 +1,236 @@
+/* Extend the existing session editor without changing its other two panels. */
+@media screen {
+  #modal
+    #modalBody
+    .session-workspace
+    .session-mode-picker:has([data-session-tab="teaching"]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #modalBody
+    .session-workspace
+    .session-mode-picker:has([data-session-tab="teaching"])
+    > button {
+    gap: 5px;
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  #modalBody
+    .session-workspace
+    .session-mode-picker:has([data-session-tab="teaching"])
+    > button
+    svg {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
+  }
+  #modalBody .session-teaching {
+    min-width: 0;
+  }
+  #modalBody .session-teaching [data-teaching-feedback]:not([hidden]) {
+    padding: 8px 10px;
+    border: 1px solid var(--status-danger-line);
+    border-radius: 9px;
+    background: var(--status-danger-soft);
+    color: var(--status-danger);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  #modalBody .session-teaching :is(button, input, textarea) {
+    box-sizing: border-box;
+    min-width: 0;
+    font: inherit;
+  }
+  #modalBody .session-teaching button {
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 11px;
+  }
+  #modalBody .session-teaching form {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #modalBody .session-teaching-topic-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px;
+    padding-block: 4px;
+  }
+  #modalBody .session-teaching-topic-form > .control-lock-note {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  #modalBody .session-teaching .session-field {
+    display: grid;
+    min-width: 0;
+    gap: 5px;
+    margin: 0;
+    color: var(--theme-ink);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  #modalBody .session-teaching :is(input[type="text"], textarea) {
+    width: 100%;
+    max-width: 100%;
+    border: 1px solid var(--theme-line);
+    border-radius: 9px;
+    background: var(--theme-surface);
+    color: var(--theme-ink);
+    padding: 7px 10px;
+    min-height: 44px;
+    font-size: 16px;
+    margin: 0;
+  }
+  #modalBody .session-teaching textarea {
+    display: block;
+    resize: vertical;
+    line-height: 1.6;
+    height: 76px;
+    min-height: 76px;
+  }
+  #modalBody .session-teaching input[type="text"] {
+    height: 44px;
+    line-height: 1.5;
+  }
+  #modalBody .session-teaching-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 76px;
+  }
+  #modalBody .session-teaching .session-teaching-form-actions > button {
+    flex: 0 0 auto;
+    height: 44px;
+    min-height: 44px;
+    min-width: 76px;
+    margin: 0;
+    padding: 6px 10px;
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  #modalBody .session-teaching-note-form .session-teaching-form-actions {
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+  #modalBody .session-teaching-topics {
+    display: grid;
+    gap: 0;
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 16px;
+    border-block: 1px solid var(--theme-line-soft);
+  }
+  #modalBody .session-teaching-topic {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 0;
+    border: 0;
+    border-bottom: 1px solid var(--theme-line-soft);
+    border-radius: 0;
+    background: var(--theme-surface);
+    box-shadow: none;
+  }
+  #modalBody .session-teaching-topic:last-child {
+    border-bottom: 0;
+  }
+  #modalBody .session-teaching-topic > label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.65;
+    cursor: pointer;
+  }
+  #modalBody .session-teaching-topic label span {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    min-width: 0;
+  }
+  #modalBody .session-teaching-topic input[type="checkbox"] {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    margin: 0;
+    accent-color: var(--status-success);
+  }
+  #modalBody .session-teaching-topic[data-done="true"] {
+    background: linear-gradient(
+      to left,
+      var(--status-success-soft),
+      var(--theme-surface)
+    );
+  }
+  #modalBody .session-teaching-topic[data-done="true"] label span {
+    color: var(--status-success);
+  }
+  #modalBody .session-teaching-topic-actions {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+  #modalBody .session-teaching-topic-actions button {
+    --button-soft: transparent;
+    --button-line: transparent;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+    background: transparent !important;
+    border-color: transparent !important;
+    border-radius: 8px;
+  }
+  #modalBody .session-teaching-topic-actions button svg {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
+  }
+  #modalBody .session-teaching-empty {
+    font-size: 12px;
+    text-align: center;
+    padding: 12px 8px;
+    color: var(--theme-muted);
+    border: 0;
+  }
+  #modalBody .session-teaching-topic-actions button.danger {
+    color: var(--status-danger);
+  }
+  @media (hover: hover) {
+    #modalBody .session-teaching-topic-actions button:hover:not(:disabled) {
+      --button-soft: var(--theme-surface-muted);
+      background: var(--theme-surface-muted) !important;
+    }
+    #modalBody
+      .session-teaching-topic-actions
+      button.danger:hover:not(:disabled) {
+      --button-soft: var(--status-danger-soft);
+      background: var(--status-danger-soft) !important;
+    }
+  }
+  @media (max-width: 400px) {
+    #modalBody
+      .session-workspace
+      .session-mode-picker:has([data-session-tab="teaching"])
+      > button {
+      flex-direction: column;
+      gap: 2px;
+      font-size: 11px;
+    }
+    #modalBody .session-teaching-topic-form[data-topic-id] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    #modalBody .session-teaching-topic-form .session-teaching-form-actions {
+      justify-content: flex-end;
+    }
+  }
+}

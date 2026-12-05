@@ -23,7 +23,7 @@ function modalFocusableElements() {
 function legacy_showModal(title, html) {
   if (
     document.querySelector(
-      '#modal:not(.hidden) .record-editor[aria-busy="true"]',
+      '#modal:not(.hidden) :is(.record-editor,.session-teaching-draft)[aria-busy="true"]',
     )
   )
     return false;
@@ -323,7 +323,7 @@ function rememberRecordEditor(
 function hasRecordEditorChanges() {
   return [
     ...document.querySelectorAll(
-      "#modal:not(.hidden) .record-editor, #app #courseEditor",
+      "#modal:not(.hidden) .record-editor, #modal:not(.hidden) .session-teaching-draft, #app #courseEditor",
     ),
   ].some(
     (form) =>
@@ -334,7 +334,7 @@ function hasRecordEditorChanges() {
 function closeModal() {
   if (
     document.querySelector(
-      '#modal:not(.hidden) .record-editor[aria-busy="true"]',
+      '#modal:not(.hidden) :is(.record-editor,.session-teaching-draft)[aria-busy="true"]',
     )
   )
     return;

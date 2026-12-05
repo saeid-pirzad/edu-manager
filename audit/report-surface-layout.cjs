@@ -196,7 +196,7 @@ function measure(selector) {
     },
     nested = [
       ...root.querySelectorAll(
-        ".report-class-group,.report-student-row,.periodic-session,.report-session-students>li,.report-session-scores>li,.grade-report-section,.report-options,.report-assessment-stages,.report-modular-term,.report-modular-course",
+        ".report-class-group,.report-student-row,.periodic-session,.report-session-students>li,.report-session-scores>li,.grade-report-section,.report-assessment-stages,.report-modular-term,.report-modular-course",
       ),
     ].filter((element) => element.getClientRects().length),
     metrics = [...root.querySelectorAll(".periodic-summary span")],

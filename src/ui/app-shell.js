@@ -635,20 +635,6 @@
         row.classList.add("report-filter-grid");
       row.closest(".card")?.classList.add("report-filter-card");
     }
-    const box = document.querySelector("#app .filter-box");
-    if (box && box.tagName !== "DETAILS") {
-      const details = document.createElement("details");
-      details.className = "filter-box report-options";
-      details.open = !!state.reportOptionsOpen;
-      details.ontoggle = () => {
-        state.reportOptionsOpen = details.open;
-      };
-      const summary = document.createElement("summary");
-      summary.textContent = "تنظیم محتوای گزارش و نمایش اسامی";
-      details.append(summary);
-      while (box.firstChild) details.append(box.firstChild);
-      box.replaceWith(details);
-    }
   }
 
   const designRootIds = ["app", "modal", "calPopup", "mobileBar", "pwaWelcome"],

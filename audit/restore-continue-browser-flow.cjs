@@ -245,16 +245,31 @@ async function inspectRestoreContinuation(scope) {
         (await readText(fileA)) === savedA &&
         (await otherScope()) === otherBefore,
     );
+    const savedAtB = (await connection()).savedAt;
     await setMarker(later);
     await openHub();
     control("save").click();
-    await wait(
-      async () =>
-        (await fileMarker(fileB)) === later && (await connectedAndSaved(fileB)),
-      "subsequent save to B",
-    );
+    // A native File snapshot can become unreadable during atomic replacement.
+    // Wait for this write's durable confirmation, not B's earlier savedAt,
+    // before acquiring a snapshot to verify its contents.
+    await wait(async () => {
+      const config = await connection(),
+        save = control("save");
+      return (
+        (await sameHandle(config, fileB)) &&
+        !!config.savedAt &&
+        config.savedAt !== savedAtB &&
+        !(school ? config.suspension : config.suspended) &&
+        !EduV24.test.getState().busy &&
+        !!save &&
+        !save.matches(":disabled") &&
+        !save.closest("[inert]") &&
+        (school || EduQuestionBankFileBackup.service.state().state === "active")
+      );
+    }, "subsequent save to B");
     const laterSave = {
       connectedAndSaved: await connectedAndSaved(fileB),
+      latestEditPersisted: (await fileMarker(fileB)) === later,
       originalFileUnchanged: (await readText(fileA)) === savedA,
       independentDataUnchanged: (await otherScope()) === otherBefore,
     };

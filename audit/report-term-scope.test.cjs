@@ -152,7 +152,6 @@ function orchestrationFixture(mode = "daily", audience = "management") {
   c.Blob = Blob;
   c.TextEncoder = TextEncoder;
   c.setTimeout = () => {};
-  c.globalFilter = {};
   c.localStorage = {
     getItem: (key) => storage.get(key) || null,
     setItem: (key, value) => storage.set(key, value),

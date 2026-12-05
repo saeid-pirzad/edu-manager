@@ -161,6 +161,9 @@ function renderSessionDialogV24(session, options, created) {
     throw Error("جلسه دیگر موجود نیست؛ فهرست را دوباره باز کنید.");
   const previousId = currentSessionId,
     previousAccess = currentSessionEditAccess(session.id),
+    previousPanel = previousAccess?.root.querySelector(
+      '[data-session-tab][aria-pressed="true"]',
+    )?.dataset.sessionTab,
     previousBody =
       previousAccess && !created ? document.getElementById("modalBody") : null,
     previousScroll = previousBody?.isConnected ? previousBody.scrollTop : null,
@@ -176,6 +179,7 @@ function renderSessionDialogV24(session, options, created) {
     releaseSessionEditAccess();
     return result;
   }
+  mountSessionTeachingPanel(root, session, previousPanel);
   sessionEditAccess = {
     sessionId: session.id,
     session,

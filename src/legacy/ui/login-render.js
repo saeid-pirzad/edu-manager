@@ -125,10 +125,6 @@ function legacy_render() {
   initShamsiPickers();
   setTimeout(initShamsiPickers, 0);
 
-  if (state.view === "reports" && state.reportTab === "comprehensive")
-    setTimeout(generateGlobalReport, 0);
-  if (state.view === "reports" && state.reportTab === "lessonReport")
-    setTimeout(renderLessonReportTab, 0);
   if (state.view === "reports" && state.reportTab === "karnameh")
     setTimeout(renderKarnamehTabReports, 0);
   if (state.view === "lesson" && state.tab === "grades") {

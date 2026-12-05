@@ -460,7 +460,7 @@ async function switchPeriod(id, permission = null) {
       classId: null,
       lessonId: null,
       tab: "students",
-      reportTab: "comprehensive",
+      reportTab: "daily",
     };
     rememberPeriod(id);
     hydrateReportNotes(workspace);

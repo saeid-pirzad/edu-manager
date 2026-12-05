@@ -68,7 +68,6 @@ function fixture() {
     "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
     "legacy/reports/session-text.js",
-    "legacy/reports/lesson.js",
   ])
     vm.runInContext(
       fs.readFileSync(path.join(__dirname, "../src", file), "utf8"),
@@ -105,24 +104,11 @@ test("session report distinguishes unrecorded lateness duration from explicitly 
   assert.doesNotMatch(text, /LATE_UNTIMED \(/);
 });
 
-test("legacy lesson report uses the same roster/status rules and safely displays unresolved attendance", () => {
-  const f = fixture(),
-    before = JSON.stringify(f.source),
-    html = f.context.legacy_buildLessonReportHtml(f.classroom, f.lesson);
-  assert.match(html, /حاضر: <b>3<\/b>/);
-  assert.match(html, /تأخیر: <b>2<\/b>/);
-  assert.match(html, /تعیین‌نشده \(2 نفر\): UNSET_HISTORICAL، &lt;INVALID&gt;/);
-  assert.match(html, /LATE_UNTIMED، LATE_ZERO \(0د\)/);
-  assert.doesNotMatch(html, /NEW_CURRENT_MEMBER|<INVALID>/);
-  assert.equal(JSON.stringify(f.source), before);
-});
-
 test("a wholly unrecorded frozen roster remains explicit rather than looking like a completed empty report", () => {
   const f = fixture();
   f.session.attendance = {};
   for (const output of [
     f.context.generateSessionReportText(f.session, f.classroom, f.lesson),
-    f.context.legacy_buildLessonReportHtml(f.classroom, f.lesson),
   ]) {
     assert.match(output, /تعیین‌نشده \(7 نفر\)/);
     assert.match(output, /UNSET_HISTORICAL/);

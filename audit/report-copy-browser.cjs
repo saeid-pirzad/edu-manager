@@ -22,35 +22,6 @@ async function reportCopyFlow() {
       }
       throw Error(message || "Report-copy browser regression timed out");
     },
-    activityButton = async () => {
-      closeModal();
-      goReports();
-      state.reportTab = "comprehensive";
-      resetGlobalFilters();
-      await wait(() =>
-        document.querySelector(
-          '[data-legacy-click="reports-comprehensive:20"]',
-        ),
-      );
-      return document.querySelector(
-        '[data-legacy-click="reports-comprehensive:20"]',
-      );
-    },
-    lessonButton = async () => {
-      closeModal();
-      goReports();
-      state.reportTab = "lessonReport";
-      lessonReportFilter = {
-        schoolId: ids.school,
-        classId: ids.classroom,
-        lessonId: ids.lesson,
-      };
-      render();
-      await wait(() =>
-        document.querySelector('[data-legacy-click="reports-lesson:3"]'),
-      );
-      return document.querySelector('[data-legacy-click="reports-lesson:3"]');
-    },
     sessionButton = () => {
       closeModal();
       openSessionModal(getSessionById(ids.session));
@@ -205,11 +176,7 @@ async function reportCopyFlow() {
       });
     };
 
-    for (const [index, route, button] of [
-      [1, "activity", activityButton],
-      [2, "lesson", lessonButton],
-      [3, "session", sessionButton],
-    ]) {
+    for (const [index, route, button] of [[3, "session", sessionButton]]) {
       const before = window.__eduCopyGuardCalls.length,
         result = await copy(await button()),
         delivery = window.__eduCopyGuardCalls.at(-1);
@@ -298,8 +265,6 @@ async function reportCopyFlow() {
     window.__eduCopyGuard = {
       ids,
       wait,
-      activityButton,
-      lessonButton,
       sessionButton,
       copy,
       periodId: EduV24.getReportContext().id,
@@ -322,16 +287,8 @@ async function staleReportCopyFlow(peer) {
   const cases = [],
     check = (id, name, pass, observed = {}) =>
       cases.push({ id, name, pass: !!pass, observed }),
-    {
-      ids,
-      wait,
-      activityButton,
-      lessonButton,
-      sessionButton,
-      copy,
-      periodId,
-      beforeRevision,
-    } = window.__eduCopyGuard;
+    { ids, wait, sessionButton, copy, periodId, beforeRevision } =
+      window.__eduCopyGuard;
   try {
     await wait(
       () => EduV24.getReportContext().blocked,
@@ -351,11 +308,7 @@ async function staleReportCopyFlow(peer) {
         primaryBlocked: EduV24.getReportContext().blocked,
       },
     );
-    for (const [index, route, button] of [
-      [5, "session", sessionButton],
-      [6, "activity", activityButton],
-      [7, "lesson", lessonButton],
-    ]) {
+    for (const [index, route, button] of [[5, "session", sessionButton]]) {
       const before = window.__eduCopyGuardCalls.length,
         result = await copy(await button());
       check(

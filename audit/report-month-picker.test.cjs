@@ -8,7 +8,6 @@ function fixture(date) {
   const c = vm.createContext({
     db: { settings: { academicYear: "1405-1406" }, schools: [] },
     filters: { date, schoolId: "" },
-    globalFilter: {},
     noteYearScopeId: () => "year",
   });
   c.root = c;

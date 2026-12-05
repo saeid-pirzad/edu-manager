@@ -368,7 +368,6 @@ function legacyImportFixture({ accepted = true } = {}) {
     confirmations = [],
     reads = [];
   let renders = 0,
-    filterResets = 0,
     fileReads = 0;
   const c = vm.createContext({
     STORAGE_KEY: storageKey,
@@ -378,7 +377,6 @@ function legacyImportFixture({ accepted = true } = {}) {
     storageProblem: "previous failure",
     isAuthenticated: true,
     state: { view: "class", schoolId: "old_school" },
-    lessonReportFilter: { schoolId: "old_school" },
     karnamehFilter: { schoolId: "old_school" },
     localStorage: {
       getItem(key) {
@@ -409,9 +407,6 @@ function legacyImportFixture({ accepted = true } = {}) {
     }),
     legacy_render() {
       renders++;
-    },
-    resetGlobalFilters() {
-      filterResets++;
     },
     FileReader: class {
       readAsText(file, encoding) {
@@ -458,7 +453,7 @@ function legacyImportFixture({ accepted = true } = {}) {
     confirmations,
     reads,
     input,
-    counters: () => ({ renders, filterResets, fileReads }),
+    counters: () => ({ renders, fileReads }),
   };
 }
 
@@ -487,7 +482,13 @@ test("legacy facade fallback validates then replaces the current data without cr
   assert.equal(f.c.isAuthenticated, false);
   assert.equal(f.c.state.view, "schools");
   assert.equal(input.value, "");
-  assert.deepEqual(f.counters(), { renders: 1, filterResets: 1, fileReads: 1 });
+  assert.equal(f.c.state.reportTab, "daily");
+  assert.deepEqual(JSON.parse(JSON.stringify(f.c.karnamehFilter)), {
+    schoolId: "",
+    classId: "",
+    studentId: "",
+  });
+  assert.deepEqual(f.counters(), { renders: 1, fileReads: 1 });
   assert.equal(
     f.stored.get(f.historicalKey),
     f.historical,

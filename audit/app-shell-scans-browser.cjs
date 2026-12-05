@@ -265,14 +265,12 @@ async function shellChecks(baseline) {
       state.view = "reports";
       root.innerHTML =
         '<div class="topbar"><h1>کلاس‌یار</h1><div class="header-brand"></div><div class="actions header-actions"><button class="header-home">خانه</button><button>گزارش‌ها</button></div></div>' +
-        '<div class="report-navigation"><button class="active">روزانه</button></div><div class="card"><div><select onchange="setGlobalFilter(\'schoolId\',this.value)"><option>هنرستان آزمایشی</option></select></div><div class="filter-box"><p>انتخاب‌های گزارش</p></div></div>';
+        '<div class="report-navigation"><button class="active">کارنامه</button></div><div class="card"><div><select data-legacy-change="reports-student:0"><option>هنرستان آزمایشی</option></select></div></div>';
     });
     add(
       "APP_REPLACEMENT_REPORT_CONTROLS",
       root.querySelector("label.report-filter-field span").textContent ===
-        "مدرسه" &&
-        root.querySelector("details.report-options summary") &&
-        root.querySelector(".report-filter-grid"),
+        "مدرسه" && root.querySelector(".report-filter-grid"),
       reportCreation,
     );
     add("NO_STORED_DATA_MUTATION", JSON.stringify(db) === saved, {

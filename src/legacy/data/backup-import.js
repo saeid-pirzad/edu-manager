@@ -58,11 +58,9 @@ function legacy_handleImport(e) {
         lessonId: null,
         tab: "students",
         masterFilter: null,
-        reportTab: "comprehensive",
+        reportTab: "daily",
       };
-      lessonReportFilter = { schoolId: "", classId: "", lessonId: "" };
       karnamehFilter = { schoolId: "", classId: "", studentId: "" };
-      resetGlobalFilters();
       render();
       alert("بازیابی انجام شد.");
     } catch (err) {
@@ -101,25 +99,8 @@ function legacy_wipeAllData() {
     lessonId: null,
     tab: "students",
     masterFilter: null,
-    reportTab: "comprehensive",
+    reportTab: "daily",
   };
-  globalFilter = {
-    schoolId: "",
-    classId: "",
-    lessonId: "",
-    studentId: "",
-    period: "",
-    date: "",
-    showAttendance: true,
-    showScores: true,
-    showPosNeg: true,
-    showHomework: true,
-    reportMode: "detailed",
-    showPresentNames: true,
-    showAbsentNames: true,
-    showLateNames: true,
-  };
-  lessonReportFilter = { schoolId: "", classId: "", lessonId: "" };
   karnamehFilter = { schoolId: "", classId: "", studentId: "" };
   render();
   alert("✅ تمام داده‌ها با موفقیت حذف شدند.");

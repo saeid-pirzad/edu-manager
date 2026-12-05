@@ -20,10 +20,8 @@ function fixture() {
     connectionRetired: false,
     isAuthenticated: true,
     db: { settings: { password: "hash" } },
-    state: { view: "reports", reportTab: "comprehensive" },
-    globalFilter: { studentId: "selected" },
-    lessonReportFilter: {},
-    karnamehFilter: {},
+    state: { view: "reports", reportTab: "karnameh" },
+    karnamehFilter: { studentId: "selected" },
     currentSessionId: null,
     copyToClipboard: (text) => copied.push(text),
     handleError: (error) => errors.push(error.message),
@@ -65,8 +63,11 @@ for (const reason of [
   "blocked",
   "locked",
   "failed-draft",
+  "workspace",
   "connection",
   "scope",
+  "session",
+  "navigation",
   "button",
 ]) {
   test(`report copy rejects ${reason} without producing or delivering text`, async () => {
@@ -79,11 +80,19 @@ for (const reason of [
       f.c.prepareReportSnapshot = async () => {
         throw Error("unsaved draft");
       };
-    if (reason === "connection" || reason === "scope")
+    if (
+      ["workspace", "connection", "scope", "session", "navigation"].includes(
+        reason,
+      )
+    )
       f.c.prepareReportSnapshot = async () => {
         const snapshot = await original();
+        if (reason === "workspace")
+          f.c.workspace = { id: "other", revision: 1 };
         if (reason === "connection") f.c.connection = {};
-        else f.c.globalFilter.studentId = "other";
+        if (reason === "scope") f.c.karnamehFilter.studentId = "other";
+        if (reason === "session") f.c.currentSessionId = "other-session";
+        if (reason === "navigation") f.c.state.view = "schools";
         return snapshot;
       };
     const button = { isConnected: reason !== "button" };
@@ -100,14 +109,28 @@ for (const reason of [
   });
 }
 
-for (const reason of ["revision", "blocked", "scope", "locked"]) {
+for (const reason of [
+  "workspace",
+  "connection",
+  "revision",
+  "blocked",
+  "scope",
+  "session",
+  "navigation",
+  "locked",
+]) {
   test(`report copy rechecks ${reason} after text generation`, async () => {
     const f = fixture();
     assert.equal(
       await f.c.copyReportV24(() => {
+        if (reason === "workspace")
+          f.c.workspace = { id: "other", revision: 1 };
+        if (reason === "connection") f.c.connection = {};
         if (reason === "revision") f.c.workspace.revision++;
         if (reason === "blocked") f.c.blocked = true;
-        if (reason === "scope") f.c.globalFilter.studentId = "other";
+        if (reason === "scope") f.c.karnamehFilter.studentId = "other";
+        if (reason === "session") f.c.currentSessionId = "other-session";
+        if (reason === "navigation") f.c.state.view = "schools";
         if (reason === "locked") f.c.isAuthenticated = false;
         return "stale private report";
       }, {}),

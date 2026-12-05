@@ -50,9 +50,7 @@ function initialize(mode) {
     filters.endDate = dates.end;
   }
   if (!db.schools.some((s) => s.id === filters.schoolId)) {
-    filters.schoolId = db.schools.some((s) => s.id === globalFilter.schoolId)
-      ? globalFilter.schoolId
-      : db.schools[0]?.id || "";
+    filters.schoolId = db.schools[0]?.id || "";
     filters.classId = "";
     filters.studentId = "";
   }

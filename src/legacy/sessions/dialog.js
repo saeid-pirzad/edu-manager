@@ -47,7 +47,7 @@ async function runSessionEditorAction(control, action) {
 }
 
 function showSessionPanel(panel) {
-  if (!["attendance", "activity"].includes(panel)) return;
+  if (!["attendance", "activity", "teaching"].includes(panel)) return;
   const root = document.querySelector("#modalBody .session-workspace");
   if (!root) return;
   for (const section of root.querySelectorAll("[data-session-panel]"))

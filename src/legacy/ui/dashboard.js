@@ -1,18 +1,8 @@
 function openReportScope(schoolId = "", classId = "", tab = "daily") {
   window.EduPeriodicReports?.selectScope(schoolId, classId);
-  globalFilter = {
-    ...globalFilter,
-    date: "",
-    schoolId,
-    classId,
-    lessonId: "",
-    studentId: "",
-    period: "",
-  };
-  lessonReportFilter = { schoolId, classId, lessonId: "" };
   karnamehFilter = { schoolId, classId, studentId: "" };
   state.view = "reports";
-  state.reportTab = tab;
+  state.reportTab = normalizeReportTab(tab);
   render();
 }
 function filterDashboardEntities(input) {

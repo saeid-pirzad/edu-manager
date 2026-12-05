@@ -3,8 +3,6 @@
 function reportCopyScope() {
   return JSON.stringify({
     navigation: state,
-    activity: globalFilter,
-    lesson: lessonReportFilter,
     student: karnamehFilter,
     session: currentSessionId,
   });
