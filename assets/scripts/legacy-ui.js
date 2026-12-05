@@ -1068,22 +1068,22 @@ type.value;const value=form.elements.value;const count=["positive","negative"].i
 value=type==="positive"?"0.25":"0.5";value.placeholder=["classGrade","mostamar","payani"].includes(type)?"۰ تا ۲۰":"۰ تا ۱۰۰۰";const students=form.elements.
 studentId;const next=form.querySelector("[data-session-next]");if(next)setControlLock(next,"student-last",students.selectedIndex<1||students.selectedIndex>=students.
 options.length-1)}function captureSessionActivityForm(){const form=document.querySelector("#modalBody .session-entry-form");if(!form)return null;return Object.fromEntries(
-["studentId","type","value","note"].map(name=>[name,form.elements[name].value]))}function legacy_openSessionModal(session,{activitySaved=null}={}){const selectedPanel=!document.
-getElementById("modal").classList.contains("hidden")&&currentSessionId===session.id?document.querySelector("#modalBody [data-session-tab][aria-pressed=true]")?.
-dataset.sessionTab:null;const entry=selectedPanel?captureSessionActivityForm():null;const attendanceQuery=selectedPanel?document.querySelector("#modalBody .sess\
-ion-attendance-search input")?.value||"":"";const scroll=selectedPanel?document.getElementById("modalBody").scrollTop:0;currentSessionId=session.id;const c=getClassObj(
-session.schoolId,session.classId);if(!c){closeModal();return}const lesson=getLessonObj(c,session.lessonId);if(!lesson){closeModal();return}const dIdx=getDayIdxFromDate(
-session.date);const previousAttendance=typeof previousSessionAttendance==="function"?previousSessionAttendance(session):null;const school=getSchool(session.schoolId);
-let h=`<div class="session-workspace" data-session-id="${esc(session.id)}"><header class="session-context"><span class="session-context-icon" aria-hidden="true"\
->${EduIcons.html("book")}</span><div class="session-context-copy"><p class="session-context-path">${esc(school?.name||"")} / ${esc(c.name)}</p><h4>${esc(lesson.
-name)}</h4><p class="session-context-meta">${esc(DAYS[dIdx])} · ${esc(faDate(session.date))} · زنگ ${(session.period+1).toLocaleString("fa-IR")}</p>${lesson.
-teacher?`<p class="session-context-teacher">دبیر: ${esc(lesson.teacher)}</p>`:""}</div></header>`;h+='<div data-modal-save-feedback role="status" aria-live=\
-"polite" hidden></div>';const academicRange=EduAcademicYear.range(db.settings.academicYear);if(!EduAcademicYear.contains(db.settings.academicYear,session.date))
-h+='<aside class="session-year-warning" role="status"><strong>جلسهٔ قدیمی خارج از سال تحصیلی</strong><p>سوابق این جلسه حفظ شده‌اند. این تاریخ در گزارش سالانهٔ '+
-esc(db.settings.academicYear)+" قرار نمی‌گیرد؛ تاریخ را بررسی و در صورت نیاز اصلاح کنید.</p></aside>";const sessionSelection=sessionScheduleSelection(
-session,String(session.period+1),[session]);h+=`<details class="session-date-tools"><summary>${EduIcons.html("edit")}<span class="session-tool-copy"><strong>اصل\
-اح تاریخ و زنگ جلسه</strong><small>برای اصلاح جلسه‌ای که اشتباه ثبت شده است</small></span></summary><p class="session-date-help">حضور و فعالیت‌های همین جلسه حفظ\
- می‌شوند؛ فقط تاریخ و زنگ اصلاح می‌شود.</p><div class="form-row session-date-grid">
+["studentId","type","value","note"].map(name=>[name,form.elements[name].value]))}function legacy_openSessionModal(session,{activitySaved=null,preserveEditor}={}){
+const selectedPanel=!document.getElementById("modal").classList.contains("hidden")&&currentSessionId===session.id?document.querySelector("#modalBody [data-sessi\
+on-tab][aria-pressed=true]")?.dataset.sessionTab:null;const entry=selectedPanel?captureSessionActivityForm():null;const attendanceQuery=selectedPanel?document.querySelector(
+"#modalBody .session-attendance-search input")?.value||"":"";const scroll=selectedPanel?document.getElementById("modalBody").scrollTop:0;currentSessionId=session.
+id;const c=getClassObj(session.schoolId,session.classId);if(!c){closeModal();return}const lesson=getLessonObj(c,session.lessonId);if(!lesson){closeModal();return}
+const dIdx=getDayIdxFromDate(session.date);const previousAttendance=typeof previousSessionAttendance==="function"?previousSessionAttendance(session):null;const school=getSchool(
+session.schoolId);let h=`<div class="session-workspace" data-session-id="${esc(session.id)}"><header class="session-context"><span class="session-context-icon" \
+aria-hidden="true">${EduIcons.html("book")}</span><div class="session-context-copy"><p class="session-context-path">${esc(school?.name||"")} / ${esc(c.name)}</p\
+><h4>${esc(lesson.name)}</h4><p class="session-context-meta">${esc(DAYS[dIdx])} · ${esc(faDate(session.date))} · زنگ ${(session.period+1).toLocaleString("f\
+a-IR")}</p>${lesson.teacher?`<p class="session-context-teacher">دبیر: ${esc(lesson.teacher)}</p>`:""}</div></header>`;h+='<div data-modal-save-feedback role\
+="status" aria-live="polite" hidden></div>';const academicRange=EduAcademicYear.range(db.settings.academicYear);if(!EduAcademicYear.contains(db.settings.academicYear,
+session.date))h+='<aside class="session-year-warning" role="status"><strong>جلسهٔ قدیمی خارج از سال تحصیلی</strong><p>سوابق این جلسه حفظ شده‌اند. این تاریخ در گ\
+زارش سالانهٔ '+esc(db.settings.academicYear)+" قرار نمی‌گیرد؛ تاریخ را بررسی و در صورت نیاز اصلاح کنید.</p></aside>";
+const sessionSelection=sessionScheduleSelection(session,String(session.period+1),[session]);h+=`<details class="session-date-tools"><summary>${EduIcons.html("ed\
+it")}<span class="session-tool-copy"><strong>اصلاح تاریخ و زنگ جلسه</strong><small>برای اصلاح جلسه‌ای که اشتباه ثبت شده است</small></span></summary><p class="se\
+ssion-date-help">حضور و فعالیت‌های همین جلسه حفظ می‌شوند؛ فقط تاریخ و زنگ اصلاح می‌شود.</p><div class="form-row session-date-grid">
     <label class="session-field"><span>تاریخ جلسه</span>
       <input type="date" id="sessDate" data-session-calendar="edit" data-session-id="${esc(session.id)}" value="${session.date}" min="${academicRange.start}" ma\
 x="${academicRange.end}" data-legacy-change="sessions-dialog:0">
@@ -1161,7 +1161,7 @@ div>
     <button type="button" class="success" data-legacy-click="sessions-dialog:13" data-legacy-click-arg0="${esc(session.id)}" data-legacy-click-arg1="${esc(session.
 schoolId)}" data-legacy-click-arg2="${esc(session.classId)}" data-legacy-click-arg3="${esc(session.schoolId)}" data-legacy-click-arg4="${esc(session.classId)}" \
 data-legacy-click-arg5="${esc(session.lessonId)}">کپی برای معاون</button>
-    <button type="button" class="ghost" data-legacy-click="sessions-dialog:14">بستن</button></div></div>`;if(showModal("ثبت اطلاعات جلسه",h)===
+    <button type="button" class="ghost" data-legacy-click="sessions-dialog:14">بستن</button></div></div>`;if(showModal("ثبت اطلاعات جلسه",h,{preserveEditor})===
 false)return false;if(selectedPanel)showSessionPanel(selectedPanel);const form=document.querySelector("#modalBody .session-entry-form");if(entry){for(const[name,
 value]of Object.entries(entry))form.elements[name].value=value}bindSessionActivityRecords(session);if(!entry||!activitySaved||!finishSessionActivitySave(form,activitySaved))
 refreshSessionActivityInput(form);refreshSessionAttendanceProgress();filterSessionAttendance(document.querySelector("#modalBody .session-attendance-search input"));

@@ -284,16 +284,16 @@ function preparePrint(button) {
   if (periodic) preservePeriodicAppearance(source, copy);
   if (karnameh) prepareKarnamehPrint(copy);
   prepareKarnamehUnitPrintTables(copy);
-  // Attendance follow-up is a screen disclosure, never a print content filter.
+  // Report disclosures organize the screen, never filter the printed content.
   copy
     .querySelectorAll(
-      "details.report-class-group, details.report-session-disclosure, details.report-session-compact",
+      "details.report-class-group, details.report-session-disclosure, details.report-session-compact, details.teaching-report-lesson-group",
     )
     .forEach((section) => {
       section.open = true;
       section
         .querySelector(
-          ".report-class-body, .report-session-body, .report-session-content",
+          ".report-class-body, .report-session-body, .report-session-content, .teaching-report-lesson-body",
         )
         ?.style.setProperty("display", "block", "important");
       // Native details content can fragment as an atomic box in PDF output.

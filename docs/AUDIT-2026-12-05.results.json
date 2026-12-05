@@ -1,0 +1,1430 @@
+{
+  "schemaVersion": 1,
+  "task": "business-ui-and-release-audit-with-teaching-todo-and-teacher-reports-focus",
+  "executedAt": "2026-12-05T10:57:37.029Z",
+  "baseCommit": "955919106319f56663a426217b8439305cff2a0f",
+  "environment": {
+    "node": "v24.21.0",
+    "platform": "win32",
+    "browser": "Edge/Chromium isolated synthetic profiles; no personal data"
+  },
+  "releaseVersion": "8a901e87f44ac7bf",
+  "production": {
+    "bundles": 37,
+    "mappedSources": 341,
+    "sourceChanges": [
+      {
+        "path": "src/legacy/sessions/dialog.js",
+        "beforeSha256": "ad431f45841c5b1d8fdea4403a66d21ea43105b333ef534993d01cf5cd6414ac",
+        "sha256": "2a75d39cebee1561d60cc234181b4e03c839123d06dbe85b5d590a3f78ce1e2f"
+      },
+      {
+        "path": "src/reports/periodic/xlsx-workbook.js",
+        "beforeSha256": "526eb885efaa48ae840391ad6e2a85b4673c20154b6c07368dcdb13c8e462757",
+        "sha256": "bec4b428bfcd073d3bc79e1f3c3ad6f33b10a6786563d3ab07edfa06d31eee41"
+      },
+      {
+        "path": "src/ui/dialogs.js",
+        "beforeSha256": "b1268caad066056a66754b9f44b4ae890c84917a2ad3ff069d03a7e3e942caef",
+        "sha256": "0978548a93a44258e8e949cb82d30cf303f4600be8f03151a7e24010552cb568"
+      },
+      {
+        "path": "src/workspace/reports/teaching.js",
+        "beforeSha256": "e87c1885b0e403b747ec6550214b3ed10ebd30093c56ed0d4b75385f3901fdc5",
+        "sha256": "d33dcf4f48c880a36daea876b5ea7aa8773b66df6e1536c27936612c1c92c062"
+      },
+      {
+        "path": "src/workspace/sessions/edit-access.js",
+        "beforeSha256": "a43dd870df1393c382db40ab5f155f1481c865677ec49026e6e152cccad9cf8f",
+        "sha256": "6bc95e37f768143ad18e5d6899d4d73cdca1981212c9edb2d06d55059234f304"
+      },
+      {
+        "path": "src/workspace/sessions/teaching.js",
+        "beforeSha256": "83090925fb2d1316de60f78a02b2ae8eb6c3f3995a46587daf2dcba51ee992b9",
+        "sha256": "6533e27d778a5e7535763961a94243717645c57ed3e306a412d9b623bb567136"
+      },
+      {
+        "path": "src/workspace/ui/install.js",
+        "beforeSha256": "4401d986e004e266ce33a4658641fe842990dfd4a6772c66db861ff73580c250",
+        "sha256": "c385c07fa128f2372d264d41123ceda21fb1f6656ed67e0ee4b61f1be00df443"
+      }
+    ],
+    "preservedContracts": [
+      {
+        "path": "source-map.json",
+        "sha256": "d49905d9616567258cf1473365425b787f9b7f332a332dc115336103657126f2",
+        "byteIdenticalToBaseline": true
+      },
+      {
+        "path": "src/data/schema.js",
+        "sha256": "8db34a7bb42e9f7c0e94a12f74860b1e5464a6afa92d8d9843192c12d35aaabd",
+        "byteIdenticalToBaseline": true
+      },
+      {
+        "path": "src/domain/teaching-log.js",
+        "sha256": "3130cf614af165cd275860cca8d2a40e3ada1553e3cf862306d50c624d224616",
+        "byteIdenticalToBaseline": true
+      },
+      {
+        "path": "src/validation/full-backup.js",
+        "sha256": "08aea8becdfac43046b269e24d9594e35d4ada7f3c0d7b98e2e190e7c888d9fb",
+        "byteIdenticalToBaseline": true
+      },
+      {
+        "path": "src/features/question-bank/domain.js",
+        "sha256": "cf4ff588924d237783ef19f4d50506feb2ef849e548a4aa88ebf0ac123e4a3f6",
+        "byteIdenticalToBaseline": true
+      },
+      {
+        "path": "src/features/question-bank/repository.js",
+        "sha256": "087baa6012237d1b0cb8c88a119cb97e474540727951791c30f175066016dd79",
+        "byteIdenticalToBaseline": true
+      },
+      {
+        "path": "package.json",
+        "sha256": "f8ee717163047aff366986cd7b4dec25633190829a08587a2fd0aa50a2ef7970",
+        "byteIdenticalToBaseline": true
+      },
+      {
+        "path": "package-lock.json",
+        "sha256": "e177664c837623fd730f87d9815e7a6d0848d267796d093cf9ab04bec215f7e7",
+        "byteIdenticalToBaseline": true
+      },
+      {
+        "path": "EduManager.html",
+        "sha256": "5e9490f8cc128e1998453ad1d6743a568f8043d40aecb50b3163833984f9edad",
+        "byteIdenticalToBaseline": true
+      },
+      {
+        "path": "index.html",
+        "sha256": "f3d37f3a4c1cf7aca689c060745cd053b3a6a92761ce25f7cd0a185fcb1c4880",
+        "byteIdenticalToBaseline": true
+      },
+      {
+        "path": "app.webmanifest",
+        "sha256": "6fadd95698464e5c09214c6f8293ffc2955738e7567a0cbc9d402167bca76aa1",
+        "byteIdenticalToBaseline": true
+      }
+    ]
+  },
+  "findingsFixed": [
+    {
+      "id": "teaching-draft-refresh",
+      "severity": "P2",
+      "description": "Preserve raw drafts, edit topic identity and saved-state baseline for the exact same live session only; preserve all other busy/dirty/navigation guards",
+      "regressions": "audit/session-teaching-refresh.test.cjs and actual session-teaching-browser refresh scenario"
+    },
+    {
+      "id": "teacher-filter-ownership",
+      "severity": "P2",
+      "description": "Bind filters to workspace, academic year, connection and installation; ordinary current-period revisions keep user selections"
+    },
+    {
+      "id": "global-lesson-identity",
+      "severity": "P2",
+      "description": "Disambiguate global lesson choices by school when class and lesson labels match"
+    },
+    {
+      "id": "teaching-excel-state",
+      "severity": "P3",
+      "description": "Use success cell style for taught topics while retaining remaining-topic warning and formula safety"
+    },
+    {
+      "id": "session-save-copy",
+      "severity": "P3",
+      "description": "Correct the general session notice: teaching title/note require their explicit submit buttons, so a blanket autosave promise was misleading"
+    },
+    {
+      "id": "ci-time-budget",
+      "severity": "P2",
+      "description": "Increase finite verify timeout from20 to40minutes to leave room for the expanded sequential gate; not the cause of the last failed remote13minute run"
+    }
+  ],
+  "printAudit": {
+    "baselineLog": ".cache/audit-dec05-teaching-baseline.log",
+    "baselineFailedCheck": "TEACHING_STRESS_PRINT_ALL_TOPICS_AND_NOTE: whitePaper=false; all content/privacy assertions and five-page nativePDF passed",
+    "diagnosticLog": ".cache/teaching-print-probe.log",
+    "minimalDiagnostic": ".cache/teaching-media-minimal.json",
+    "underlyingEngineCauseProven": false,
+    "productionCssChanged": false,
+    "change": "Bounded wait for actual print media, exact print source, white background and no background image; all original strict assertions retained",
+    "negativeControl": "Removing the exact white-paper CSS rule yields print media/source true and nonwhiteRGB220,210,200; missing rule remains a failure"
+  },
+  "unitTests": {
+    "total": 3679,
+    "passed": 3679,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "browserStages": [
+    {
+      "stage": "4-adversarial-workflow-review",
+      "total": 2525,
+      "passed": 2525,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-BkAFYs\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "calendar-real-browser-lifecycle-and-viewports",
+      "total": 302,
+      "passed": 302,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-KpCv61\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "question-bank",
+      "total": 561,
+      "passed": 561,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-qCyYDU\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "question-bank-business",
+      "total": 283,
+      "passed": 283,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-llVPVU\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "question-bank-sample",
+      "total": 229,
+      "passed": 229,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-CwZVIh\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "unified-backup-hub",
+      "total": 317,
+      "passed": 317,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-bNRaHp\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "question-bank-import",
+      "total": 257,
+      "passed": 257,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-3aU2M2\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "modular-unit-grading",
+      "total": 255,
+      "passed": 255,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-7rbuYZ\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "modular-unit-karnameh-layout",
+      "total": 345,
+      "passed": 345,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-rbWkF1\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "period-deletion",
+      "total": 277,
+      "passed": 277,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-bWXosk\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "gradebook-mobile-layout",
+      "total": 266,
+      "passed": 266,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-TuXqLH\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "single-academic-year-ui",
+      "total": 235,
+      "passed": 235,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-EJhUIy\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "annual-backup-file-scale",
+      "total": 239,
+      "passed": 239,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-90yAs3\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "theme-reactium-acceptance",
+      "total": 411,
+      "passed": 411,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-9oxQp8\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "logo-ui-pwa",
+      "total": 269,
+      "passed": 269,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-dh8HWD\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "navbar-layout",
+      "total": 679,
+      "passed": 679,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-dkxyr8\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "school-create-ui",
+      "total": 340,
+      "passed": 340,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-9u0kFY\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "record-edit-access",
+      "total": 265,
+      "passed": 265,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-Z0pWpP\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "timetable-edit-access",
+      "total": 236,
+      "passed": 236,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-SIhXAH\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "week-settings",
+      "total": 246,
+      "passed": 246,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-9fd1Rj\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "report-review-browser",
+      "total": 244,
+      "passed": 244,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-E6gIba\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "final-output-audit",
+      "total": 228,
+      "passed": 228,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-GQT4uH\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "report-excel-offline",
+      "total": 253,
+      "passed": 253,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-IR5nHq\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "guarded-report-copy-two-windows",
+      "total": 232,
+      "passed": 232,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-nzyURU\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "academic-karnameh-excel",
+      "total": 269,
+      "passed": 269,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-Z9LaoY\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "individual-student-grade-sheet",
+      "total": 273,
+      "passed": 273,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-EuPQLH\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "question-bank-output",
+      "total": 242,
+      "passed": 242,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-huMFH4\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "session-history-pagination",
+      "total": 240,
+      "passed": 240,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-5eldae\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    },
+    {
+      "stage": "session-teaching",
+      "total": 292,
+      "passed": 292,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-C6hsiM\\data-integrity-results.json",
+      "failures": [],
+      "applicationRelease": "2ad781047f7adfcb"
+    }
+  ],
+  "browserChecksIncludingRepeatedHarness": 10810,
+  "focusedTeacherAcceptance": {
+    "stage": "session-teaching",
+    "total": 292,
+    "passed": 292,
+    "failed": 0,
+    "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-C6hsiM\\data-integrity-results.json",
+    "failures": [],
+    "applicationRelease": "2ad781047f7adfcb"
+  },
+  "preliminaryTeacherAcceptance": {
+    "stage": "session-teaching",
+    "total": 292,
+    "passed": 292,
+    "failed": 0,
+    "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-l397v8\\data-integrity-results.json",
+    "failures": [],
+    "scope": "Before final notice-copy correction; final current-build teacher acceptance is included in browserStages"
+  },
+  "focusedRegressionEvidence": [
+    {
+      "command": "Focused session/draft-related unit suites",
+      "total": 254,
+      "passed": 254,
+      "log": ".cache/todo-focused-dec05.log",
+      "baselineProof": ".cache/prove-teaching-refresh-baseline-dec05.log"
+    },
+    {
+      "command": "Teacher report and XLSX unit suites",
+      "total": 85,
+      "passed": 85,
+      "log": ".cache/teacher-report-audit-focused.log",
+      "baselineProof": ".cache/teacher-filter-regression-before.log"
+    },
+    {
+      "command": "Release package, worker and CI contract unit suites",
+      "total": 53,
+      "passed": 53,
+      "log": ".cache/release-owned-final-20261205.log"
+    }
+  ],
+  "releaseGate": {
+    "command": "npm run check:release",
+    "exitCode": 0,
+    "completedAt": "2026-12-05T10:56:23.2630065Z",
+    "startedAt": "2026-12-05T10:26:43.6283748Z",
+    "elapsedSeconds": 1779.6500755,
+    "log": ".cache/audit-dec05-release-final.log"
+  },
+  "dependencyValidation": {
+    "command": "npm ls --depth=0",
+    "exitCode": 0,
+    "log": ".cache/audit-dec05-dependencies.log"
+  },
+  "packageValidation": {
+    "command": "npm run release:package",
+    "exitCode": 0,
+    "log": ".cache/audit-dec05-package.log",
+    "expectedFiles": 83,
+    "actualFiles": 83,
+    "matchingFiles": 83,
+    "unexpectedFiles": 0,
+    "bytes": 6514920,
+    "sha256": "2ad781047f7adfcb8b90cda3f682401048e62c366d25a092c8da69330f220677",
+    "applicationRelease": "2ad781047f7adfcb",
+    "published": false
+  },
+  "deploymentReadOnlyEvidence": {
+    "checkedAt": "2026-12-05T10:11:27.917Z",
+    "deployment": "https://saeid-pirzad.github.io/edu-manager/",
+    "liveWorkerVersion": "590fb76950d6498a",
+    "localWorkerVersion": "24049404be2a47d3",
+    "serviceWorker": {
+      "status": 200,
+      "contentType": "application/javascript; charset=utf-8",
+      "modified": "Fri, 04 Dec 2026 22:29:46 GMT"
+    },
+    "assetCount": 46,
+    "assets": [
+      {
+        "name": "app.webmanifest",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/manifest+json",
+        "bytes": 1121,
+        "hash": "6fadd95698464e5c09214c6f8293ffc2955738e7567a0cbc9d402167bca76aa1",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/icons/app-cream-v2-180.png",
+        "status": 200,
+        "redirected": false,
+        "contentType": "image/png",
+        "bytes": 15334,
+        "hash": "72d045a4e4da1eedcea480e0ce22ac426ed4c14e182b7abaa5510a01a89c3894",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/icons/app-cream-v2-192.png",
+        "status": 200,
+        "redirected": false,
+        "contentType": "image/png",
+        "bytes": 17152,
+        "hash": "a36fc141be10cf4bc746f81c0828133cc38e8f7cb352c8427fe4c2347b1d6d77",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/icons/app-cream-v2-32.png",
+        "status": 200,
+        "redirected": false,
+        "contentType": "image/png",
+        "bytes": 1306,
+        "hash": "bb62eadbe3d54fd3f4522b605073f5390e2e5019a626b241ff6263b962d4d9a4",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/icons/app-cream-v2-512.png",
+        "status": 200,
+        "redirected": false,
+        "contentType": "image/png",
+        "bytes": 100650,
+        "hash": "6ad866686a046af619f04c6b2b5c4d4b60e932be99b27ad3a34c8c8acc5b5de6",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/icons/app-cream-v2-maskable-192.png",
+        "status": 200,
+        "redirected": false,
+        "contentType": "image/png",
+        "bytes": 12567,
+        "hash": "268dbe916c97e5305143286645afb06af6f45684bb876489afcf475fb445b94e",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/icons/app-cream-v2-maskable-512.png",
+        "status": 200,
+        "redirected": false,
+        "contentType": "image/png",
+        "bytes": 73186,
+        "hash": "7f54cdee438f40752bea2441df2601aedbc279cabebfb9621c967c71b7e404df",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/logo3.png",
+        "status": 200,
+        "redirected": false,
+        "contentType": "image/png",
+        "bytes": 82570,
+        "hash": "c50f4f6316d860cfcd7c11527bd0f5218557481d975e4bd4218925fc6344c75c",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/about-content.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 2786,
+        "hash": "a3bf6ac60042e54fc71cf354b2787ae8c0f39f709a629bf2a8342520819bdd27",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/app-shell-ui.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 25503,
+        "hash": "255f3aa1ee7fadb8d5f246ea08f4cd9852eaed9571a5130191a385400d047350",
+        "integrityMatches": true,
+        "localMatches": false,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/application-services.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 31459,
+        "hash": "efa2599e4dd9d75a37209a845817f96e5eaaa8a251625aa0f1b68e64c601977d",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/calendar-math.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 5933,
+        "hash": "d2e3de31d9524f3881d31183e302bea9bdff1ad64905130ec40df7095370b79b",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/calendar-ui.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 15317,
+        "hash": "17337de99d84fabdd09009f0f15dd05d110e186f369387dc7de5d8e2fa5388c6",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/course-ui.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 38825,
+        "hash": "5da6e7b21164741ca12c21caceae061967c3c70d375e6f277a34290c9506d35b",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/csv-parser.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 1712,
+        "hash": "03ed2256118dc996a46ff20850816f8467b4f72992ef1a708c65e88148e99d38",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/data-boundary.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 1288,
+        "hash": "07262e1fc25de50ae4564f68a0e3f45f9766f2b314e7e5abd51ae3d88d6c1f20",
+        "integrityMatches": true,
+        "localMatches": false,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/data-store-runtime.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 994,
+        "hash": "690e36909a13ee7b28af67faf46ead7a9b614be9cf9ad469b51448695a802dd0",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/data-store-schema.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 689,
+        "hash": "9d200763afe715ed48d0b33099a3bc27fd3ccb3725e1452c3dcee624e9f2cffd",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/data-store.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 2898,
+        "hash": "e9cc861da5cdc5b0cc945c673ba7e8539da985544918f48d59787c85c0a37f6c",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/deputy-exchange.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 2858,
+        "hash": "093ed8b3480ddd8a8f8cc5f1144434a56fe9adbe0bfb46ecb9bed36c6bd4eea4",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/dialogs-ui.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 21184,
+        "hash": "9338b654d43a662219c4dba99bfeac89a7a615215db7780d99f6c89522e14322",
+        "integrityMatches": true,
+        "localMatches": false,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/frozen-report-validator.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 6115,
+        "hash": "cd248fbd9d527f1a3c219aac898c4dcbd349277b843f3d1196f96ed69086a1fa",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/full-backup-validator.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 9344,
+        "hash": "4ce188a768af9add72df31e9ae643dc52142c030d79117712d449a6700748002",
+        "integrityMatches": true,
+        "localMatches": false,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/grade-drafts.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 3350,
+        "hash": "34a05c7a2430870042b5e9278cdf4cd02b976694b531cd87cb67be807cfc9f17",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/grade-math.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 944,
+        "hash": "669bab970eccc024a020dc13d7f0b2e397063feb34732e0648be09058135db97",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/grade-policy.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 45630,
+        "hash": "1e455617446acf0746b92b81886fac0ba21dfc04f0ce2bdc264e70e4464bea9a",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/history-changes.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 1146,
+        "hash": "1f626faf7644bed32c63e9ea2ee822387c20ddec93226002b99c61cec1595460",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/icons.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 2465,
+        "hash": "66fc2f6a0b536e6bf975efcce1f5320aee612b06cbb9cd7ee25e83469d26ae1c",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/legacy-ui.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 239441,
+        "hash": "48b01e48efa1506174d4b638f3a7d91d2dcb684dd5db295230b3bc99445218d7",
+        "integrityMatches": true,
+        "localMatches": false,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/offline-help.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 1775,
+        "hash": "550ae0e30ddfe699b15e95cbb2b80c3d464eece56a0b0f792813834b1a38cff7",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/password-service.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 1133,
+        "hash": "4d67ad21cd38fb9b101610d84d2b8eb4390e24ce3fd7391bc9c05c7d22ecf217",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/periodic-reports.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 110710,
+        "hash": "0679b6e65d79f9d1b55b2eda921ebf18642023dee100170506f03f4aac8eeb6a",
+        "integrityMatches": true,
+        "localMatches": false,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/pwa-manifest.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 284,
+        "hash": "0af77edc77dea9fca821f7a29c91867daec8f8332485610e59c0c32ac1445a0f",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/pwa-ui.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 14266,
+        "hash": "2a8973b58e9c3f7774b369d623f8cf36037ea0aaf803e3f2622343c795819e20",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/question-bank.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 169501,
+        "hash": "8dad2126b4fc0635346a60e8c5a46d3d6db241d95c73d34e0c06e025411e7b3a",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/record-commit-plan.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 967,
+        "hash": "0dfe8a8589c136da3c030d0aed9564e75bedba2be2913eec7c941f20aefd6745",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/record-transaction.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 42521,
+        "hash": "fd2715bcd5fa147e370d85b906ee2b6c815673b67834df545954a562ace4ae8f",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/reporting-core.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 33847,
+        "hash": "7ae14fb07ee85a9b370a567058b02543c97d4d6eb816826053c80f77baf188c2",
+        "integrityMatches": true,
+        "localMatches": false,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/runtime-api.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 2362,
+        "hash": "25c2e2cb5edd0cd44a0429fd7d3c355c3d62d36791424075844431d0be77fad3",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/undo-validator.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 2877,
+        "hash": "3ef463a7e10623ad9bcf38b00dedc313538c359201e87fe28877077ba5d8ee22",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/workspace-records.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 4601,
+        "hash": "9e6daff489c49eff6fa0a8e63ccafbfa499ad2a1c4a2e77fb694e53efab23529",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/scripts/workspace-runtime.js",
+        "status": 200,
+        "redirected": false,
+        "contentType": "application/javascript",
+        "bytes": 519605,
+        "hash": "123bf1602d2a5fbde87dfa896937420b8d6d06588ab6d0da9b4e546989ae9de3",
+        "integrityMatches": true,
+        "localMatches": false,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/styles/app.css",
+        "status": 200,
+        "redirected": false,
+        "contentType": "text/css",
+        "bytes": 472585,
+        "hash": "1dd64214f639a41be138a5eb509bb5da92e99994b97c133cf9620a001b3cd35b",
+        "integrityMatches": true,
+        "localMatches": false,
+        "typeMatches": true
+      },
+      {
+        "name": "assets/styles/daily-workflow.css",
+        "status": 200,
+        "redirected": false,
+        "contentType": "text/css",
+        "bytes": 241151,
+        "hash": "f005882266bdef41b2e81889a3819127931a2d33735e7a69115a49585d5a092c",
+        "integrityMatches": true,
+        "localMatches": false,
+        "typeMatches": true
+      },
+      {
+        "name": "EduManager.html",
+        "status": 200,
+        "redirected": false,
+        "contentType": "text/html",
+        "bytes": 4343,
+        "hash": "5e9490f8cc128e1998453ad1d6743a568f8043d40aecb50b3163833984f9edad",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      },
+      {
+        "name": "index.html",
+        "status": 200,
+        "redirected": false,
+        "contentType": "text/html",
+        "bytes": 366,
+        "hash": "f3d37f3a4c1cf7aca689c060745cd053b3a6a92761ce25f7cd0a185fcb1c4880",
+        "integrityMatches": true,
+        "localMatches": true,
+        "typeMatches": true
+      }
+    ],
+    "workflows": [
+      {
+        "id": 47453026732,
+        "url": "https://github.com/saeid-pirzad/edu-manager/actions/runs/47453026732",
+        "sha": "955919106319f56663a426217b8439305cff2a0f",
+        "conclusion": "failure",
+        "createdAt": "2026-12-05T00:15:25Z",
+        "updatedAt": "2026-12-05T10:01:25Z",
+        "jobs": [
+          {
+            "name": "verify",
+            "conclusion": "failure",
+            "startedAt": "2026-12-05T09:47:46Z",
+            "completedAt": "2026-12-05T10:01:24Z",
+            "annotations": [
+              {
+                "path": ".github",
+                "blob_href": "https://github.com/saeid-pirzad/edu-manager/blob/955919106319f56663a426217b8439305cff2a0f/.github",
+                "start_line": 2,
+                "start_column": null,
+                "end_line": 2,
+                "end_column": null,
+                "annotation_level": "warning",
+                "title": "",
+                "message": "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/",
+                "raw_details": ""
+              },
+              {
+                "path": ".github",
+                "blob_href": "https://github.com/saeid-pirzad/edu-manager/blob/955919106319f56663a426217b8439305cff2a0f/.github",
+                "start_line": 226903,
+                "start_column": null,
+                "end_line": 226903,
+                "end_column": null,
+                "annotation_level": "failure",
+                "title": "",
+                "message": "Process completed with exit code 1.",
+                "raw_details": ""
+              }
+            ],
+            "steps": [
+              {
+                "name": "Set up job",
+                "conclusion": "success",
+                "startedAt": "2026-12-05T09:47:47Z",
+                "completedAt": "2026-12-05T09:47:48Z"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-05T09:47:48Z",
+                "completedAt": "2026-12-05T09:47:58Z"
+              },
+              {
+                "name": "Run actions/setup-node@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-05T09:47:58Z",
+                "completedAt": "2026-12-05T09:48:04Z"
+              },
+              {
+                "name": "Locate synthetic audit output",
+                "conclusion": "success",
+                "startedAt": "2026-12-05T09:48:04Z",
+                "completedAt": "2026-12-05T09:48:05Z"
+              },
+              {
+                "name": "Run npm ci --no-audit --no-fund",
+                "conclusion": "success",
+                "startedAt": "2026-12-05T09:48:05Z",
+                "completedAt": "2026-12-05T09:48:08Z"
+              },
+              {
+                "name": "Run npm run check:release",
+                "conclusion": "failure",
+                "startedAt": "2026-12-05T09:48:08Z",
+                "completedAt": "2026-12-05T10:01:19Z"
+              },
+              {
+                "name": "Run npm run release:package",
+                "conclusion": "skipped",
+                "startedAt": "2026-12-05T10:01:19Z",
+                "completedAt": "2026-12-05T10:01:19Z"
+              },
+              {
+                "name": "Run actions/upload-artifact@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-05T10:01:19Z",
+                "completedAt": "2026-12-05T10:01:21Z"
+              },
+              {
+                "name": "Run actions/upload-pages-artifact@v4",
+                "conclusion": "skipped",
+                "startedAt": "2026-12-05T10:01:21Z",
+                "completedAt": "2026-12-05T10:01:21Z"
+              },
+              {
+                "name": "Post Run actions/setup-node@v4",
+                "conclusion": "skipped",
+                "startedAt": "2026-12-05T10:01:21Z",
+                "completedAt": "2026-12-05T10:01:21Z"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-05T10:01:21Z",
+                "completedAt": "2026-12-05T10:01:23Z"
+              },
+              {
+                "name": "Complete job",
+                "conclusion": "success",
+                "startedAt": "2026-12-05T10:01:23Z",
+                "completedAt": "2026-12-05T10:01:23Z"
+              }
+            ]
+          },
+          {
+            "name": "deploy",
+            "conclusion": "skipped",
+            "startedAt": "2026-12-05T10:01:25Z",
+            "completedAt": "2026-12-05T10:01:24Z",
+            "annotations": [],
+            "steps": []
+          }
+        ]
+      },
+      {
+        "id": 47432946427,
+        "url": "https://github.com/saeid-pirzad/edu-manager/actions/runs/47432946427",
+        "sha": "fb30b35b3a3af1de6caeced7ceba09c85f3c3f29",
+        "conclusion": "success",
+        "createdAt": "2026-12-04T21:53:27Z",
+        "updatedAt": "2026-12-04T22:29:52Z",
+        "jobs": [
+          {
+            "name": "verify",
+            "conclusion": "success",
+            "startedAt": "2026-12-04T22:13:09Z",
+            "completedAt": "2026-12-04T22:29:34Z",
+            "annotations": [
+              {
+                "path": ".github",
+                "blob_href": "https://github.com/saeid-pirzad/edu-manager/blob/fb30b35b3a3af1de6caeced7ceba09c85f3c3f29/.github",
+                "start_line": 2,
+                "start_column": null,
+                "end_line": 2,
+                "end_column": null,
+                "annotation_level": "warning",
+                "title": "",
+                "message": "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/",
+                "raw_details": ""
+              }
+            ],
+            "steps": [
+              {
+                "name": "Set up job",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:13:09Z",
+                "completedAt": "2026-12-04T22:13:11Z"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:13:11Z",
+                "completedAt": "2026-12-04T22:13:22Z"
+              },
+              {
+                "name": "Run actions/setup-node@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:13:22Z",
+                "completedAt": "2026-12-04T22:13:28Z"
+              },
+              {
+                "name": "Locate synthetic audit output",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:13:28Z",
+                "completedAt": "2026-12-04T22:13:29Z"
+              },
+              {
+                "name": "Run npm ci --no-audit --no-fund",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:13:29Z",
+                "completedAt": "2026-12-04T22:13:35Z"
+              },
+              {
+                "name": "Run npm run check:release",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:13:35Z",
+                "completedAt": "2026-12-04T22:29:25Z"
+              },
+              {
+                "name": "Run npm run release:package",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:29:25Z",
+                "completedAt": "2026-12-04T22:29:27Z"
+              },
+              {
+                "name": "Run actions/upload-artifact@v4",
+                "conclusion": "skipped",
+                "startedAt": "2026-12-04T22:29:27Z",
+                "completedAt": "2026-12-04T22:29:27Z"
+              },
+              {
+                "name": "Run actions/upload-pages-artifact@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:29:27Z",
+                "completedAt": "2026-12-04T22:29:29Z"
+              },
+              {
+                "name": "Post Run actions/setup-node@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:29:29Z",
+                "completedAt": "2026-12-04T22:29:31Z"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:29:31Z",
+                "completedAt": "2026-12-04T22:29:33Z"
+              },
+              {
+                "name": "Complete job",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:29:33Z",
+                "completedAt": "2026-12-04T22:29:33Z"
+              }
+            ]
+          },
+          {
+            "name": "deploy",
+            "conclusion": "success",
+            "startedAt": "2026-12-04T22:29:40Z",
+            "completedAt": "2026-12-04T22:29:51Z",
+            "annotations": [
+              {
+                "path": ".github",
+                "blob_href": "https://github.com/saeid-pirzad/edu-manager/blob/fb30b35b3a3af1de6caeced7ceba09c85f3c3f29/.github",
+                "start_line": 4,
+                "start_column": null,
+                "end_line": 4,
+                "end_column": null,
+                "annotation_level": "warning",
+                "title": "",
+                "message": "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/configure-pages@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/",
+                "raw_details": ""
+              }
+            ],
+            "steps": [
+              {
+                "name": "Set up job",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:29:41Z",
+                "completedAt": "2026-12-04T22:29:42Z"
+              },
+              {
+                "name": "Run actions/configure-pages@v5",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:29:42Z",
+                "completedAt": "2026-12-04T22:29:43Z"
+              },
+              {
+                "name": "Run actions/deploy-pages@v5",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:29:43Z",
+                "completedAt": "2026-12-04T22:29:49Z"
+              },
+              {
+                "name": "Complete job",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T22:29:49Z",
+                "completedAt": "2026-12-04T22:29:49Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": 47427490695,
+        "url": "https://github.com/saeid-pirzad/edu-manager/actions/runs/47427490695",
+        "sha": "ca1409727e42c7ca7c9750de209fa53f9450cf13",
+        "conclusion": "failure",
+        "createdAt": "2026-12-04T21:19:37Z",
+        "updatedAt": "2026-12-04T21:30:03Z",
+        "jobs": [
+          {
+            "name": "verify",
+            "conclusion": "failure",
+            "startedAt": "2026-12-04T21:19:39Z",
+            "completedAt": "2026-12-04T21:30:02Z",
+            "annotations": [
+              {
+                "path": ".github",
+                "blob_href": "https://github.com/saeid-pirzad/edu-manager/blob/ca1409727e42c7ca7c9750de209fa53f9450cf13/.github",
+                "start_line": 4,
+                "start_column": null,
+                "end_line": 4,
+                "end_column": null,
+                "annotation_level": "warning",
+                "title": "",
+                "message": "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/",
+                "raw_details": ""
+              },
+              {
+                "path": ".github",
+                "blob_href": "https://github.com/saeid-pirzad/edu-manager/blob/ca1409727e42c7ca7c9750de209fa53f9450cf13/.github",
+                "start_line": 163790,
+                "start_column": null,
+                "end_line": 163790,
+                "end_column": null,
+                "annotation_level": "failure",
+                "title": "",
+                "message": "Process completed with exit code 1.",
+                "raw_details": ""
+              }
+            ],
+            "steps": [
+              {
+                "name": "Set up job",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T21:19:40Z",
+                "completedAt": "2026-12-04T21:19:42Z"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T21:19:42Z",
+                "completedAt": "2026-12-04T21:19:51Z"
+              },
+              {
+                "name": "Run actions/setup-node@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T21:19:51Z",
+                "completedAt": "2026-12-04T21:19:57Z"
+              },
+              {
+                "name": "Locate synthetic audit output",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T21:19:57Z",
+                "completedAt": "2026-12-04T21:19:57Z"
+              },
+              {
+                "name": "Run npm ci --no-audit --no-fund",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T21:19:57Z",
+                "completedAt": "2026-12-04T21:20:03Z"
+              },
+              {
+                "name": "Run npm run check:release",
+                "conclusion": "failure",
+                "startedAt": "2026-12-04T21:20:03Z",
+                "completedAt": "2026-12-04T21:29:56Z"
+              },
+              {
+                "name": "Run npm run release:package",
+                "conclusion": "skipped",
+                "startedAt": "2026-12-04T21:29:56Z",
+                "completedAt": "2026-12-04T21:29:56Z"
+              },
+              {
+                "name": "Run actions/upload-artifact@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T21:29:56Z",
+                "completedAt": "2026-12-04T21:29:59Z"
+              },
+              {
+                "name": "Run actions/upload-pages-artifact@v4",
+                "conclusion": "skipped",
+                "startedAt": "2026-12-04T21:29:59Z",
+                "completedAt": "2026-12-04T21:29:59Z"
+              },
+              {
+                "name": "Post Run actions/setup-node@v4",
+                "conclusion": "skipped",
+                "startedAt": "2026-12-04T21:29:59Z",
+                "completedAt": "2026-12-04T21:29:59Z"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T21:29:59Z",
+                "completedAt": "2026-12-04T21:30:01Z"
+              },
+              {
+                "name": "Complete job",
+                "conclusion": "success",
+                "startedAt": "2026-12-04T21:30:01Z",
+                "completedAt": "2026-12-04T21:30:01Z"
+              }
+            ]
+          },
+          {
+            "name": "deploy",
+            "conclusion": "skipped",
+            "startedAt": "2026-12-04T21:30:03Z",
+            "completedAt": "2026-12-04T21:30:02Z",
+            "annotations": [],
+            "steps": []
+          }
+        ]
+      }
+    ],
+    "readOnly": true,
+    "logsAccess": {
+      "available": false,
+      "reason": "Public GitHub metadata is accessible, but job log download API returns 403 authentication required."
+    },
+    "lastSuccessfulSource": {
+      "commit": "fb30b35b3a3af1de6caeced7ceba09c85f3c3f29",
+      "url": "https://raw.githubusercontent.com/saeid-pirzad/edu-manager/fb30b35b3a3af1de6caeced7ceba09c85f3c3f29/service-worker.js",
+      "status": 200,
+      "workerVersion": "590fb76950d6498a",
+      "matchesLive": true
+    }
+  },
+  "boundaries": [
+    "Focused manual review of teaching/session tasks and teacher report relationships; broad automated contracts/AST/runtime checks do not prove every possible UI or business scenario",
+    "No Android/iPhone physical acceptance, native messenger or printer testing",
+    "No published change, commit or push",
+    "Remote raw CI logs require authentication; exact remote failure cause not identified",
+    "Current live publication remains the earlier successful release",
+    "No new global cross-session task-board feature; topics remain session-scoped"
+  ]
+}

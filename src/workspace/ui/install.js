@@ -131,8 +131,8 @@ function installUI() {
     };
 }
 
-function showModalV24(title, html) {
-  if (old.showModal(title, html) === false) return false;
+function showModalV24(title, html, options) {
+  if (old.showModal(title, html, options) === false) return false;
   setTimeout(() => {
     applyDrafts();
     lockControls();

@@ -535,6 +535,41 @@ test("Excel print setup repeats headers, fits A4 width and retains numeric preci
   );
 });
 
+test("Excel renders taught topics with the existing success style while remaining topics keep their warning style", async () => {
+  const { c } = fixture(),
+    files = unzipStored(
+      Buffer.from(
+        await c
+          .xlsxWorkbook([
+            {
+              name: "Teaching statuses",
+              rows: [
+                ["عنوان", "وضعیت"],
+                ["Completed topic", "تدریس‌شده"],
+                ["Remaining topic", "باقی‌مانده"],
+                ["Student passed", "قبول"],
+                ["Student absent", "غایب"],
+                ["Literal formula", "=SUM(A1:A5)"],
+              ],
+            },
+          ])
+          .arrayBuffer(),
+      ),
+    ),
+    sheet = files.get("xl/worksheets/sheet1.xml"),
+    cells = new Map(
+      [...sheet.matchAll(/<c r="([^"]+)" s="(\d+)"[^>]*>([\s\S]*?)<\/c>/g)].map(
+        ([, address, style, value]) => [address, { style, value }],
+      ),
+    );
+  assert.equal(cells.get("B2").style, cells.get("B4").style);
+  assert.notEqual(cells.get("B2").style, cells.get("B3").style);
+  assert.equal(cells.get("B3").style, "6");
+  assert.equal(cells.get("B5").style, "7");
+  assert.match(cells.get("B6").value, /=SUM\(A1:A5\)/);
+  assert.doesNotMatch(sheet, /<f>/);
+});
+
 test("every report sheet identifies its exact filters in a merged banner without filtering or freezing the banner as data", async () => {
   const { c, m } = fixture();
   m.author = "سعید پیرزاد";

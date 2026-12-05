@@ -9,7 +9,9 @@ concurrency:
 jobs:
   verify:
     runs-on: windows-latest
-    timeout-minutes: 20
+    # The complete browser gate is sequential; allow slower hosted runners to
+    # finish while retaining a finite budget for a stalled verification.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:

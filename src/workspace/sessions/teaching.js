@@ -32,6 +32,48 @@ function sessionTeachingTopicsHtml(session) {
     .join("");
 }
 
+// Metadata changes can rebuild this same open session. Keep its explicit
+// teaching drafts in memory, including their original dirty-state baseline.
+function captureSessionTeachingDrafts(root) {
+  return [
+    [".session-teaching-topic-form", "title"],
+    [".session-teaching-note-form", "note"],
+  ].flatMap(([selector, field]) => {
+    const form = root.querySelector(selector);
+    return form
+      ? [
+          {
+            form,
+            selector,
+            field,
+            value: form.elements[field].value,
+            savedState: form.dataset.savedState,
+            topicId: form.dataset.topicId || "",
+          },
+        ]
+      : [];
+  });
+}
+
+function restoreSessionTeachingDrafts(root, drafts) {
+  for (const draft of drafts) {
+    const form = root.querySelector(draft.selector);
+    if (!form) continue;
+    form.elements[draft.field].value = draft.value;
+    if (draft.field === "title" && draft.topicId) {
+      form.dataset.topicId = draft.topicId;
+      form.querySelector("[data-teaching-topic-label]").textContent =
+        "ویرایش سرفصل";
+      form.querySelector("[data-teaching-topic-save-label]").textContent =
+        "ذخیره";
+      form.querySelector(
+        '[data-workspace-action="teaching-topic-cancel"]',
+      ).hidden = false;
+    }
+    form.dataset.savedState = draft.savedState;
+  }
+}
+
 function mountSessionTeachingPanel(root, session, selectedPanel) {
   const log = EduTeachingLog.read(session);
   root

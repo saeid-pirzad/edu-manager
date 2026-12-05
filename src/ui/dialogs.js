@@ -20,7 +20,7 @@ function modalFocusableElements() {
       !element.closest("[inert]"),
   );
 }
-function legacy_showModal(title, html) {
+function legacy_showModal(title, html, { preserveEditor } = {}) {
   if (
     document.querySelector(
       '#modal:not(.hidden) :is(.record-editor,.session-teaching-draft)[aria-busy="true"]',
@@ -28,7 +28,7 @@ function legacy_showModal(title, html) {
   )
     return false;
   if (
-    hasRecordEditorChanges() &&
+    hasRecordEditorChanges(preserveEditor) &&
     !confirm(
       "تغییرات فرم فعلی ذخیره نشده‌اند؛ کنار گذاشته شوند و پنجره جدید باز شود؟",
     )
@@ -320,7 +320,7 @@ function rememberRecordEditor(
     updateRecordEditorReview(form);
   }
 }
-function hasRecordEditorChanges() {
+function hasRecordEditorChanges(preserveEditor) {
   return [
     ...document.querySelectorAll(
       "#modal:not(.hidden) .record-editor, #modal:not(.hidden) .session-teaching-draft, #app #courseEditor",
@@ -328,7 +328,8 @@ function hasRecordEditorChanges() {
   ].some(
     (form) =>
       !!form.dataset.savedState &&
-      form.dataset.savedState !== recordEditorState(form),
+      form.dataset.savedState !== recordEditorState(form) &&
+      !(typeof preserveEditor === "function" && preserveEditor(form)),
   );
 }
 function closeModal() {

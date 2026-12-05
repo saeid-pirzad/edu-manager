@@ -144,6 +144,8 @@ function fixture({ editable = true } = {}) {
     lockControls: () => c.syncSessionEditNotice(),
     syncControlLocks: () => c.syncSessionEditNotice(),
     getSessionById: (id) => c.db.sessions.find((row) => row.id === id),
+    captureSessionTeachingDrafts: () => [],
+    restoreSessionTeachingDrafts() {},
     mountSessionTeachingPanel() {},
     getClassObj: (schoolId, classId) =>
       c.db.schools

@@ -113,7 +113,32 @@ async function run(env) {
     savedLog = (id) =>
       evaluate(
         "EduTeachingLog.read(getSessionById(" + JSON.stringify(id) + "))",
+      ),
+    printMediaReady = async () => {
+      await cdp("Emulation.setEmulatedMedia", { media: "print" });
+      let observed;
+      // The protocol response can precede the renderer's media/style update.
+      // Poll the actual print state; never replace the strict paper assertion
+      // with a delay or accept a nonwhite page when the paper rule is absent.
+      for (let attempt = 0; attempt < 200; attempt++) {
+        observed = await evaluate(`(() => {
+          const body=document.body,style=getComputedStyle(body);
+          return {media:matchMedia('print').matches,source:body.matches('body:has(> #printRoot .teaching-report)'),color:style.backgroundColor,image:style.backgroundImage};
+        })()`);
+        if (
+          observed.media &&
+          observed.source &&
+          observed.color === "rgb(255, 255, 255)" &&
+          observed.image === "none"
+        )
+          return;
+        await delay(25);
+      }
+      throw Error(
+        "Teaching print media did not become ready: " +
+          JSON.stringify(observed),
       );
+    };
   await require("./browser-ready.cjs")(env);
   const original = await evaluate("EduV24.snapshotInstallation()");
   await cdp("Browser.setDownloadBehavior", {
@@ -339,6 +364,33 @@ async function run(env) {
       Object.values(guard).every(Boolean),
       guard,
     );
+    await click("[data-teaching-topic-edit]");
+    const refreshedDrafts = await evaluate(`(()=>{
+      const oldRoot=document.querySelector('.session-workspace'),topic=oldRoot.querySelector('.session-teaching-topic-form'),note=oldRoot.querySelector('.session-teaching-note-form'),topicId=topic.dataset.topicId,topicBaseline=topic.dataset.savedState,noteBaseline=note.dataset.savedState,stored=JSON.stringify(EduTeachingLog.read(getSessionById(currentSessionId))),original=window.confirm;
+      const titleDraft='  UNSAVED_REFRESH_TOPIC  ',noteDraft='  UNSAVED_REFRESH_NOTE\\nSecond line  ';let prompts=0;
+      topic.elements.title.value=titleDraft;note.elements.note.value=noteDraft;
+      for(const field of [topic.elements.title,note.elements.note])field.dispatchEvent(new Event('input',{bubbles:true}));
+      window.confirm=()=>{prompts++;return false;};
+      try {
+        openSessionModal(getSessionById(currentSessionId));
+        const root=document.querySelector('.session-workspace'),nextTopic=root.querySelector('.session-teaching-topic-form'),nextNote=root.querySelector('.session-teaching-note-form');
+        const result={remounted:root!==oldRoot,noDiscardPrompt:prompts===0,titleRetained:nextTopic.elements.title.value===titleDraft,noteRetained:nextNote.elements.note.value===noteDraft,editingRetained:nextTopic.dataset.topicId===topicId,topicBaselineRetained:nextTopic.dataset.savedState===topicBaseline,noteBaselineRetained:nextNote.dataset.savedState===noteBaseline,bothStillDirty:[nextTopic,nextNote].every(form=>recordEditorState(form)!==form.dataset.savedState),storedUntouched:JSON.stringify(EduTeachingLog.read(getSessionById(currentSessionId)))===stored};
+        closeModal();
+        result.closeStillGuarded=prompts===1&&!document.getElementById('modal').classList.contains('hidden')&&nextTopic.elements.title.value===titleDraft&&nextNote.elements.note.value===noteDraft;
+        return result;
+      } finally {
+        window.confirm=()=>true;
+        const currentTopic=document.querySelector('.session-teaching-topic-form'),currentNote=document.querySelector('.session-teaching-note-form');
+        if(currentTopic)currentTopic.querySelector('[data-workspace-action="teaching-topic-cancel"]').click();
+        if(currentNote){currentNote.elements.note.value=EduTeachingLog.read(getSessionById(currentSessionId)).note;currentNote.elements.note.dispatchEvent(new Event('input',{bubbles:true}));}
+        window.confirm=original;
+      }
+    })()`);
+    check(
+      "SAME_SESSION_REFRESH_PRESERVES_TEACHING_DRAFTS_AND_GUARDS",
+      Object.values(refreshedDrafts).every(Boolean),
+      refreshedDrafts,
+    );
     for (const width of [320, 390, 768, 1024, 1440]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
         width,
@@ -470,12 +522,29 @@ async function run(env) {
     await wait("!!document.querySelector('.teaching-report-controls')");
     await generateReport();
     const defaultReport = await evaluate(
-      "(()=>{const report=document.querySelector('#teachingReportOutput .teaching-report');return {allLessons:report.textContent.includes('PRIVATE_OTHER_LESSON')&&report.textContent.includes('HISTORY_LESSON_TOPIC'),currentTerm:report.textContent.includes('ترم دوم')&&!report.textContent.includes('PRIVATE_OTHER_TERM'),currentYear:!report.textContent.includes('PRIVATE_OTHER_YEAR'),noScores:!report.textContent.includes('PRIVATE_GRADE_NOTE'),explicitScope:document.querySelectorAll('.teaching-report-session').length===3};})()",
+      "(()=>{const report=document.querySelector('#teachingReportOutput .teaching-report');return {allLessons:report.textContent.includes('PRIVATE_OTHER_LESSON')&&report.textContent.includes('HISTORY_LESSON_TOPIC'),currentTerm:report.textContent.includes('ترم دوم')&&!report.textContent.includes('PRIVATE_OTHER_TERM'),currentYear:!report.textContent.includes('PRIVATE_OTHER_YEAR'),noScores:!report.textContent.includes('PRIVATE_GRADE_NOTE'),explicitScope:document.querySelectorAll('.teaching-report-table tbody tr').length===3};})()",
     );
     check(
       "REPORT_DEFAULT_ALL_LESSONS_SELECTED_TERM_ONLY",
       Object.values(defaultReport).every(Boolean),
       defaultReport,
+    );
+    const lessonGroups = await evaluate(`(()=>{
+      const report=document.querySelector('#teachingReportOutput .teaching-report'),groups=[...report.querySelectorAll('details.teaching-report-lesson-group')],rows=[...report.querySelectorAll('.teaching-report-table tbody tr')];
+      const selected=groups.find(group=>group.textContent.includes('HISTORY_LESSON_TOPIC'));
+      const result={twoGroups:groups.length===2,closedByDefault:groups.every(group=>!group.open),allPeriodsGrouped:rows.length===3&&groups.reduce((sum,group)=>sum+group.querySelectorAll('.teaching-report-table tbody tr').length,0)===3,noSummaryCards:!report.querySelector('.teaching-report-summary'),noOverviewTable:!report.querySelector('.teaching-report-overview,.teaching-report-lessons'),groupsFollowActions:report.querySelector('.teaching-report-actions').nextElementSibling===groups[0]};
+      if(!selected)return {...result,independentToggle:false,visibleContent:false,canCollapse:false};
+      selected.querySelector(':scope > summary').click();
+      result.independentToggle=selected.open&&groups.filter(group=>group!==selected).every(group=>!group.open);
+      result.visibleContent=selected.querySelector('.teaching-report-lesson-body').getBoundingClientRect().height>0&&selected.querySelectorAll('.teaching-report-table tbody tr').length===2;
+      selected.querySelector(':scope > summary').click();
+      result.canCollapse=groups.every(group=>!group.open);
+      return result;
+    })()`);
+    check(
+      "REPORT_LESSON_GROUPS_DEFAULT_COLLAPSE_AND_TOGGLE",
+      Object.values(lessonGroups).every(Boolean),
+      lessonGroups,
     );
     await reportFilter("schoolId", ids.school);
     check(
@@ -514,7 +583,7 @@ async function run(env) {
     check(
       "REPORT_DATE_RANGE_IS_INCLUSIVE_AND_SCOPED",
       await evaluate(
-        "document.querySelector('.teaching-report').textContent.includes('HISTORY_LESSON_TOPIC')&&!document.querySelector('.teaching-report').textContent.includes('TOPIC_EDITED')&&document.querySelectorAll('.teaching-report-session').length===1",
+        "document.querySelector('.teaching-report').textContent.includes('HISTORY_LESSON_TOPIC')&&!document.querySelector('.teaching-report').textContent.includes('TOPIC_EDITED')&&document.querySelectorAll('.teaching-report-table tbody tr').length===1",
       ),
     );
     for (const [id, from, to] of [
@@ -540,12 +609,40 @@ async function run(env) {
         JSON.stringify(title) +
         "),selectedNote:report.textContent.includes(" +
         JSON.stringify(note) +
-        "),history:report.textContent.includes('HISTORY_LESSON_TOPIC')&&report.textContent.includes('HISTORY_LESSON_NOTE'),scoped:!report.textContent.includes('PRIVATE_'),escaped:!report.querySelector('img,script')&&!globalThis.__teachingXss,noStudentData:db.schools.flatMap(school=>school.classes.flatMap(classroom=>classroom.students)).every(student=>!report.textContent.includes(student.name)),currentTerm:report.textContent.includes('ترم دوم')};})()",
+        "),history:report.textContent.includes('HISTORY_LESSON_TOPIC')&&report.textContent.includes('HISTORY_LESSON_NOTE'),scoped:!report.textContent.includes('PRIVATE_'),escaped:!report.querySelector('img,script')&&!globalThis.__teachingXss,noTeacherParagraph:!report.querySelector('p.teaching-report-teacher'),noStudentData:db.schools.flatMap(school=>school.classes.flatMap(classroom=>classroom.students)).every(student=>!report.textContent.includes(student.name)),currentTerm:report.textContent.includes('ترم دوم')};})()",
     );
     check(
       "REPORT_SCOPE_PRIVACY_ESCAPING",
       Object.values(report).every(Boolean),
       report,
+    );
+    check(
+      "REPORT_SCOPED_LESSON_GROUP_CLOSED_WITH_COMPLETE_EVIDENCE",
+      await evaluate(`(()=>{
+        const groups=[...document.querySelectorAll('#teachingReportOutput details.teaching-report-lesson-group')];
+        return groups.length===1&&!groups[0].open&&groups[0].querySelectorAll('.teaching-report-table tbody tr').length===2&&groups[0].querySelectorAll('.teaching-report-note[data-period]').length===2&&!groups[0].closest('.teaching-report').querySelector('.teaching-report-summary,.teaching-report-overview,.teaching-report-lessons');
+      })()`),
+    );
+    const dayGroups = await evaluate(`(()=>{
+      const group=document.querySelector('#teachingReportOutput details.teaching-report-lesson-group'),days=[...group.querySelectorAll('.teaching-report-day')],sessions=[getSessionById(${JSON.stringify(ids.session)}),getSessionById(${JSON.stringify(ids.history)})],dates=[...new Set(sessions.map(session=>session.date))].sort(),periodTitles=['زنگ اول','زنگ دوم'];
+      return {twoOrderedDays:days.length===2&&days.length===dates.length&&days.every((day,index)=>day.querySelector('.teaching-report-day-heading time')?.dateTime===dates[index]),allPeriodsRetained:days.reduce((sum,day)=>sum+new Set([...day.querySelectorAll('.teaching-report-table tbody tr')].map(row=>Number(row.dataset.period))).size,0)===sessions.length,correctDayEvidence:days.every((day,index)=>{
+        const expected=sessions.filter(session=>session.date===dates[index]),heading=day.querySelector('.teaching-report-day-heading'),tables=[...day.querySelectorAll('table.teaching-report-table')],table=tables[0],rows=table?[...table.querySelectorAll('tbody tr')]:[],notesBoxes=[...day.querySelectorAll('.teaching-report-notes')],notes=[...day.querySelectorAll('.teaching-report-note[data-period]')];
+        return tables.length===1&&table.querySelectorAll('thead tr > th').length===4&&[...table.querySelectorAll('thead tr > th')].every((cell,index)=>cell.textContent.trim()===['ردیف','زنگ','سرفصل','وضعیت'][index])&&!!table.querySelector('col.teaching-report-index-col')&&!!(heading.compareDocumentPosition(table)&Node.DOCUMENT_POSITION_FOLLOWING)&&notesBoxes.length===1&&notesBoxes[0].querySelector(':scope > h5').textContent.includes('یادداشت‌های روز')&&notes.every(note=>note.parentElement===notesBoxes[0])&&rows.every((row,rowIndex)=>row.querySelector('td.teaching-report-index')?.textContent.trim()===(rowIndex+1).toLocaleString('fa-IR')&&row.querySelector('td.teaching-report-period')&&!row.querySelector('[rowspan]')&&(!rowIndex||Number(row.dataset.period)>=Number(rows[rowIndex-1].dataset.period)))&&expected.every(session=>{
+          const log=EduTeachingLog.read(session),entries=rows.filter(row=>Number(row.dataset.period)===session.period),note=notes.find(entry=>Number(entry.dataset.period)===session.period);
+          return entries.length===Math.max(1,log.topics.length)&&entries.every(row=>row.querySelector('td.teaching-report-period').textContent.trim()===periodTitles[session.period]&&row.querySelector('td.teaching-report-period').dataset.tone===String(session.period))&&log.topics.every(topic=>entries.some(row=>row.textContent.includes(topic.title)))&&(!log.note.trim()||!!note&&note.querySelector('h6').textContent.trim()===periodTitles[session.period]&&note.querySelector('p').textContent===log.note);
+        })&&notes.every((note,noteIndex)=>!!(table.compareDocumentPosition(note)&Node.DOCUMENT_POSITION_FOLLOWING)&&(!noteIndex||Number(note.dataset.period)>=Number(notes[noteIndex-1].dataset.period)));
+      })};
+    })()`);
+    check(
+      "REPORT_DAYS_ORDER_AND_SESSION_EVIDENCE",
+      Object.values(dayGroups).every(Boolean),
+      dayGroups,
+    );
+    await click(
+      "#teachingReportOutput details.teaching-report-lesson-group > summary",
+    );
+    await wait(
+      "!!document.querySelector('#teachingReportOutput details.teaching-report-lesson-group[open]')",
     );
     for (const width of [320, 390, 768, 1024, 1440]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
@@ -558,6 +655,16 @@ async function run(env) {
         "(()=>{const body=document.getElementById('app'),report=document.querySelector('.teaching-report'),controls=document.querySelector('.teaching-report-controls');return document.documentElement.scrollWidth<=innerWidth+1&&body.scrollWidth<=body.clientWidth+1&&[report,controls,...controls.querySelectorAll('input,select,button,label'),...report.querySelectorAll('table,td,th,p,li')].every(node=>node.scrollWidth<=node.clientWidth+1);})()",
       );
       check("REPORT_LAYOUT_" + width, fits);
+      const groupLayout = await evaluate(`(()=>{
+        const group=document.querySelector('#teachingReportOutput details.teaching-report-lesson-group'),summary=group.querySelector(':scope > summary'),body=group.querySelector('.teaching-report-lesson-body'),bounds=summary.getBoundingClientRect();
+        const days=[...body.querySelectorAll('.teaching-report-day')],outlined=node=>{const style=getComputedStyle(node);return ['Top','Right','Bottom','Left'].every(side=>parseFloat(style['border'+side+'Width'])>=1&&style['border'+side+'Style']!=='none');};
+        return {opened:group.open,summaryTouchTarget:bounds.height>=44,summaryFits:summary.scrollWidth<=summary.clientWidth+1&&[...summary.querySelectorAll('strong,small,span,bdi')].every(node=>node.scrollWidth<=node.clientWidth+1),bodyFits:body.scrollWidth<=body.clientWidth+1,outlinedDays:days.length===2&&days.every(outlined),visibleDayTables:[...body.querySelectorAll('table.teaching-report-table')].length===2&&[...body.querySelectorAll('table.teaching-report-table')].every(table=>table.getBoundingClientRect().height>0),visibleNotes:[...body.querySelectorAll('.teaching-report-note[data-period]')].length===2&&[...body.querySelectorAll('.teaching-report-note[data-period]')].every(note=>note.getBoundingClientRect().height>0&&note.scrollWidth<=note.clientWidth+1),oneNotesBoxPerDay:days.every(day=>day.querySelectorAll('.teaching-report-notes').length===1&&[...day.querySelectorAll('.teaching-report-note[data-period]')].every(note=>{const style=getComputedStyle(note);return !outlined(note)&&style.boxShadow==='none';})),visibleDayHeadings:[...body.querySelectorAll('.teaching-report-day-heading')].length===2&&[...body.querySelectorAll('.teaching-report-day-heading')].every(heading=>heading.getBoundingClientRect().height>0&&heading.scrollWidth<=heading.clientWidth+1)};
+      })()`);
+      check(
+        "REPORT_LESSON_GROUP_LAYOUT_" + width,
+        Object.values(groupLayout).every(Boolean),
+        groupLayout,
+      );
       const reportNavigation = await evaluate(`(()=>{
         const buttons=[...document.querySelectorAll('.report-navigation>button')],bounds=buttons.map(button=>button.getBoundingClientRect()),controls=[...document.querySelectorAll('.teaching-report-controls input,.teaching-report-controls select,.teaching-report-controls button')].filter(control=>control.getClientRects().length);
         return {sixTabs:buttons.length===6,sameRow:bounds.every(box=>Math.abs(box.top-bounds[0].top)<=1),touchTargets:bounds.every(box=>box.height>=44),labelsFit:buttons.every(button=>button.scrollWidth<=button.clientWidth+1&&[...button.querySelectorAll('span')].every(span=>span.scrollWidth<=span.clientWidth+1)),filterTargets:controls.length>=6&&controls.every(control=>control.getBoundingClientRect().height>=44&&control.getBoundingClientRect().height<=52)};
@@ -569,7 +676,12 @@ async function run(env) {
       );
       const reportControls = await evaluate(`(()=>{
         const report=document.querySelector('.teaching-report'),buttons=[...report.querySelectorAll('.teaching-report-actions>button')],bounds=buttons.map(button=>button.getBoundingClientRect()),captionHidden=[...report.querySelectorAll('caption')].every(caption=>{const style=getComputedStyle(caption),box=caption.getBoundingClientRect();return style.display==='none'||style.position==='absolute'&&box.width<=1&&box.height<=1&&(style.clip!=='auto'||style.clipPath!=='none');}),heading=report.querySelector('thead th'),headingStyle=getComputedStyle(heading),bodyCellStyles=[...report.querySelectorAll('tbody th')].map(cell=>getComputedStyle(cell));
-        return {sameRow:buttons.length===2&&bounds.every(box=>Math.abs(box.top-bounds[0].top)<=1),touchTargets:bounds.every(box=>box.height>=44),compactActions:bounds.every(box=>box.height<=88),captionHidden,bodyCellsReadable:bodyCellStyles.length>0&&bodyCellStyles.every(style=>style.backgroundColor!==headingStyle.backgroundColor&&style.color!==headingStyle.color)};
+        const palette=document.createElement('i');palette.style.cssText='display:none;background:var(--theme-nav);color:var(--theme-nav-ink)';report.append(palette);
+        const expected=getComputedStyle(palette),graphiteHeader=headingStyle.backgroundColor===expected.backgroundColor&&headingStyle.color===expected.color,whiteHeaderInk=headingStyle.color==='rgb(255, 255, 255)';palette.remove();
+        const indexHeaderRange=document.createRange();indexHeaderRange.selectNodeContents(heading);
+        const indexHeaderSingleLine=indexHeaderRange.getClientRects().length===1,indexColumnWideEnough=heading.getBoundingClientRect().width>=(innerWidth<=600?40:52)-0.5;
+        const levels=['details.teaching-report-lesson-group > summary','.teaching-report-day-heading','.teaching-report-notes > h5'].map(selector=>getComputedStyle(report.querySelector(selector)).backgroundColor),periodColors=[...report.querySelectorAll('td.teaching-report-period')].map(cell=>getComputedStyle(cell).backgroundColor);
+        return {sameRow:buttons.length===2&&bounds.every(box=>Math.abs(box.top-bounds[0].top)<=1),touchTargets:bounds.every(box=>box.height>=44),compactActions:bounds.every(box=>box.height<=88),captionHidden,graphiteHeader,whiteHeaderInk,indexHeaderSingleLine,indexColumnWideEnough,distinctSectionHeaders:new Set(levels).size===3,distinctPeriodColors:periodColors.length===2&&new Set(periodColors).size===2,bodyCellsReadable:bodyCellStyles.length>0&&bodyCellStyles.every(style=>style.backgroundColor!==headingStyle.backgroundColor&&style.color!==headingStyle.color)};
       })()`);
       check(
         "REPORT_COMPACT_READABLE_" + width,
@@ -592,7 +704,130 @@ async function run(env) {
         path.join(previews, "report-" + width + ".png"),
         Buffer.from(shot.data, "base64"),
       );
+      if (width === 320 || width === 1440) {
+        await click(
+          "#teachingReportOutput details.teaching-report-lesson-group > summary",
+        );
+        await wait(
+          "!document.querySelector('#teachingReportOutput details.teaching-report-lesson-group[open]')",
+        );
+        const closedShot = await cdp("Page.captureScreenshot", {
+          format: "png",
+        });
+        fs.writeFileSync(
+          path.join(previews, "report-closed-" + width + ".png"),
+          Buffer.from(closedShot.data, "base64"),
+        );
+        await click(
+          "#teachingReportOutput details.teaching-report-lesson-group > summary",
+        );
+        await wait(
+          "!!document.querySelector('#teachingReportOutput details.teaching-report-lesson-group[open]')",
+        );
+      }
     }
+    const noteDividerLayouts = [];
+    // Exercise a second note's visual separator without changing saved session
+    // evidence. Remove this preview before privacy, Excel and print checks.
+    await evaluate(`(()=>{
+      const note=document.querySelector('#teachingReportOutput .teaching-report-notes > .teaching-report-note[data-period]'),preview=note.cloneNode(true);
+      preview.dataset.auditNotePreview='1';preview.dataset.period=String(Number(note.dataset.period)+1);
+      preview.querySelector('h6').textContent='زنگ دوم';
+      preview.querySelector('p').textContent='تمرین‌های این زنگ بررسی شد. ادامهٔ فعالیت در جلسهٔ بعد.';
+      note.parentElement.append(preview);
+    })()`);
+    try {
+      for (const width of [320, 1440]) {
+        await cdp("Emulation.setDeviceMetricsOverride", {
+          width,
+          height: 1000,
+          deviceScaleFactor: 1,
+          mobile: false,
+        });
+        const layout = await evaluate(`(()=>{
+          const preview=document.querySelector('[data-audit-note-preview]'),first=preview.previousElementSibling,box=preview.parentElement,style=getComputedStyle(preview),firstStyle=getComputedStyle(first),transparent=color=>color==='transparent'||color==='rgba(0, 0, 0, 0)';
+          box.scrollIntoView({block:'center'});
+          return {width:innerWidth,checks:{oneSharedBox:box.matches('.teaching-report-notes')&&box.querySelectorAll(':scope > .teaching-report-note').length===2,sharedHeading:box.querySelector(':scope > h5').textContent.includes('یادداشت‌های روز'),spacingWithoutSeparator:parseFloat(style.borderBlockStartWidth)===0&&parseFloat(style.paddingBlockStart)>=10,firstHasNoSeparator:parseFloat(firstStyle.borderBlockStartWidth)===0,noIndependentCards:[first,preview].every(note=>{const computed=getComputedStyle(note);return ['Right','Bottom','Left'].every(side=>parseFloat(computed['border'+side+'Width'])===0)&&parseFloat(computed.borderTopLeftRadius)===0&&computed.boxShadow==='none'&&transparent(computed.backgroundColor);}),fits:[box,first,preview,...box.querySelectorAll('h5,h6,p')].every(node=>node.scrollWidth<=node.clientWidth+1)},style:{separator:style.borderBlockStartWidth+' '+style.borderBlockStartStyle+' '+style.borderBlockStartColor,background:style.backgroundColor}};
+        })()`);
+        noteDividerLayouts.push(layout);
+        const dividerShot = await cdp("Page.captureScreenshot", {
+          format: "png",
+        });
+        fs.writeFileSync(
+          path.join(previews, "notes-divider-" + width + ".png"),
+          Buffer.from(dividerShot.data, "base64"),
+        );
+      }
+    } finally {
+      await evaluate(
+        "document.querySelectorAll('[data-audit-note-preview]').forEach(note=>note.remove())",
+      );
+    }
+    check(
+      "REPORT_SHARED_NOTES_DIVIDER_GEOMETRY",
+      noteDividerLayouts.length === 2 &&
+        noteDividerLayouts.every((layout) =>
+          Object.values(layout.checks).every(Boolean),
+        ),
+      noteDividerLayouts,
+    );
+    const periodToneLayouts = [];
+    // Display three sample periods only in the report DOM. Saved evidence and
+    // the export model retain their original rows throughout this preview.
+    await evaluate(`(()=>{
+      const original=document.querySelector('#teachingReportOutput .teaching-report-table tbody tr'),titles=['زنگ اول','زنگ دوم','زنگ سوم'],topics=['مرور مفاهیم و پرسش‌های جلسهٔ قبل','آموزش موضوع جدید با مثال عملی','حل تمرین و جمع‌بندی درس'];
+      original.dataset.auditPeriodOriginal='1';original.hidden=true;
+      for(let period=0;period<3;period++){
+        const row=original.cloneNode(true);delete row.dataset.auditPeriodOriginal;row.hidden=false;row.dataset.auditPeriodPreview='1';row.dataset.period=String(period);
+        row.querySelector('td.teaching-report-index').textContent=(period+1).toLocaleString('fa-IR');
+        const cell=row.querySelector('td.teaching-report-period');cell.dataset.tone=String(period);cell.textContent=titles[period];row.cells[2].textContent=topics[period];
+        original.parentElement.append(row);
+      }
+    })()`);
+    try {
+      for (const width of [320, 1440]) {
+        await cdp("Emulation.setDeviceMetricsOverride", {
+          width,
+          height: 1000,
+          deviceScaleFactor: 1,
+          mobile: false,
+        });
+        const layout = await evaluate(`(()=>{
+          const rows=[...document.querySelectorAll('[data-audit-period-preview]')],table=rows[0].closest('table'),periods=rows.map(row=>row.querySelector('td.teaching-report-period')),colors=periods.map(cell=>getComputedStyle(cell).backgroundColor);
+          const probes=[],palette=[];
+          try{for(let tone=0;tone<12;tone++){const row=document.createElement('tr'),cell=document.createElement('td');row.style.display='none';cell.className='teaching-report-period';cell.dataset.tone=String(tone);row.append(cell);table.tBodies[0].append(row);probes.push(row);palette.push(getComputedStyle(cell).backgroundColor);}}
+          finally{probes.forEach(row=>row.remove());}
+          // Compare each row to itself: alternating topic-cell stripes are
+          // independent of a period's tone and must remain unchanged.
+          const ordinaryColors=()=>rows.map(row=>[0,2,3].map(index=>getComputedStyle(row.cells[index]).backgroundColor)),before=ordinaryColors();
+          let after,changedPeriodColors;
+          try{periods.forEach((cell,index)=>cell.dataset.tone=String(index+3));after=ordinaryColors();changedPeriodColors=periods.map(cell=>getComputedStyle(cell).backgroundColor);}
+          finally{periods.forEach((cell,index)=>cell.dataset.tone=String(index));}
+          const opaque=color=>{if(color==='transparent')return false;if(color.includes('/'))return parseFloat(color.slice(color.lastIndexOf('/')+1))>=0.999;if(color.startsWith('rgba(')||color.startsWith('hsla('))return parseFloat(color.slice(color.lastIndexOf(',')+1))>=0.999;return true;};
+          table.closest('.teaching-report-day').scrollIntoView({block:'center'});
+          return {width:innerWidth,checks:{threePeriods:rows.length===3&&rows.every((row,index)=>row.dataset.period===String(index)&&periods[index].dataset.tone===String(index)),threeSoftColors:new Set(colors).size===3&&colors.every(color=>color!=='transparent'&&color!=='rgba(0, 0, 0, 0)'),allTwelveColorsDistinct:palette.length===12&&new Set(palette).size===12,allTwelveColorsOpaque:palette.every(opaque),onlyPeriodColumnChanges:JSON.stringify(before)===JSON.stringify(after)&&changedPeriodColors.every((color,index)=>color!==colors[index]),fits:[table,...rows,...rows.flatMap(row=>[...row.cells])].every(node=>node.scrollWidth<=node.clientWidth+1)},colors,palette,ordinaryColorsBefore:before,ordinaryColorsAfter:after,changedPeriodColors};
+        })()`);
+        periodToneLayouts.push(layout);
+        const toneShot = await cdp("Page.captureScreenshot", { format: "png" });
+        fs.writeFileSync(
+          path.join(previews, "period-tones-" + width + ".png"),
+          Buffer.from(toneShot.data, "base64"),
+        );
+      }
+    } finally {
+      await evaluate(`(()=>{
+        document.querySelectorAll('[data-audit-period-preview]').forEach(row=>row.remove());
+        const original=document.querySelector('[data-audit-period-original]');if(original){original.hidden=false;delete original.dataset.auditPeriodOriginal;}
+      })()`);
+    }
+    check(
+      "REPORT_PERIOD_TONES_ONLY_STYLE_THE_PERIOD_COLUMN",
+      periodToneLayouts.length === 2 &&
+        periodToneLayouts.every((layout) =>
+          Object.values(layout.checks).every(Boolean),
+        ),
+      periodToneLayouts,
+    );
     await click("[data-workspace-action=teaching-report-excel]");
     for (
       let attempt = 0;
@@ -622,6 +857,12 @@ async function run(env) {
         !excelText.includes("PRIVATE_"),
       { file: excelFile, sheets: workbook?.sheets.length },
     );
+    await click(
+      "#teachingReportOutput details.teaching-report-lesson-group > summary",
+    );
+    await wait(
+      "!document.querySelector('#teachingReportOutput details.teaching-report-lesson-group[open]')",
+    );
     await evaluate(
       "globalThis.__EDU_PRINT_TEST__=true;document.querySelector('.teaching-report [data-workspace-action=print]').click()",
     );
@@ -629,9 +870,9 @@ async function run(env) {
     await evaluate(
       "delete globalThis.__EDU_PRINT_TEST__;addEventListener('beforeprint',()=>{const report=document.querySelector('#printRoot .teaching-report');globalThis.__teachingNativePrint=!!report&&!report.querySelector('input,textarea,select,button,form')&&!report.textContent.includes('PRIVATE_');},{once:true})",
     );
-    await cdp("Emulation.setEmulatedMedia", { media: "print" });
+    await printMediaReady();
     const print = await evaluate(
-      "(()=>{const report=document.querySelector('#printRoot .teaching-report');return {whitePaper:getComputedStyle(document.body).backgroundColor==='rgb(255, 255, 255)',noInputs:!document.querySelector('#printRoot input,#printRoot textarea,#printRoot select,#printRoot button,#printRoot form'),allContent:report.textContent.includes(" +
+      "(()=>{const report=document.querySelector('#printRoot .teaching-report');return {whitePaper:getComputedStyle(document.body).backgroundColor==='rgb(255, 255, 255)',noInputs:!document.querySelector('#printRoot input,#printRoot textarea,#printRoot select,#printRoot button,#printRoot form'),noObsoleteSummaries:!report.querySelector('.teaching-report-summary,.teaching-report-overview,.teaching-report-lessons'),closedScreenGroups:!document.querySelector('#teachingReportOutput details.teaching-report-lesson-group[open]'),allPrintedTablesVisible:[...report.querySelectorAll('table.teaching-report-table')].length===2&&[...report.querySelectorAll('table.teaching-report-table')].every(table=>table.getBoundingClientRect().height>0),allPrintedNotesVisible:[...report.querySelectorAll('.teaching-report-note[data-period]')].length===2&&[...report.querySelectorAll('.teaching-report-note[data-period]')].every(note=>note.getBoundingClientRect().height>0),allPrintedDaysVisible:[...report.querySelectorAll('.teaching-report-day-heading')].length===2&&[...report.querySelectorAll('.teaching-report-day-heading')].every(heading=>heading.getBoundingClientRect().height>0),allContent:report.textContent.includes(" +
         JSON.stringify(title) +
         ")&&report.textContent.includes(" +
         JSON.stringify(note) +
@@ -714,9 +955,15 @@ async function run(env) {
     check(
       "STRESS_SCREEN_ALL_TOPICS_AND_NOTE",
       await evaluate(
-        "document.querySelectorAll('.teaching-report-table tbody tr').length===81&&document.querySelector('.teaching-report').textContent.includes('STRESS_TOPIC_80')&&document.querySelector('.teaching-report').textContent.includes(" +
+        "document.querySelectorAll('.teaching-report-table tbody tr').length===81&&[...document.querySelectorAll('.teaching-report-day')].every(day=>[...day.querySelectorAll('.teaching-report-table tbody tr')].every((row,index)=>row.querySelector('td.teaching-report-index')?.textContent.trim()===(index+1).toLocaleString('fa-IR')))&&document.querySelector('.teaching-report').textContent.includes('STRESS_TOPIC_80')&&document.querySelector('.teaching-report').textContent.includes(" +
           JSON.stringify(stressEnd) +
           ")",
+      ),
+    );
+    check(
+      "STRESS_SCREEN_LESSON_GROUPS_CLOSED",
+      await evaluate(
+        "document.querySelectorAll('#teachingReportOutput details.teaching-report-lesson-group').length===1&&!document.querySelector('#teachingReportOutput details.teaching-report-lesson-group[open]')",
       ),
     );
     await evaluate(
@@ -724,9 +971,9 @@ async function run(env) {
     );
     await wait("!!document.querySelector('#printRoot .teaching-report')");
     await evaluate("delete globalThis.__EDU_PRINT_TEST__");
-    await cdp("Emulation.setEmulatedMedia", { media: "print" });
+    await printMediaReady();
     const stressPrint = await evaluate(
-      "(()=>{const root=document.querySelector('#printRoot .teaching-report'),rows=[...root.querySelectorAll('.teaching-report-table tbody tr')];return {whitePaper:getComputedStyle(document.body).backgroundColor==='rgb(255, 255, 255)',rows:rows.length,visibleRows:rows.every(row=>getComputedStyle(row).display==='table-row'&&row.getBoundingClientRect().height>0),finalTopic:root.textContent.includes('STRESS_TOPIC_80'),finalNote:root.textContent.includes(" +
+      "(()=>{const root=document.querySelector('#printRoot .teaching-report'),rows=[...root.querySelectorAll('.teaching-report-table tbody tr')];return {whitePaper:getComputedStyle(document.body).backgroundColor==='rgb(255, 255, 255)',noObsoleteSummaries:!root.querySelector('.teaching-report-summary,.teaching-report-overview,.teaching-report-lessons'),rows:rows.length,visibleRows:rows.every(row=>getComputedStyle(row).display==='table-row'&&row.getBoundingClientRect().height>0),closedScreenGroups:!document.querySelector('#teachingReportOutput details.teaching-report-lesson-group[open]'),allPrintedNotesVisible:[...root.querySelectorAll('.teaching-report-note[data-period]')].length===2&&[...root.querySelectorAll('.teaching-report-note[data-period]')].every(note=>note.getBoundingClientRect().height>0&&note.querySelector('p').getBoundingClientRect().height>0),allPrintedDaysVisible:[...root.querySelectorAll('.teaching-report-day-heading')].length===2&&[...root.querySelectorAll('.teaching-report-day-heading')].every(heading=>heading.getBoundingClientRect().height>0),finalTopic:root.textContent.includes('STRESS_TOPIC_80'),finalNote:root.textContent.includes(" +
         JSON.stringify(stressEnd) +
         "),private:!root.textContent.includes('PRIVATE_'),noInputs:!root.querySelector('input,textarea,select,button,form')};})()",
     );

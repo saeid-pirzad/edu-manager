@@ -117,6 +117,8 @@ function fixture() {
     },
     syncControlLocks: () => c.syncSessionEditNotice(),
     getSessionById: (id) => c.db.sessions.find((row) => row.id === id),
+    captureSessionTeachingDrafts: () => [],
+    restoreSessionTeachingDrafts() {},
     mountSessionTeachingPanel() {},
     saveDBV24: async () => effects.push("save"),
   });

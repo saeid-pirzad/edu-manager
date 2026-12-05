@@ -1,6 +1,7 @@
 // Private teaching evidence never enters student grades or deputy reports.
 const teachingReportViews = new WeakMap();
 let teachingReportGeneration = 0;
+let teachingReportFilterContext = null;
 let teachingReportFilters = {
   schoolId: "",
   classId: "",
@@ -136,17 +137,34 @@ function buildTeachingReportModel(
         }
       : null,
     summary: summarize(sessions),
+    overview: {
+      lessons: grouped.size,
+      classes: new Set(
+        sessions.map((session) =>
+          [session.schoolId, session.classId].join("|"),
+        ),
+      ).size,
+      sessions: sessions.length,
+    },
     sessions,
-    lessons: [...grouped.values()].map((rows) => ({
-      schoolId: rows[0].schoolId,
-      schoolName: rows[0].schoolName,
-      classId: rows[0].classId,
-      className: rows[0].className,
-      lessonId: rows[0].lessonId,
-      lessonName: rows[0].lessonName,
-      teacher: rows[0].teacher,
-      ...summarize(rows),
-    })),
+    lessons: [...grouped.values()].map((rows) => {
+      const days = new Map();
+      for (const session of rows) {
+        if (!days.has(session.date)) days.set(session.date, []);
+        days.get(session.date).push(session);
+      }
+      return {
+        schoolId: rows[0].schoolId,
+        schoolName: rows[0].schoolName,
+        classId: rows[0].classId,
+        className: rows[0].className,
+        lessonId: rows[0].lessonId,
+        lessonName: rows[0].lessonName,
+        teacher: rows[0].teacher,
+        ...summarize(rows),
+        days: [...days].map(([date, entries]) => ({ date, entries })),
+      };
+    }),
   };
 }
 
@@ -155,7 +173,22 @@ function teachingReportNumber(value) {
 }
 
 function teachingReportHtml(model) {
-  const n = teachingReportNumber;
+  const n = teachingReportNumber,
+    periodNames = [
+      "اول",
+      "دوم",
+      "سوم",
+      "چهارم",
+      "پنجم",
+      "ششم",
+      "هفتم",
+      "هشتم",
+      "نهم",
+      "دهم",
+      "یازدهم",
+      "دوازدهم",
+    ],
+    periodLabel = (period) => "زنگ " + (periodNames[period] || n(period + 1));
   let html =
     '<article class="teaching-report report-document" aria-label="عملکرد دبیر"><header class="teaching-report-heading"><h3>عملکرد دبیر</h3><p><span>' +
     esc(model.school?.name || "همهٔ مدارس") +
@@ -175,81 +208,93 @@ function teachingReportHtml(model) {
     EduIcons.html("print") +
     '<span>چاپ / PDF</span></button><button type="button" class="ghost" data-workspace-action="teaching-report-excel">' +
     EduIcons.html("download") +
-    '<span>دریافت اکسل</span></button></div><dl class="teaching-report-summary">';
-  for (const [label, value] of [
-    ["جلسه", model.summary.sessions],
-    ["سرفصل", model.summary.topics],
-    ["تدریس‌شده", model.summary.done],
-    ["باقی‌مانده", model.summary.remaining],
-  ])
-    html += "<div><dt>" + label + "</dt><dd>" + n(value) + "</dd></div>";
-  html += "</dl>";
+    "<span>دریافت اکسل</span></button></div>";
   if (!model.sessions.length)
     html +=
       '<p class="teaching-report-empty" role="status">در این محدوده هنوز سرفصل یا یادداشت جلسه ثبت نشده است.</p>';
-  if (model.lessons.length) {
+  for (const lesson of model.lessons) {
     html +=
-      '<section class="teaching-report-overview"><h4>جمع‌بندی درس‌ها</h4><table class="teaching-report-lessons" data-mobile-layout="compact"><colgroup><col class="teaching-report-lesson-col"><col><col><col></colgroup><thead><tr><th scope="col">درس و کلاس</th><th scope="col">جلسه</th><th scope="col">تدریس‌شده</th><th scope="col">باقی‌مانده</th></tr></thead><tbody>';
-    for (const lesson of model.lessons)
-      html +=
-        '<tr><th scope="row"><strong dir="auto">' +
-        esc(lesson.lessonName) +
-        "</strong><small>" +
-        esc(lesson.schoolName) +
-        " · " +
-        esc(lesson.className) +
-        "</small></th><td>" +
-        n(lesson.sessions) +
-        "</td><td>" +
-        n(lesson.done) +
-        "</td><td>" +
-        n(lesson.remaining) +
-        "</td></tr>";
-    html += "</tbody></table></section>";
-  }
-  for (const session of model.sessions) {
-    html +=
-      '<section class="teaching-report-session"><header><h4><time datetime="' +
-      esc(session.date) +
-      '">' +
-      esc(faDate(session.date)) +
-      "</time><span>زنگ " +
-      n(session.period + 1) +
-      "</span></h4><p>" +
-      esc(session.className) +
+      '<details class="teaching-report-lesson-group"><summary><span class="teaching-report-lesson-title"><strong dir="auto">' +
+      esc(lesson.lessonName) +
+      "</strong><small>" +
+      esc(lesson.schoolName) +
       " · " +
-      esc(session.lessonName) +
-      (session.teacher ? " · دبیر: " + esc(session.teacher) : "") +
-      "</p><small>" +
-      esc(session.schoolName) +
-      "</small></header>";
-    if (session.topics.length) {
+      esc(lesson.className) +
+      '</small></span><span class="teaching-report-lesson-count">' +
+      n(lesson.sessions) +
+      ' زنگ</span><span class="teaching-report-lesson-chevron" aria-hidden="true">' +
+      EduIcons.html("chevron-left") +
+      '</span></summary><div class="teaching-report-lesson-body">';
+    for (const day of lesson.days) {
       html +=
-        '<table class="teaching-report-table" data-mobile-layout="compact"><caption class="sr-only">سرفصل‌های جلسهٔ ' +
-        esc(faDate(session.date)) +
-        "، زنگ " +
-        n(session.period + 1) +
-        '</caption><colgroup><col class="teaching-report-index-col"><col><col class="teaching-report-status-col"></colgroup><thead><tr><th scope="col">ردیف</th><th scope="col">سرفصل</th><th scope="col">وضعیت</th></tr></thead><tbody>';
-      session.topics.forEach((topic, index) => {
-        html +=
-          "<tr><td>" +
-          n(index + 1) +
-          '</td><th scope="row" dir="auto">' +
-          esc(topic.title) +
-          '</th><td><span class="teaching-report-topic-state" data-taught="' +
-          String(topic.done) +
-          '">' +
-          (topic.done ? "تدریس‌شده" : "باقی‌مانده") +
-          "</span></td></tr>";
-      });
+        '<section class="teaching-report-day" data-date="' +
+        esc(day.date) +
+        '"><header class="teaching-report-day-heading"><h4><time datetime="' +
+        esc(day.date) +
+        '"><span>' +
+        esc(
+          new Date(day.date + "T00:00:00Z").toLocaleDateString("fa-IR", {
+            weekday: "long",
+            timeZone: "UTC",
+          }),
+        ) +
+        "</span><bdi>" +
+        esc(faDate(day.date)) +
+        "</bdi></time></h4><span>" +
+        n(day.entries.length) +
+        ' زنگ</span></header><table class="teaching-report-table" data-mobile-layout="compact"><caption class="sr-only">سرفصل‌های روز ' +
+        esc(faDate(day.date)) +
+        '</caption><colgroup><col class="teaching-report-index-col"><col class="teaching-report-period-col"><col><col class="teaching-report-status-col"></colgroup><thead><tr><th scope="col">ردیف</th><th scope="col">زنگ</th><th scope="col">سرفصل</th><th scope="col">وضعیت</th></tr></thead><tbody>';
+      let rowNumber = 0;
+      for (const session of day.entries) {
+        const topics = session.topics.length ? session.topics : [null];
+        topics.forEach((topic, index) => {
+          html +=
+            '<tr data-period="' +
+            esc(session.period) +
+            '" class="' +
+            (index === 0 ? "teaching-report-bell-start " : "") +
+            (topic ? "teaching-report-topic-row" : "teaching-report-no-topic") +
+            '"><td class="teaching-report-index"><bdi>' +
+            n(++rowNumber) +
+            '</bdi></td><td class="teaching-report-period" data-tone="' +
+            esc(session.period) +
+            '">' +
+            periodLabel(session.period) +
+            '</td><th scope="row" dir="auto">' +
+            (topic ? esc(topic.title) : "سرفصل ثبت نشده است.") +
+            "</th><td>" +
+            (topic
+              ? '<span class="teaching-report-topic-state" data-taught="' +
+                String(topic.done) +
+                '">' +
+                (topic.done ? "تدریس‌شده" : "باقی‌مانده") +
+                "</span>"
+              : '<span class="teaching-report-topic-state">—</span>') +
+            "</td></tr>";
+        });
+      }
       html += "</tbody></table>";
+      const notes = day.entries.filter((session) => session.note.trim());
+      if (notes.length) {
+        html +=
+          '<div class="teaching-report-notes"><h5>' +
+          EduIcons.html("edit") +
+          "<span>یادداشت‌های روز</span></h5>";
+        for (const session of notes)
+          html +=
+            '<section class="teaching-report-note" data-period="' +
+            esc(session.period) +
+            '"><h6>' +
+            periodLabel(session.period) +
+            '</h6><p dir="auto">' +
+            esc(session.note) +
+            "</p></section>";
+        html += "</div>";
+      }
+      html += "</section>";
     }
-    if (session.note.trim())
-      html +=
-        '<div class="teaching-report-note"><h5>یادداشت دبیر</h5><p dir="auto">' +
-        esc(session.note) +
-        "</p></div>";
-    html += "</section>";
+    html += "</div></details>";
   }
   return html + "</article>";
 }
@@ -277,6 +322,8 @@ function teachingReportSheets(model) {
         ["ترم", model.academicTerm],
         ["از تاریخ", faDate(model.scope.from)],
         ["تا تاریخ", faDate(model.scope.to)],
+        ["تعداد درس", model.overview.lessons],
+        ["تعداد کلاس", model.overview.classes],
         ["جلسهٔ دارای ثبت", model.summary.sessions],
         ["سرفصل ثبت‌شده", model.summary.topics],
         ["تدریس‌شده", model.summary.done],
@@ -342,6 +389,29 @@ function teachingReportSheets(model) {
 function renderTeachingReportTabHtml() {
   // Every mount invalidates old DOM leases, even when navigating away and back.
   ++teachingReportGeneration;
+  const range = EduAcademicYear.range(db.settings.academicYear),
+    filterContext = {
+      workspaceId: workspace.id,
+      connection,
+      installation: installationToken,
+      yearStart: range.start,
+    };
+  // Copied terms can retain the same lesson IDs. Their previous dates and scope
+  // still belong to the old workspace, even when the hierarchy remains valid.
+  if (
+    teachingReportFilterContext &&
+    Object.keys(filterContext).some(
+      (key) => filterContext[key] !== teachingReportFilterContext[key],
+    )
+  )
+    teachingReportFilters = {
+      schoolId: "",
+      classId: "",
+      lessonId: "",
+      from: "",
+      to: "",
+    };
+  teachingReportFilterContext = filterContext;
   let directory;
   try {
     directory = teachingReportDirectory(db, teachingReportFilters);
@@ -378,8 +448,7 @@ function renderTeachingReportTabHtml() {
       all +
       "</option>" +
       options(rows, f[key]) +
-      "</select></label>",
-    range = EduAcademicYear.range(db.settings.academicYear);
+      "</select></label>";
   return (
     '<section class="teaching-report-page"><section class="teaching-report-controls no-print"><h3>عملکرد دبیر</h3><div class="teaching-report-filter-grid">' +
     select(
@@ -401,9 +470,11 @@ function renderTeachingReportTabHtml() {
       "lessonId",
       "درس",
       "همهٔ درس‌ها",
-      directory.lessons.map(({ classroom, lesson }) => [
+      directory.lessons.map(({ school, classroom, lesson }) => [
         lesson.id,
-        (f.classId ? "" : classroom.name + " · ") + lesson.name,
+        (f.schoolId || f.classId ? "" : school.name + " · ") +
+          (f.classId ? "" : classroom.name + " · ") +
+          lesson.name,
       ]),
     ) +
     [

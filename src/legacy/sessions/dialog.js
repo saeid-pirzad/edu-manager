@@ -158,7 +158,10 @@ function captureSessionActivityForm() {
     ]),
   );
 }
-function legacy_openSessionModal(session, { activitySaved = null } = {}) {
+function legacy_openSessionModal(
+  session,
+  { activitySaved = null, preserveEditor } = {},
+) {
   const selectedPanel =
     !document.getElementById("modal").classList.contains("hidden") &&
     currentSessionId === session.id
@@ -275,7 +278,8 @@ function legacy_openSessionModal(session, { activitySaved = null } = {}) {
   h += `</div></section><div class="session-workspace-footer">
     <button type="button" class="success" data-legacy-click="sessions-dialog:13" data-legacy-click-arg0="${esc(session.id)}" data-legacy-click-arg1="${esc(session.schoolId)}" data-legacy-click-arg2="${esc(session.classId)}" data-legacy-click-arg3="${esc(session.schoolId)}" data-legacy-click-arg4="${esc(session.classId)}" data-legacy-click-arg5="${esc(session.lessonId)}">کپی برای معاون</button>
     <button type="button" class="ghost" data-legacy-click="sessions-dialog:14">بستن</button></div></div>`;
-  if (showModal("ثبت اطلاعات جلسه", h) === false) return false;
+  if (showModal("ثبت اطلاعات جلسه", h, { preserveEditor }) === false)
+    return false;
   if (selectedPanel) showSessionPanel(selectedPanel);
   const form = document.querySelector("#modalBody .session-entry-form");
   if (entry) {

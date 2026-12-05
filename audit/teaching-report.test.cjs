@@ -486,6 +486,8 @@ test("HTML preserves all private teaching evidence safely without inputs or stud
   for (const action of ["print", "teaching-report-excel"])
     assert.ok(html.includes('data-workspace-action="' + action + '"'));
   assert.doesNotMatch(html, /teaching-report-back|بازگشت به جلسه/);
+  assert.doesNotMatch(html, /teaching-report-teacher|دبیر: /);
+  assert.equal(model.lessons[0].teacher, "دبیر");
   assert.equal((html.match(/data-taught="true"/g) || []).length, 2);
   assert.equal((html.match(/data-taught="false"/g) || []).length, 1);
 });
@@ -605,6 +607,266 @@ test("lesson summaries use stable identities even when different classes share a
   assert.deepEqual(source, before);
 });
 
+test("lesson disclosures keep each school's class and ordered bells together exactly once", () => {
+  const c = load(),
+    source = data();
+  source.schools[0].classes[1].lessons[0].name =
+    source.schools[0].classes[0].lessons[0].name;
+  const model = c.buildTeachingReportModel(source),
+    html = c.teachingReportHtml(model),
+    disclosures = [
+      ...html.matchAll(
+        /<details class="teaching-report-lesson-group">([\s\S]*?)<\/details>/g,
+      ),
+    ],
+    primary = model.lessons.find((lesson) => lesson.lessonId === "lesson");
+  assert.deepEqual(plain(model.overview), {
+    lessons: 4,
+    classes: 3,
+    sessions: 6,
+  });
+  assert.equal(disclosures.length, 4);
+  assert.doesNotMatch(
+    html,
+    /teaching-report-summary|teaching-report-overview|جمع‌بندی درس‌ها|زنگ دارای گزارش/,
+  );
+  assert.deepEqual(
+    plain(
+      primary.days.flatMap((day) => day.entries.map((session) => session.id)),
+    ),
+    ["earlier", "note_only", "later"],
+  );
+  assert.deepEqual(
+    plain(
+      model.lessons
+        .flatMap((lesson) =>
+          lesson.days.flatMap((day) =>
+            day.entries.map((session) => session.id),
+          ),
+        )
+        .sort(),
+    ),
+    plain(model.sessions.map((session) => session.id).sort()),
+  );
+  for (const [index, match] of disclosures.entries()) {
+    const group = model.lessons[index];
+    assert.match(
+      match[1],
+      /^<summary>[\s\S]*?<\/summary><div class="teaching-report-lesson-body">/,
+    );
+    assert.ok(match[1].includes(esc(group.className)));
+    assert.ok(match[1].includes(esc(group.schoolName)));
+    assert.equal(
+      (match[1].match(/class="teaching-report-table"/g) || []).length,
+      group.days.length,
+    );
+    assert.equal(
+      (match[1].match(/<tr data-period=/g) || []).length,
+      group.days
+        .flatMap((day) => day.entries)
+        .reduce((sum, session) => sum + Math.max(session.topics.length, 1), 0),
+    );
+    for (const session of group.days.flatMap((day) => day.entries))
+      if (session.note.trim())
+        assert.equal(match[1].split(esc(session.note)).length - 1, 1);
+  }
+  assert.doesNotMatch(html, /<details[^>]*\sopen(?:[\s=>])/);
+});
+
+test("each lesson groups its bells by calendar date in chronological order without moving notes or changing totals", () => {
+  const c = load(),
+    source = data(),
+    before = plain(source),
+    model = c.buildTeachingReportModel(source, source.sessions[0]),
+    lesson = model.lessons[0],
+    html = c.teachingReportHtml(model);
+  assert.deepEqual(
+    plain(
+      lesson.days.map((day) => ({
+        date: day.date,
+        ids: day.entries.map((session) => session.id),
+        periods: day.entries.map((session) => session.period),
+      })),
+    ),
+    [
+      { date: "2026-11-01", ids: ["earlier"], periods: [0] },
+      { date: "2026-11-02", ids: ["note_only", "later"], periods: [0, 1] },
+    ],
+  );
+  assert.equal(lesson.days[1].entries[0].note, "یادداشت بدون سرفصل");
+  assert.equal(
+    lesson.days[1].entries[1].note,
+    source.sessions[0].teachingLog.note,
+  );
+  assert.equal(
+    lesson.days.flatMap((day) => day.entries).length,
+    model.summary.sessions,
+  );
+  assert.equal((html.match(/class="teaching-report-day"/g) || []).length, 2);
+  assert.equal((html.match(/class="teaching-report-table"/g) || []).length, 2);
+  assert.match(html, /<time datetime="2026-11-01"><span>یکشنبه<\/span>/);
+  assert.match(html, /<time datetime="2026-11-02"><span>دوشنبه<\/span>/);
+  assert.match(html, /<th scope="col">زنگ<\/th>/);
+  assert.match(html, /<h6>زنگ دوم<\/h6>/);
+  assert.deepEqual(
+    [
+      ...html.matchAll(
+        /<table class="teaching-report-table"[\s\S]*?<\/table>/g,
+      ),
+    ].map((table) =>
+      [
+        ...table[0].matchAll(
+          /<td class="teaching-report-index"><bdi>([^<]+)<\/bdi><\/td>/g,
+        ),
+      ].map((row) => row[1]),
+    ),
+    [["۱"], ["۱", "۲", "۳"]],
+  );
+  assert.deepEqual(plain(model.summary), {
+    sessions: 3,
+    topics: 3,
+    done: 2,
+    remaining: 1,
+  });
+  assert.equal(c.teachingReportSheets(model)[1].rows.length, 4);
+  assert.deepEqual(source, before);
+});
+
+test("one daily table keeps all bells and topic states ordered, with complete labelled notes underneath", () => {
+  const c = load(),
+    source = data(),
+    earlier = source.sessions.find((session) => session.id === "earlier");
+  earlier.date = "2026-11-02";
+  earlier.period = 11;
+  earlier.teachingLog.note = "یادداشت زنگ دوازدهم\nخط دوم";
+  const before = plain(source),
+    model = c.buildTeachingReportModel(source, source.sessions[0]),
+    html = c.teachingReportHtml(model),
+    tables = [
+      ...html.matchAll(
+        /<table class="teaching-report-table"[\s\S]*?<\/table>/g,
+      ),
+    ],
+    notes = [
+      ...html.matchAll(
+        /<section class="teaching-report-note" data-period="(\d+)">([\s\S]*?)<\/section>/g,
+      ),
+    ];
+  assert.equal(model.lessons[0].days.length, 1);
+  assert.doesNotMatch(
+    html,
+    /teaching-report-summary|teaching-report-overview|جمع‌بندی درس‌ها|زنگ دارای گزارش/,
+  );
+  assert.equal(tables.length, 1);
+  assert.equal((html.match(/class="teaching-report-notes"/g) || []).length, 1);
+  assert.match(
+    html,
+    /<span>یادداشت‌های روز<\/span><\/h5><section class="teaching-report-note"/,
+  );
+  assert.deepEqual(
+    [...tables[0][0].matchAll(/<tr data-period="(\d+)"/g)].map((match) =>
+      Number(match[1]),
+    ),
+    [0, 1, 1, 11],
+  );
+  assert.deepEqual(
+    [...tables[0][0].matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(
+      (heading) => heading[1],
+    ),
+    ["ردیف", "زنگ", "سرفصل", "وضعیت"],
+  );
+  assert.deepEqual(
+    [
+      ...tables[0][0].matchAll(
+        /<td class="teaching-report-index"><bdi>([^<]+)<\/bdi><\/td>/g,
+      ),
+    ].map((row) => row[1]),
+    ["۱", "۲", "۳", "۴"],
+  );
+  assert.deepEqual(
+    [
+      ...tables[0][0].matchAll(
+        /<td class="teaching-report-period" data-tone="(\d+)">([^<]+)<\/td>/g,
+      ),
+    ].map((row) => [Number(row[1]), row[2]]),
+    [
+      [0, "زنگ اول"],
+      [1, "زنگ دوم"],
+      [1, "زنگ دوم"],
+      [11, "زنگ دوازدهم"],
+    ],
+  );
+  assert.equal(
+    (tables[0][0].match(/class="teaching-report-period"/g) || []).length,
+    4,
+  );
+  assert.match(tables[0][0], /teaching-report-no-topic/);
+  assert.equal((tables[0][0].match(/data-taught="true"/g) || []).length, 2);
+  assert.equal((tables[0][0].match(/data-taught="false"/g) || []).length, 1);
+  assert.doesNotMatch(
+    tables[0][0],
+    /rowspan|یادداشت بدون سرفصل|یادداشت زنگ دوازدهم/,
+  );
+  assert.deepEqual(
+    notes.map((note) => Number(note[1])),
+    [0, 1, 11],
+  );
+  assert.ok(html.indexOf("</table>", tables[0].index) < notes[0].index);
+  notes.forEach((note, index) => {
+    const session = model.lessons[0].days[0].entries[index];
+    assert.ok(
+      note[2].includes(
+        "<h6>" + ["زنگ اول", "زنگ دوم", "زنگ دوازدهم"][index] + "</h6>",
+      ),
+    );
+    assert.equal(note[2].split(esc(session.note)).length - 1, 1);
+  });
+  assert.deepEqual(plain(model.summary), {
+    sessions: 3,
+    topics: 3,
+    done: 2,
+    remaining: 1,
+  });
+  assert.deepEqual(source, before);
+});
+
+test("overview counts follow the selected evidence range without counting an unopened or blank log", () => {
+  const c = load(),
+    source = data(),
+    scope = { schoolId: "school", classId: "class", lessonId: "lesson" },
+    selected = c.buildTeachingReportModel(source, {
+      ...scope,
+      from: "2026-11-02",
+      to: "2026-11-02",
+    }),
+    empty = c.buildTeachingReportModel(source, {
+      ...scope,
+      from: "2026-11-03",
+      to: "2026-11-03",
+    });
+  assert.deepEqual(plain(selected.overview), {
+    lessons: 1,
+    classes: 1,
+    sessions: 2,
+  });
+  assert.deepEqual(plain(empty.overview), {
+    lessons: 0,
+    classes: 0,
+    sessions: 0,
+  });
+  assert.equal(empty.lessons.length, 0);
+  assert.doesNotMatch(c.teachingReportHtml(empty), /<details/);
+  const sheets = c.teachingReportSheets(selected);
+  assert.deepEqual(
+    plain(sheets[0].rows.find((row) => row[0] === "تعداد کلاس")),
+    ["تعداد کلاس", 1],
+  );
+  assert.deepEqual(
+    plain(sheets[0].rows.find((row) => row[0] === "تعداد درس")),
+    ["تعداد درس", 1],
+  );
+});
+
 for (const [scope, expected] of [
   [
     { schoolId: "school" },
@@ -675,6 +937,66 @@ test("the teacher Reports tab mounts all five filters without generating or chan
   assert.doesNotMatch(html, /teaching-report-back|بازگشت به جلسه/);
   assert.equal(f.calls.snapshots.length, 0);
   assert.equal(f.panel, null);
+  assert.deepEqual(f.c.db, before);
+});
+
+for (const [label, change] of [
+  ["another term", (f) => (f.c.workspace.id = "another-term")],
+  [
+    "another academic year with copied lesson identities",
+    (f) => (f.c.db.settings.academicYear = "1406-1407"),
+  ],
+  ["a replacement connection", (f) => (f.c.connection = {})],
+  ["a restored installation", (f) => (f.c.installationToken = "restored")],
+])
+  test(`teaching filters reset after ${label} rather than carrying a stale scope into new data`, async () => {
+    const f = live();
+    for (const [key, value] of [
+      ["schoolId", "school"],
+      ["classId", "class"],
+      ["lessonId", "lesson"],
+      ["from", "2026-11-01"],
+      ["to", "2026-11-02"],
+    ])
+      f.c.setTeachingReportFilter(key, value);
+    change(f);
+    const before = plain(f.c.db),
+      html = f.mount();
+    assert.doesNotMatch(
+      html,
+      /option value="(?:school|class|lesson)" selected|value="2026-11-0[12]"/,
+    );
+    assert.equal(await f.c.generateTeachingReport(f.launch), true);
+    assert.deepEqual(f.c.db, before);
+    assert.equal(f.calls.downloads.length, 0);
+  });
+
+test("teaching filters survive ordinary remounts and same-period revisions, including correctable date errors", () => {
+  const f = live();
+  f.c.setTeachingReportFilter("schoolId", "school");
+  f.c.setTeachingReportFilter("from", "2026-11-03");
+  f.c.setTeachingReportFilter("to", "2026-11-01");
+  f.c.workspace.revision++;
+  const html = f.mount();
+  assert.match(html, /option value="school" selected/);
+  assert.match(html, /value="2026-11-03"/);
+  assert.match(html, /value="2026-11-01"/);
+});
+
+test("global lesson options identify the school when classes and lessons share the same names", () => {
+  const f = live(),
+    first = f.c.db.schools[0].classes[0],
+    second = f.c.db.schools[1].classes[0];
+  second.name = first.name;
+  second.lessons[0].name = first.lessons[0].name;
+  const before = plain(f.c.db),
+    html = f.mount();
+  assert.ok(html.includes("مدرسه · یازدهم شبکه · توسعهٔ نرم‌افزار"));
+  assert.ok(html.includes("مدرسهٔ دوم · یازدهم شبکه · توسعهٔ نرم‌افزار"));
+  f.c.setTeachingReportFilter("schoolId", "school");
+  const scoped = f.c.renderTeachingReportTabHtml();
+  assert.ok(scoped.includes("یازدهم شبکه · توسعهٔ نرم‌افزار"));
+  assert.ok(!scoped.includes("مدرسه · یازدهم شبکه · توسعهٔ نرم‌افزار"));
   assert.deepEqual(f.c.db, before);
 });
 

@@ -110,6 +110,13 @@ test("Pages uploads exactly the packaged application only after installation, re
   );
 });
 
+test("the complete sequential release gate has a finite hosted-runner budget", () => {
+  const source = workflow();
+  assert.match(job(source, "verify"), /^\s+timeout-minutes:\s*40\s*$/m);
+  assert.match(job(source, "deploy"), /^\s+timeout-minutes:\s*10\s*$/m);
+  assert.doesNotMatch(source, /continue-on-error/);
+});
+
 test("failed verification retains only explicitly allowlisted synthetic audit diagnostics", () => {
   const source = workflow();
   const verify = job(source, "verify");

@@ -123,7 +123,8 @@ function xlsxWorkbook(sheets) {
               if (ri && typeof value === "number" && options?.format !== "text")
                 style = ri % 2 ? 3 : 4;
               if (ri && String(sheet.rows[0][ci]).startsWith("وضعیت")) {
-                if (["قبول", "تکمیل", "حاضر"].includes(value)) style = 5;
+                if (["قبول", "تکمیل", "حاضر", "تدریس‌شده"].includes(value))
+                  style = 5;
                 else if (value === "غایب") style = 7;
                 else if (value) style = 6;
               }

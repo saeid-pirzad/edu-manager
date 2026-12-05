@@ -135,7 +135,7 @@ function syncSessionEditNotice() {
     description.textContent = !access
       ? "اطلاعات این پنجره تغییر کرده است؛ جلسه را دوباره باز کنید."
       : editable
-        ? "تغییرات خودکار ذخیره می‌شوند."
+        ? "تغییرات هر بخش با کنترل‌های همان بخش ثبت می‌شوند."
         : "ثبت‌ها تا فعال‌کردن ویرایش قفل‌اند.";
   if (label) label.textContent = editable ? "پایان ویرایش" : "فعال‌کردن ویرایش";
   if (button) {
@@ -168,8 +168,30 @@ function renderSessionDialogV24(session, options, created) {
       previousAccess && !created ? document.getElementById("modalBody") : null,
     previousScroll = previousBody?.isConnected ? previousBody.scrollTop : null,
     editable = created || !!previousAccess?.editable,
-    freshCreation = created || !!previousAccess?.freshCreation;
-  const result = old.openSessionModal(session, options);
+    freshCreation = created || !!previousAccess?.freshCreation,
+    teachingDrafts =
+      previousAccess && !created
+        ? captureSessionTeachingDrafts(previousAccess.root)
+        : [],
+    sameSource = () =>
+      previousAccess &&
+      sessionEditAccess === previousAccess &&
+      previousAccess.workspaceId === workspace?.id &&
+      previousAccess.connection === connection &&
+      previousAccess.installation === installationToken &&
+      previousAccess.data === db &&
+      previousAccess.session === session &&
+      currentSessionId === session.id &&
+      db.sessions.includes(session);
+  const result = old.openSessionModal(session, {
+    ...options,
+    // Exempt only the exact teaching forms that will be restored below. All
+    // pending saves and unrelated editor/navigation guards still apply.
+    preserveEditor: (form) =>
+      sameSource() &&
+      currentSessionEditAccess(session.id) === previousAccess &&
+      teachingDrafts.some((draft) => draft.form === form),
+  });
   if (result === false) {
     currentSessionId = previousId;
     return false;
@@ -180,6 +202,7 @@ function renderSessionDialogV24(session, options, created) {
     return result;
   }
   mountSessionTeachingPanel(root, session, previousPanel);
+  if (sameSource()) restoreSessionTeachingDrafts(root, teachingDrafts);
   sessionEditAccess = {
     sessionId: session.id,
     session,
