@@ -87,7 +87,107 @@ function historyDates(html) {
   );
 }
 
-test("home reminder card shows at most three latest items while full list keeps all items", () => {
+test("the home bell initially reports loading instead of a fabricated zero", () => {
+  const c = fixture(),
+    html = c.attendanceReminderBellHtml();
+  assert.match(html, /id="attendanceReminderBell"/);
+  assert.match(html, /data-workspace-action="attendance-reminders-open"/);
+  assert.match(html, /data-state="loading" data-pending="false"/);
+  assert.match(html, /در حال بررسی جلسات/);
+  assert.match(
+    html,
+    /attendance-reminder-bell-count" dir="ltr" aria-hidden="true">…/,
+  );
+  assert.match(html, /attendance-reminder-bell-icon" aria-hidden="true"><svg/);
+  assert.doesNotMatch(
+    html,
+    /attendance-reminder-item|attendance-reminders-footer/,
+  );
+});
+
+for (const count of [0, 1, 99, 120])
+  test(`home bell reflects exactly ${count} pending sessions, excluding not-held decisions`, () => {
+    const c = fixture(),
+      countElement = { textContent: "…" },
+      attributes = {},
+      button = {
+        dataset: {},
+        setAttribute: (name, value) => (attributes[name] = value),
+        querySelector: (selector) => {
+          assert.equal(selector, ".attendance-reminder-bell-count");
+          return countElement;
+        },
+      },
+      model = {
+        items: Array.from({ length: count }, (_, index) =>
+          item({ key: "bell-" + index }),
+        ),
+        notHeld: Array.from({ length: 5 }, (_, id) => ({ id })),
+      },
+      before = JSON.stringify(model);
+    c.paintAttendanceReminderBell(button, { model });
+    assert.equal(button.dataset.state, "ready");
+    assert.equal(button.dataset.pending, String(count > 0));
+    assert.equal(
+      countElement.textContent,
+      count > 99 ? "۹۹+" : count.toLocaleString("fa-IR"),
+    );
+    assert.match(
+      attributes["aria-label"],
+      count
+        ? new RegExp(count.toLocaleString("fa-IR") + " جلسه")
+        : /موردی برای رسیدگی نیست/,
+    );
+    assert.equal(button.title, attributes["aria-label"]);
+    assert.equal(JSON.stringify(model), before);
+    c.paintAttendanceReminderBell(button, { model, error: true });
+    assert.equal(button.dataset.state, "error");
+    assert.equal(button.dataset.pending, "false");
+    assert.equal(countElement.textContent, "!");
+    assert.match(attributes["aria-label"], /بررسی کامل نشد/);
+  });
+
+for (const tab of ["pending", "not-held"])
+  test(`the dedicated ${tab} tab paginates 120 records without mixing statuses`, () => {
+    const c = fixture(),
+      items = Array.from({ length: 120 }, (_, index) =>
+        item({ key: "pending-" + index, className: "pending-class-" + index }),
+      ),
+      notHeld = Array.from({ length: 120 }, (_, index) =>
+        item({ id: "history-" + index, className: "history-class-" + index }),
+      ),
+      model = { items, notHeld },
+      before = JSON.stringify(model),
+      html = c.renderAttendanceReminders(model, { tab, page: 1 }),
+      action =
+        tab === "pending"
+          ? "attendance-reminder-open"
+          : "attendance-reminder-restore";
+    assert.equal(
+      (
+        html.match(new RegExp('data-workspace-action="' + action + '"', "g")) ||
+        []
+      ).length,
+      10,
+    );
+    assert.match(
+      html,
+      new RegExp(
+        'data-attendance-followup-tab="' + tab + '" aria-pressed="true"',
+      ),
+    );
+    assert.match(html, /موارد ۱۱ تا ۲۰ از ۱۲۰/);
+    assert.match(html, /صفحهٔ ۲ از ۱۲/);
+    assert.doesNotMatch(
+      html,
+      tab === "pending"
+        ? /data-key="history-/
+        : /data-workspace-action="attendance-reminder-open"/,
+    );
+    assert.equal(JSON.stringify(model), before);
+  });
+
+test("dedicated follow-up page keeps all pending items and sorts recent sessions first", () => {
   const c = fixture(),
     items = Array.from({ length: 8 }, (_, index) =>
       item({
@@ -102,7 +202,7 @@ test("home reminder card shows at most three latest items while full list keeps 
   assert.equal(
     (card.match(/data-workspace-action="attendance-reminder-open"/g) || [])
       .length,
-    3,
+    8,
   );
   assert.equal(
     (list.match(/data-workspace-action="attendance-reminder-open"/g) || [])
@@ -110,8 +210,16 @@ test("home reminder card shows at most three latest items while full list keeps 
     8,
   );
   assert.ok(card.indexOf("class-7") < card.indexOf("class-6"));
-  assert.doesNotMatch(card, /class-0/);
-  assert.match(card, /data-workspace-action="attendance-reminders-all"/);
+  assert.match(card, /class-0/);
+  assert.match(card, /class="attendance-followup-content"/);
+  assert.match(
+    card,
+    /data-attendance-followup-tab="pending" aria-pressed="true"/,
+  );
+  assert.match(
+    card,
+    /data-attendance-followup-tab="not-held" aria-pressed="false"/,
+  );
   assert.doesNotMatch(
     card,
     /data-workspace-action="attendance-reminders-refresh"/,
@@ -119,7 +227,7 @@ test("home reminder card shows at most three latest items while full list keeps 
   assert.equal(items[0].key, "key-0");
 });
 
-test("reminder footer separates action labels and Persian counts in an accessible group", () => {
+test("follow-up tabs separate pending and not-held Persian counts without changing the model", () => {
   const c = fixture(),
     model = {
       items: Array.from({ length: 4 }, (_, index) =>
@@ -129,55 +237,31 @@ test("reminder footer separates action labels and Persian counts in an accessibl
     },
     before = JSON.stringify(model),
     html = c.renderAttendanceReminders(model),
-    footer = html.slice(
-      html.indexOf('<footer class="attendance-reminders-footer">'),
-    );
-  assert.match(footer, /role="group" aria-label="فهرست‌های پیگیری حضور‌وغیاب"/);
-  assert.equal((footer.match(/data-ui-icon="none"/g) || []).length, 2);
-  assert.equal(
-    (footer.match(/<svg aria-hidden="true"><\/svg>/g) || []).length,
-    2,
-  );
-  assert.match(footer, /attendance-reminders-action-label">همهٔ موارد<\/span>/);
-  assert.match(
-    footer,
-    /attendance-reminders-action-label">برگزارنشده‌ها<\/span>/,
-  );
-  assert.match(
-    footer,
-    /<bdi class="attendance-reminders-action-count">۴<\/bdi>/,
-  );
-  assert.match(
-    footer,
-    /<bdi class="attendance-reminders-action-count">۲<\/bdi>/,
-  );
-  assert.match(footer, /<\/div><small>نمایش ۳ مورد اخیر<\/small>/);
+    tabs = html.slice(0, html.indexOf('<p class="attendance-reminder-range">'));
+  assert.match(tabs, /role="group" aria-label="وضعیت جلسات"/);
+  assert.equal((tabs.match(/data-ui-icon="none"/g) || []).length, 2);
+  assert.match(tabs, /<span>نیازمند رسیدگی<\/span><bdi>۴<\/bdi>/);
+  assert.match(tabs, /<span>برگزارنشده‌ها<\/span><bdi>۲<\/bdi>/);
+  assert.doesNotMatch(html, /attendance-reminders-footer|نمایش ۳ مورد اخیر/);
   assert.equal(JSON.stringify(model), before);
 });
 
 for (const historyOnly of [true, false])
-  test(`reminder footer keeps only the relevant ${historyOnly ? "history" : "all items"} action`, () => {
+  test(`follow-up keeps both tabs reachable when only ${historyOnly ? "history" : "pending items"} exists`, () => {
     const c = fixture(),
       html = c.renderAttendanceReminders({
         items: historyOnly ? [] : [item()],
         notHeld: historyOnly ? [{ id: "marker" }] : [],
       }),
-      footer = html.slice(
-        html.indexOf('<footer class="attendance-reminders-footer">'),
+      tabs = html.slice(
+        0,
+        html.indexOf('<p class="attendance-reminder-range">'),
       );
-    assert.equal((footer.match(/<button /g) || []).length, 1);
-    assert.match(
-      footer,
-      /<bdi class="attendance-reminders-action-count">۱<\/bdi>/,
-    );
-    assert.equal(
-      footer.includes('data-workspace-action="attendance-reminders-all"'),
-      !historyOnly,
-    );
-    assert.equal(
-      footer.includes('data-workspace-action="attendance-reminders-not-held"'),
-      historyOnly,
-    );
+    assert.equal((tabs.match(/<button /g) || []).length, 2);
+    assert.match(tabs, /<bdi>۱<\/bdi>/);
+    assert.match(tabs, /<bdi>۰<\/bdi>/);
+    assert.match(tabs, /data-attendance-followup-tab="pending"/);
+    assert.match(tabs, /data-attendance-followup-tab="not-held"/);
   });
 
 test("reminder content and reference attributes are escaped without leaking student names", () => {
@@ -377,7 +461,42 @@ test("not-held history distinguishes restoring the active workspace from opening
   assert.match(html, /بازگرداندن یادآور/);
   assert.match(html, /باز کردن برای اصلاح/);
   assert.match(html, /نوبت بسته/);
-  assert.match(card, /data-workspace-action="attendance-reminders-not-held"/);
+  assert.match(card, /data-attendance-followup-tab="not-held"/);
+});
+
+test("the page uses compact reason cards with explicit accessible actions while legacy history keeps its labels", () => {
+  const c = fixture(),
+    marker = item({
+      id: "compact-marker",
+      reason: "other",
+      reasonDetail: '<img src=x onerror="bad()"> & علت',
+    }),
+    before = JSON.stringify(marker),
+    html = c.renderAttendanceReminders(
+      { items: [], notHeld: [marker] },
+      { tab: "not-held" },
+    ),
+    legacy = c.renderNotHeldRemindersHtml([marker]);
+  assert.match(html, /class="attendance-reminder-history-reason"/);
+  assert.match(html, /attendance-cancellation-reason/);
+  assert.match(html, /&lt;img src=x onerror=&quot;bad\(\)&quot;&gt; &amp; علت/);
+  assert.match(html, /<span>اصلاح علت<\/span><\/button>/);
+  assert.match(html, /<span>بازگرداندن<\/span><\/button>/);
+  for (const action of [
+    "attendance-reminder-reason-edit",
+    "attendance-reminder-restore",
+  ]) {
+    const button = (html.match(/<button[^>]*>[\s\S]*?<\/button>/g) || []).find(
+      (button) => button.includes('data-workspace-action="' + action + '"'),
+    );
+    assert.ok(button);
+    assert.match(button, /data-key="compact-marker"/);
+    assert.match(button, /data-workspace="active"/);
+    assert.match(button, /aria-label="[^"]*کلاس آزمون[^"]*درس آزمون[^"]*"/);
+  }
+  assert.doesNotMatch(html, /<img|<script/);
+  assert.match(legacy, /بازگرداندن یادآور/);
+  assert.equal(JSON.stringify(marker), before);
 });
 
 test("not-held history identifies every reason, keeps legacy decisions unknown and escapes their explanations", () => {
@@ -661,16 +780,17 @@ test("not-held history paginates markers before grouping and repeats a split-day
       }),
     ).reverse(),
     before = JSON.stringify(markers),
-    pages = [0, 1, 2].map((page) =>
+    pages = Array.from({ length: 11 }, (_, page) =>
       c.renderNotHeldRemindersHtml(markers, page),
     );
   assert.deepEqual(
     pages.map((html) => historyKeys(html).length),
-    [50, 50, 5],
+    [...Array(10).fill(10), 5],
   );
-  assert.deepEqual(historyDates(pages[0]), ["2026-11-06", "2026-11-05"]);
-  assert.deepEqual(historyDates(pages[1]), ["2026-11-05", "2026-11-04"]);
-  assert.deepEqual(historyDates(pages[2]), ["2026-11-04"]);
+  assert.deepEqual(historyDates(pages[0]), ["2026-11-06"]);
+  assert.deepEqual(historyDates(pages[4]), ["2026-11-06", "2026-11-05"]);
+  assert.deepEqual(historyDates(pages[5]), ["2026-11-05", "2026-11-04"]);
+  assert.deepEqual(historyDates(pages[10]), ["2026-11-04"]);
   assert.deepEqual(
     pages.flatMap(historyKeys),
     Array.from(
@@ -711,7 +831,9 @@ test("empty state never manufactures a session, absence or a clock time", () => 
   const c = fixture(),
     empty = c.renderAttendanceReminders({ items: [] }),
     dialog = c.attendanceReminderDialogHtml(item({ period: 2 }));
-  assert.equal(empty, "");
+  assert.match(empty, /attendance-followup-empty/);
+  assert.match(empty, /جلسه‌ای برای رسیدگی باقی نمانده/);
+  assert.equal((empty.match(/<bdi>۰<\/bdi>/g) || []).length, 2);
   assert.doesNotMatch(
     empty,
     /attendance-reminder-open|attendance-reminders-all/,
@@ -733,7 +855,8 @@ test("compact reminders keep the full identity and status without decorative che
   assert.match(row, /attendance-reminder-meta/);
   assert.match(row, /attendance-reminder-status/);
   assert.doesNotMatch(row, /<svg|attendance-reminder-arrow/);
-  assert.match(card, /attendance-reminders-icon" aria-hidden="true"><svg/);
+  assert.match(card, /attendance-followup-tabs/);
+  assert.doesNotMatch(card, /attendance-reminders-icon|<svg/);
 });
 
 test("review choices are distinct and iconless while existing sessions explain explicit editing", () => {
@@ -755,7 +878,7 @@ test("review choices are distinct and iconless while existing sessions explain e
 });
 
 for (const kind of ["pending", "not-held"]) {
-  test(`${kind} list renders only rows 51–100 on the second page and retains total count`, () => {
+  test(`${kind} list renders only rows 11–20 on the second page and retains total count`, () => {
     const c = fixture(),
       rows = Array.from({ length: 120 }, (_, index) =>
         item({
@@ -778,14 +901,14 @@ for (const kind of ["pending", "not-held"]) {
         html.match(new RegExp('data-workspace-action="' + action + '"', "g")) ||
         []
       ).length,
-      50,
+      10,
     );
-    assert.match(html, /data-key="key-50"/);
-    assert.match(html, /data-key="key-99"/);
-    assert.doesNotMatch(html, /data-key="key-49"|data-key="key-100"/);
-    assert.match(html, /موارد ۵۱ تا ۱۰۰ از ۱۲۰/);
+    assert.match(html, /data-key="key-10"/);
+    assert.match(html, /data-key="key-19"/);
+    assert.doesNotMatch(html, /data-key="key-9"|data-key="key-20"/);
+    assert.match(html, /موارد ۱۱ تا ۲۰ از ۱۲۰/);
     if (kind === "not-held") assert.ok(historyCount(html).startsWith("۱۲۰"));
-    assert.match(html, /صفحهٔ ۲ از ۳/);
+    assert.match(html, /صفحهٔ ۲ از ۱۲/);
     assert.match(
       html,
       /data-workspace-action="attendance-reminders-page" data-page="0"/,
@@ -795,8 +918,44 @@ for (const kind of ["pending", "not-held"]) {
       /data-workspace-action="attendance-reminders-page" data-page="2"/,
     );
     const last = render(999);
-    assert.match(last, /موارد ۱۰۱ تا ۱۲۰ از ۱۲۰/);
-    assert.match(last, /data-page="2" disabled>بعدی/);
+    assert.match(last, /موارد ۱۱۱ تا ۱۲۰ از ۱۲۰/);
+    assert.match(last, /data-page="11" disabled>بعدی/);
     assert.match(render(-1), /data-page="0" disabled>قبلی/);
   });
 }
+
+for (const length of [0, 1, 10, 11, 20, 21])
+  test(`shared pagination has ten-row boundaries, stable order and safe clamping for ${length} records`, () => {
+    const c = fixture(),
+      rows = Array.from({ length }, (_, index) =>
+        item({ key: "boundary-" + index }),
+      ),
+      pages = Math.max(1, Math.ceil(length / 10)),
+      before = JSON.stringify(rows),
+      actual = Array.from({ length: pages }, (_, page) =>
+        c.attendanceReminderPage(rows, page),
+      );
+    assert.deepEqual(
+      actual.flatMap((page) => Array.from(page.rows)),
+      rows,
+    );
+    assert.equal(
+      new Set(
+        actual.flatMap((page) => Array.from(page.rows, (item) => item.key)),
+      ).size,
+      length,
+    );
+    for (const [page, index] of actual.map((page, index) => [page, index])) {
+      assert.equal(page.page, index);
+      assert.equal(page.pages, pages);
+      assert.equal(page.offset, index * 10);
+      assert.equal(page.total, length);
+      assert.equal(page.rows.length, Math.min(10, length - index * 10));
+    }
+    for (const invalid of [-1, NaN, Infinity, 1.5, "1", undefined])
+      assert.equal(c.attendanceReminderPage(rows, invalid).page, 0);
+    const last = c.attendanceReminderPage(rows, 9999);
+    assert.equal(last.page, pages - 1);
+    assert.deepEqual(Array.from(last.rows), rows.slice((pages - 1) * 10));
+    assert.equal(JSON.stringify(rows), before);
+  });

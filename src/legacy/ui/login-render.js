@@ -103,6 +103,10 @@ function legacy_render() {
   else if (state.view === "lesson") h = renderLesson();
   else if (state.view === "master") h = renderMaster();
   else if (state.view === "reports") h = renderReports();
+  else if (state.view === "attendance-reminders")
+    h =
+      headerHtml() +
+      '<section class="attendance-followup-page"><header class="attendance-followup-heading"><h2 id="attendanceFollowupTitle" tabindex="-1">پیگیری حضور‌وغیاب</h2><button type="button" class="ghost attendance-followup-back" data-workspace-action="attendance-reminders-home">بازگشت به خانه</button></header><section id="attendanceReminderRegion" aria-live="polite" aria-busy="true"><p class="attendance-followup-empty" role="status">در حال بررسی جلسات…</p></section></section>';
   else if (state.view === "backups")
     h =
       headerHtml() +

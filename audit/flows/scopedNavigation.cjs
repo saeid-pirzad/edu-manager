@@ -13,12 +13,20 @@ module.exports = async function scopedNavigation() {
   closeModal();
   goSchools();
   await pause();
+  const allowedWelcomeControls =
+    '.schools-about[data-about-action="open"],#attendanceReminderBell.attendance-reminder-bell[data-workspace-action="attendance-reminders-open"],.welcome-storage-indicator[data-workspace-action="backups"]:is([data-backup-scope="school"],[data-backup-scope="bank"])';
   add(
     "SCOPE01",
-    "schools contain school CRUD and child navigation, not report or schedule shortcuts",
+    "home keeps school CRUD and only the explicit about, backup-status and follow-up bell controls, not report or schedule shortcuts",
     !!document.querySelector('[data-entity-create="school"]') &&
+      [...document.querySelectorAll(".workflow-welcome button")].every(
+        (button) => button.matches(allowedWelcomeControls),
+      ) &&
+      document.querySelectorAll(".schools-welcome #attendanceReminderBell")
+        .length === 1 &&
+      !document.getElementById("attendanceReminderRegion") &&
       !document.querySelector(
-        '.workflow-welcome button:not([data-about-action="open"]),.dashboard-directory [data-legacy-click="ui-dashboard:1"]',
+        '.dashboard-directory [data-legacy-click="ui-dashboard:1"]',
       ) &&
       !!document.querySelector('[data-legacy-click="dashboard-delete"]'),
   );

@@ -5,6 +5,62 @@ let attendanceReminderGeneration = 0,
   attendanceReminderBusy = false,
   attendanceReminderClockInstalled = false,
   attendanceReminderClockDate = null;
+const attendanceFollowupState = { tab: "pending", page: 0 };
+
+function attendanceReminderSurface() {
+  if (state.view === "schools")
+    return document.getElementById("attendanceReminderBell");
+  if (state.view === "attendance-reminders")
+    return document.getElementById("attendanceReminderRegion");
+  return null;
+}
+
+async function openAttendanceFollowup({ tab = "pending" } = {}) {
+  const origin = attendanceReminderOrigin();
+  await flushDrafts({ strict: true });
+  await writer.catch(() => {});
+  origin.assert();
+  if (
+    document.getElementById("modal")?.classList.contains("hidden") === false
+  ) {
+    closeModal();
+    if (!document.getElementById("modal").classList.contains("hidden"))
+      return false;
+  }
+  attendanceFollowupState.tab = tab === "not-held" ? "not-held" : "pending";
+  attendanceFollowupState.page = 0;
+  state.view = "attendance-reminders";
+  render();
+  document.getElementById("attendanceFollowupTitle")?.focus();
+  window.scrollTo?.(0, 0);
+  return true;
+}
+
+async function closeAttendanceFollowup() {
+  const origin = attendanceReminderOrigin();
+  await flushDrafts({ strict: true });
+  origin.assert();
+  goSchools();
+  document.getElementById("attendanceReminderBell")?.focus();
+  window.scrollTo?.(0, 0);
+}
+
+async function setAttendanceFollowupTab(button) {
+  const tab = button.dataset.attendanceFollowupTab;
+  if (
+    state.view !== "attendance-reminders" ||
+    !button.isConnected ||
+    !["pending", "not-held"].includes(tab)
+  )
+    throw Error("بخش پیگیری معتبر نیست؛ صفحه را دوباره باز کنید.");
+  attendanceFollowupState.tab = tab;
+  attendanceFollowupState.page = 0;
+  await refreshAttendanceReminders({ interactive: true });
+  if (state.view === "attendance-reminders")
+    document
+      .querySelector('[data-attendance-followup-tab="' + tab + '"]')
+      ?.focus({ preventScroll: true });
+}
 
 function checkAttendanceReminderDay() {
   if (
@@ -13,8 +69,7 @@ function checkAttendanceReminderDay() {
     busy ||
     drafts.size ||
     assessmentContext.hasDrafts() ||
-    state.view !== "schools" ||
-    !document.getElementById("attendanceReminderRegion")?.isConnected ||
+    !attendanceReminderSurface()?.isConnected ||
     document.getElementById("modal")?.classList.contains("hidden") === false
   )
     return;
@@ -162,18 +217,38 @@ async function assertAttendanceReminderSnapshot(snapshot) {
 
 async function refreshAttendanceReminders({ interactive = false } = {}) {
   const generation = ++attendanceReminderGeneration,
-    region = document.getElementById("attendanceReminderRegion");
-  if (!region || state.view !== "schools" || fileMode) return;
+    region = attendanceReminderSurface(),
+    view = state.view;
+  if (!region || fileMode) return;
   attendanceReminderClockDate = todayISO();
   const current = () =>
     region.isConnected &&
     generation === attendanceReminderGeneration &&
-    state.view === "schools";
+    state.view === view &&
+    attendanceReminderSurface() === region;
+  region.setAttribute?.("aria-busy", "true");
+  const paint = (model) => {
+    if (!current()) return;
+    if (view === "schools") paintAttendanceReminderBell(region, { model });
+    else {
+      const activeId = region.contains?.(document.activeElement)
+        ? document.activeElement?.id
+        : "";
+      region.innerHTML = renderAttendanceReminders(
+        model,
+        attendanceFollowupState,
+      );
+      if (activeId)
+        document.getElementById(activeId)?.focus({ preventScroll: true });
+    }
+    lockControls();
+  };
   try {
+    assertWorkspaceReadable();
     // No day of a future academic year is past yet. Avoid unnecessary full
     // year reads, including requests from a render that has been replaced.
     if (EduAcademicYear.range(workspace.year).start >= todayISO()) {
-      if (current()) region.innerHTML = "";
+      paint({ items: [], notHeld: [] });
       return;
     }
     const snapshot = await readAttendanceReminders({
@@ -181,14 +256,19 @@ async function refreshAttendanceReminders({ interactive = false } = {}) {
       isCurrent: current,
     });
     if (!current()) return;
-    region.innerHTML = renderAttendanceReminders(snapshot.model);
-    lockControls();
+    paint(snapshot.model);
+    return snapshot;
   } catch (error) {
     if (!current()) return;
-    region.innerHTML =
-      '<div class="attendance-reminder-notice"><span>' +
-      esc(error.message) +
-      '</span><button type="button" class="ghost" data-workspace-action="attendance-reminders-refresh">بررسی دوبارهٔ حضور</button></div>';
+    if (view === "schools")
+      paintAttendanceReminderBell(region, { error: true });
+    else
+      region.innerHTML =
+        '<div class="attendance-reminder-notice" role="alert"><span>' +
+        esc(error.message) +
+        '</span><button type="button" class="ghost" data-workspace-action="attendance-reminders-refresh">بررسی دوبارهٔ حضور</button></div>';
+  } finally {
+    if (current()) region.setAttribute?.("aria-busy", "false");
   }
 }
 
@@ -215,6 +295,17 @@ async function openAttendanceRemindersList({ notHeld = false } = {}) {
 }
 
 async function pageAttendanceReminders(button) {
+  if (
+    state.view === "attendance-reminders" &&
+    button.closest?.("#attendanceReminderRegion")
+  ) {
+    if (!/^\d{1,4}$/.test(button.dataset.page) || !button.isConnected)
+      throw Error("صفحهٔ فهرست معتبر نیست.");
+    attendanceFollowupState.page = Number(button.dataset.page);
+    await refreshAttendanceReminders({ interactive: true });
+    document.getElementById("attendanceFollowupTitle")?.focus();
+    return;
+  }
   const dialog = currentAttendanceReminderDialog(),
     page = button.dataset.page;
   if (!dialog.list || !/^\d{1,4}$/.test(page))
@@ -273,12 +364,58 @@ function currentAttendanceReminderDialog() {
   const dialog = attendanceReminderDialog;
   if (
     !dialog?.root?.isConnected ||
-    document.getElementById("modalBody").firstElementChild !== dialog.root ||
-    document.getElementById("modal").classList.contains("hidden")
+    (dialog.page
+      ? state.view !== "attendance-reminders" ||
+        document.getElementById("attendanceReminderRegion")
+          ?.firstElementChild !== dialog.root ||
+        !document.getElementById("modal").classList.contains("hidden")
+      : document.getElementById("modalBody").firstElementChild !==
+          dialog.root ||
+        document.getElementById("modal").classList.contains("hidden"))
   )
     throw Error("پنجرهٔ بررسی تغییر کرده است؛ یادآور را دوباره باز کنید.");
   dialog.snapshot.origin.assert();
   return dialog;
+}
+
+async function attendanceReminderHistoryContext(button) {
+  if (
+    state.view === "attendance-reminders" &&
+    button.closest?.("#attendanceReminderRegion")
+  ) {
+    const root = document.getElementById(
+        "attendanceReminderRegion",
+      )?.firstElementChild,
+      snapshot = await readAttendanceReminders({ interactive: true });
+    if (
+      attendanceFollowupState.tab !== "not-held" ||
+      !button.isConnected ||
+      !root?.isConnected ||
+      document.getElementById("attendanceReminderRegion")?.firstElementChild !==
+        root ||
+      !document.getElementById("modal").classList.contains("hidden")
+    )
+      throw Error("فهرست تغییر کرده است؛ مورد را دوباره انتخاب کنید.");
+    attendanceReminderDialog = {
+      snapshot,
+      list: true,
+      notHeld: true,
+      page: true,
+      root,
+    };
+  }
+  return currentAttendanceReminderDialog();
+}
+
+async function refreshAttendanceReminderHistory() {
+  if (state.view === "attendance-reminders") {
+    attendanceReminderDialog = null;
+    if (!document.getElementById("modal").classList.contains("hidden"))
+      closeModal();
+    return refreshAttendanceReminders();
+  }
+  await refreshAttendanceReminders();
+  return openAttendanceRemindersList({ notHeld: true });
 }
 
 function readAttendanceCancellationReason() {
@@ -355,6 +492,8 @@ async function openEmptyReminderOwner(dialog) {
   )
     throw Error("اطلاعات یا دسترسی مقصد تغییر کرده است؛ دوباره وارد شوید.");
   isAuthenticated = true;
+  if (dialog.snapshot.origin.view === "attendance-reminders")
+    state.view = "attendance-reminders";
   render();
   const previousModal = document.getElementById("modalBody").firstElementChild,
     snapshot = await readAttendanceReminders({ interactive: true });
@@ -509,7 +648,7 @@ async function markAttendanceReminderNotHeld() {
 }
 
 async function editAttendanceReminderReason(button) {
-  const dialog = currentAttendanceReminderDialog();
+  const dialog = await attendanceReminderHistoryContext(button);
   if (!dialog.list || !dialog.notHeld)
     throw Error("ثبت برگزارنشدن را از فهرست انتخاب کنید.");
   await assertAttendanceReminderSnapshot(dialog.snapshot);
@@ -587,8 +726,7 @@ async function saveAttendanceReminderReason() {
       throw error;
     }
     if (dialog.root.isConnected && attendanceReminderDialog === dialog) {
-      await refreshAttendanceReminders();
-      await openAttendanceRemindersList({ notHeld: true });
+      await refreshAttendanceReminderHistory();
     }
     return true;
   } finally {
@@ -637,7 +775,7 @@ async function restoreAttendanceReminder(button) {
   if (attendanceReminderBusy) return false;
   attendanceReminderBusy = true;
   try {
-    const dialog = currentAttendanceReminderDialog();
+    const dialog = await attendanceReminderHistoryContext(button);
     await assertAttendanceReminderSnapshot(dialog.snapshot);
     if (currentAttendanceReminderDialog() !== dialog || !button.isConnected)
       throw Error("فهرست جلسات تغییر کرد؛ دوباره آن را باز کنید.");
@@ -667,8 +805,10 @@ async function restoreAttendanceReminder(button) {
       )
         throw Error("اطلاعات یا دسترسی مقصد تغییر کرده است؛ دوباره وارد شوید.");
       isAuthenticated = true;
+      if (dialog.snapshot.origin.view === "attendance-reminders")
+        state.view = "attendance-reminders";
       render();
-      return await openAttendanceRemindersList({ notHeld: true });
+      return await refreshAttendanceReminderHistory();
     }
     assertEntityWritable();
     db.notHeldSessions = (db.notHeldSessions || []).filter(
@@ -676,8 +816,7 @@ async function restoreAttendanceReminder(button) {
     );
     await saveDBV24({ action: "بازگرداندن یادآور جلسه" });
     if (dialog.root.isConnected && attendanceReminderDialog === dialog) {
-      await refreshAttendanceReminders();
-      await openAttendanceRemindersList({ notHeld: true });
+      await refreshAttendanceReminderHistory();
     }
     return true;
   } finally {

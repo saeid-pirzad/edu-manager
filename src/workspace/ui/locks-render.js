@@ -279,6 +279,7 @@ function renderV24() {
   if (settings) settings.replaceWith(tools);
   const welcome = app.querySelector(".schools-welcome");
   if (welcome) {
+    welcome.insertAdjacentHTML("beforeend", attendanceReminderBellHtml());
     const footer = document.createElement("div");
     footer.className = "schools-welcome-footer";
     footer.innerHTML =

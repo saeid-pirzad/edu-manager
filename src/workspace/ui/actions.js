@@ -43,6 +43,9 @@ function installWorkspaceActions() {
       (button) => restoreEmptySessionRosterV24(button),
     ],
     ["attendance-reminder-open", (button) => openAttendanceReminder(button)],
+    ["attendance-reminders-open", () => openAttendanceFollowup()],
+    ["attendance-reminders-home", () => closeAttendanceFollowup()],
+    ["attendance-reminders-tab", (button) => setAttendanceFollowupTab(button)],
     ["attendance-reminders-all", () => openAttendanceRemindersList()],
     ["attendance-reminders-page", (button) => pageAttendanceReminders(button)],
     [

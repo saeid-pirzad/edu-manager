@@ -715,17 +715,17 @@ tatus");app.prepend(banner);paintStatus();paintFileAccessGate();return}const pan
 mpact no-print";panel.innerHTML=(workspace.closed?'<span class="workspace-closed-note">ترم بسته است؛ فقط مشاهده</span>':"")+'<span id="saveS\
 tatus" role="status" aria-live="polite"></span>'+workspaceToolsHtml()+draftReviewActionHtml();app.prepend(panel);const tools=panel.querySelector(".workspace-too\
 ls");const settings=app.querySelector('.topbar [data-header-action="settings"]');if(settings)settings.replaceWith(tools);const welcome=app.querySelector(".schoo\
-ls-welcome");if(welcome){const footer=document.createElement("div");footer.className="schools-welcome-footer";footer.innerHTML='<div class="schools-period-conte\
-xt"><span>سال تحصیلی: <bdi>'+esc(String(workspace.year).replace(/\d/g,digit=>"۰۱۲۳۴۵۶۷۸۹"[digit]))+"</bdi></span></div>";const about=welcome.
-querySelector(".schools-about");if(about)footer.append(about);welcome.append(footer)}paintQuestionBankFileNotice();if(db.migrationWarnings?.length){const info=document.
-createElement("div");info.className="card";info.textContent="سوابق منتقل‌شده نیازمند بررسی: "+db.migrationWarnings.join(" | ");app.append(
-info)}if(fileMode)fileModeBanner(app);courseUI.activateCreate();applyDrafts();lockControls();paintStatus();void refreshYearLessonSessions();void refreshAttendanceReminders();
-globalThis.EduQuestionBankUI?.updateLayout?.()}let sessionEditAccess=null;function currentSessionEditAccess(id){const access=sessionEditAccess;return access&&access.
-sessionId===id&&currentSessionId===id&&access.workspaceId===workspace?.id&&access.connection===connection&&access.installation===installationToken&&access.data===
-db&&access.session===db.sessions.find(session=>session.id===id)&&access.root.dataset.sessionId===id&&access.root.isConnected&&document.querySelector("#modalBody\
- .session-workspace")===access.root&&!document.getElementById("modal").classList.contains("hidden")?access:null}function isSessionEditable(id,token){const access=currentSessionEditAccess(
-id);return!!access?.editable&&(token===void 0||access.token===token)}function assertSessionEditable(id){assertEntityWritable();const access=currentSessionEditAccess(
-id);if(!access?.editable)throw Error("این جلسه فقط برای مشاهده باز شده است؛ ابتدا «فعال‌کردن ویرایش» را بزنید.");
+ls-welcome");if(welcome){welcome.insertAdjacentHTML("beforeend",attendanceReminderBellHtml());const footer=document.createElement("div");footer.className="schoo\
+ls-welcome-footer";footer.innerHTML='<div class="schools-period-context"><span>سال تحصیلی: <bdi>'+esc(String(workspace.year).replace(/\d/g,digit=>"۰۱۲۳\
+۴۵۶۷۸۹"[digit]))+"</bdi></span></div>";const about=welcome.querySelector(".schools-about");if(about)footer.append(about);welcome.append(footer)}paintQuestionBankFileNotice();
+if(db.migrationWarnings?.length){const info=document.createElement("div");info.className="card";info.textContent="سوابق منتقل‌شده نیازمند بررسی: "+
+db.migrationWarnings.join(" | ");app.append(info)}if(fileMode)fileModeBanner(app);courseUI.activateCreate();applyDrafts();lockControls();paintStatus();void refreshYearLessonSessions();
+void refreshAttendanceReminders();globalThis.EduQuestionBankUI?.updateLayout?.()}let sessionEditAccess=null;function currentSessionEditAccess(id){const access=sessionEditAccess;
+return access&&access.sessionId===id&&currentSessionId===id&&access.workspaceId===workspace?.id&&access.connection===connection&&access.installation===installationToken&&
+access.data===db&&access.session===db.sessions.find(session=>session.id===id)&&access.root.dataset.sessionId===id&&access.root.isConnected&&document.querySelector(
+"#modalBody .session-workspace")===access.root&&!document.getElementById("modal").classList.contains("hidden")?access:null}function isSessionEditable(id,token){
+const access=currentSessionEditAccess(id);return!!access?.editable&&(token===void 0||access.token===token)}function assertSessionEditable(id){assertEntityWritable();
+const access=currentSessionEditAccess(id);if(!access?.editable)throw Error("این جلسه فقط برای مشاهده باز شده است؛ ابتدا «فعال‌کردن ویرایش» را بزنید.");
 return access.token}function releaseSessionEditAccess(){sessionEditAccess=null}function captureSessionEditRecovery(){const access=currentSessionEditAccess(currentSessionId);
 return access?{access,token:access.token}:null}function invalidateSessionEditRecovery(recovery){if(recovery&&sessionEditAccess===recovery.access&&sessionEditAccess.
 token===recovery.token)releaseSessionEditAccess()}function rebindSessionEditAfterRollback(recovery,previousData,loaded,expected){const access=recovery?.access,session=loaded.
@@ -1044,112 +1044,131 @@ return esc(faDate(item.date))+" · زنگ "+attendanceReminderNumber(Number(item
 sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.period)-Number(a.period))}function attendanceReminderStatus(item){if(item.kind==="empty")return"\
 ثبت شروع نشده";if(item.kind==="incomplete")return"ناقص · "+attendanceReminderNumber(item.unknown)+" نفر";return item.kind==="conflict"?"نیازم\
 ند بررسی":"ثبت نشده"}function attendanceReminderRowHtml(item){const tone=["missing","empty","incomplete","conflict"].includes(item.kind)?item.kind:
-"missing";return'<li class="attendance-reminder-item is-'+tone+(tone==="empty"?" is-missing":"")+'"><button type="button" class="attendance-reminder-open" data-\
-ui-icon="none" data-workspace-action="attendance-reminder-open" data-key="'+esc(item.key)+'"><span class="attendance-reminder-identity"><strong>'+esc(item.className||
-"کلاس")+'</strong><span class="attendance-reminder-lesson">'+esc(item.lessonName||"درس")+'</span></span><span class="attendance-reminder-status">'+attendanceReminderStatus(
-item)+'</span><span class="attendance-reminder-meta"><span class="attendance-reminder-date">'+attendanceReminderDate(item)+'</span><span class="attendance-remin\
-der-school">'+esc(item.schoolName||"")+"</span></span></button></li>"}function attendanceReminderRangeHtml(model){return model?.start&&model?.end?'<p class="att\
-endance-reminder-range"><span class="attendance-reminder-range-dates"><span>بازهٔ بررسی</span><bdi>'+esc(faDate(model.start))+"</bdi> تا <bdi>"+esc(
-faDate(model.end))+'</bdi></span><span class="attendance-reminder-range-note">موارد نیازمند تعیین وضعیت بر اساس برنامهٔ هفتگی فعلی</span></p>':
-'<p class="attendance-reminder-range"><span class="attendance-reminder-range-note">پیگیری زنگ‌های گذشته بر اساس برنامهٔ هفتگی فعلی</span></p>'}
-function renderAttendanceReminders(model){const items=attendanceReminderItems(model),visible=items.slice(0,3),notHeld=model?.notHeld||[];if(!items.length&&!notHeld.
-length)return"";return'<section class="attendance-reminders'+(items.length?"":" is-clear")+'" aria-labelledby="attendanceRemindersTitle"><header class="attendan\
-ce-reminders-heading"><div><h3 id="attendanceRemindersTitle"><span class="attendance-reminders-icon" aria-hidden="true">'+EduIcons.html("users")+"</span>پیگیری \
-حضور‌وغیاب"+(items.length?'<span class="attendance-reminders-count">'+attendanceReminderNumber(items.length)+"</span>":"")+"</h3>"+attendanceReminderRangeHtml(
-model)+"</div></header>"+(items.length?'<ul class="attendance-reminder-items">'+visible.map(attendanceReminderRowHtml).join("")+"</ul>":'<p class="attendance-re\
-minders-empty">در این بازه موردی برای پیگیری نیست.</p>')+(items.length||notHeld.length?'<footer class="attendance-reminders-footer">\
-<div class="attendance-reminders-footer-actions" role="group" aria-label="فهرست‌های پیگیری حضور‌وغیاب">'+(items.length?'<button type=\
-"button" class="ghost attendance-reminders-footer-action attendance-reminders-all-button" data-ui-icon="none" data-workspace-action="attendance-reminders-all">'+
-EduIcons.html("calendar-week")+'<span class="attendance-reminders-action-label">همهٔ موارد</span> <bdi class="attendance-reminders-action-count">'+attendanceReminderNumber(
-items.length)+"</bdi></button>":"")+(notHeld.length?'<button type="button" class="ghost attendance-reminders-footer-action attendance-reminders-history-button" \
-data-ui-icon="none" data-workspace-action="attendance-reminders-not-held">'+EduIcons.html("clock")+'<span class="attendance-reminders-action-label">برگزارنشده‌ه\
-ا</span> <bdi class="attendance-reminders-action-count">'+attendanceReminderNumber(notHeld.length)+"</bdi></button>":"")+"</div>"+(items.length>visible.length?
-"<small>نمایش "+attendanceReminderNumber(visible.length)+" مورد اخیر</small>":"")+"</footer>":"")+"</section>"}function attendanceReminderPage(rows,requestedPage){
-const pages=Math.max(1,Math.ceil(rows.length/50)),page=Number.isInteger(requestedPage)?Math.max(0,Math.min(requestedPage,pages-1)):0,offset=page*50;return{rows:rows.
-slice(offset,offset+50),page,pages,offset,total:rows.length}}function attendanceReminderPaginationHtml(pagination){if(!pagination.total)return"";const{page,pages,
-offset,rows,total}=pagination;return'<div class="attendance-reminder-pagination"><p>موارد '+attendanceReminderNumber(offset+1)+" تا "+attendanceReminderNumber(
-offset+rows.length)+" از "+attendanceReminderNumber(total)+"</p>"+(pages>1?'<nav aria-label="صفحه‌های پیگیری حضور‌وغیاب"><button type="button" class="ghost" d\
-ata-workspace-action="attendance-reminders-page" data-page="'+Math.max(0,page-1)+'"'+(page===0?" disabled":"")+">قبلی</button><span>صفحهٔ "+attendanceReminderNumber(
-page+1)+" از "+attendanceReminderNumber(pages)+'</span><button type="button" class="ghost" data-workspace-action="attendance-reminders-page" data-page="'+Math.
-min(pages-1,page+1)+'"'+(page===pages-1?" disabled":"")+">بعدی</button></nav>":"")+"</div>"}function attendanceReminderListHtml(model,page=0){const items=attendanceReminderItems(
-model),pagination=attendanceReminderPage(items,page);return'<div class="attendance-reminder-list-dialog"><p class="attendance-reminder-intro">زنگ موردنظر را برا\
-ی ثبت یا تکمیل حضور‌وغیاب انتخاب کنید.</p>'+attendanceReminderRangeHtml(model)+(items.length?'<ul class="attendance-reminder-ite\
-ms attendance-reminder-scroll">'+pagination.rows.map(attendanceReminderRowHtml).join("")+"</ul>":'<p class="attendance-reminders-empty">موردی برای پیگیری باقی ن\
-مانده است.</p>')+attendanceReminderPaginationHtml(pagination)+'<div class="attendance-reminder-dialog-actions"><button type="button" class="ghost" data-\
-workspace-action="close">بستن</button></div></div>'}function attendanceReminderDialogHtml(item){const key=esc(item.key),missing=item.kind==="missing",empty=item.
-kind==="empty",canMarkNotHeld=missing||empty,foreignEmpty=empty&&item.sourcePeriodId!==workspace?.id,conflict=item.kind==="conflict";const recordAttributes=' da\
-ta-key="'+key+'"'+(item.sessionId?' data-session="'+esc(item.sessionId)+'"':"")+(item.sourcePeriodId?' data-workspace="'+esc(item.sourcePeriodId)+'"':"");return'\
-<div class="attendance-reminder-dialog is-'+(conflict?"conflict":empty?"empty is-missing":missing?"missing":"incomplete")+'"><section class="attendance-reminder\
--summary"><div class="attendance-reminder-summary-meta"><span class="attendance-reminder-date">'+attendanceReminderDate(item)+'</span><span class="attendance-re\
-minder-status">'+attendanceReminderStatus(item)+'</span></div><div class="attendance-reminder-session-identity"><h4><span class="attendance-reminder-field-label\
-">کلاس</span><span>'+esc(item.className||"کلاس")+'</span></h4><p><span class="attendance-reminder-field-label">درس</span><span>'+esc(item.lessonName||
-"درس")+'</span></p><small><span class="attendance-reminder-field-label">مدرسه</span><span>'+esc(item.schoolName||"")+'</span></small></div></section><p \
-class="attendance-reminder-explanation'+(conflict?" is-conflict":"")+'">'+(missing?"برنامهٔ هفتگی برای این زنگ کلاس دارد، اما جلسه‌ای ثبت نشده است. برگزاری کلاس\
- یا علت برگزارنشدن آن را مشخص کنید.":empty?"جلسه فقط باز شده و هیچ حضور، نمره یا فعالیتی ثبت نشده است. اگر کلاس برگزار نشده، می‌توانی\
-د وضعیت آن را با تأیید خود مشخص کنید.":conflict?"برای این تاریخ و زنگ، بیش از یک جلسه ثبت شده است. جلسه‌های ثبت‌شده را جداگانه بررسی\
- کنید.":"حضور‌وغیاب "+attendanceReminderNumber(item.unknown)+" نفر از "+attendanceReminderNumber(item.total)+" نفر هنوز مشخص نشده است. اطلاع\
-ات قبلی جلسه حفظ می‌شود؛ فقط موارد تعیین‌نشده را تکمیل کنید.")+'</p><div class="attendance-reminder-choices">'+
-(conflict?'<div class="attendance-reminder-conflict-sessions">'+(item.sessions||[]).map((session,index)=>'<button type="button" class="ghost" data-ui-icon="none\
-" data-workspace-action="attendance-reminder-record" data-key="'+key+'" data-session="'+esc(session.sessionId)+'" data-workspace="'+esc(session.sourcePeriodId)+
-'">بررسی جلسهٔ '+attendanceReminderNumber(index+1)+"</button>").join("")+"</div>":'<section class="attendance-reminder-choice is-record"><h5>'+(canMarkNotHeld?
-"جلسه برگزار شده":"تکمیل اطلاعات جلسه")+"</h5><p>"+(missing?"حضور‌وغیاب این زنگ را ثبت کنید.":"جلسه ابتدا\
- در حالت مشاهده باز می‌شود؛ برای تغییر، ویرایش را فعال کنید.")+'</p><div class="attendance-reminder-primary-act\
-ion"><button type="button" data-ui-icon="none" data-workspace-action="attendance-reminder-record"'+recordAttributes+(missing?' data-mutating="1"':"")+">"+(missing?
-"ثبت حضور‌وغیاب این زنگ":"تکمیل حضور‌وغیاب جلسه")+"</button></div></section>")+(canMarkNotHeld?'<section class="attendan\
-ce-reminder-choice attendance-reminder-not-held"><h5>جلسه برگزار نشده</h5><p>'+(empty?"با تأیید شما، فقط همین رکورد خالی با نشان «برگزار نشده» جای\
-گزین می‌شود. این انتخاب، غیبت هنرجویان را ثبت نمی‌کند.":"این زنگ از پیگیری خارج می‌شود. این انتخاب، غیبت هنرجویان \
-را ثبت نمی‌کند.")+"</p>"+(foreignEmpty?"":attendanceCancellationFieldsHtml())+'<button type="button" class="ghost" data-ui-icon="none"'+(foreignEmpty?
-"":' data-mutating="1"')+' data-workspace-action="attendance-reminder-not-held"'+(empty?recordAttributes:' data-key="'+key+'"')+">"+(foreignEmpty?"باز کردن برای\
- تعیین وضعیت":"ثبت علت و خروج از پیگیری")+"</button></section>":"")+'</div><p id="operationError" role="alert"></p><div class="atte\
-ndance-reminder-dialog-actions"><button type="button" class="ghost" data-workspace-action="close">بستن</button></div></div>'}function attendanceCancellationFieldsHtml(marker={}){
-return'<div class="attendance-cancellation-fields"><label><span>علت برگزارنشدن کلاس</span><select id="attendanceCancellationReason" data-mutating="1" required><\
-option value="">علت را انتخاب کنید</option>'+Object.entries(EduAttendanceReminders.reasons).map(([value,label])=>'<option value="'+esc(value)+'"'+
-(marker.reason===value?" selected":"")+">"+esc(label)+"</option>").join("")+'</select></label><label><span>شرح علت <small>برای «علت خاص» الزامی است</small></spa\
-n><textarea id="attendanceCancellationDetail" data-mutating="1" rows="2" maxlength="500"'+(marker.reason==="other"?' required aria-required="true"':"")+' placeh\
-older="مثلاً امتحانات نوبت اول یا علت تعطیلی">'+esc(marker.reasonDetail||"")+"</textarea></label></div>"}function attendanceCancellationReasonDialogHtml(marker){
-return'<div class="attendance-reminder-dialog attendance-cancellation-editor"><section class="attendance-reminder-summary"><h4>'+esc(marker.className||"کلاس")+
-" · "+esc(marker.lessonName||"درس")+"</h4><p>"+attendanceReminderDate(marker)+"</p><small>"+esc(marker.schoolName||"")+'</small></section><p class="attendan\
-ce-reminder-explanation">علت این ثبت را اصلاح کنید؛ وضعیت برگزارنشدن و اطلاعات جلسات حفظ می‌شوند.</p>'+
-attendanceCancellationFieldsHtml(marker)+'<p id="operationError" role="alert"></p><div class="attendance-reminder-dialog-actions"><button type="button" data-mut\
-ating="1" data-workspace-action="attendance-reminder-reason-save">ذخیرهٔ علت</button><button type="button" class="ghost" data-workspace-action="close">بستن</but\
-ton></div></div>'}function compareNotHeldReminders(a,b){const dateOrder=String(b.date).localeCompare(String(a.date)),bellOrder=Number(a.period)-Number(b.period);
-if(dateOrder||bellOrder)return dateOrder||bellOrder;const fields=[[a.schoolName,b.schoolName],[a.className,b.className],[a.lessonName,b.lessonName],[a.sourcePeriodId||
-a.workspace,b.sourcePeriodId||b.workspace],[a.id||a.key,b.id||b.key]];for(const[left,right]of fields){const order=String(left||"").localeCompare(String(right||""),
-"fa",{numeric:true});if(order)return order}for(const[left,right]of fields){const l=String(left||""),r=String(right||"");if(l!==r)return l<r?-1:1}return 0}function attendanceReminderHistoryRowHtml(marker){
-const source=marker.sourcePeriodId||marker.workspace||"",current=source===workspace?.id;return'<li class="attendance-reminder-history-item"><div class="attendan\
-ce-reminder-history-details"><div class="attendance-reminder-history-meta"><span class="attendance-reminder-date">زنگ '+attendanceReminderNumber(Number(marker.
-period)+1)+'</span><span class="attendance-reminder-history-tag'+(marker.closed?" is-closed":"")+'">'+(marker.closed?"نوبت بسته":"برگزار نشده")+
-'</span></div><div class="attendance-reminder-history-identity"><strong>'+esc(marker.className||"کلاس")+'</strong><span class="attendance-reminder-lesson">'+
-esc(marker.lessonName||"درس")+'</span></div><span class="attendance-reminder-school">'+esc(marker.schoolName||"")+'</span><span class="attendance-cancellatio\
-n-reason" data-reason="'+esc(Object.hasOwn(EduAttendanceReminders.reasons,marker.reason)?marker.reason:"unspecified")+'">'+esc(Object.hasOwn(EduAttendanceReminders.
-reasons,marker.reason)?EduAttendanceReminders.reasons[marker.reason]:"علت ثبت نشده")+"</span>"+(marker.reasonDetail?'<p class="attendance-cancellation\
--detail" dir="auto">'+esc(marker.reasonDetail)+"</p>":"")+'</div><div class="attendance-reminder-history-actions">'+(current&&!marker.closed?'<button type="butt\
-on" class="ghost attendance-reminder-reason-edit" data-mutating="1" data-workspace-action="attendance-reminder-reason-edit" data-key="'+esc(marker.id||marker.key)+
-'" data-workspace="'+esc(source)+'">'+EduIcons.html("edit")+"<span>اصلاح علت</span></button>":"")+'<button type="button" class="ghost attendance-reminde\
-r-history-restore"'+(current?' data-mutating="1"':"")+' data-workspace-action="attendance-reminder-restore" data-key="'+esc(marker.id||marker.key)+'" data-works\
-pace="'+esc(source)+'">'+EduIcons.html("undo")+(current?"بازگرداندن یادآور":"باز کردن برای اصلاح")+"</button></div></li>"}function attendanceReminderHistoryGroupsHtml(rows){
+"missing";return'<li class="attendance-reminder-item is-'+tone+(tone==="empty"?" is-missing":"")+'"><button type="button" class="attendance-reminder-open" id="a\
+ttendanceReminder-'+esc(encodeURIComponent(item.key))+'" data-ui-icon="none" data-workspace-action="attendance-reminder-open" data-key="'+esc(item.key)+'"><span\
+ class="attendance-reminder-identity"><strong>'+esc(item.className||"کلاس")+'</strong><span class="attendance-reminder-lesson">'+esc(item.lessonName||"درس")+
+'</span></span><span class="attendance-reminder-status">'+attendanceReminderStatus(item)+'</span><span class="attendance-reminder-meta"><span class="attendance-\
+reminder-date">'+attendanceReminderDate(item)+'</span><span class="attendance-reminder-school">'+esc(item.schoolName||"")+"</span></span></button></li>"}function attendanceReminderRangeHtml(model){
+return model?.start&&model?.end?'<p class="attendance-reminder-range"><span class="attendance-reminder-range-dates"><span>بازهٔ بررسی</span><bdi>'+esc(
+faDate(model.start))+"</bdi> تا <bdi>"+esc(faDate(model.end))+'</bdi></span><span class="attendance-reminder-range-note">موارد نیازمند تعیین وضعیت بر اساس برن\
+امهٔ هفتگی فعلی</span></p>':'<p class="attendance-reminder-range"><span class="attendance-reminder-range-note">پیگیری زنگ‌های گذشته بر اساس برنامهٔ\
+ هفتگی فعلی</span></p>'}function attendanceReminderBellHtml(){return'<button type="button" id="attendanceReminderBell" class="attendance-reminder-bell"\
+ data-ui-icon="none" data-workspace-action="attendance-reminders-open" data-state="loading" data-pending="false" aria-label="پیگیری حضور‌وغیاب؛ در حال بررسی جلس\
+ات" title="پیگیری حضور‌وغیاب؛ در حال بررسی جلسات"><span class="attendance-reminder-bell-icon" aria-hidden="true">'+EduIcons.html(
+"bell")+'</span><bdi class="attendance-reminder-bell-count" dir="ltr" aria-hidden="true">…</bdi></button>'}function paintAttendanceReminderBell(button,{model,
+error=false}={}){const count=model?.items?.length||0,label=error?"پیگیری حضور‌وغیاب؛ بررسی کامل نشد، برای بررسی دوباره باز کنید":
+"پیگیری حضور‌وغیاب؛ "+(count?attendanceReminderNumber(count)+" جلسه نیازمند رسیدگی":"موردی برای رسیدگی نیست");
+button.dataset.state=error?"error":"ready";button.dataset.pending=String(!error&&count>0);button.setAttribute("aria-label",label);button.title=label;button.querySelector(
+".attendance-reminder-bell-count").textContent=error?"!":count>99?"۹۹+":attendanceReminderNumber(count)}function renderAttendanceReminders(model,{tab="pending",
+page=0}={}){const history=tab==="not-held",items=attendanceReminderItems(model),notHeld=[...model?.notHeld||[]].sort(compareNotHeldReminders),pagination=attendanceReminderPage(
+history?notHeld:items,page),tabButton=(value,label,count)=>'<button type="button" data-ui-icon="none" data-workspace-action="attendance-reminders-tab" data-atte\
+ndance-followup-tab="'+value+'" aria-pressed="'+String(tab===value)+'" aria-controls="attendanceFollowupPanel"><span>'+label+"</span><bdi>"+attendanceReminderNumber(
+count)+"</bdi></button>";return'<div class="attendance-followup-content"><div class="attendance-followup-tabs" role="group" aria-label="وضعیت جلسات">'+
+tabButton("pending","نیازمند رسیدگی",items.length)+tabButton("not-held","برگزارنشده‌ها",notHeld.length)+"</div>"+attendanceReminderRangeHtml(
+model)+'<section id="attendanceFollowupPanel" class="attendance-followup-panel attendance-reminders" aria-label="'+(history?"جلسات برگزارنشده":"ج\
+لسات نیازمند رسیدگی")+'">'+(pagination.total?history?attendanceReminderHistoryGroupsHtml(pagination.rows,{compact:true}):'<ul class="attendance\
+-reminder-items">'+pagination.rows.map(attendanceReminderRowHtml).join("")+"</ul>":'<p class="attendance-followup-empty">'+(history?"جلسهٔ برگزارنشده‌ای ثبت نشد\
+ه است.":"همهٔ موارد بررسی شده‌اند؛ جلسه‌ای برای رسیدگی باقی نمانده است.")+"</p>")+"</section>"+attendanceReminderPaginationHtml(
+pagination)+"</div>"}function attendanceReminderPage(rows,requestedPage){const size=10,pages=Math.max(1,Math.ceil(rows.length/size)),page=Number.isInteger(requestedPage)?
+Math.max(0,Math.min(requestedPage,pages-1)):0,offset=page*size;return{rows:rows.slice(offset,offset+size),page,pages,offset,total:rows.length}}function attendanceReminderPaginationHtml(pagination){
+if(!pagination.total)return"";const{page,pages,offset,rows,total}=pagination;return'<div class="attendance-reminder-pagination"><p>موارد '+attendanceReminderNumber(
+offset+1)+" تا "+attendanceReminderNumber(offset+rows.length)+" از "+attendanceReminderNumber(total)+"</p>"+(pages>1?'<nav aria-label="صفحه‌های پیگیری حضور‌\
+وغیاب"><button type="button" class="ghost" data-workspace-action="attendance-reminders-page" data-page="'+Math.max(0,page-1)+'"'+(page===0?" disabled":"")+
+">قبلی</button><span>صفحهٔ "+attendanceReminderNumber(page+1)+" از "+attendanceReminderNumber(pages)+'</span><button type="button" class="ghost" data\
+-workspace-action="attendance-reminders-page" data-page="'+Math.min(pages-1,page+1)+'"'+(page===pages-1?" disabled":"")+">بعدی</button></nav>":"")+"</div>"}
+function attendanceReminderListHtml(model,page=0){const items=attendanceReminderItems(model),pagination=attendanceReminderPage(items,page);return'<div class="at\
+tendance-reminder-list-dialog"><p class="attendance-reminder-intro">زنگ موردنظر را برای ثبت یا تکمیل حضور‌وغیاب انتخاب کنید.</p>'+
+attendanceReminderRangeHtml(model)+(items.length?'<ul class="attendance-reminder-items attendance-reminder-scroll">'+pagination.rows.map(attendanceReminderRowHtml).
+join("")+"</ul>":'<p class="attendance-reminders-empty">موردی برای پیگیری باقی نمانده است.</p>')+attendanceReminderPaginationHtml(pagination)+
+'<div class="attendance-reminder-dialog-actions"><button type="button" class="ghost" data-workspace-action="close">بستن</button></div></div>'}function attendanceReminderDialogHtml(item){
+const key=esc(item.key),missing=item.kind==="missing",empty=item.kind==="empty",canMarkNotHeld=missing||empty,foreignEmpty=empty&&item.sourcePeriodId!==workspace?.
+id,conflict=item.kind==="conflict";const recordAttributes=' data-key="'+key+'"'+(item.sessionId?' data-session="'+esc(item.sessionId)+'"':"")+(item.sourcePeriodId?
+' data-workspace="'+esc(item.sourcePeriodId)+'"':"");return'<div class="attendance-reminder-dialog is-'+(conflict?"conflict":empty?"empty is-missing":missing?"m\
+issing":"incomplete")+'"><section class="attendance-reminder-summary"><div class="attendance-reminder-summary-meta"><span class="attendance-reminder-date">'+attendanceReminderDate(
+item)+'</span><span class="attendance-reminder-status">'+attendanceReminderStatus(item)+'</span></div><div class="attendance-reminder-session-identity"><h4><spa\
+n class="attendance-reminder-field-label">کلاس</span><span>'+esc(item.className||"کلاس")+'</span></h4><p><span class="attendance-reminder-field-label">د\
+رس</span><span>'+esc(item.lessonName||"درس")+'</span></p><small><span class="attendance-reminder-field-label">مدرسه</span><span>'+esc(item.schoolName||
+"")+'</span></small></div></section><p class="attendance-reminder-explanation'+(conflict?" is-conflict":"")+'">'+(missing?"برنامهٔ هفتگی برای این زنگ کلاس دارد،\
+ اما جلسه‌ای ثبت نشده است. برگزاری کلاس یا علت برگزارنشدن آن را مشخص کنید.":empty?"جلسه فقط باز شده و\
+ هیچ حضور، نمره یا فعالیتی ثبت نشده است. اگر کلاس برگزار نشده، می‌توانید وضعیت آن را با تأیید خود مشخص کنید.":
+conflict?"برای این تاریخ و زنگ، بیش از یک جلسه ثبت شده است. جلسه‌های ثبت‌شده را جداگانه بررسی کنید.":
+"حضور‌وغیاب "+attendanceReminderNumber(item.unknown)+" نفر از "+attendanceReminderNumber(item.total)+" نفر هنوز مشخص نشده است. اطلاعات قبلی جلسه\
+ حفظ می‌شود؛ فقط موارد تعیین‌نشده را تکمیل کنید.")+'</p><div class="attendance-reminder-choices">'+(conflict?'<div clas\
+s="attendance-reminder-conflict-sessions">'+(item.sessions||[]).map((session,index)=>'<button type="button" class="ghost" data-ui-icon="none" data-workspace-act\
+ion="attendance-reminder-record" data-key="'+key+'" data-session="'+esc(session.sessionId)+'" data-workspace="'+esc(session.sourcePeriodId)+'">بررسی جلسهٔ '+
+attendanceReminderNumber(index+1)+"</button>").join("")+"</div>":'<section class="attendance-reminder-choice is-record"><h5>'+(canMarkNotHeld?"جلسه برگزار شده":
+"تکمیل اطلاعات جلسه")+"</h5><p>"+(missing?"حضور‌وغیاب این زنگ را ثبت کنید.":"جلسه ابتدا در حالت مشاهده باز می‌شود؛ برا\
+ی تغییر، ویرایش را فعال کنید.")+'</p><div class="attendance-reminder-primary-action"><button type="button" data-ui-icon="none" data-works\
+pace-action="attendance-reminder-record"'+recordAttributes+(missing?' data-mutating="1"':"")+">"+(missing?"ثبت حضور‌وغیاب این زنگ":"تکمیل حض\
+ور‌وغیاب جلسه")+"</button></div></section>")+(canMarkNotHeld?'<section class="attendance-reminder-choice attendance-reminder-not-held"><h5>جلسه برگ\
+زار نشده</h5><p>'+(empty?"با تأیید شما، فقط همین رکورد خالی با نشان «برگزار نشده» جایگزین می‌شود. این انتخاب، غیبت هنرجویان را ثبت نمی‌کند.":
+"این زنگ از پیگیری خارج می‌شود. این انتخاب، غیبت هنرجویان را ثبت نمی‌کند.")+"</p>"+(foreignEmpty?"":
+attendanceCancellationFieldsHtml())+'<button type="button" class="ghost" data-ui-icon="none"'+(foreignEmpty?"":' data-mutating="1"')+' data-workspace-action="at\
+tendance-reminder-not-held"'+(empty?recordAttributes:' data-key="'+key+'"')+">"+(foreignEmpty?"باز کردن برای تعیین وضعیت":"ثبت علت و خروج ا\
+ز پیگیری")+"</button></section>":"")+'</div><p id="operationError" role="alert"></p><div class="attendance-reminder-dialog-actions"><button type="button"\
+ class="ghost" data-workspace-action="close">بستن</button></div></div>'}function attendanceCancellationFieldsHtml(marker={}){return'<div class="attendance-c\
+ancellation-fields"><label><span>علت برگزارنشدن کلاس</span><select id="attendanceCancellationReason" data-mutating="1" required><option value="">علت را انتخاب ک\
+نید</option>'+Object.entries(EduAttendanceReminders.reasons).map(([value,label])=>'<option value="'+esc(value)+'"'+(marker.reason===value?" selected":"")+">"+
+esc(label)+"</option>").join("")+'</select></label><label><span>شرح علت <small>برای «علت خاص» الزامی است</small></span><textarea id="attendanceCancellationDetai\
+l" data-mutating="1" rows="2" maxlength="500"'+(marker.reason==="other"?' required aria-required="true"':"")+' placeholder="مثلاً امتحانات نوبت اول یا علت تعطیل\
+ی">'+esc(marker.reasonDetail||"")+"</textarea></label></div>"}function attendanceCancellationReasonDialogHtml(marker){return'<div class="attendance-reminder-di\
+alog attendance-cancellation-editor"><section class="attendance-reminder-summary"><h4>'+esc(marker.className||"کلاس")+" · "+esc(marker.lessonName||"درس")+
+"</h4><p>"+attendanceReminderDate(marker)+"</p><small>"+esc(marker.schoolName||"")+'</small></section><p class="attendance-reminder-explanation">علت این ثبت را \
+اصلاح کنید؛ وضعیت برگزارنشدن و اطلاعات جلسات حفظ می‌شوند.</p>'+attendanceCancellationFieldsHtml(marker)+'<p id=\
+"operationError" role="alert"></p><div class="attendance-reminder-dialog-actions"><button type="button" data-mutating="1" data-workspace-action="attendance-remi\
+nder-reason-save">ذخیرهٔ علت</button><button type="button" class="ghost" data-workspace-action="close">بستن</button></div></div>'}function compareNotHeldReminders(a,b){
+const dateOrder=String(b.date).localeCompare(String(a.date)),bellOrder=Number(a.period)-Number(b.period);if(dateOrder||bellOrder)return dateOrder||bellOrder;const fields=[
+[a.schoolName,b.schoolName],[a.className,b.className],[a.lessonName,b.lessonName],[a.sourcePeriodId||a.workspace,b.sourcePeriodId||b.workspace],[a.id||a.key,b.id||
+b.key]];for(const[left,right]of fields){const order=String(left||"").localeCompare(String(right||""),"fa",{numeric:true});if(order)return order}for(const[left,right]of fields){
+const l=String(left||""),r=String(right||"");if(l!==r)return l<r?-1:1}return 0}function attendanceReminderHistoryRowHtml(marker,{compact=false}={}){const source=marker.
+sourcePeriodId||marker.workspace||"",current=source===workspace?.id,reason=Object.hasOwn(EduAttendanceReminders.reasons,marker.reason)?marker.reason:"unspecifie\
+d",reasonHtml='<span class="attendance-cancellation-reason" data-reason="'+esc(reason)+'">'+esc(reason==="unspecified"?"علت ثبت نشده":EduAttendanceReminders.
+reasons[reason])+"</span>"+(marker.reasonDetail?'<p class="attendance-cancellation-detail" dir="auto">'+esc(marker.reasonDetail)+"</p>":""),context=esc(marker.className||
+"کلاس")+" · "+esc(marker.lessonName||"درس"),editAttributes=compact?' data-ui-icon="none" aria-label="اصلاح علت برگزارنشدن؛ '+context+
+'"':"",restoreAttributes=compact?' data-ui-icon="none" aria-label="'+(current?"بازگرداندن جلسه به پیگیری؛ ":"باز کردن جلسه برای اصلاح؛ ")+
+context+'"':"",restoreLabel=current?compact?"بازگرداندن":"بازگرداندن یادآور":compact?"بررسی جلسه":"باز کردن برای اصلاح";
+return'<li class="attendance-reminder-history-item"><div class="attendance-reminder-history-details"><div class="attendance-reminder-history-meta"><span class="\
+attendance-reminder-date">زنگ '+attendanceReminderNumber(Number(marker.period)+1)+'</span><span class="attendance-reminder-history-tag'+(marker.closed?" is-c\
+losed":"")+'">'+(marker.closed?"نوبت بسته":"برگزار نشده")+'</span></div><div class="attendance-reminder-history-identity"><strong>'+esc(marker.
+className||"کلاس")+'</strong><span class="attendance-reminder-lesson">'+esc(marker.lessonName||"درس")+'</span></div><span class="attendance-reminder-scho\
+ol">'+esc(marker.schoolName||"")+"</span>"+(compact?'<div class="attendance-reminder-history-reason" aria-label="علت برگزارنشدن">'+reasonHtml+"</di\
+v>":reasonHtml)+'</div><div class="attendance-reminder-history-actions">'+(current&&!marker.closed?'<button type="button" class="ghost attendance-reminder-reaso\
+n-edit"'+editAttributes+' data-mutating="1" data-workspace-action="attendance-reminder-reason-edit" data-key="'+esc(marker.id||marker.key)+'" data-workspace="'+
+esc(source)+'">'+EduIcons.html("edit")+"<span>اصلاح علت</span></button>":"")+'<button type="button" class="ghost attendance-reminder-history-restore"'+restoreAttributes+
+(current?' data-mutating="1"':"")+' data-workspace-action="attendance-reminder-restore" data-key="'+esc(marker.id||marker.key)+'" data-workspace="'+esc(source)+
+'">'+EduIcons.html("undo")+(compact?"<span>"+restoreLabel+"</span>":restoreLabel)+"</button></div></li>"}function attendanceReminderHistoryGroupsHtml(rows,{compact=false}={}){
 const dates=new Map;for(const row of rows){if(!dates.has(row.date))dates.set(row.date,[]);dates.get(row.date).push(row)}return'<div class="attendance-reminder-h\
 istory-groups attendance-reminder-scroll">'+[...dates].map(([date,sessions])=>'<section class="attendance-reminder-history-day" data-date="'+esc(date)+'" aria-l\
 abel="جلسات برگزارنشدهٔ '+esc(faDate(date))+'"><h4 class="attendance-reminder-history-day-title"><time dir="ltr" datetime="'+esc(date)+'">'+esc(
-faDate(date))+'</time></h4><ul class="attendance-reminder-items">'+sessions.map(attendanceReminderHistoryRowHtml).join("")+"</ul></section>").join("")+"</div>"}
-function renderNotHeldRemindersHtml(markers,page=0){const rows=[...markers||[]].sort(compareNotHeldReminders);const pagination=attendanceReminderPage(rows,page);
-return'<div class="attendance-reminder-history"><div class="attendance-reminder-history-heading"><span class="attendance-reminder-history-symbol" aria-hidden="t\
-rue">'+EduIcons.html("calendar")+'</span><div><p class="attendance-reminder-intro">ثبت‌های برگزارنشدن جلسه</p><small>علت را اصلاح کنید یا با بازگرداندن، وضعیت ج\
-لسه را دوباره بررسی کنید.</small></div><span class="attendance-reminder-history-count"><bdi>'+attendanceReminderNumber(rows.length)+"</bdi><\
-small>جلسه</small></span></div>"+(rows.length?attendanceReminderHistoryGroupsHtml(pagination.rows):'<section class="attendance-reminders-empty attendance-re\
-minder-history-empty"><strong>فهرست خالی است</strong><p>زنگ برگزارنشده‌ای ثبت نشده است.</p></section>')+(pagination.pages>
-1?attendanceReminderPaginationHtml(pagination):"")+'<p id="operationError" role="alert"></p><div class="attendance-reminder-dialog-actions"><button type="button\
-" class="ghost" data-workspace-action="close">بستن</button></div></div>'}let attendanceReminderGeneration=0,attendanceReminderDialog=null,attendanceReminderBusy=false,
-attendanceReminderClockInstalled=false,attendanceReminderClockDate=null;function checkAttendanceReminderDay(){if(document.visibilityState!=="visible"||!ready||busy||
-drafts.size||assessmentContext.hasDrafts()||state.view!=="schools"||!document.getElementById("attendanceReminderRegion")?.isConnected||document.getElementById("\
-modal")?.classList.contains("hidden")===false)return;try{assertWorkspaceReadable()}catch{return}if(attendanceReminderClockDate!==todayISO())return refreshAttendanceReminders()}
-function installAttendanceReminderClock(){if(attendanceReminderClockInstalled)return;attendanceReminderClockInstalled=true;attendanceReminderClockDate??=todayISO();
-setInterval(checkAttendanceReminderDay,6e4);window.addEventListener("focus",checkAttendanceReminderDay);document.addEventListener("visibilitychange",()=>{if(document.
-visibilityState==="visible")void refreshAttendanceReminders()})}function attendanceReminderOrigin(){const origin={connection,installation:installationToken,workspaceId:workspace.
-id,data:db,view:state.view};origin.assert=()=>{assertWorkspaceReadable();if(connection!==origin.connection||installationToken!==origin.installation||workspace.id!==
-origin.workspaceId||db!==origin.data||state.view!==origin.view)throw Error("اطلاعات یا صفحه تغییر کرده است؛ یادآورها را دوباره بررسی کنید.")};
-return origin}async function readAttendanceReminders({interactive=false,isCurrent=()=>true}={}){assertWorkspaceReadable();const origin=attendanceReminderOrigin();
-const assertOrigin=origin.assert;origin.assert=()=>{assertOrigin();if(!isCurrent())throw Error("صفحهٔ یادآورها تغییر کرده است؛ بررسی دوباره لازم است.")};
+faDate(date))+'</time></h4><ul class="attendance-reminder-items">'+sessions.map(marker=>attendanceReminderHistoryRowHtml(marker,{compact})).join("")+"</ul></sec\
+tion>").join("")+"</div>"}function renderNotHeldRemindersHtml(markers,page=0){const rows=[...markers||[]].sort(compareNotHeldReminders);const pagination=attendanceReminderPage(
+rows,page);return'<div class="attendance-reminder-history"><div class="attendance-reminder-history-heading"><span class="attendance-reminder-history-symbol" ari\
+a-hidden="true">'+EduIcons.html("calendar")+'</span><div><p class="attendance-reminder-intro">ثبت‌های برگزارنشدن جلسه</p><small>علت را اصلاح کنید یا با بازگردان\
+دن، وضعیت جلسه را دوباره بررسی کنید.</small></div><span class="attendance-reminder-history-count"><bdi>'+attendanceReminderNumber(rows.
+length)+"</bdi><small>جلسه</small></span></div>"+(rows.length?attendanceReminderHistoryGroupsHtml(pagination.rows):'<section class="attendance-reminders-emp\
+ty attendance-reminder-history-empty"><strong>فهرست خالی است</strong><p>زنگ برگزارنشده‌ای ثبت نشده است.</p></section>')+(pagination.
+pages>1?attendanceReminderPaginationHtml(pagination):"")+'<p id="operationError" role="alert"></p><div class="attendance-reminder-dialog-actions"><button type="\
+button" class="ghost" data-workspace-action="close">بستن</button></div></div>'}let attendanceReminderGeneration=0,attendanceReminderDialog=null,attendanceReminderBusy=false,
+attendanceReminderClockInstalled=false,attendanceReminderClockDate=null;const attendanceFollowupState={tab:"pending",page:0};function attendanceReminderSurface(){
+if(state.view==="schools")return document.getElementById("attendanceReminderBell");if(state.view==="attendance-reminders")return document.getElementById("attend\
+anceReminderRegion");return null}async function openAttendanceFollowup({tab="pending"}={}){const origin=attendanceReminderOrigin();await flushDrafts({strict:true});
+await writer.catch(()=>{});origin.assert();if(document.getElementById("modal")?.classList.contains("hidden")===false){closeModal();if(!document.getElementById("\
+modal").classList.contains("hidden"))return false}attendanceFollowupState.tab=tab==="not-held"?"not-held":"pending";attendanceFollowupState.page=0;state.view="a\
+ttendance-reminders";render();document.getElementById("attendanceFollowupTitle")?.focus();window.scrollTo?.(0,0);return true}async function closeAttendanceFollowup(){
+const origin=attendanceReminderOrigin();await flushDrafts({strict:true});origin.assert();goSchools();document.getElementById("attendanceReminderBell")?.focus();
+window.scrollTo?.(0,0)}async function setAttendanceFollowupTab(button){const tab=button.dataset.attendanceFollowupTab;if(state.view!=="attendance-reminders"||!button.
+isConnected||!["pending","not-held"].includes(tab))throw Error("بخش پیگیری معتبر نیست؛ صفحه را دوباره باز کنید.");attendanceFollowupState.
+tab=tab;attendanceFollowupState.page=0;await refreshAttendanceReminders({interactive:true});if(state.view==="attendance-reminders")document.querySelector('[data\
+-attendance-followup-tab="'+tab+'"]')?.focus({preventScroll:true})}function checkAttendanceReminderDay(){if(document.visibilityState!=="visible"||!ready||busy||
+drafts.size||assessmentContext.hasDrafts()||!attendanceReminderSurface()?.isConnected||document.getElementById("modal")?.classList.contains("hidden")===false)return;
+try{assertWorkspaceReadable()}catch{return}if(attendanceReminderClockDate!==todayISO())return refreshAttendanceReminders()}function installAttendanceReminderClock(){
+if(attendanceReminderClockInstalled)return;attendanceReminderClockInstalled=true;attendanceReminderClockDate??=todayISO();setInterval(checkAttendanceReminderDay,
+6e4);window.addEventListener("focus",checkAttendanceReminderDay);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void refreshAttendanceReminders()})}
+function attendanceReminderOrigin(){const origin={connection,installation:installationToken,workspaceId:workspace.id,data:db,view:state.view};origin.assert=()=>{
+assertWorkspaceReadable();if(connection!==origin.connection||installationToken!==origin.installation||workspace.id!==origin.workspaceId||db!==origin.data||state.
+view!==origin.view)throw Error("اطلاعات یا صفحه تغییر کرده است؛ یادآورها را دوباره بررسی کنید.")};return origin}
+async function readAttendanceReminders({interactive=false,isCurrent=()=>true}={}){assertWorkspaceReadable();const origin=attendanceReminderOrigin();const assertOrigin=origin.
+assert;origin.assert=()=>{assertOrigin();if(!isCurrent())throw Error("صفحهٔ یادآورها تغییر کرده است؛ بررسی دوباره لازم است.")};
 if(interactive)await flushDrafts({strict:true});await writer.catch(()=>{});origin.assert();const context=captureWorkspaceContext(),{periods,recordSets}=await readAnnualRecordSets(
 context,{},selectYearActivityPeriods);origin.assert();const parts=periods.map((period,index)=>({period,data:decodeWorkspaceRecords(recordSets[index],{workspaceId:period.
 id}).data}));for(const part of parts){const password=part.data.settings.password;if(part.period.id!==workspace.id&&password&&!(isAuthenticated&&password===db.settings.
@@ -1163,35 +1182,47 @@ return{...marker,sourcePeriodId:part.period.id,active:part.period.id===workspace
 className:classroom?.name||"کلاس حذف‌شده",lessonName:lesson?.name||"درس حذف‌شده"}})).sort((a,b)=>b.date.localeCompare(a.date)||a.period-b.
 period);return{model,parts,context:guarded,origin,today:todayISO()}}async function assertAttendanceReminderSnapshot(snapshot){snapshot.origin.assert();if(snapshot.
 today!==todayISO())throw Error("تاریخ روز عوض شده است؛ یادآورها را دوباره بررسی کنید.");await assertReportSnapshot(snapshot.
-context);snapshot.origin.assert()}async function refreshAttendanceReminders({interactive=false}={}){const generation=++attendanceReminderGeneration,region=document.
-getElementById("attendanceReminderRegion");if(!region||state.view!=="schools"||fileMode)return;attendanceReminderClockDate=todayISO();const current=()=>region.isConnected&&
-generation===attendanceReminderGeneration&&state.view==="schools";try{if(EduAcademicYear.range(workspace.year).start>=todayISO()){if(current())region.innerHTML=
-"";return}const snapshot=await readAttendanceReminders({interactive,isCurrent:current});if(!current())return;region.innerHTML=renderAttendanceReminders(snapshot.
-model);lockControls()}catch(error){if(!current())return;region.innerHTML='<div class="attendance-reminder-notice"><span>'+esc(error.message)+'</span><button typ\
-e="button" class="ghost" data-workspace-action="attendance-reminders-refresh">بررسی دوبارهٔ حضور</button></div>'}}async function openAttendanceRemindersList({
+context);snapshot.origin.assert()}async function refreshAttendanceReminders({interactive=false}={}){const generation=++attendanceReminderGeneration,region=attendanceReminderSurface(),
+view=state.view;if(!region||fileMode)return;attendanceReminderClockDate=todayISO();const current=()=>region.isConnected&&generation===attendanceReminderGeneration&&
+state.view===view&&attendanceReminderSurface()===region;region.setAttribute?.("aria-busy","true");const paint=model=>{if(!current())return;if(view==="schools")paintAttendanceReminderBell(
+region,{model});else{const activeId=region.contains?.(document.activeElement)?document.activeElement?.id:"";region.innerHTML=renderAttendanceReminders(model,attendanceFollowupState);
+if(activeId)document.getElementById(activeId)?.focus({preventScroll:true})}lockControls()};try{assertWorkspaceReadable();if(EduAcademicYear.range(workspace.year).
+start>=todayISO()){paint({items:[],notHeld:[]});return}const snapshot=await readAttendanceReminders({interactive,isCurrent:current});if(!current())return;paint(
+snapshot.model);return snapshot}catch(error){if(!current())return;if(view==="schools")paintAttendanceReminderBell(region,{error:true});else region.innerHTML='<d\
+iv class="attendance-reminder-notice" role="alert"><span>'+esc(error.message)+'</span><button type="button" class="ghost" data-workspace-action="attendance-remi\
+nders-refresh">بررسی دوبارهٔ حضور</button></div>'}finally{if(current())region.setAttribute?.("aria-busy","false")}}async function openAttendanceRemindersList({
 notHeld=false}={}){const previousModal=document.getElementById("modalBody").firstElementChild;const snapshot=await readAttendanceReminders({interactive:true});if(document.
 getElementById("modalBody").firstElementChild!==previousModal)throw Error("پنجره تغییر کرده است؛ فهرست یادآورها را دوباره باز کنید.");
 if(showModal(notHeld?"جلسات تشکیل‌نشده":"حضورهای نیازمند بررسی",notHeld?renderNotHeldRemindersHtml(snapshot.model.notHeld):attendanceReminderListHtml(
 snapshot.model))===false)return false;attendanceReminderDialog={snapshot,list:true,notHeld,root:document.getElementById("modalBody").firstElementChild}}async function pageAttendanceReminders(button){
-const dialog=currentAttendanceReminderDialog(),page=button.dataset.page;if(!dialog.list||!/^\d{1,4}$/.test(page))throw Error("صفحهٔ فهرست معتبر نیست.");
-await assertAttendanceReminderSnapshot(dialog.snapshot);if(currentAttendanceReminderDialog()!==dialog||!button.isConnected)throw Error("فهرست تغییر کرده است؛ دو\
-باره آن را باز کنید.");if(showModal(dialog.notHeld?"جلسات تشکیل‌نشده":"حضورهای نیازمند بررسی",dialog.notHeld?renderNotHeldRemindersHtml(
-dialog.snapshot.model.notHeld,Number(page)):attendanceReminderListHtml(dialog.snapshot.model,Number(page)))===false)return false;attendanceReminderDialog={...dialog,
-root:document.getElementById("modalBody").firstElementChild}}async function openAttendanceReminder(button){const previousModal=document.getElementById("modalBod\
-y").firstElementChild,key=button.dataset.key,snapshot=await readAttendanceReminders({interactive:true});if(!button.isConnected||document.getElementById("modalBo\
-dy").firstElementChild!==previousModal)throw Error("فهرست یادآورها تغییر کرد؛ مورد را دوباره انتخاب کنید.");const item=snapshot.
-model.items.find(row=>row.key===key);if(!item){await refreshAttendanceReminders();throw Error("این یادآور دیگر نیاز به بررسی ندارد؛ فهرست به‌روز شد.")}
-return showAttendanceReminderFromSnapshot(snapshot,item)}function showAttendanceReminderFromSnapshot(snapshot,item){if(showModal("بررسی حضور جلسه",
-attendanceReminderDialogHtml(item))===false)return false;attendanceReminderDialog={snapshot,item,root:document.getElementById("modalBody").firstElementChild}}function currentAttendanceReminderDialog(){
-const dialog=attendanceReminderDialog;if(!dialog?.root?.isConnected||document.getElementById("modalBody").firstElementChild!==dialog.root||document.getElementById(
-"modal").classList.contains("hidden"))throw Error("پنجرهٔ بررسی تغییر کرده است؛ یادآور را دوباره باز کنید.");dialog.
-snapshot.origin.assert();return dialog}function readAttendanceCancellationReason(){const reason=document.getElementById("attendanceCancellationReason"),detail=document.
-getElementById("attendanceCancellationDetail");try{return EduAttendanceReminders.normalizeReason(reason?.value,detail?.value||"")}catch(error){(reason?.value===
-"other"?detail:reason)?.focus?.();throw error}}function attendanceCancellationSignature(){return JSON.stringify([document.getElementById("attendanceCancellation\
-Reason")?.value||"",document.getElementById("attendanceCancellationDetail")?.value||""])}function assertEmptyAttendanceReminderTarget(dialog){const item=dialog.
-item,session=db.sessions.find(row=>row.id===item?.sessionId);if(item?.kind!=="empty"||item.sourcePeriodId!==workspace.id||!EduAttendanceReminders.isEmptySession(
-session)||session.date!==item.date||session.period!==item.period||session.schoolId!==item.schoolId||session.classId!==item.classId||session.lessonId!==item.lessonId||
-item.date>=todayISO())throw Error("جلسه دیگر کاملاً خالی نیست یا مشخصات آن تغییر کرده است؛ اطلاعاتی حذف نشد. یادآور را دوباره بررسی کنید.");
+if(state.view==="attendance-reminders"&&button.closest?.("#attendanceReminderRegion")){if(!/^\d{1,4}$/.test(button.dataset.page)||!button.isConnected)throw Error(
+"صفحهٔ فهرست معتبر نیست.");attendanceFollowupState.page=Number(button.dataset.page);await refreshAttendanceReminders({interactive:true});document.
+getElementById("attendanceFollowupTitle")?.focus();return}const dialog=currentAttendanceReminderDialog(),page=button.dataset.page;if(!dialog.list||!/^\d{1,4}$/.
+test(page))throw Error("صفحهٔ فهرست معتبر نیست.");await assertAttendanceReminderSnapshot(dialog.snapshot);if(currentAttendanceReminderDialog()!==
+dialog||!button.isConnected)throw Error("فهرست تغییر کرده است؛ دوباره آن را باز کنید.");if(showModal(dialog.notHeld?"جلسات تش\
+کیل‌نشده":"حضورهای نیازمند بررسی",dialog.notHeld?renderNotHeldRemindersHtml(dialog.snapshot.model.notHeld,Number(page)):attendanceReminderListHtml(
+dialog.snapshot.model,Number(page)))===false)return false;attendanceReminderDialog={...dialog,root:document.getElementById("modalBody").firstElementChild}}async function openAttendanceReminder(button){
+const previousModal=document.getElementById("modalBody").firstElementChild,key=button.dataset.key,snapshot=await readAttendanceReminders({interactive:true});if(!button.
+isConnected||document.getElementById("modalBody").firstElementChild!==previousModal)throw Error("فهرست یادآورها تغییر کرد؛ مورد را دوباره انتخاب کنید.");
+const item=snapshot.model.items.find(row=>row.key===key);if(!item){await refreshAttendanceReminders();throw Error("این یادآور دیگر نیاز به بررسی ندارد؛ فهرست به\
+‌روز شد.")}return showAttendanceReminderFromSnapshot(snapshot,item)}function showAttendanceReminderFromSnapshot(snapshot,item){if(showModal("بررسی حضور ج\
+لسه",attendanceReminderDialogHtml(item))===false)return false;attendanceReminderDialog={snapshot,item,root:document.getElementById("modalBody").firstElementChild}}
+function currentAttendanceReminderDialog(){const dialog=attendanceReminderDialog;if(!dialog?.root?.isConnected||(dialog.page?state.view!=="attendance-reminders"||
+document.getElementById("attendanceReminderRegion")?.firstElementChild!==dialog.root||!document.getElementById("modal").classList.contains("hidden"):document.getElementById(
+"modalBody").firstElementChild!==dialog.root||document.getElementById("modal").classList.contains("hidden")))throw Error("پنجرهٔ بررسی تغییر کرده است؛ یادآور را\
+ دوباره باز کنید.");dialog.snapshot.origin.assert();return dialog}async function attendanceReminderHistoryContext(button){if(state.view==="attendan\
+ce-reminders"&&button.closest?.("#attendanceReminderRegion")){const root=document.getElementById("attendanceReminderRegion")?.firstElementChild,snapshot=await readAttendanceReminders(
+{interactive:true});if(attendanceFollowupState.tab!=="not-held"||!button.isConnected||!root?.isConnected||document.getElementById("attendanceReminderRegion")?.firstElementChild!==
+root||!document.getElementById("modal").classList.contains("hidden"))throw Error("فهرست تغییر کرده است؛ مورد را دوباره انتخاب کنید.");
+attendanceReminderDialog={snapshot,list:true,notHeld:true,page:true,root}}return currentAttendanceReminderDialog()}async function refreshAttendanceReminderHistory(){
+if(state.view==="attendance-reminders"){attendanceReminderDialog=null;if(!document.getElementById("modal").classList.contains("hidden"))closeModal();return refreshAttendanceReminders()}
+await refreshAttendanceReminders();return openAttendanceRemindersList({notHeld:true})}function readAttendanceCancellationReason(){const reason=document.getElementById(
+"attendanceCancellationReason"),detail=document.getElementById("attendanceCancellationDetail");try{return EduAttendanceReminders.normalizeReason(reason?.value,detail?.
+value||"")}catch(error){(reason?.value==="other"?detail:reason)?.focus?.();throw error}}function attendanceCancellationSignature(){return JSON.stringify([document.
+getElementById("attendanceCancellationReason")?.value||"",document.getElementById("attendanceCancellationDetail")?.value||""])}function assertEmptyAttendanceReminderTarget(dialog){
+const item=dialog.item,session=db.sessions.find(row=>row.id===item?.sessionId);if(item?.kind!=="empty"||item.sourcePeriodId!==workspace.id||!EduAttendanceReminders.
+isEmptySession(session)||session.date!==item.date||session.period!==item.period||session.schoolId!==item.schoolId||session.classId!==item.classId||session.lessonId!==
+item.lessonId||item.date>=todayISO())throw Error("جلسه دیگر کاملاً خالی نیست یا مشخصات آن تغییر کرده است؛ اطلاعاتی حذف نشد. یادآور را دوباره بررسی کنید.");
 const physicalSessions=dialog.snapshot.parts.flatMap(part=>(part.period.id===workspace.id?db:part.data).sessions.filter(row=>row.date===item.date&&row.period===
 item.period));if(physicalSessions.length!==1)throw Error("برای این تاریخ و زنگ، جلسهٔ دیگری وجود دارد؛ ابتدا تداخل جلسات را بررسی کنید.");
 return session}async function openEmptyReminderOwner(dialog){const item=dialog.item,target=dialog.snapshot.parts.find(part=>part.period.id===item.sourcePeriodId);
@@ -1199,14 +1230,15 @@ if(!target)throw Error("سوابق این جلسه در دسترس نیست؛ ی
 if(workspace.id!==target.period.id||workspace.year!==target.period.year||workspace.revision!==target.period.revision||!!workspace.closed!==!!target.period.closed||
 connection!==dialog.snapshot.origin.connection||installationToken!==dialog.snapshot.origin.installation||db.settings.password!==target.data.settings.password||resetBusy||
 periodLoading||connectionRetired)throw Error("اطلاعات یا دسترسی مقصد تغییر کرده است؛ دوباره وارد شوید.");isAuthenticated=
-true;render();const previousModal=document.getElementById("modalBody").firstElementChild,snapshot=await readAttendanceReminders({interactive:true});if(document.
-getElementById("modalBody").firstElementChild!==previousModal)throw Error("پنجره تغییر کرده است؛ جلسه را دوباره از فهرست انتخاب کنید.");
-const live=snapshot.model.items.find(row=>row.key===item.key&&row.sessionId===item.sessionId&&row.sourcePeriodId===target.period.id&&row.kind==="empty");if(!live)
-throw Error("وضعیت این جلسه تغییر کرده است؛ یادآورها را دوباره بررسی کنید.");return showAttendanceReminderFromSnapshot(
-snapshot,live)}async function markAttendanceReminderNotHeld(){if(attendanceReminderBusy)return false;attendanceReminderBusy=true;try{const dialog=currentAttendanceReminderDialog();
-if(!["missing","empty"].includes(dialog.item?.kind))throw Error("جلسهٔ دارای اطلاعات را نمی‌توان تشکیل‌نشده علامت زد؛ حضور آن را تکمیل کنید.");
-await assertAttendanceReminderSnapshot(dialog.snapshot);if(currentAttendanceReminderDialog()!==dialog)throw Error("پنجرهٔ بررسی تغییر کرده است؛ دوباره تلاش کنید\
-.");const item=dialog.item;if(item.kind==="empty"&&item.sourcePeriodId!==workspace.id)return await openEmptyReminderOwner(dialog);assertEntityWritable();const cancellation=readAttendanceCancellationReason(),
+true;if(dialog.snapshot.origin.view==="attendance-reminders")state.view="attendance-reminders";render();const previousModal=document.getElementById("modalBody").
+firstElementChild,snapshot=await readAttendanceReminders({interactive:true});if(document.getElementById("modalBody").firstElementChild!==previousModal)throw Error(
+"پنجره تغییر کرده است؛ جلسه را دوباره از فهرست انتخاب کنید.");const live=snapshot.model.items.find(row=>row.key===
+item.key&&row.sessionId===item.sessionId&&row.sourcePeriodId===target.period.id&&row.kind==="empty");if(!live)throw Error("وضعیت این جلسه تغییر کرده است؛ یادآور\
+ها را دوباره بررسی کنید.");return showAttendanceReminderFromSnapshot(snapshot,live)}async function markAttendanceReminderNotHeld(){if(attendanceReminderBusy)
+return false;attendanceReminderBusy=true;try{const dialog=currentAttendanceReminderDialog();if(!["missing","empty"].includes(dialog.item?.kind))throw Error("جلس\
+هٔ دارای اطلاعات را نمی‌توان تشکیل‌نشده علامت زد؛ حضور آن را تکمیل کنید.");await assertAttendanceReminderSnapshot(
+dialog.snapshot);if(currentAttendanceReminderDialog()!==dialog)throw Error("پنجرهٔ بررسی تغییر کرده است؛ دوباره تلاش کنید.");
+const item=dialog.item;if(item.kind==="empty"&&item.sourcePeriodId!==workspace.id)return await openEmptyReminderOwner(dialog);assertEntityWritable();const cancellation=readAttendanceCancellationReason(),
 cancellationSignature=attendanceCancellationSignature();let empty=null;if(item.kind==="empty"){empty=assertEmptyAttendanceReminderTarget(dialog);if(!confirm("ای\
 ن جلسه فقط باز شده و هیچ حضور، نمره یا فعالیتی در آن ثبت نشده است. فقط همین رکورد خالی حذف و وضعیت «برگزار نشده» ذخیره شود؟ هیچ غیبتی برای هنرجویان ثبت نمی‌شود."))
 return false;await flushDrafts({strict:true});await writer.catch(()=>{});await assertAttendanceReminderSnapshot(dialog.snapshot);if(currentAttendanceReminderDialog()!==
@@ -1227,7 +1259,7 @@ dialog.snapshot.origin.installation&&db.sessions===plannedSessions&&db.notHeldSe
 plannedMarkers,markerEntries)){db.sessions=previousSessions;if(hadPreviousMarkers)db.notHeldSessions=previousMarkers;else delete db.notHeldSessions;attendanceReminderDialog=
 null;try{render()}catch{}}throw error}if(empty&&currentSessionId===empty.id)currentSessionId=null;if(dialog.root.isConnected&&attendanceReminderDialog===dialog){
 attendanceReminderDialog=null;closeModal();await refreshAttendanceReminders()}return true}finally{attendanceReminderBusy=false}}async function editAttendanceReminderReason(button){
-const dialog=currentAttendanceReminderDialog();if(!dialog.list||!dialog.notHeld)throw Error("ثبت برگزارنشدن را از فهرست انتخاب کنید.");
+const dialog=await attendanceReminderHistoryContext(button);if(!dialog.list||!dialog.notHeld)throw Error("ثبت برگزارنشدن را از فهرست انتخاب کنید.");
 await assertAttendanceReminderSnapshot(dialog.snapshot);if(currentAttendanceReminderDialog()!==dialog||!button.isConnected)throw Error("فهرست تغییر کرده است؛ دو\
 باره آن را باز کنید.");const marker=dialog.snapshot.model.notHeld.find(row=>row.id===button.dataset.key&&row.sourcePeriodId===button.dataset.workspace);
 if(!marker||marker.sourcePeriodId!==workspace.id)throw Error("برای اصلاح علت، ابتدا نوبت مربوط به این جلسه را باز کنید.");
@@ -1242,55 +1274,54 @@ cancellationSignature=attendanceCancellationSignature();await assertAttendanceRe
 const previousData=db,previousWorkspace=workspace,revision=workspace.revision,previous=db.notHeldSessions,planned=previous.map(row=>row===current?{...row,...cancellation}:
 row);db.notHeldSessions=planned;try{await saveDBV24({action:"اصلاح علت برگزارنشدن کلاس"})}catch(error){if(db===previousData&&workspace===previousWorkspace&&
 workspace.revision===revision&&connection===dialog.snapshot.origin.connection&&installationToken===dialog.snapshot.origin.installation&&db.notHeldSessions===planned)
-db.notHeldSessions=previous;throw error}if(dialog.root.isConnected&&attendanceReminderDialog===dialog){await refreshAttendanceReminders();await openAttendanceRemindersList(
-{notHeld:true})}return true}finally{attendanceReminderBusy=false}}async function recordAttendanceReminder(button){if(attendanceReminderBusy)return false;attendanceReminderBusy=
-true;try{const dialog=currentAttendanceReminderDialog();await assertAttendanceReminderSnapshot(dialog.snapshot);if(currentAttendanceReminderDialog()!==dialog)throw Error(
-"پنجرهٔ بررسی تغییر کرده است؛ دوباره تلاش کنید.");const item=dialog.item;if(!item)throw Error("جلسه را از فهرست یادآورها ا\
-نتخاب کنید.");if(item.kind!=="missing"){const target=item.kind==="conflict"?item.sessions.find(row=>row.sessionId===button.dataset.session&&row.sourcePeriodId===
-button.dataset.workspace):item;if(!target)throw Error("جلسهٔ انتخاب‌شده معتبر نیست.");return await openYearSession(target.sourcePeriodId,
-target.sessionId)}assertEntityWritable();return await openScheduledSessionV24(item,()=>{try{return currentAttendanceReminderDialog()===dialog&&item.date<todayISO()}catch{
-return false}})}finally{attendanceReminderBusy=false}}async function restoreAttendanceReminder(button){if(attendanceReminderBusy)return false;attendanceReminderBusy=
-true;try{const dialog=currentAttendanceReminderDialog();await assertAttendanceReminderSnapshot(dialog.snapshot);if(currentAttendanceReminderDialog()!==dialog||!button.
-isConnected)throw Error("فهرست جلسات تغییر کرد؛ دوباره آن را باز کنید.");const marker=dialog.snapshot.model.notHeld.find(item=>item.
-id===button.dataset.key&&item.sourcePeriodId===button.dataset.workspace);if(!marker)throw Error("این مورد دیگر در فهرست نیست.");if(marker.
-sourcePeriodId!==workspace.id){const target=dialog.snapshot.parts.find(part=>part.period.id===marker.sourcePeriodId);if(!target)throw Error("سوابق این جلسه در د\
-سترس نیست.");await switchPeriod(marker.sourcePeriodId);if(workspace.id!==marker.sourcePeriodId||workspace.year!==target.period.year||connection!==dialog.
-snapshot.origin.connection||installationToken!==dialog.snapshot.origin.installation||db.settings.password!==target.data.settings.password||resetBusy||periodLoading||
-connectionRetired)throw Error("اطلاعات یا دسترسی مقصد تغییر کرده است؛ دوباره وارد شوید.");isAuthenticated=true;render();
-return await openAttendanceRemindersList({notHeld:true})}assertEntityWritable();db.notHeldSessions=(db.notHeldSessions||[]).filter(item=>item.id!==marker.id);await saveDBV24(
-{action:"بازگرداندن یادآور جلسه"});if(dialog.root.isConnected&&attendanceReminderDialog===dialog){await refreshAttendanceReminders();await openAttendanceRemindersList(
-{notHeld:true})}return true}finally{attendanceReminderBusy=false}}function handleError(error){const message=error?.message||String(error);const feedbackScope=captureSaveFeedback();
-if(feedbackScope){const detailed=status.type==="error"&&status.feedbackScope===feedbackScope&&status.message.length>message.length&&status.message.endsWith(message);
-if(detailed)paintStatus();else setStatus(message,"error",feedbackScope);return}setStatus(message,"error");const el=document.getElementById("operationError");if(el)
-el.textContent=status.message;else{const modal=document.getElementById("modal");const host=modal&&!modal.classList.contains("hidden")?modal.querySelector(".sess\
-ion-start-panel,.session-date-tools"):document.querySelector("#app .session-create");if(host&&typeof showSessionFormError==="function")showSessionFormError(host,
-error);else alert(status.message)}}async function putBackup(data,label,workspaceId=workspace?.id){const sourceConnection=connection,sourceInstallation=typeof installationToken===
-"undefined"?"":installationToken,backup={id:uid(),workspace:workspaceId,at:new Date().toISOString(),label,db:clone(data)},tx=sourceConnection.transaction(["reco\
-rds","catalog","backups"],"readwrite"),done=transactionDone(tx),store=tx.objectStore("backups"),current=store.getAll(),epoch=tx.objectStore("records").get(typeof RESET_RECORD_KEY===
-"undefined"?"@installation-reset":RESET_RECORD_KEY),owner=workspaceId==null?null:tx.objectStore("catalog").get(workspaceId);let remaining=owner?3:2,failure;const save=()=>{
-if(--remaining)return;try{if((epoch.result?.value?.token||"")!==sourceInstallation||connection!==sourceConnection||connectionRetired||resetBusy){const error=Error(
-"اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پشتیبان قدیمی ثبت نشد.");error.code="INSTALLATION_CHANG\
-ED";throw error}if(owner&&owner.result?.id!==workspaceId)throw Error("نوبت این پشتیبان دیگر موجود نیست؛ پشتیبان قدیمی ثبت نشد.");
-const all=current.result.filter(row=>row.id!==backup.id&&!row.full&&row.workspace===workspaceId&&!String(row.label??"").includes("انتقال")).sort((a,b)=>String(
-b.at??"").localeCompare(String(a.at??"")));store.put(backup);const retained=String(label??"").includes("انتقال")?8:7;for(const row of all.slice(retained))
-store.delete(row.id)}catch(error){failure=error;try{tx.abort()}catch{}}};current.onsuccess=save;epoch.onsuccess=save;if(owner)owner.onsuccess=save;try{await done}catch(error){
-throw failure||error}return backup}const FULL_BACKUP_DELIVERY_KEY="Edu24.fullBackupDelivery";function recordFullBackupDelivery({kind,exportedAt,name=""}){if(!["\
-download-requested","share-handed-off","automatic-file"].includes(kind)||!Number.isFinite(Date.parse(exportedAt)))return false;try{localStorage.setItem(FULL_BACKUP_DELIVERY_KEY,
-JSON.stringify({version:1,scope:"installation",kind,exportedAt,deliveredAt:new Date().toISOString(),name}));if(typeof document!=="undefined"){const label=document.
-getElementById("lastExternalBackupStatus");if(label)label.textContent=lastExternalBackupLabel()}return true}catch{return false}}function lastExternalBackupLabel(){
-let item;try{item=JSON.parse(localStorage.getItem(FULL_BACKUP_DELIVERY_KEY)||"null")}catch(ignore){}const labels={"download-requested":"دانلود پشتیبان کامل درخو\
-است شد؛ فایل را بررسی کنید","share-handed-off":"پشتیبان کامل به اشتراک‌گذاری سپرده شد؛ ارسال نهایی را بررسی کنید",
-"automatic-file":"نوشتن پشتیبان کامل در فایل خودکار تأیید شد"};if(item?.version!==1||item.scope!=="installation"||!Object.hasOwn(
-labels,item.kind)||!Number.isFinite(Date.parse(item.exportedAt)))return"هنوز دریافت یا ذخیرهٔ پشتیبان کامل ثبت نشده است";
-return new Date(item.exportedAt).toLocaleString("fa-IR")+" · "+labels[item.kind]}function downloadJSON(value,name,{compact=true}={}){downloadLocalFile(new Blob(
-[JSON.stringify(value,null,compact?0:2)],{type:"application/json;charset=utf-8"}),name)}const backupStores=["records","catalog","events","backups","undo","repor\
-ts"];const installationBackup=EduInstallationBackup({getState:()=>({workspaceId:workspace?.id,connection,installation:installationToken,ready,periodLoading,resetBusy,
-connectionRetired}),storage:{local:()=>localStorage,storeNames:()=>backupStores,resetRecordKey:()=>RESET_RECORD_KEY,request:request=>requestPromise(request),done:transaction=>transactionDone(
-transaction)},drafts:{current:()=>({key:draftStorageKey(),workspace:workspace.id,owner:documentToken,generation:draftGeneration,entries:clone([...drafts.values()]),
-updatedAt:new Date().toISOString()}),assessment:()=>typeof assessmentContext==="undefined"?null:assessmentContext.snapshot(),portable:(...args)=>EduGradeDrafts.
-portableGradeDrafts(...args),flush:()=>flushDrafts(),persist:()=>storeDrafts(),writes:()=>writer,pending:()=>draftWriter},reports:{drafts:()=>window.EduPeriodicReports?.
-getDrafts?.bind(window.EduPeriodicReports)},identity:rows=>EduDeputyExportIdentity.fromRows(rows)});function snapshotInstallation(options){return installationBackup.
-snapshot(options)}function readBackupSourceSignature(){return installationBackup.signature()}async function exportFullBackup(){const content=await snapshotInstallation();
+db.notHeldSessions=previous;throw error}if(dialog.root.isConnected&&attendanceReminderDialog===dialog){await refreshAttendanceReminderHistory()}return true}finally{
+attendanceReminderBusy=false}}async function recordAttendanceReminder(button){if(attendanceReminderBusy)return false;attendanceReminderBusy=true;try{const dialog=currentAttendanceReminderDialog();
+await assertAttendanceReminderSnapshot(dialog.snapshot);if(currentAttendanceReminderDialog()!==dialog)throw Error("پنجرهٔ بررسی تغییر کرده است؛ دوباره تلاش کنید\
+.");const item=dialog.item;if(!item)throw Error("جلسه را از فهرست یادآورها انتخاب کنید.");if(item.kind!=="missing"){const target=item.
+kind==="conflict"?item.sessions.find(row=>row.sessionId===button.dataset.session&&row.sourcePeriodId===button.dataset.workspace):item;if(!target)throw Error("جل\
+سهٔ انتخاب‌شده معتبر نیست.");return await openYearSession(target.sourcePeriodId,target.sessionId)}assertEntityWritable();return await openScheduledSessionV24(
+item,()=>{try{return currentAttendanceReminderDialog()===dialog&&item.date<todayISO()}catch{return false}})}finally{attendanceReminderBusy=false}}async function restoreAttendanceReminder(button){
+if(attendanceReminderBusy)return false;attendanceReminderBusy=true;try{const dialog=await attendanceReminderHistoryContext(button);await assertAttendanceReminderSnapshot(
+dialog.snapshot);if(currentAttendanceReminderDialog()!==dialog||!button.isConnected)throw Error("فهرست جلسات تغییر کرد؛ دوباره آن را باز کنید.");
+const marker=dialog.snapshot.model.notHeld.find(item=>item.id===button.dataset.key&&item.sourcePeriodId===button.dataset.workspace);if(!marker)throw Error("این \
+مورد دیگر در فهرست نیست.");if(marker.sourcePeriodId!==workspace.id){const target=dialog.snapshot.parts.find(part=>part.period.id===marker.sourcePeriodId);
+if(!target)throw Error("سوابق این جلسه در دسترس نیست.");await switchPeriod(marker.sourcePeriodId);if(workspace.id!==marker.sourcePeriodId||
+workspace.year!==target.period.year||connection!==dialog.snapshot.origin.connection||installationToken!==dialog.snapshot.origin.installation||db.settings.password!==
+target.data.settings.password||resetBusy||periodLoading||connectionRetired)throw Error("اطلاعات یا دسترسی مقصد تغییر کرده است؛ دوباره وارد شوید.");
+isAuthenticated=true;if(dialog.snapshot.origin.view==="attendance-reminders")state.view="attendance-reminders";render();return await refreshAttendanceReminderHistory()}
+assertEntityWritable();db.notHeldSessions=(db.notHeldSessions||[]).filter(item=>item.id!==marker.id);await saveDBV24({action:"بازگرداندن یادآور جلسه"});
+if(dialog.root.isConnected&&attendanceReminderDialog===dialog){await refreshAttendanceReminderHistory()}return true}finally{attendanceReminderBusy=false}}function handleError(error){
+const message=error?.message||String(error);const feedbackScope=captureSaveFeedback();if(feedbackScope){const detailed=status.type==="error"&&status.feedbackScope===
+feedbackScope&&status.message.length>message.length&&status.message.endsWith(message);if(detailed)paintStatus();else setStatus(message,"error",feedbackScope);return}
+setStatus(message,"error");const el=document.getElementById("operationError");if(el)el.textContent=status.message;else{const modal=document.getElementById("moda\
+l");const host=modal&&!modal.classList.contains("hidden")?modal.querySelector(".session-start-panel,.session-date-tools"):document.querySelector("#app .session-\
+create");if(host&&typeof showSessionFormError==="function")showSessionFormError(host,error);else alert(status.message)}}async function putBackup(data,label,workspaceId=workspace?.
+id){const sourceConnection=connection,sourceInstallation=typeof installationToken==="undefined"?"":installationToken,backup={id:uid(),workspace:workspaceId,at:new Date().
+toISOString(),label,db:clone(data)},tx=sourceConnection.transaction(["records","catalog","backups"],"readwrite"),done=transactionDone(tx),store=tx.objectStore("\
+backups"),current=store.getAll(),epoch=tx.objectStore("records").get(typeof RESET_RECORD_KEY==="undefined"?"@installation-reset":RESET_RECORD_KEY),owner=workspaceId==
+null?null:tx.objectStore("catalog").get(workspaceId);let remaining=owner?3:2,failure;const save=()=>{if(--remaining)return;try{if((epoch.result?.value?.token||"")!==
+sourceInstallation||connection!==sourceConnection||connectionRetired||resetBusy){const error=Error("اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پشتیبان قدیمی\
+ ثبت نشد.");error.code="INSTALLATION_CHANGED";throw error}if(owner&&owner.result?.id!==workspaceId)throw Error("نوبت این پشتیبان دیگر موجود نیست؛ پشتیبان \
+قدیمی ثبت نشد.");const all=current.result.filter(row=>row.id!==backup.id&&!row.full&&row.workspace===workspaceId&&!String(row.label??"").includes("ان\
+تقال")).sort((a,b)=>String(b.at??"").localeCompare(String(a.at??"")));store.put(backup);const retained=String(label??"").includes("انتقال")?8:7;for(const row of all.
+slice(retained))store.delete(row.id)}catch(error){failure=error;try{tx.abort()}catch{}}};current.onsuccess=save;epoch.onsuccess=save;if(owner)owner.onsuccess=save;
+try{await done}catch(error){throw failure||error}return backup}const FULL_BACKUP_DELIVERY_KEY="Edu24.fullBackupDelivery";function recordFullBackupDelivery({kind,
+exportedAt,name=""}){if(!["download-requested","share-handed-off","automatic-file"].includes(kind)||!Number.isFinite(Date.parse(exportedAt)))return false;try{localStorage.
+setItem(FULL_BACKUP_DELIVERY_KEY,JSON.stringify({version:1,scope:"installation",kind,exportedAt,deliveredAt:new Date().toISOString(),name}));if(typeof document!==
+"undefined"){const label=document.getElementById("lastExternalBackupStatus");if(label)label.textContent=lastExternalBackupLabel()}return true}catch{return false}}
+function lastExternalBackupLabel(){let item;try{item=JSON.parse(localStorage.getItem(FULL_BACKUP_DELIVERY_KEY)||"null")}catch(ignore){}const labels={"download-r\
+equested":"دانلود پشتیبان کامل درخواست شد؛ فایل را بررسی کنید","share-handed-off":"پشتیبان کامل به اشتراک‌گذاری سپرده \
+شد؛ ارسال نهایی را بررسی کنید","automatic-file":"نوشتن پشتیبان کامل در فایل خودکار تأیید شد"};if(item?.
+version!==1||item.scope!=="installation"||!Object.hasOwn(labels,item.kind)||!Number.isFinite(Date.parse(item.exportedAt)))return"هنوز دریافت یا ذخیرهٔ پشتیبان ک\
+امل ثبت نشده است";return new Date(item.exportedAt).toLocaleString("fa-IR")+" · "+labels[item.kind]}function downloadJSON(value,name,{compact=true}={}){
+downloadLocalFile(new Blob([JSON.stringify(value,null,compact?0:2)],{type:"application/json;charset=utf-8"}),name)}const backupStores=["records","catalog","even\
+ts","backups","undo","reports"];const installationBackup=EduInstallationBackup({getState:()=>({workspaceId:workspace?.id,connection,installation:installationToken,
+ready,periodLoading,resetBusy,connectionRetired}),storage:{local:()=>localStorage,storeNames:()=>backupStores,resetRecordKey:()=>RESET_RECORD_KEY,request:request=>requestPromise(
+request),done:transaction=>transactionDone(transaction)},drafts:{current:()=>({key:draftStorageKey(),workspace:workspace.id,owner:documentToken,generation:draftGeneration,
+entries:clone([...drafts.values()]),updatedAt:new Date().toISOString()}),assessment:()=>typeof assessmentContext==="undefined"?null:assessmentContext.snapshot(),
+portable:(...args)=>EduGradeDrafts.portableGradeDrafts(...args),flush:()=>flushDrafts(),persist:()=>storeDrafts(),writes:()=>writer,pending:()=>draftWriter},reports:{
+drafts:()=>window.EduPeriodicReports?.getDrafts?.bind(window.EduPeriodicReports)},identity:rows=>EduDeputyExportIdentity.fromRows(rows)});function snapshotInstallation(options){
+return installationBackup.snapshot(options)}function readBackupSourceSignature(){return installationBackup.signature()}async function exportFullBackup(){const content=await snapshotInstallation();
 validateFullBackup(content);downloadJSON(content,"Classyar-Classroom.json");recordFullBackupDelivery({kind:"download-requested",exportedAt:content.exportedAt});
 setStatus("دانلود پشتیبان کامل سیستم درخواست شد"+(content.gradeDrafts.length?"؛ پیش‌نویس‌های ناتمام هم جداگانه در فایل حفظ شدند":
 "")+"؛ فایل را بیرون برنامه بررسی کنید.","saved");return content.stores.catalog.length}let backupShareSession=null;function closeBackupShare({
@@ -2688,65 +2719,66 @@ button)],["record-enable-edit",button=>enableRecordEditAccess(button)],["session
 "teaching")],["teaching-topic-edit",button=>runSessionTeachingAction(button,()=>editTeachingTopic(button))],["teaching-topic-delete",button=>runSessionTeachingAction(
 button,()=>deleteTeachingTopic(button))],["teaching-topic-cancel",button=>runSessionTeachingAction(button,()=>cancelTeachingTopic(button))],["teaching-report-ge\
 nerate",button=>generateTeachingReport(button)],["teaching-report-excel",button=>exportTeachingReportExcel(button)],["session-restore-roster",button=>restoreEmptySessionRosterV24(
-button)],["attendance-reminder-open",button=>openAttendanceReminder(button)],["attendance-reminders-all",()=>openAttendanceRemindersList()],["attendance-reminde\
-rs-page",button=>pageAttendanceReminders(button)],["attendance-reminders-not-held",()=>openAttendanceRemindersList({notHeld:true})],["attendance-reminders-refre\
-sh",()=>refreshAttendanceReminders({interactive:true})],["attendance-reminder-not-held",()=>markAttendanceReminderNotHeld()],["attendance-reminder-reason-edit",
-button=>editAttendanceReminderReason(button)],["attendance-reminder-reason-save",()=>saveAttendanceReminderReason()],["attendance-reminder-record",button=>recordAttendanceReminder(
-button)],["attendance-reminder-restore",button=>restoreAttendanceReminder(button)],["year-sessions",()=>refreshYearLessonSessions({interactive:true})],["year-se\
-ssion",button=>openYearSession(button.dataset.workspace,button.dataset.key)],["assessment-stage",button=>openAssessmentStage(button)],["karnameh-stage",button=>selectKarnamehStage(
-button)],["karnameh-excel",button=>openKarnamehExcel(button)],["karnameh-excel-download",button=>downloadKarnamehExcel(button)],["karnameh-excel-mode",button=>setKarnamehExcelDelivery(
-button)],["karnameh-excel-send",button=>shareKarnamehExcel(button)],["karnameh-excel-save",button=>downloadPreparedKarnamehExcel(button)],["karnameh-student",button=>openKarnamehStudent(
-button.dataset.class,button.dataset.key)],["switch-period",button=>switchPeriod(button.dataset.key)],["frozen-report",button=>showFrozenReport(button.dataset.key)],
-["adopt-drafts",button=>adoptDrafts(button.dataset.key)],["approve-drafts",()=>approveDrafts()],["archived-report",button=>showArchivedKarnameh(button.dataset.key)],
-["edit-student",button=>openEditStudentModal(button.dataset.key)],["restore-student",button=>restoreStudent(button.dataset.key)],["copy-membership",()=>saveMembership(
-"copy")],["unfiltered-session",button=>{const day=integer(button.dataset.day),period=integer(button.dataset.period);state.masterFilter=null;closeModal();return clickMasterCell(
-day,period)}],["periods",()=>openAcademicYear()],["term-records",()=>openPeriods()],["backups",button=>openBackups({tab:button?.dataset?.backupScope})],["open-w\
-ipe",()=>wipeAllV24()],["discard-drafts",()=>discardDrafts()],["review-drafts",()=>reviewDrafts()],["other-drafts",()=>openOtherDrafts()],["create-period",()=>createNewPeriod(
-{fromDialog:true})],["reopen-period",()=>reopenPeriod()],["finalize-period",()=>finalizePeriod()],["new-second-period",button=>openNewPeriod(button.dataset.key)],
-["export-period",()=>exportFullBackup()],["export-full",()=>exportFullBackup()],["prepare-share-backup",()=>openBackupShare()],["share-backup-file",button=>sharePreparedBackup(
-button)],["download-share-backup",()=>downloadPreparedBackup()],["close-backup-share",()=>closeBackupShare()],["single-file-choose",()=>chooseSingleFile()],["si\
-ngle-file-save",()=>resumeSingleFile()],["question-bank-file-permission",()=>renewQuestionBankFilePermission()],["single-file-stop",()=>disableSingleFile()],["r\
-estore-full",()=>restoreFullBackup()],["confirm-import",()=>confirmImport()],["undo",()=>openUndoModal()],["confirm-undo",()=>confirmUndo()],["raw-recovery",()=>rawRecoveryV24()],
-["choose-import",()=>chooseBackupImport()],["print",button=>button.closest(".teaching-report")?printTeachingReport(button):printCurrentKarnameh(button)],["close",
-()=>closeModal()],["reload",()=>location.reload()]]);if(globalThis.__EDU_TEST_MODE__){commands.set("delete-period",button=>openDeletePeriod(button.dataset.key));
-commands.set("confirm-delete-period",()=>confirmDeletePeriod())}function integer(value){if(!/^\d+$/.test(value)||!Number.isSafeInteger(Number(value)))throw Error(
-"پارامتر عملیات نامعتبر است.");return Number(value)}const submissions=new Map([["teaching-topic-save",form=>runSessionTeachingAction(form,
-()=>saveTeachingTopic(form))],["teaching-note-save",form=>runSessionTeachingAction(form,()=>saveTeachingNote(form))],["save-membership",()=>saveMembership()],["\
-save-student",()=>saveStudent()],["save-entity",()=>saveEntityEditor()],["commit-csv",()=>commitCSV()],["confirm-deletion",()=>confirmDeletion()],["confirm-wipe",
-()=>confirmWipe()]]);const allowed=element=>element&&!element.matches(":disabled")&&!element.closest("[inert]")&&element.closest("#app,#modalBody");const run=(handler,element)=>{
-try{void Promise.resolve(handler(element)).catch(handleError)}catch(error){handleError(error)}};document.addEventListener("click",event=>{const button=event.target.
-closest?.("button[data-workspace-action]");if(!allowed(button))return;const handler=commands.get(button.dataset.workspaceAction);if(handler)run(handler,button)});
-document.addEventListener("submit",event=>{const form=event.target;if(!form.matches?.("form[data-workspace-submit]"))return;event.preventDefault();if(!allowed(form))
-return;const handler=submissions.get(form.dataset.workspaceSubmit);if(handler)run(handler,form)});document.addEventListener("change",event=>{const control=event.
-target;if(control.id==="attendanceCancellationReason"){const detail=document.getElementById("attendanceCancellationDetail");if(detail){detail.required=control.value===
-"other";detail.setAttribute("aria-required",String(detail.required))}return}if(control.matches?.("[data-teaching-report-filter]")){if(allowed(control))run(input=>setTeachingReportFilter(
-input.dataset.teachingReportFilter,input.value),control);return}if(!control.matches?.("input[data-teaching-topic-toggle]"))return;if(!allowed(control))return;run(
-input=>runSessionTeachingAction(input,()=>toggleTeachingTopic(input)),control)});globalThis.addEventListener?.("edu-question-bank-file-status",()=>{paintQuestionBankFileNotice();
-globalThis.EduQuestionBankUI?.updateLayout?.()})}let entityCreationBusy=false;async function createEntityV24(event,kind){event.preventDefault();if(entityCreationBusy)
-return false;const form=event.target,name=String(form.elements.namedItem("name")?.value||"").trim().replace(/\s+/g," ");const target={workspace:workspace?.id,bank:db,
-connection,installation:typeof installationToken==="undefined"?"":installationToken,schoolId:state.schoolId,view:state.view};const sameInstallationTarget=()=>target.
-workspace===workspace?.id&&target.connection===connection&&target.installation===(typeof installationToken==="undefined"?"":installationToken)&&target.view===state.
-view&&(kind!=="class"||target.schoolId===state.schoolId);const sameTarget=()=>target.bank===db&&sameInstallationTarget();const fieldId=kind+"CreateName";entityCreationBusy=
-true;const finishSave=beginRecordEditorSave(form);try{assertEntityWritable();if(!normalizedName(name)||name.length>500)throw recordFieldError("نام معتبر با حداک\
-ثر ۵۰۰ نویسه وارد کنید.",fieldId);await flushDrafts({strict:true});assertEntityWritable();if(!sameTarget())throw Error("ترم یا صفحه مقصد تغییر\
- کرده است؛ ثبت انجام نشد.");const school=kind==="class"?getSchool(target.schoolId):null;if(kind==="class"&&!school)throw Error("مدرسه مقصد وج\
-ود ندارد.");const peers=kind==="school"?db.schools:school.classes;if(peers.some(x=>normalizedName(x.name)===normalizedName(name)))throw recordFieldError(
-kind==="school"?"مدرسه‌ای با همین نام وجود دارد.":"کلاسی با همین نام در این مدرسه وجود دارد.",fieldId);
-peers.push(kind==="school"?{id:uid(),name,classes:[]}:{id:uid(),name,students:[],archivedStudents:[],lessons:[]});await saveDBV24({action:"افزودن "+(kind===
-"school"?"مدرسه":"کلاس")+": "+name});if(sameTarget()&&!periodLoading&&!resetBusy&&!connectionRetired)render();return true}catch(error){const currentForm=sameInstallationTarget()?
-document.querySelector('form[data-entity-create="'+kind+'"]'):null;if(currentForm){const input=currentForm.elements.namedItem("name");input.value=name;currentForm.
-querySelector(".entity-create-error").textContent=error.message;const detail=currentForm.closest("details");if(detail)detail.open=true;if(error.fieldId)input.setAttribute(
-"aria-invalid","true");requestAnimationFrame(()=>{const currentDetail=input.closest("details");if(currentDetail)currentDetail.open=true;if(input.isConnected&&!input.
-disabled)input.focus({preventScroll:true})})}else handleError(error);return false}finally{entityCreationBusy=false;finishSave()}}const yearNoteScope=EduYearNoteScope(
-{getState:()=>({workspace,connection,installation:installationToken,password:db.settings.password,authenticated:isAuthenticated,resetBusy,connectionRetired}),storage:{
-request:request=>requestPromise(request),done:transaction=>transactionDone(transaction)},termKind:term=>academicTermKind(term)});function permitYearNoteAccess(period,data){
-return yearNoteScope.permit(period,data)}function academicYearNotesContext(){return yearNoteScope.context()}function synchronizeYearNotesScope(){return yearNoteScope.
-synchronize()}function invalidateYearNotesScope(message){return yearNoteScope.invalidate(message)}function captureWorkspaceContext(){return Object.freeze({id:workspace?.
-id||"",revision:workspace?.revision||0})}function assertWorkspaceReadable(){if(fileMode||!ready||periodLoading||resetBusy||connectionRetired||!workspace)throw Error(
-"اطلاعات آماده خواندن نیست؛ برنامه را دوباره باز کنید.");if(blocked)throw Error("اطلاعات این پنجره قدیمی است؛ صفحه ر\
-ا دوباره بارگذاری و گزارش یا فرم را دوباره تهیه کنید.");if(db.settings.password&&!isAuthenticated)throw Error("ابتدا و\
-ارد نوبت شوید.")}function assertWorkspaceContext(context,{write=false}={}){assertWorkspaceReadable();if(!context||context.id!==workspace.id||context.
-revision!==workspace.revision)throw Error("نوبت یا اطلاعات تغییر کرده است؛ فرم یا گزارش را دوباره باز کنید.");
+button)],["attendance-reminder-open",button=>openAttendanceReminder(button)],["attendance-reminders-open",()=>openAttendanceFollowup()],["attendance-reminders-h\
+ome",()=>closeAttendanceFollowup()],["attendance-reminders-tab",button=>setAttendanceFollowupTab(button)],["attendance-reminders-all",()=>openAttendanceRemindersList()],
+["attendance-reminders-page",button=>pageAttendanceReminders(button)],["attendance-reminders-not-held",()=>openAttendanceRemindersList({notHeld:true})],["attend\
+ance-reminders-refresh",()=>refreshAttendanceReminders({interactive:true})],["attendance-reminder-not-held",()=>markAttendanceReminderNotHeld()],["attendance-re\
+minder-reason-edit",button=>editAttendanceReminderReason(button)],["attendance-reminder-reason-save",()=>saveAttendanceReminderReason()],["attendance-reminder-r\
+ecord",button=>recordAttendanceReminder(button)],["attendance-reminder-restore",button=>restoreAttendanceReminder(button)],["year-sessions",()=>refreshYearLessonSessions(
+{interactive:true})],["year-session",button=>openYearSession(button.dataset.workspace,button.dataset.key)],["assessment-stage",button=>openAssessmentStage(button)],
+["karnameh-stage",button=>selectKarnamehStage(button)],["karnameh-excel",button=>openKarnamehExcel(button)],["karnameh-excel-download",button=>downloadKarnamehExcel(
+button)],["karnameh-excel-mode",button=>setKarnamehExcelDelivery(button)],["karnameh-excel-send",button=>shareKarnamehExcel(button)],["karnameh-excel-save",button=>downloadPreparedKarnamehExcel(
+button)],["karnameh-student",button=>openKarnamehStudent(button.dataset.class,button.dataset.key)],["switch-period",button=>switchPeriod(button.dataset.key)],["\
+frozen-report",button=>showFrozenReport(button.dataset.key)],["adopt-drafts",button=>adoptDrafts(button.dataset.key)],["approve-drafts",()=>approveDrafts()],["a\
+rchived-report",button=>showArchivedKarnameh(button.dataset.key)],["edit-student",button=>openEditStudentModal(button.dataset.key)],["restore-student",button=>restoreStudent(
+button.dataset.key)],["copy-membership",()=>saveMembership("copy")],["unfiltered-session",button=>{const day=integer(button.dataset.day),period=integer(button.dataset.
+period);state.masterFilter=null;closeModal();return clickMasterCell(day,period)}],["periods",()=>openAcademicYear()],["term-records",()=>openPeriods()],["backup\
+s",button=>openBackups({tab:button?.dataset?.backupScope})],["open-wipe",()=>wipeAllV24()],["discard-drafts",()=>discardDrafts()],["review-drafts",()=>reviewDrafts()],
+["other-drafts",()=>openOtherDrafts()],["create-period",()=>createNewPeriod({fromDialog:true})],["reopen-period",()=>reopenPeriod()],["finalize-period",()=>finalizePeriod()],
+["new-second-period",button=>openNewPeriod(button.dataset.key)],["export-period",()=>exportFullBackup()],["export-full",()=>exportFullBackup()],["prepare-share-\
+backup",()=>openBackupShare()],["share-backup-file",button=>sharePreparedBackup(button)],["download-share-backup",()=>downloadPreparedBackup()],["close-backup-s\
+hare",()=>closeBackupShare()],["single-file-choose",()=>chooseSingleFile()],["single-file-save",()=>resumeSingleFile()],["question-bank-file-permission",()=>renewQuestionBankFilePermission()],
+["single-file-stop",()=>disableSingleFile()],["restore-full",()=>restoreFullBackup()],["confirm-import",()=>confirmImport()],["undo",()=>openUndoModal()],["conf\
+irm-undo",()=>confirmUndo()],["raw-recovery",()=>rawRecoveryV24()],["choose-import",()=>chooseBackupImport()],["print",button=>button.closest(".teaching-report")?
+printTeachingReport(button):printCurrentKarnameh(button)],["close",()=>closeModal()],["reload",()=>location.reload()]]);if(globalThis.__EDU_TEST_MODE__){commands.
+set("delete-period",button=>openDeletePeriod(button.dataset.key));commands.set("confirm-delete-period",()=>confirmDeletePeriod())}function integer(value){if(!/^\d+$/.
+test(value)||!Number.isSafeInteger(Number(value)))throw Error("پارامتر عملیات نامعتبر است.");return Number(value)}const submissions=new Map(
+[["teaching-topic-save",form=>runSessionTeachingAction(form,()=>saveTeachingTopic(form))],["teaching-note-save",form=>runSessionTeachingAction(form,()=>saveTeachingNote(
+form))],["save-membership",()=>saveMembership()],["save-student",()=>saveStudent()],["save-entity",()=>saveEntityEditor()],["commit-csv",()=>commitCSV()],["conf\
+irm-deletion",()=>confirmDeletion()],["confirm-wipe",()=>confirmWipe()]]);const allowed=element=>element&&!element.matches(":disabled")&&!element.closest("[iner\
+t]")&&element.closest("#app,#modalBody");const run=(handler,element)=>{try{void Promise.resolve(handler(element)).catch(handleError)}catch(error){handleError(error)}};
+document.addEventListener("click",event=>{const button=event.target.closest?.("button[data-workspace-action]");if(!allowed(button))return;const handler=commands.
+get(button.dataset.workspaceAction);if(handler)run(handler,button)});document.addEventListener("submit",event=>{const form=event.target;if(!form.matches?.("form\
+[data-workspace-submit]"))return;event.preventDefault();if(!allowed(form))return;const handler=submissions.get(form.dataset.workspaceSubmit);if(handler)run(handler,
+form)});document.addEventListener("change",event=>{const control=event.target;if(control.id==="attendanceCancellationReason"){const detail=document.getElementById(
+"attendanceCancellationDetail");if(detail){detail.required=control.value==="other";detail.setAttribute("aria-required",String(detail.required))}return}if(control.
+matches?.("[data-teaching-report-filter]")){if(allowed(control))run(input=>setTeachingReportFilter(input.dataset.teachingReportFilter,input.value),control);return}
+if(!control.matches?.("input[data-teaching-topic-toggle]"))return;if(!allowed(control))return;run(input=>runSessionTeachingAction(input,()=>toggleTeachingTopic(
+input)),control)});globalThis.addEventListener?.("edu-question-bank-file-status",()=>{paintQuestionBankFileNotice();globalThis.EduQuestionBankUI?.updateLayout?.()})}
+let entityCreationBusy=false;async function createEntityV24(event,kind){event.preventDefault();if(entityCreationBusy)return false;const form=event.target,name=String(
+form.elements.namedItem("name")?.value||"").trim().replace(/\s+/g," ");const target={workspace:workspace?.id,bank:db,connection,installation:typeof installationToken===
+"undefined"?"":installationToken,schoolId:state.schoolId,view:state.view};const sameInstallationTarget=()=>target.workspace===workspace?.id&&target.connection===
+connection&&target.installation===(typeof installationToken==="undefined"?"":installationToken)&&target.view===state.view&&(kind!=="class"||target.schoolId===state.
+schoolId);const sameTarget=()=>target.bank===db&&sameInstallationTarget();const fieldId=kind+"CreateName";entityCreationBusy=true;const finishSave=beginRecordEditorSave(
+form);try{assertEntityWritable();if(!normalizedName(name)||name.length>500)throw recordFieldError("نام معتبر با حداکثر ۵۰۰ نویسه وارد کنید.",
+fieldId);await flushDrafts({strict:true});assertEntityWritable();if(!sameTarget())throw Error("ترم یا صفحه مقصد تغییر کرده است؛ ثبت انجام نشد.");
+const school=kind==="class"?getSchool(target.schoolId):null;if(kind==="class"&&!school)throw Error("مدرسه مقصد وجود ندارد.");const peers=kind===
+"school"?db.schools:school.classes;if(peers.some(x=>normalizedName(x.name)===normalizedName(name)))throw recordFieldError(kind==="school"?"مدرسه‌ای با همین نام \
+وجود دارد.":"کلاسی با همین نام در این مدرسه وجود دارد.",fieldId);peers.push(kind==="school"?{id:uid(),name,classes:[]}:{
+id:uid(),name,students:[],archivedStudents:[],lessons:[]});await saveDBV24({action:"افزودن "+(kind==="school"?"مدرسه":"کلاس")+": "+name});if(sameTarget()&&
+!periodLoading&&!resetBusy&&!connectionRetired)render();return true}catch(error){const currentForm=sameInstallationTarget()?document.querySelector('form[data-en\
+tity-create="'+kind+'"]'):null;if(currentForm){const input=currentForm.elements.namedItem("name");input.value=name;currentForm.querySelector(".entity-create-err\
+or").textContent=error.message;const detail=currentForm.closest("details");if(detail)detail.open=true;if(error.fieldId)input.setAttribute("aria-invalid","true");
+requestAnimationFrame(()=>{const currentDetail=input.closest("details");if(currentDetail)currentDetail.open=true;if(input.isConnected&&!input.disabled)input.focus(
+{preventScroll:true})})}else handleError(error);return false}finally{entityCreationBusy=false;finishSave()}}const yearNoteScope=EduYearNoteScope({getState:()=>({
+workspace,connection,installation:installationToken,password:db.settings.password,authenticated:isAuthenticated,resetBusy,connectionRetired}),storage:{request:request=>requestPromise(
+request),done:transaction=>transactionDone(transaction)},termKind:term=>academicTermKind(term)});function permitYearNoteAccess(period,data){return yearNoteScope.
+permit(period,data)}function academicYearNotesContext(){return yearNoteScope.context()}function synchronizeYearNotesScope(){return yearNoteScope.synchronize()}function invalidateYearNotesScope(message){
+return yearNoteScope.invalidate(message)}function captureWorkspaceContext(){return Object.freeze({id:workspace?.id||"",revision:workspace?.revision||0})}function assertWorkspaceReadable(){
+if(fileMode||!ready||periodLoading||resetBusy||connectionRetired||!workspace)throw Error("اطلاعات آماده خواندن نیست؛ برنامه را دوباره باز کنید.");
+if(blocked)throw Error("اطلاعات این پنجره قدیمی است؛ صفحه را دوباره بارگذاری و گزارش یا فرم را دوباره تهیه کنید.");
+if(db.settings.password&&!isAuthenticated)throw Error("ابتدا وارد نوبت شوید.")}function assertWorkspaceContext(context,{write=false}={}){assertWorkspaceReadable();
+if(!context||context.id!==workspace.id||context.revision!==workspace.revision)throw Error("نوبت یا اطلاعات تغییر کرده است؛ فرم یا گزارش را دوباره باز کنید.");
 if(write)assertEntityWritable()}function markWorkspaceConflict(){blocked=true;for(const item of drafts.values()){item.review=true;item.error="تعارض؛ نیازمند برر\
 سی پس از بارگذاری مجدد"}if(drafts.size)storeDrafts();const message="اطلاعات این نوبت در تب دیگری تغییر کرد. پیش‌نویس محفوظ است؛ صفحه را دوباره\
  بارگذاری کنید.";setStatus(message,"error");lockControls();window.EduPeriodicReports?.invalidate(message)}function assertLiveWorkspace(live,context){

@@ -105,9 +105,9 @@
       arrow: "navigate",
     };
     const rich =
-      "#uiBottomNav,.report-navigation,.workspace-tool-button,.entity-menu-panel,.lesson-more-menu,.student-more-menu,.data-menu,.dashboard-report-links";
+      "#uiBottomNav,.report-navigation,.workspace-tool-button,.entity-menu-panel,.lesson-more-menu,.student-more-menu,.data-menu,.dashboard-report-links,.attendance-followup-page .attendance-reminder-history-actions";
     const choices =
-      ".tabs,.report-navigation,.assessment-navigation,.session-mode-picker,.week-day-picker,.karnameh-stage-options,.competency-choices,.att-btns,.cal-days";
+      ".tabs,.report-navigation,.assessment-navigation,.session-mode-picker,.week-day-picker,.karnameh-stage-options,.competency-choices,.att-btns,.cal-days,.attendance-followup-tabs";
     const prefix = /^(?:📚|👥|📝|📅|💾|📥|📤|➕|✅|❌)\s*/u;
     const glyphs = {
       "+": ["add", "افزودن"],
@@ -143,7 +143,7 @@
         isRich =
           !!control.closest(rich) ||
           control.matches(
-            ".session-open,.session-setup-recent-item,.entity-enter,.lesson-enter,.header-home,.attendance-reminder-open,.welcome-storage-indicator",
+            ".session-open,.session-setup-recent-item,.entity-enter,.lesson-enter,.header-home,.attendance-reminder-open,.welcome-storage-indicator,.attendance-reminder-bell",
           ),
         name =
           (control.matches(".grade-clear") ? "eraser" : null) ||
@@ -313,9 +313,12 @@
     }
     nav.hidden = !!(db.settings.password && !isAuthenticated);
     nav.inert = !document.getElementById("modal").classList.contains("hidden");
-    const current = ["school", "class", "lesson"].includes(state.view)
-      ? "class"
-      : state.view;
+    const current =
+      state.view === "attendance-reminders"
+        ? "schools"
+        : ["school", "class", "lesson"].includes(state.view)
+          ? "class"
+          : state.view;
     for (const b of nav.children) {
       const value = b.dataset.view === current ? "page" : "false";
       if (b.getAttribute("aria-current") !== value)

@@ -28,6 +28,7 @@
     shield: "M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3ZM8 12l3 3 5-6",
     folder: "M3 6h7l2 2h9v12H3V6ZM3 6V4h7l2 2",
     clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2",
+    bell: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4",
     undo: "M8 4 3 9l5 5M3 9h11a7 7 0 0 1 7 7v4",
     edit: "m15 4 5 5M4 20l5-1L21 7l-5-5L4 14v6Z",
     trash: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",

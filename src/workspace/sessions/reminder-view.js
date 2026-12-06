@@ -37,7 +37,9 @@ function attendanceReminderRowHtml(item) {
     '<li class="attendance-reminder-item is-' +
     tone +
     (tone === "empty" ? " is-missing" : "") +
-    '"><button type="button" class="attendance-reminder-open" data-ui-icon="none" data-workspace-action="attendance-reminder-open" data-key="' +
+    '"><button type="button" class="attendance-reminder-open" id="attendanceReminder-' +
+    esc(encodeURIComponent(item.key)) +
+    '" data-ui-icon="none" data-workspace-action="attendance-reminder-open" data-key="' +
     esc(item.key) +
     '"><span class="attendance-reminder-identity"><strong>' +
     esc(item.className || "کلاس") +
@@ -63,66 +65,84 @@ function attendanceReminderRangeHtml(model) {
     : '<p class="attendance-reminder-range"><span class="attendance-reminder-range-note">پیگیری زنگ‌های گذشته بر اساس برنامهٔ هفتگی فعلی</span></p>';
 }
 
-function renderAttendanceReminders(model) {
-  const items = attendanceReminderItems(model),
-    visible = items.slice(0, 3),
-    notHeld = model?.notHeld || [];
-  if (!items.length && !notHeld.length) return "";
+function attendanceReminderBellHtml() {
   return (
-    '<section class="attendance-reminders' +
-    (items.length ? "" : " is-clear") +
-    '" aria-labelledby="attendanceRemindersTitle"><header class="attendance-reminders-heading"><div><h3 id="attendanceRemindersTitle"><span class="attendance-reminders-icon" aria-hidden="true">' +
-    EduIcons.html("users") +
-    "</span>پیگیری حضور‌وغیاب" +
-    (items.length
-      ? '<span class="attendance-reminders-count">' +
-        attendanceReminderNumber(items.length) +
-        "</span>"
-      : "") +
-    "</h3>" +
-    attendanceReminderRangeHtml(model) +
-    "</div></header>" +
-    (items.length
-      ? '<ul class="attendance-reminder-items">' +
-        visible.map(attendanceReminderRowHtml).join("") +
-        "</ul>"
-      : '<p class="attendance-reminders-empty">در این بازه موردی برای پیگیری نیست.</p>') +
-    (items.length || notHeld.length
-      ? '<footer class="attendance-reminders-footer"><div class="attendance-reminders-footer-actions" role="group" aria-label="فهرست‌های پیگیری حضور‌وغیاب">' +
-        (items.length
-          ? '<button type="button" class="ghost attendance-reminders-footer-action attendance-reminders-all-button" data-ui-icon="none" data-workspace-action="attendance-reminders-all">' +
-            EduIcons.html("calendar-week") +
-            '<span class="attendance-reminders-action-label">همهٔ موارد</span> <bdi class="attendance-reminders-action-count">' +
-            attendanceReminderNumber(items.length) +
-            "</bdi></button>"
-          : "") +
-        (notHeld.length
-          ? '<button type="button" class="ghost attendance-reminders-footer-action attendance-reminders-history-button" data-ui-icon="none" data-workspace-action="attendance-reminders-not-held">' +
-            EduIcons.html("clock") +
-            '<span class="attendance-reminders-action-label">برگزارنشده‌ها</span> <bdi class="attendance-reminders-action-count">' +
-            attendanceReminderNumber(notHeld.length) +
-            "</bdi></button>"
-          : "") +
-        "</div>" +
-        (items.length > visible.length
-          ? "<small>نمایش " +
-            attendanceReminderNumber(visible.length) +
-            " مورد اخیر</small>"
-          : "") +
-        "</footer>"
-      : "") +
-    "</section>"
+    '<button type="button" id="attendanceReminderBell" class="attendance-reminder-bell" data-ui-icon="none" data-workspace-action="attendance-reminders-open" data-state="loading" data-pending="false" aria-label="پیگیری حضور‌وغیاب؛ در حال بررسی جلسات" title="پیگیری حضور‌وغیاب؛ در حال بررسی جلسات"><span class="attendance-reminder-bell-icon" aria-hidden="true">' +
+    EduIcons.html("bell") +
+    '</span><bdi class="attendance-reminder-bell-count" dir="ltr" aria-hidden="true">…</bdi></button>'
   );
 }
 
+function paintAttendanceReminderBell(button, { model, error = false } = {}) {
+  const count = model?.items?.length || 0,
+    label = error
+      ? "پیگیری حضور‌وغیاب؛ بررسی کامل نشد، برای بررسی دوباره باز کنید"
+      : "پیگیری حضور‌وغیاب؛ " +
+        (count
+          ? attendanceReminderNumber(count) + " جلسه نیازمند رسیدگی"
+          : "موردی برای رسیدگی نیست");
+  button.dataset.state = error ? "error" : "ready";
+  button.dataset.pending = String(!error && count > 0);
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  button.querySelector(".attendance-reminder-bell-count").textContent = error
+    ? "!"
+    : count > 99
+      ? "۹۹+"
+      : attendanceReminderNumber(count);
+}
+
+function renderAttendanceReminders(model, { tab = "pending", page = 0 } = {}) {
+  const history = tab === "not-held",
+    items = attendanceReminderItems(model),
+    notHeld = [...(model?.notHeld || [])].sort(compareNotHeldReminders),
+    pagination = attendanceReminderPage(history ? notHeld : items, page),
+    tabButton = (value, label, count) =>
+      '<button type="button" data-ui-icon="none" data-workspace-action="attendance-reminders-tab" data-attendance-followup-tab="' +
+      value +
+      '" aria-pressed="' +
+      String(tab === value) +
+      '" aria-controls="attendanceFollowupPanel"><span>' +
+      label +
+      "</span><bdi>" +
+      attendanceReminderNumber(count) +
+      "</bdi></button>";
+  return (
+    '<div class="attendance-followup-content"><div class="attendance-followup-tabs" role="group" aria-label="وضعیت جلسات">' +
+    tabButton("pending", "نیازمند رسیدگی", items.length) +
+    tabButton("not-held", "برگزارنشده‌ها", notHeld.length) +
+    "</div>" +
+    attendanceReminderRangeHtml(model) +
+    '<section id="attendanceFollowupPanel" class="attendance-followup-panel attendance-reminders" aria-label="' +
+    (history ? "جلسات برگزارنشده" : "جلسات نیازمند رسیدگی") +
+    '">' +
+    (pagination.total
+      ? history
+        ? attendanceReminderHistoryGroupsHtml(pagination.rows, {
+            compact: true,
+          })
+        : '<ul class="attendance-reminder-items">' +
+          pagination.rows.map(attendanceReminderRowHtml).join("") +
+          "</ul>"
+      : '<p class="attendance-followup-empty">' +
+        (history
+          ? "جلسهٔ برگزارنشده‌ای ثبت نشده است."
+          : "همهٔ موارد بررسی شده‌اند؛ جلسه‌ای برای رسیدگی باقی نمانده است.") +
+        "</p>") +
+    "</section>" +
+    attendanceReminderPaginationHtml(pagination) +
+    "</div>"
+  );
+}
 function attendanceReminderPage(rows, requestedPage) {
-  const pages = Math.max(1, Math.ceil(rows.length / 50)),
+  const size = 10,
+    pages = Math.max(1, Math.ceil(rows.length / size)),
     page = Number.isInteger(requestedPage)
       ? Math.max(0, Math.min(requestedPage, pages - 1))
       : 0,
-    offset = page * 50;
+    offset = page * size;
   return {
-    rows: rows.slice(offset, offset + 50),
+    rows: rows.slice(offset, offset + size),
     page,
     pages,
     offset,
@@ -342,9 +362,49 @@ function compareNotHeldReminders(a, b) {
   return 0;
 }
 
-function attendanceReminderHistoryRowHtml(marker) {
+function attendanceReminderHistoryRowHtml(marker, { compact = false } = {}) {
   const source = marker.sourcePeriodId || marker.workspace || "",
-    current = source === workspace?.id;
+    current = source === workspace?.id,
+    reason = Object.hasOwn(EduAttendanceReminders.reasons, marker.reason)
+      ? marker.reason
+      : "unspecified",
+    reasonHtml =
+      '<span class="attendance-cancellation-reason" data-reason="' +
+      esc(reason) +
+      '">' +
+      esc(
+        reason === "unspecified"
+          ? "علت ثبت نشده"
+          : EduAttendanceReminders.reasons[reason],
+      ) +
+      "</span>" +
+      (marker.reasonDetail
+        ? '<p class="attendance-cancellation-detail" dir="auto">' +
+          esc(marker.reasonDetail) +
+          "</p>"
+        : ""),
+    context =
+      esc(marker.className || "کلاس") + " · " + esc(marker.lessonName || "درس"),
+    editAttributes = compact
+      ? ' data-ui-icon="none" aria-label="اصلاح علت برگزارنشدن؛ ' +
+        context +
+        '"'
+      : "",
+    restoreAttributes = compact
+      ? ' data-ui-icon="none" aria-label="' +
+        (current
+          ? "بازگرداندن جلسه به پیگیری؛ "
+          : "باز کردن جلسه برای اصلاح؛ ") +
+        context +
+        '"'
+      : "",
+    restoreLabel = current
+      ? compact
+        ? "بازگرداندن"
+        : "بازگرداندن یادآور"
+      : compact
+        ? "بررسی جلسه"
+        : "باز کردن برای اصلاح";
   return (
     '<li class="attendance-reminder-history-item"><div class="attendance-reminder-history-details"><div class="attendance-reminder-history-meta"><span class="attendance-reminder-date">زنگ ' +
     attendanceReminderNumber(Number(marker.period) + 1) +
@@ -358,27 +418,17 @@ function attendanceReminderHistoryRowHtml(marker) {
     esc(marker.lessonName || "درس") +
     '</span></div><span class="attendance-reminder-school">' +
     esc(marker.schoolName || "") +
-    '</span><span class="attendance-cancellation-reason" data-reason="' +
-    esc(
-      Object.hasOwn(EduAttendanceReminders.reasons, marker.reason)
-        ? marker.reason
-        : "unspecified",
-    ) +
-    '">' +
-    esc(
-      Object.hasOwn(EduAttendanceReminders.reasons, marker.reason)
-        ? EduAttendanceReminders.reasons[marker.reason]
-        : "علت ثبت نشده",
-    ) +
     "</span>" +
-    (marker.reasonDetail
-      ? '<p class="attendance-cancellation-detail" dir="auto">' +
-        esc(marker.reasonDetail) +
-        "</p>"
-      : "") +
+    (compact
+      ? '<div class="attendance-reminder-history-reason" aria-label="علت برگزارنشدن">' +
+        reasonHtml +
+        "</div>"
+      : reasonHtml) +
     '</div><div class="attendance-reminder-history-actions">' +
     (current && !marker.closed
-      ? '<button type="button" class="ghost attendance-reminder-reason-edit" data-mutating="1" data-workspace-action="attendance-reminder-reason-edit" data-key="' +
+      ? '<button type="button" class="ghost attendance-reminder-reason-edit"' +
+        editAttributes +
+        ' data-mutating="1" data-workspace-action="attendance-reminder-reason-edit" data-key="' +
         esc(marker.id || marker.key) +
         '" data-workspace="' +
         esc(source) +
@@ -387,6 +437,7 @@ function attendanceReminderHistoryRowHtml(marker) {
         "<span>اصلاح علت</span></button>"
       : "") +
     '<button type="button" class="ghost attendance-reminder-history-restore"' +
+    restoreAttributes +
     (current ? ' data-mutating="1"' : "") +
     ' data-workspace-action="attendance-reminder-restore" data-key="' +
     esc(marker.id || marker.key) +
@@ -394,12 +445,11 @@ function attendanceReminderHistoryRowHtml(marker) {
     esc(source) +
     '">' +
     EduIcons.html("undo") +
-    (current ? "بازگرداندن یادآور" : "باز کردن برای اصلاح") +
+    (compact ? "<span>" + restoreLabel + "</span>" : restoreLabel) +
     "</button></div></li>"
   );
 }
-
-function attendanceReminderHistoryGroupsHtml(rows) {
+function attendanceReminderHistoryGroupsHtml(rows, { compact = false } = {}) {
   const dates = new Map();
   for (const row of rows) {
     if (!dates.has(row.date)) dates.set(row.date, []);
@@ -419,7 +469,11 @@ function attendanceReminderHistoryGroupsHtml(rows) {
           '">' +
           esc(faDate(date)) +
           '</time></h4><ul class="attendance-reminder-items">' +
-          sessions.map(attendanceReminderHistoryRowHtml).join("") +
+          sessions
+            .map((marker) =>
+              attendanceReminderHistoryRowHtml(marker, { compact }),
+            )
+            .join("") +
           "</ul></section>",
       )
       .join("") +

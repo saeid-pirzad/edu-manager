@@ -374,6 +374,7 @@
         "src/styles/session-teaching.css",
         "src/styles/reports/teaching.css",
         "src/styles/welcome-banner.css",
+        "src/styles/attendance-reminder-page.css",
         "src/styles/about-dialog.css",
         "src/styles/backups/foundation.css",
         "src/styles/backups/deputy.css",

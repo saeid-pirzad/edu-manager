@@ -63,67 +63,71 @@ if(db.settings.password&&!isAuthenticated){bank?.dispose?.();questionBankRouteSt
 k"){const destination={...state};state={...questionBankRouteState,view:"question-bank"};bank.requestLeave(()=>{questionBankRouteState=null;state=destination;render()});
 return false}const app=document.getElementById("app");let h="";if(state.view==="schools")h=renderSchools();else if(state.view==="school")h=renderSchool();else if(state.
 view==="class")h=renderClass();else if(state.view==="lesson")h=renderLesson();else if(state.view==="master")h=renderMaster();else if(state.view==="reports")h=renderReports();else if(state.
-view==="backups")h=headerHtml()+'<section class="backup-page"><div class="view-heading"><h2>پشتیبان و بازیابی</h2></div><div id="backupPageHost"></div></section\
->';else if(state.view==="question-bank")h=headerHtml()+'<div id="questionBankPageHost" class="question-bank-page-host"></div>';if(state.view==="question-bank")bank?.
-preserveForRender?.();app.innerHTML=(storageBlocked?`<div class="card" role="alert" style="border:2px solid var(--status-danger, #9f2635)">${esc(storageProblem)}\
- <button data-legacy-click="ui-login-render:0">دریافت نسخه خام</button></div>`:"")+h;if(state.view==="question-bank"){questionBankRouteState={...state};
-bank?.mount?.(document.getElementById("questionBankPageHost"))}else questionBankRouteState=null;initShamsiPickers();setTimeout(initShamsiPickers,0);if(state.view===
-"reports"&&state.reportTab==="karnameh")setTimeout(renderKarnamehTabReports,0);if(state.view==="lesson"&&state.tab==="grades"){const el=document.getElementById(
-"lessonGradesArea");if(el){const c=getClassObj(state.schoolId,state.classId);const l=getLessonObj(c,state.lessonId);if(c&&l)el.innerHTML=buildLessonGradesHtml(c,
-l)}}}EduLegacyEvents.register("ui-login-render:0",function(event){return downloadRawRecovery()});function breadcrumbHtml(items){return'<nav class="breadcrumb" a\
-ria-label="مسیر جاری"><ol>'+items.map((item,index)=>{const label="<bdi>"+esc(item.label)+"</bdi>";const content=index===items.length-1?'<span aria-curre\
-nt="page">'+label+"</span>":item.action?'<a data-legacy-click="'+esc(item.action)+'"'+(item.schoolId?' data-legacy-click-arg0="'+esc(item.schoolId)+'"':"")+">"+
-label+"</a>":"<span>"+label+"</span>";return"<li>"+content+"</li>"}).join("")+"</ol></nav>"}function headerHtml(){const icon=path=>'<svg viewBox="0 0 24 24" fil\
-l="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';const icons={school:"\
-M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1M15 9h1M8 12h1M15 12h1",report:"M4 3v18h17M8 17v-5M13 17V8M18 17V5",calendar:"M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 1\
-4h2M14 14h2",settings:"M9 4h6l1 3 3 1 1 6-3 2-1 3H9l-1-3-3-2 1-6 3-1 1-3ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",data:"M4 5h16v15H4zM4 9h16M8 13h8M8 16h5",home:"M3 \
-10 12 3l9 7M5 9v12h5v-7h4v7h5V9",book:"M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15",copy:"M8 3h12v14H8zM4 7v14h12",upload:"M12 16V3M7 8l\
-5-5 5 5M4 15v6h16v-6",trash:"M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",shield:"M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3ZM8 12l3 3 5-6"};const btn=(label,key,action,active=false,extra="")=>'\
-<button type="button" class="header-action'+(active?" is-active":"")+'" data-header-action="'+action+'" '+(active?'aria-current="page" ':"")+extra+">"+icon(icons[key])+
-"<span>"+label+"</span></button>";let h='<div class="topbar"><div class="header-brand"><h1>کلاس‌یار</h1>';h+=btn("خانه","home","schools",state.view===
-"schools",'aria-label="خانه"').replace('class="header-action','class="header-home header-action');h+='</div><div class="actions header-actions">';h+=btn("گز\
-ارش‌ها","report","reports",state.view==="reports")+btn("برنامه","calendar","master",state.view==="master",'title="برنامه هفتگی"');h+=btn(
-"سؤال و آزمون","book","question-bank",state.view==="question-bank",'title="بانک سؤال و طراحی آزمون"').replace('class="header-action',
-'class="question-bank-entry header-action');h+=btn("پشتیبان","shield","backups",state.view==="backups",'title="ذخیره، پشتیبان‌گیری و بازیابی"').
-replace('data-header-action="backups"','data-workspace-action="backups"');h+=btn("تنظیمات","settings","settings")+"</div></div>";return h}function setHeaderMenu(id,open){
-const menu=document.getElementById(id),button=document.getElementById(id+"Button");menu?.classList.toggle("open",open);button?.setAttribute("aria-expanded",String(
-open))}function toggleClassMenu(e){e.stopPropagation();const open=!document.getElementById("classMenu")?.classList.contains("open");closeDataMenu();setHeaderMenu(
-"classMenu",open)}function closeClassMenu(){setHeaderMenu("classMenu",false)}const contextualMenuSelector=".dashboard-entity-more,.lesson-more,.student-more,.se\
-ssion-list-actions,.workspace-tools";function closeContextualMenus(except=null){for(const menu of document.querySelectorAll(contextualMenuSelector))if(menu!==except&&
-menu.open)menu.open=false}document.addEventListener("toggle",event=>{if(event.target.matches?.(contextualMenuSelector)&&event.target.open)closeContextualMenus(event.
-target)},true);document.addEventListener("click",event=>{const current=event.target.closest?.(contextualMenuSelector);if(current&&event.target.closest("button,a"))
-current.querySelector("summary")?.focus({preventScroll:true});closeContextualMenus(current&&!event.target.closest("button,a")?current:null)});function closeDataMenu(){
-setHeaderMenu("dataMenu",false)}document.addEventListener("click",e=>{closeClassMenu();closeDataMenu();const nav=document.querySelector(".navigation-menu");if(nav&&
-!e.target.closest(".navigation-menu")&&matchMedia("(max-width:700px), (max-width:1000px) and (pointer:coarse)").matches)nav.open=false});document.addEventListener(
-"keydown",e=>{if(e.key!=="Escape"||!document.getElementById("modal").classList.contains("hidden"))return;const contextMenu=document.querySelector(".dashboard-en\
-tity-more[open],.lesson-more[open],.student-more[open],.session-list-actions[open],.workspace-tools[open]");if(contextMenu){const compactNavigation=contextMenu.
-closest(".navigation-menu");if(contextMenu.matches(".workspace-tools")&&compactNavigation&&matchMedia("(max-width:700px), (max-width:1000px) and (pointer:coarse\
-)").matches){compactNavigation.open=false;contextMenu.open=false;compactNavigation.querySelector(":scope > summary")?.focus();e.preventDefault();return}contextMenu.
-open=false;contextMenu.querySelector("summary")?.focus();e.preventDefault();return}const nav=document.querySelector(".navigation-menu");if(nav?.open&&!document.
-querySelector(".header-dropdown .data-menu.open")&&matchMedia("(max-width:700px), (max-width:1000px) and (pointer:coarse)").matches){nav.open=false;nav.querySelector(
-"summary")?.focus();e.preventDefault();return}const open=document.querySelector(".header-dropdown .data-menu.open");if(open){const button=document.getElementById(
-open.id+"Button");closeClassMenu();closeDataMenu();button?.focus();e.preventDefault()}});function goCurrentClass(){const school=db.schools.find(item=>item.id===
-state.schoolId)||db.schools.find(item=>item.classes.some(c=>c.id===state.classId))||db.schools[0];if(school)goSchool(school.id);else goSchools()}function goCurrentLesson(){
-if(state.lessonId){goLesson(state.lessonId)}else if(state.classId){const cls=getClassObj(state.schoolId,state.classId);if(cls&&cls.lessons&&cls.lessons.length>0){
-goLesson(cls.lessons[0].id)}else{goClass(state.classId)}}else if(state.schoolId){const school=getSchool(state.schoolId);if(school&&school.classes.length>0){const firstClass=school.
-classes[0];if(firstClass.lessons&&firstClass.lessons.length>0){goLesson(firstClass.lessons[0].id)}else{goClass(firstClass.id)}}else{goSchool(state.schoolId)}}else{
-if(db.schools.length>0&&db.schools[0].classes.length>0){const firstClass=db.schools[0].classes[0];if(firstClass.lessons&&firstClass.lessons.length>0){goLesson(firstClass.
-lessons[0].id)}else{goClass(firstClass.id)}}else if(db.schools.length>0){goSchool(db.schools[0].id)}else{goSchools()}}}function copyToClipboard(text,btn,html){if(html&&
-window.isSecureContext&&navigator.clipboard?.write&&typeof ClipboardItem==="function"){Promise.resolve().then(()=>navigator.clipboard.write([new ClipboardItem({
-"text/plain":new Blob([text],{type:"text/plain"}),"text/html":new Blob([html],{type:"text/html"})})])).then(()=>showSuccessCopy(btn)).catch(()=>copyToClipboard(
-text,btn));return}if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(()=>showSuccessCopy(btn)).catch(()=>fallbackCopyTextToClipboard(
-text,btn))}else{fallbackCopyTextToClipboard(text,btn)}}function fallbackCopyTextToClipboard(text,btn){const textArea=document.createElement("textarea");textArea.
-value=text;textArea.style.position="fixed";textArea.style.top="0";textArea.style.left="0";textArea.style.width="2em";textArea.style.height="2em";textArea.style.
-padding="0";textArea.style.border="none";textArea.style.outline="none";textArea.style.boxShadow="none";textArea.style.background="transparent";document.body.appendChild(
-textArea);textArea.focus();textArea.select();try{if(document.execCommand("copy"))showSuccessCopy(btn);else showTextModal(text)}catch(err){showTextModal(text)}document.
-body.removeChild(textArea)}const copyFeedbackStates=new WeakMap;function showSuccessCopy(btn){if(!btn)return;let state2=copyFeedbackStates.get(btn);if(!state2){
-state2={nodes:[...btn.childNodes],timer:null,generation:0};const feedback=document.createElement("span"),label=document.createElement("span"),check=globalThis.EduIcons?.
-html?.("check")||"";feedback.className="control-copy-feedback";feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");if(check){const icon=document.
-createElement("span");icon.className="control-icon";icon.setAttribute("aria-hidden","true");icon.innerHTML=check;feedback.append(icon)}label.className="ui-butto\
-n-label";label.textContent="کپی شد";feedback.append(label);copyFeedbackStates.set(btn,state2);btn.dataset.copyState="done";btn.replaceChildren(feedback)}clearTimeout(
-state2.timer);const generation=++state2.generation;state2.timer=setTimeout(()=>{if(copyFeedbackStates.get(btn)!==state2||state2.generation!==generation)return;btn.
-replaceChildren(...state2.nodes);delete btn.dataset.copyState;copyFeedbackStates.delete(btn)},2e3)}function showTextModal(text){let h=`<p class="muted" style="m\
-argin-top:0">مرورگر شما اجازه کپی خودکار را نداد. لطفاً متن زیر را انتخاب کرده و دستی کپی کنید:</p>
+view==="attendance-reminders")h=headerHtml()+'<section class="attendance-followup-page"><header class="attendance-followup-heading"><h2 id="attendanceFollowupTi\
+tle" tabindex="-1">پیگیری حضور‌وغیاب</h2><button type="button" class="ghost attendance-followup-back" data-workspace-action="attendance-reminders-home">بازگشت ب\
+ه خانه</button></header><section id="attendanceReminderRegion" aria-live="polite" aria-busy="true"><p class="attendance-followup-empty" role="status">در حال برر\
+سی جلسات…</p></section></section>';else if(state.view==="backups")h=headerHtml()+'<section class="backup-page"><div class="view-heading"><h2>پشتیبان و \
+بازیابی</h2></div><div id="backupPageHost"></div></section>';else if(state.view==="question-bank")h=headerHtml()+'<div id="questionBankPageHost" class="q\
+uestion-bank-page-host"></div>';if(state.view==="question-bank")bank?.preserveForRender?.();app.innerHTML=(storageBlocked?`<div class="card" role="alert" style=\
+"border:2px solid var(--status-danger, #9f2635)">${esc(storageProblem)} <button data-legacy-click="ui-login-render:0">دریافت نسخه خام</button></div>`:
+"")+h;if(state.view==="question-bank"){questionBankRouteState={...state};bank?.mount?.(document.getElementById("questionBankPageHost"))}else questionBankRouteState=
+null;initShamsiPickers();setTimeout(initShamsiPickers,0);if(state.view==="reports"&&state.reportTab==="karnameh")setTimeout(renderKarnamehTabReports,0);if(state.
+view==="lesson"&&state.tab==="grades"){const el=document.getElementById("lessonGradesArea");if(el){const c=getClassObj(state.schoolId,state.classId);const l=getLessonObj(
+c,state.lessonId);if(c&&l)el.innerHTML=buildLessonGradesHtml(c,l)}}}EduLegacyEvents.register("ui-login-render:0",function(event){return downloadRawRecovery()});
+function breadcrumbHtml(items){return'<nav class="breadcrumb" aria-label="مسیر جاری"><ol>'+items.map((item,index)=>{const label="<bdi>"+esc(item.label)+
+"</bdi>";const content=index===items.length-1?'<span aria-current="page">'+label+"</span>":item.action?'<a data-legacy-click="'+esc(item.action)+'"'+(item.schoolId?
+' data-legacy-click-arg0="'+esc(item.schoolId)+'"':"")+">"+label+"</a>":"<span>"+label+"</span>";return"<li>"+content+"</li>"}).join("")+"</ol></nav>"}function headerHtml(){
+const icon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true\
+"><path d="'+path+'"/></svg>';const icons={school:"M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1M15 9h1M8 12h1M15 12h1",report:"M4 3v18h17M8 17v-5M13 17V8M18 17V\
+5",calendar:"M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h2M14 14h2",settings:"M9 4h6l1 3 3 1 1 6-3 2-1 3H9l-1-3-3-2 1-6 3-1 1-3ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+data:"M4 5h16v15H4zM4 9h16M8 13h8M8 16h5",home:"M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9",book:"M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15",copy:"\
+M8 3h12v14H8zM4 7v14h12",upload:"M12 16V3M7 8l5-5 5 5M4 15v6h16v-6",trash:"M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",shield:"M12 3 4 6v6c0 5 8 9 8 9s8\
+-4 8-9V6l-8-3ZM8 12l3 3 5-6"};const btn=(label,key,action,active=false,extra="")=>'<button type="button" class="header-action'+(active?" is-active":"")+'" data-\
+header-action="'+action+'" '+(active?'aria-current="page" ':"")+extra+">"+icon(icons[key])+"<span>"+label+"</span></button>";let h='<div class="topbar"><div cla\
+ss="header-brand"><h1>کلاس‌یار</h1>';h+=btn("خانه","home","schools",state.view==="schools",'aria-label="خانه"').replace('class="header-action',
+'class="header-home header-action');h+='</div><div class="actions header-actions">';h+=btn("گزارش‌ها","report","reports",state.view==="reports")+btn("ب\
+رنامه","calendar","master",state.view==="master",'title="برنامه هفتگی"');h+=btn("سؤال و آزمون","book","question-bank",state.view==="qu\
+estion-bank",'title="بانک سؤال و طراحی آزمون"').replace('class="header-action','class="question-bank-entry header-action');h+=btn("پشتیبان",
+"shield","backups",state.view==="backups",'title="ذخیره، پشتیبان‌گیری و بازیابی"').replace('data-header-action="backups"','data-works\
+pace-action="backups"');h+=btn("تنظیمات","settings","settings")+"</div></div>";return h}function setHeaderMenu(id,open){const menu=document.getElementById(
+id),button=document.getElementById(id+"Button");menu?.classList.toggle("open",open);button?.setAttribute("aria-expanded",String(open))}function toggleClassMenu(e){
+e.stopPropagation();const open=!document.getElementById("classMenu")?.classList.contains("open");closeDataMenu();setHeaderMenu("classMenu",open)}function closeClassMenu(){
+setHeaderMenu("classMenu",false)}const contextualMenuSelector=".dashboard-entity-more,.lesson-more,.student-more,.session-list-actions,.workspace-tools";function closeContextualMenus(except=null){
+for(const menu of document.querySelectorAll(contextualMenuSelector))if(menu!==except&&menu.open)menu.open=false}document.addEventListener("toggle",event=>{if(event.
+target.matches?.(contextualMenuSelector)&&event.target.open)closeContextualMenus(event.target)},true);document.addEventListener("click",event=>{const current=event.
+target.closest?.(contextualMenuSelector);if(current&&event.target.closest("button,a"))current.querySelector("summary")?.focus({preventScroll:true});closeContextualMenus(
+current&&!event.target.closest("button,a")?current:null)});function closeDataMenu(){setHeaderMenu("dataMenu",false)}document.addEventListener("click",e=>{closeClassMenu();
+closeDataMenu();const nav=document.querySelector(".navigation-menu");if(nav&&!e.target.closest(".navigation-menu")&&matchMedia("(max-width:700px), (max-width:10\
+00px) and (pointer:coarse)").matches)nav.open=false});document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!document.getElementById("modal").classList.contains(
+"hidden"))return;const contextMenu=document.querySelector(".dashboard-entity-more[open],.lesson-more[open],.student-more[open],.session-list-actions[open],.work\
+space-tools[open]");if(contextMenu){const compactNavigation=contextMenu.closest(".navigation-menu");if(contextMenu.matches(".workspace-tools")&&compactNavigation&&
+matchMedia("(max-width:700px), (max-width:1000px) and (pointer:coarse)").matches){compactNavigation.open=false;contextMenu.open=false;compactNavigation.querySelector(
+":scope > summary")?.focus();e.preventDefault();return}contextMenu.open=false;contextMenu.querySelector("summary")?.focus();e.preventDefault();return}const nav=document.
+querySelector(".navigation-menu");if(nav?.open&&!document.querySelector(".header-dropdown .data-menu.open")&&matchMedia("(max-width:700px), (max-width:1000px) a\
+nd (pointer:coarse)").matches){nav.open=false;nav.querySelector("summary")?.focus();e.preventDefault();return}const open=document.querySelector(".header-dropdow\
+n .data-menu.open");if(open){const button=document.getElementById(open.id+"Button");closeClassMenu();closeDataMenu();button?.focus();e.preventDefault()}});function goCurrentClass(){
+const school=db.schools.find(item=>item.id===state.schoolId)||db.schools.find(item=>item.classes.some(c=>c.id===state.classId))||db.schools[0];if(school)goSchool(
+school.id);else goSchools()}function goCurrentLesson(){if(state.lessonId){goLesson(state.lessonId)}else if(state.classId){const cls=getClassObj(state.schoolId,state.
+classId);if(cls&&cls.lessons&&cls.lessons.length>0){goLesson(cls.lessons[0].id)}else{goClass(state.classId)}}else if(state.schoolId){const school=getSchool(state.
+schoolId);if(school&&school.classes.length>0){const firstClass=school.classes[0];if(firstClass.lessons&&firstClass.lessons.length>0){goLesson(firstClass.lessons[0].
+id)}else{goClass(firstClass.id)}}else{goSchool(state.schoolId)}}else{if(db.schools.length>0&&db.schools[0].classes.length>0){const firstClass=db.schools[0].classes[0];
+if(firstClass.lessons&&firstClass.lessons.length>0){goLesson(firstClass.lessons[0].id)}else{goClass(firstClass.id)}}else if(db.schools.length>0){goSchool(db.schools[0].
+id)}else{goSchools()}}}function copyToClipboard(text,btn,html){if(html&&window.isSecureContext&&navigator.clipboard?.write&&typeof ClipboardItem==="function"){Promise.
+resolve().then(()=>navigator.clipboard.write([new ClipboardItem({"text/plain":new Blob([text],{type:"text/plain"}),"text/html":new Blob([html],{type:"text/html"})})])).
+then(()=>showSuccessCopy(btn)).catch(()=>copyToClipboard(text,btn));return}if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(
+()=>showSuccessCopy(btn)).catch(()=>fallbackCopyTextToClipboard(text,btn))}else{fallbackCopyTextToClipboard(text,btn)}}function fallbackCopyTextToClipboard(text,btn){
+const textArea=document.createElement("textarea");textArea.value=text;textArea.style.position="fixed";textArea.style.top="0";textArea.style.left="0";textArea.style.
+width="2em";textArea.style.height="2em";textArea.style.padding="0";textArea.style.border="none";textArea.style.outline="none";textArea.style.boxShadow="none";textArea.
+style.background="transparent";document.body.appendChild(textArea);textArea.focus();textArea.select();try{if(document.execCommand("copy"))showSuccessCopy(btn);else
+showTextModal(text)}catch(err){showTextModal(text)}document.body.removeChild(textArea)}const copyFeedbackStates=new WeakMap;function showSuccessCopy(btn){if(!btn)
+return;let state2=copyFeedbackStates.get(btn);if(!state2){state2={nodes:[...btn.childNodes],timer:null,generation:0};const feedback=document.createElement("span"),
+label=document.createElement("span"),check=globalThis.EduIcons?.html?.("check")||"";feedback.className="control-copy-feedback";feedback.setAttribute("role","sta\
+tus");feedback.setAttribute("aria-live","polite");if(check){const icon=document.createElement("span");icon.className="control-icon";icon.setAttribute("aria-hidd\
+en","true");icon.innerHTML=check;feedback.append(icon)}label.className="ui-button-label";label.textContent="کپی شد";feedback.append(label);copyFeedbackStates.
+set(btn,state2);btn.dataset.copyState="done";btn.replaceChildren(feedback)}clearTimeout(state2.timer);const generation=++state2.generation;state2.timer=setTimeout(
+()=>{if(copyFeedbackStates.get(btn)!==state2||state2.generation!==generation)return;btn.replaceChildren(...state2.nodes);delete btn.dataset.copyState;copyFeedbackStates.
+delete(btn)},2e3)}function showTextModal(text){let h=`<p class="muted" style="margin-top:0">مرورگر شما اجازه کپی خودکار را نداد. لطفاً متن زیر را انتخاب کرده و \
+دستی کپی کنید:</p>
     <textarea class="report-text-area" readonly data-legacy-click="ui-clipboard:0">${esc(text)}</textarea>
     <div class="row" style="justify-content:flex-end;margin-top:14px"><button data-legacy-click="ui-clipboard:1">بستن</button></div>`;showModal("متن گزارش",
 h)}EduLegacyEvents.register("ui-clipboard:0",function(event){return this.select()});EduLegacyEvents.register("ui-clipboard:1",function(event){return closeModal()});
@@ -451,90 +455,90 @@ s="workflow-welcome schools-welcome no-print"><span class="schools-welcome-icon"
 troke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1M15 9h1M8 12h1M15 12h1"/></svg></span><div\
  class="schools-welcome-copy"><h2>تمرکز بر تدریس</h2><p class="schools-product-intro">مدیریت کلاس، ارزشیابی و طراحی آزمون؛ یکپارچه و در دسترس.</p></div><button \
 type="button" class="schools-about" data-about-action="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><c\
-ircle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><span>درباره و ارتباط</span></button></section>`;h+='<section id="attendanceReminde\
-rRegion" class="no-print" aria-live="polite"></section>';h+=renderTodayAgenda();h+=dashboardDirectory(db.schools,"schools");h+=renderEntityQuickCreate("school",
-!db.schools.length);return h}function renderSchool(){const school=getSchool(state.schoolId);if(!school){state.view="schools";return renderSchools()}let h=headerHtml()+
-breadcrumbHtml([{label:"مدرسه‌ها",action:"ui-school-class:2"},{label:school.name},{label:"کلاس‌ها"}]);h+=dashboardDirectory(school.classes,"cla\
-sses",school.id);h+=renderEntityQuickCreate("class",!school.classes.length);return h}function classroomTabsHtml(label,items,compact=false){return'<div class="ta\
-bs classroom-tabs'+(compact?" classroom-tabs-compact":"")+'" role="group" aria-label="'+esc(label)+'">'+items.map(({tab,action,icon,title,detail=""})=>{const active=state.
-tab===tab;return`<button type="button" class="classroom-tab${active?" active":""}" aria-pressed="${active}" data-legacy-click="${esc(action)}"><span class="clas\
-sroom-tab-icon" aria-hidden="true">${EduIcons.html(icon)}</span><span class="classroom-tab-label">${esc(title)}${detail?`<span class="classroom-tab-detail"> ${esc(
-detail)}</span>`:""}</span></button>`}).join("")+"</div>"}function renderClass(){const c=getClassObj(state.schoolId,state.classId);if(!c){state.view="school";return renderSchool()}
-const school=getSchool(state.schoolId);let h=headerHtml();h+=breadcrumbHtml([{label:"مدرسه‌ها",action:"ui-school-class:6"},{label:school.name,action:"u\
-i-school-class:7",schoolId:school.id},{label:c.name},{label:state.tab==="students"?"دانش‌آموزان":"درس‌ها"}]);h+=classroomTabsHtml("بخش‌های کل\
-اس",[{tab:"lessons",action:"ui-school-class:10",icon:"book",title:"دروس"},{tab:"students",action:"ui-school-class:11",icon:"users",title:"دانش‌آموزان"}],
-true);if(state.tab==="lessons")h+=renderLessonsTab(c);else h+=renderStudentsTab(c);return h}function renderLessonsTab(c){const lessons=c.lessons||[];const book='\
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-\
-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/></svg>';const create='<details class="card lesson-create create-panel no-print">'+createPanelHeading(
-"book","درس جدید","نام درس و شیوه ارزشیابی")+EduV24.course.renderCreate()+"</details>";let h='<section class="card class-lessons"><hea\
-der class="lesson-list-heading directory-heading"><div><h3><span class="directory-symbol" aria-hidden="true">'+EduIcons.html("book")+'</span>دروس کلاس <span cla\
-ss="lesson-count">'+lessons.length.toLocaleString("fa-IR")+'</span></h3><p>تعریف و ویرایش درس‌ها؛ برای کلاس‌داری وارد درس شوید.</p></div></header><div class="le\
-sson-items">';if(!lessons.length)h+='<div class="empty lesson-empty">'+book+"<strong>اولین درس کلاس را تعریف کنید</strong><p>نام درس و روش ارزشیابی را در فرم با\
-لا وارد کنید.</p></div>";for(const l of lessons){const id=esc(l.id),dual=l.gradeMode==="kardanesh",general=l.gradingPolicy?.subjectType==="general";h+=
-`<article class="lesson-item"><div class="lesson-identity"><span class="lesson-symbol ${dual?"dual":"modular"}">${book}</span><div><h4>${esc(l.name)}</h4><p>${esc(
-l.teacher||"دبیر تعیین نشده")}</p></div></div><div class="lesson-meta"><span class="lesson-mode ${dual?"dual":"modular"}">${general?"عمومی":dual?
-"نظری و عملی":"پودمانی"}</span><span class="lesson-period">${Number(l.periodsPerWeek||2).toLocaleString("fa-IR")} زنگ در هفته</span></div><div c\
-lass="lesson-actions no-print"><button class="lesson-enter" data-legacy-click="ui-school-class:14" data-legacy-click-arg8="${esc(id)}"><span>ورود به درس</span><\
-span class="entity-enter-arrow" aria-hidden="true">${EduIcons.html("arrow")}</span></button><details class="lesson-more"><summary id="lesson-menu-${id}" aria-la\
-bel="عملیات بیشتر برای ${esc(l.name)}"><span aria-hidden="true">${EduIcons.html("more")}</span><span>بیشتر</span></summary><div class="lesson-mor\
-e-menu"><button class="lesson-config ghost" data-legacy-click="ui-school-class:25" data-legacy-click-arg10="${esc(id)}">ویرایش درس</button>${!dual&&l.poudmans.
-length?`<button class="ghost" data-mutating="1" data-legacy-click="ui-school-class:15" data-legacy-click-arg0="${esc(id)}">ویرایش نام پودمان‌ها</button>`:
-""}<button class="ghost" data-legacy-click="ui-school-class:27" data-legacy-click-arg14="${esc(id)}">کپی تعریف بدون نمرات</button><button class="danger" data-le\
-gacy-click="ui-school-class:29" data-legacy-click-arg15="${esc(id)}">حذف درس</button></div></details></div></article>`}return h+"</div></section>"+create}
-function filterStudentRoster(control){const root=control.closest(".student-directory"),list=root.querySelector(".student-roster");const norm=s=>String(s||"").replace(
-/ي/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/‌/g," ").replace(/\s+/g," ").
-trim();const query=norm(root.querySelector('input[type="search"]').value),sort=root.querySelector("select").value,collator=new Intl.Collator("fa",{numeric:true,
-sensitivity:"base"});const cards=[...list.children];cards.sort((a,b)=>{if(sort==="order")return Number(a.dataset.order)-Number(b.dataset.order);if(sort==="famil\
-y"){const family=name=>name.trim().split(/\s+/).pop();return collator.compare(family(a.dataset.name),family(b.dataset.name))||collator.compare(a.dataset.name,b.
-dataset.name)||Number(a.dataset.order)-Number(b.dataset.order)}if(sort==="code"){if(!a.dataset.code)return b.dataset.code?1:Number(a.dataset.order)-Number(b.dataset.
-order);if(!b.dataset.code)return-1;return collator.compare(norm(a.dataset.code),norm(b.dataset.code))||Number(a.dataset.order)-Number(b.dataset.order)}return collator.
-compare(a.dataset.name,b.dataset.name)||Number(a.dataset.order)-Number(b.dataset.order)});let count=0;for(const card of cards){card.hidden=!norm(card.dataset.name+
-" "+card.dataset.code).includes(query);if(!card.hidden){count++}list.append(card)}root.querySelector(".roster-results").textContent=count.toLocaleString("fa-IR")+
-" نفر از "+cards.length.toLocaleString("fa-IR")+" هنرجو";root.querySelector(".roster-no-results").hidden=count>0||cards.length===0}function renderStudentsTab(c){
-const students=getSortedStudents(c);let create='<details class="card quick-create student-add create-panel">'+createPanelHeading("users","هنرجوی جدید")+
-`<form data-legacy-submit="ui-school-class:16" class="student-add-form" data-entity-create="student" novalidate><label>نام و نام خانوادگی<input id="studentCreat\
-eName" name="name" aria-describedby="studentCreateError" placeholder="نام کامل هنرجو" required maxlength="200"></label><label><span class="student-field-heading\
-">کد دانش‌آموزی <span class="student-field-optional">(اختیاری)</span></span><input id="studentCreateCode" name="code" maxlength="120" aria-describedby="studentC\
-reateError" placeholder="کد یکتا در کلاس" inputmode="numeric"></label><div class="create-panel-footer"><button type="submit">ثبت هنرجو</button></div><p id="stud\
-entCreateError" class="entity-create-error" role="alert"></p></form></details>`;create+='<details class="card student-import create-panel no-print">'+createPanelHeading(
-"upload","افزودن گروهی از فایل CSV","ابتدا بررسی، سپس ثبت در همین کلاس")+'<div class="csv-import-body"><ol class="cs\
-v-import-steps"><li>قالب را دریافت کنید.</li><li>نام‌ها و کدهای اختیاری را وارد و با فرمت CSV UTF-8 ذخیره کنید.</li><li>فایل را انتخاب و پیش‌نمایش را بررسی کنید\
-.</li></ol><div class="csv-import-actions"><button type="button" class="ghost" data-legacy-click="ui-school-class:17">دریافت قالب CSV</button><button type="butt\
-on" data-mutating="1" data-legacy-click="ui-school-class:18">انتخاب و بررسی فایل</button></div><p class="csv-import-note">حداکثر ۵ مگابایت؛ تا تأیید پیش‌نمایش، \
-اطلاعاتی ثبت نمی‌شود.</p><p class="csv-import-status" role="status" aria-live="polite"></p><p class="csv-import-error" role="alert"></p></div></details>';
-let h='<section class="card student-directory"><header class="roster-heading"><div><h3>هنرجویان کلاس <span class="lesson-count">'+students.length.toLocaleString(
-"fa-IR")+"</span></h3><p>افزودن، ویرایش و مدیریت اعضای همین کلاس</p></div></header>";if(!students.length)h+='<div class="empty"\
-><strong>هنوز هنرجویی در این کلاس نیست</strong><p>از فرم بالا یک هنرجو اضافه کنید یا فهرست کلاس را با CSV وارد کنید.</p></div>';
-h+='<div class="roster-toolbar no-print" '+(!students.length?"hidden":"")+`><label class="roster-search"><span>جست‌وجو در کلاس</span><input type="search" placeh\
-older="نام یا کد دانش‌آموزی…" data-legacy-input="ui-school-class:19"></label><label class="roster-sort"><span>مرتب‌سازی</span><select data-legacy-change="ui-sch\
-ool-class:20"><option value="order">ترتیب ثبت / فایل ورودی</option><option value="family">نام خانوادگی</option><option value="name">نام</option><option value="c\
-ode">کد دانش‌آموزی</option></select></label></div><p class="roster-results" role="status" aria-live="polite">`+students.length.toLocaleString("fa-I\
-R")+" نفر از "+students.length.toLocaleString("fa-IR")+' هنرجو</p><div class="student-roster">';for(const[i,st]of students.entries()){const id=esc(st.
-id);h+=`<article class="student-profile" data-name="${esc(st.name)}" data-code="${esc(st.code||"")}" data-order="${i}"><div class="student-profile-main">${studentAvatarHtml(
-st.id)}<div class="student-profile-info"><h4>${esc(st.name)}</h4><p>${st.code?"کد دانش‌آموزی: <bdi>"+esc(st.code)+"</bdi>":'<span class="student-co\
-de-missing">کد ثبت نشده</span>'}</p></div></div><div class="student-profile-actions no-print"><button class="ghost" data-legacy-click="ui-school-class:\
-21" data-legacy-click-arg8="${esc(id)}">ویرایش مشخصات</button><details class="student-more"><summary id="student-menu-${esc(c.id)}-${id}" aria-label\
-="عملیات بیشتر برای ${esc(st.name)}">بیشتر</summary><div class="student-more-menu"><button class="ghost" data-legacy-click="ui-school-class:26" d\
-ata-legacy-click-arg13="${esc(id)}">انتقال / کپی به کلاس دیگر</button><button class="danger" data-legacy-click="ui-school-class:28" data-legacy-click-arg14="${esc(
-id)}">بایگانی هنرجو</button></div></details></div></article>`}h+='</div><div class="empty roster-no-results" hidden>هنرجویی پیدا نشد؛ نام یا کد دیگر\
-ی جست‌وجو کنید.</div></section>';return h+create+buildArchiveHtml(c)}EduLegacyEvents.register("ui-school-class:0",function(event){return goMaster()});
-EduLegacyEvents.register("ui-school-class:1",function(event){return addSchool(event)});EduLegacyEvents.register("ui-school-class:2",function(event){return goSchools()});
-EduLegacyEvents.register("ui-school-class:3",function(event){return openReportScope(this.getAttribute("data-legacy-click-arg2"))});EduLegacyEvents.register("ui-\
-school-class:4",function(event){return EduV24.openEntityEditor("school",this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class\
-:5",function(event){return addClass(event)});EduLegacyEvents.register("ui-school-class:6",function(event){return goSchools()});EduLegacyEvents.register("ui-scho\
-ol-class:7",function(event){return goSchool(this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class:8",function(event){return openReportScope(
-this.getAttribute("data-legacy-click-arg0"),this.getAttribute("data-legacy-click-arg1"),"karnameh")});EduLegacyEvents.register("ui-school-class:9",function(event){
-return EduV24.openEntityEditor("class",this.getAttribute("data-legacy-click-arg0"),this.getAttribute("data-legacy-click-arg1"))});EduLegacyEvents.register("ui-s\
-chool-class:10",function(event){return setTab("lessons")});EduLegacyEvents.register("ui-school-class:11",function(event){return setTab("students")});EduLegacyEvents.
-register("ui-school-class:12",function(event){return goMaster(this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class:13",function(event){
-return addLesson(event)});EduLegacyEvents.register("ui-school-class:14",function(event){return goLesson(this.getAttribute("data-legacy-click-arg8"))});EduLegacyEvents.
-register("ui-school-class:15",function(event){return EduV24.course.openNames(this.getAttribute("data-legacy-click-arg0")).catch(EduV24.course.error)});EduLegacyEvents.
-register("ui-school-class:16",function(event){return addStudent(event)});EduLegacyEvents.register("ui-school-class:17",function(event){return downloadExcelTemplate()});
-EduLegacyEvents.register("ui-school-class:18",function(event){return document.getElementById("excelFile").click()});EduLegacyEvents.register("ui-school-class:19",
-function(event){return filterStudentRoster(this)});EduLegacyEvents.register("ui-school-class:20",function(event){return filterStudentRoster(this)});EduLegacyEvents.
-register("ui-school-class:21",function(event){return openEditStudentModal(this.getAttribute("data-legacy-click-arg8"))});EduLegacyEvents.register("ui-school-cla\
-ss:22",function(event){return goMaster(this.getAttribute("data-legacy-click-arg2"))});EduLegacyEvents.register("ui-school-class:23",function(event){return openBulkScoreModal(
-this.getAttribute("data-legacy-click-arg9"))});EduLegacyEvents.register("ui-school-class:24",function(event){return showModal("کارنامه هنرجو",buildDetailedKarnamehHtml(
+ircle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><span>درباره و ارتباط</span></button></section>`;h+=renderTodayAgenda();h+=dashboardDirectory(
+db.schools,"schools");h+=renderEntityQuickCreate("school",!db.schools.length);return h}function renderSchool(){const school=getSchool(state.schoolId);if(!school){
+state.view="schools";return renderSchools()}let h=headerHtml()+breadcrumbHtml([{label:"مدرسه‌ها",action:"ui-school-class:2"},{label:school.name},{label:"\
+کلاس‌ها"}]);h+=dashboardDirectory(school.classes,"classes",school.id);h+=renderEntityQuickCreate("class",!school.classes.length);return h}function classroomTabsHtml(label,items,compact=false){
+return'<div class="tabs classroom-tabs'+(compact?" classroom-tabs-compact":"")+'" role="group" aria-label="'+esc(label)+'">'+items.map(({tab,action,icon,title,detail=""})=>{
+const active=state.tab===tab;return`<button type="button" class="classroom-tab${active?" active":""}" aria-pressed="${active}" data-legacy-click="${esc(action)}\
+"><span class="classroom-tab-icon" aria-hidden="true">${EduIcons.html(icon)}</span><span class="classroom-tab-label">${esc(title)}${detail?`<span class="classro\
+om-tab-detail"> ${esc(detail)}</span>`:""}</span></button>`}).join("")+"</div>"}function renderClass(){const c=getClassObj(state.schoolId,state.classId);if(!c){
+state.view="school";return renderSchool()}const school=getSchool(state.schoolId);let h=headerHtml();h+=breadcrumbHtml([{label:"مدرسه‌ها",action:"ui-sch\
+ool-class:6"},{label:school.name,action:"ui-school-class:7",schoolId:school.id},{label:c.name},{label:state.tab==="students"?"دانش‌آموزان":"درس‌ها"}]);
+h+=classroomTabsHtml("بخش‌های کلاس",[{tab:"lessons",action:"ui-school-class:10",icon:"book",title:"دروس"},{tab:"students",action:"ui-school-clas\
+s:11",icon:"users",title:"دانش‌آموزان"}],true);if(state.tab==="lessons")h+=renderLessonsTab(c);else h+=renderStudentsTab(c);return h}function renderLessonsTab(c){
+const lessons=c.lessons||[];const book='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="ro\
+und" aria-hidden="true"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/></svg>';const create='<details class="card lesson-create\
+ create-panel no-print">'+createPanelHeading("book","درس جدید","نام درس و شیوه ارزشیابی")+EduV24.course.renderCreate()+"</details>";let h='\
+<section class="card class-lessons"><header class="lesson-list-heading directory-heading"><div><h3><span class="directory-symbol" aria-hidden="true">'+EduIcons.
+html("book")+'</span>دروس کلاس <span class="lesson-count">'+lessons.length.toLocaleString("fa-IR")+'</span></h3><p>تعریف و ویرایش درس‌ها؛ برای کلاس‌داری\
+ وارد درس شوید.</p></div></header><div class="lesson-items">';if(!lessons.length)h+='<div class="empty lesson-empty">'+book+"<strong>اولین درس کلاس ر\
+ا تعریف کنید</strong><p>نام درس و روش ارزشیابی را در فرم بالا وارد کنید.</p></div>";for(const l of lessons){const id=esc(
+l.id),dual=l.gradeMode==="kardanesh",general=l.gradingPolicy?.subjectType==="general";h+=`<article class="lesson-item"><div class="lesson-identity"><span class=\
+"lesson-symbol ${dual?"dual":"modular"}">${book}</span><div><h4>${esc(l.name)}</h4><p>${esc(l.teacher||"دبیر تعیین نشده")}</p></div></div><div clas\
+s="lesson-meta"><span class="lesson-mode ${dual?"dual":"modular"}">${general?"عمومی":dual?"نظری و عملی":"پودمانی"}</span><span class="lesso\
+n-period">${Number(l.periodsPerWeek||2).toLocaleString("fa-IR")} زنگ در هفته</span></div><div class="lesson-actions no-print"><button class="lesson-enter" data-\
+legacy-click="ui-school-class:14" data-legacy-click-arg8="${esc(id)}"><span>ورود به درس</span><span class="entity-enter-arrow" aria-hidden="true">${EduIcons.
+html("arrow")}</span></button><details class="lesson-more"><summary id="lesson-menu-${id}" aria-label="عملیات بیشتر برای ${esc(l.name)}"><span ar\
+ia-hidden="true">${EduIcons.html("more")}</span><span>بیشتر</span></summary><div class="lesson-more-menu"><button class="lesson-config ghost" data-legacy-click=\
+"ui-school-class:25" data-legacy-click-arg10="${esc(id)}">ویرایش درس</button>${!dual&&l.poudmans.length?`<button class="ghost" data-mutating="1" data-l\
+egacy-click="ui-school-class:15" data-legacy-click-arg0="${esc(id)}">ویرایش نام پودمان‌ها</button>`:""}<button class="ghost" data-legacy-clic\
+k="ui-school-class:27" data-legacy-click-arg14="${esc(id)}">کپی تعریف بدون نمرات</button><button class="danger" data-legacy-click="ui-school-class:29" data-lega\
+cy-click-arg15="${esc(id)}">حذف درس</button></div></details></div></article>`}return h+"</div></section>"+create}function filterStudentRoster(control){const root=control.
+closest(".student-directory"),list=root.querySelector(".student-roster");const norm=s=>String(s||"").replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,
+c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/‌/g," ").replace(/\s+/g," ").trim();const query=norm(root.querySelector('input[t\
+ype="search"]').value),sort=root.querySelector("select").value,collator=new Intl.Collator("fa",{numeric:true,sensitivity:"base"});const cards=[...list.children];
+cards.sort((a,b)=>{if(sort==="order")return Number(a.dataset.order)-Number(b.dataset.order);if(sort==="family"){const family=name=>name.trim().split(/\s+/).pop();
+return collator.compare(family(a.dataset.name),family(b.dataset.name))||collator.compare(a.dataset.name,b.dataset.name)||Number(a.dataset.order)-Number(b.dataset.
+order)}if(sort==="code"){if(!a.dataset.code)return b.dataset.code?1:Number(a.dataset.order)-Number(b.dataset.order);if(!b.dataset.code)return-1;return collator.
+compare(norm(a.dataset.code),norm(b.dataset.code))||Number(a.dataset.order)-Number(b.dataset.order)}return collator.compare(a.dataset.name,b.dataset.name)||Number(
+a.dataset.order)-Number(b.dataset.order)});let count=0;for(const card of cards){card.hidden=!norm(card.dataset.name+" "+card.dataset.code).includes(query);if(!card.
+hidden){count++}list.append(card)}root.querySelector(".roster-results").textContent=count.toLocaleString("fa-IR")+" نفر از "+cards.length.toLocaleString("f\
+a-IR")+" هنرجو";root.querySelector(".roster-no-results").hidden=count>0||cards.length===0}function renderStudentsTab(c){const students=getSortedStudents(c);
+let create='<details class="card quick-create student-add create-panel">'+createPanelHeading("users","هنرجوی جدید")+`<form data-legacy-submit="ui-scho\
+ol-class:16" class="student-add-form" data-entity-create="student" novalidate><label>نام و نام خانوادگی<input id="studentCreateName" name="name" aria-describedb\
+y="studentCreateError" placeholder="نام کامل هنرجو" required maxlength="200"></label><label><span class="student-field-heading">کد دانش‌آموزی <span class="stude\
+nt-field-optional">(اختیاری)</span></span><input id="studentCreateCode" name="code" maxlength="120" aria-describedby="studentCreateError" placeholder="کد یکتا د\
+ر کلاس" inputmode="numeric"></label><div class="create-panel-footer"><button type="submit">ثبت هنرجو</button></div><p id="studentCreateError" class="entity-crea\
+te-error" role="alert"></p></form></details>`;create+='<details class="card student-import create-panel no-print">'+createPanelHeading("upload","افزودن گروهی از\
+ فایل CSV","ابتدا بررسی، سپس ثبت در همین کلاس")+'<div class="csv-import-body"><ol class="csv-import-steps"><li>قالب را دریافت کنی\
+د.</li><li>نام‌ها و کدهای اختیاری را وارد و با فرمت CSV UTF-8 ذخیره کنید.</li><li>فایل را انتخاب و پیش‌نمایش را بررسی کنید.</li></ol><div class="csv-import-acti\
+ons"><button type="button" class="ghost" data-legacy-click="ui-school-class:17">دریافت قالب CSV</button><button type="button" data-mutating="1" data-legacy-clic\
+k="ui-school-class:18">انتخاب و بررسی فایل</button></div><p class="csv-import-note">حداکثر ۵ مگابایت؛ تا تأیید پیش‌نمایش، اطلاعاتی ثبت نمی‌شود.</p><p class="csv\
+-import-status" role="status" aria-live="polite"></p><p class="csv-import-error" role="alert"></p></div></details>';let h='<section class="card student-director\
+y"><header class="roster-heading"><div><h3>هنرجویان کلاس <span class="lesson-count">'+students.length.toLocaleString("fa-IR")+"</span></h3><p>افزودن\
+، ویرایش و مدیریت اعضای همین کلاس</p></div></header>";if(!students.length)h+='<div class="empty"><strong>هنوز هنرجویی در این کلاس نیس\
+ت</strong><p>از فرم بالا یک هنرجو اضافه کنید یا فهرست کلاس را با CSV وارد کنید.</p></div>';h+='<div class="rost\
+er-toolbar no-print" '+(!students.length?"hidden":"")+`><label class="roster-search"><span>جست‌وجو در کلاس</span><input type="search" placeholder="نام یا کد دان\
+ش‌آموزی…" data-legacy-input="ui-school-class:19"></label><label class="roster-sort"><span>مرتب‌سازی</span><select data-legacy-change="ui-school-class:20"><optio\
+n value="order">ترتیب ثبت / فایل ورودی</option><option value="family">نام خانوادگی</option><option value="name">نام</option><option value="code">کد دانش‌آموزی</\
+option></select></label></div><p class="roster-results" role="status" aria-live="polite">`+students.length.toLocaleString("fa-IR")+" نفر از "+students.length.
+toLocaleString("fa-IR")+' هنرجو</p><div class="student-roster">';for(const[i,st]of students.entries()){const id=esc(st.id);h+=`<article class="student-prof\
+ile" data-name="${esc(st.name)}" data-code="${esc(st.code||"")}" data-order="${i}"><div class="student-profile-main">${studentAvatarHtml(st.id)}<div class="stud\
+ent-profile-info"><h4>${esc(st.name)}</h4><p>${st.code?"کد دانش‌آموزی: <bdi>"+esc(st.code)+"</bdi>":'<span class="student-code-missing">کد ثبت نشده\
+</span>'}</p></div></div><div class="student-profile-actions no-print"><button class="ghost" data-legacy-click="ui-school-class:21" data-legacy-click-arg8="${esc(
+id)}">ویرایش مشخصات</button><details class="student-more"><summary id="student-menu-${esc(c.id)}-${id}" aria-label="عملیات بیشتر برای ${esc(
+st.name)}">بیشتر</summary><div class="student-more-menu"><button class="ghost" data-legacy-click="ui-school-class:26" data-legacy-click-arg13="${esc(id)}">\
+انتقال / کپی به کلاس دیگر</button><button class="danger" data-legacy-click="ui-school-class:28" data-legacy-click-arg14="${esc(id)}">بایگانی \
+هنرجو</button></div></details></div></article>`}h+='</div><div class="empty roster-no-results" hidden>هنرجویی پیدا نشد؛ نام یا کد دیگری جست‌وجو کنید.</div>\
+</section>';return h+create+buildArchiveHtml(c)}EduLegacyEvents.register("ui-school-class:0",function(event){return goMaster()});EduLegacyEvents.register("ui-sc\
+hool-class:1",function(event){return addSchool(event)});EduLegacyEvents.register("ui-school-class:2",function(event){return goSchools()});EduLegacyEvents.register(
+"ui-school-class:3",function(event){return openReportScope(this.getAttribute("data-legacy-click-arg2"))});EduLegacyEvents.register("ui-school-class:4",function(event){
+return EduV24.openEntityEditor("school",this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class:5",function(event){return addClass(
+event)});EduLegacyEvents.register("ui-school-class:6",function(event){return goSchools()});EduLegacyEvents.register("ui-school-class:7",function(event){return goSchool(
+this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class:8",function(event){return openReportScope(this.getAttribute("data-legac\
+y-click-arg0"),this.getAttribute("data-legacy-click-arg1"),"karnameh")});EduLegacyEvents.register("ui-school-class:9",function(event){return EduV24.openEntityEditor(
+"class",this.getAttribute("data-legacy-click-arg0"),this.getAttribute("data-legacy-click-arg1"))});EduLegacyEvents.register("ui-school-class:10",function(event){
+return setTab("lessons")});EduLegacyEvents.register("ui-school-class:11",function(event){return setTab("students")});EduLegacyEvents.register("ui-school-class:1\
+2",function(event){return goMaster(this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class:13",function(event){return addLesson(
+event)});EduLegacyEvents.register("ui-school-class:14",function(event){return goLesson(this.getAttribute("data-legacy-click-arg8"))});EduLegacyEvents.register("\
+ui-school-class:15",function(event){return EduV24.course.openNames(this.getAttribute("data-legacy-click-arg0")).catch(EduV24.course.error)});EduLegacyEvents.register(
+"ui-school-class:16",function(event){return addStudent(event)});EduLegacyEvents.register("ui-school-class:17",function(event){return downloadExcelTemplate()});EduLegacyEvents.
+register("ui-school-class:18",function(event){return document.getElementById("excelFile").click()});EduLegacyEvents.register("ui-school-class:19",function(event){
+return filterStudentRoster(this)});EduLegacyEvents.register("ui-school-class:20",function(event){return filterStudentRoster(this)});EduLegacyEvents.register("ui\
+-school-class:21",function(event){return openEditStudentModal(this.getAttribute("data-legacy-click-arg8"))});EduLegacyEvents.register("ui-school-class:22",function(event){
+return goMaster(this.getAttribute("data-legacy-click-arg2"))});EduLegacyEvents.register("ui-school-class:23",function(event){return openBulkScoreModal(this.getAttribute(
+"data-legacy-click-arg9"))});EduLegacyEvents.register("ui-school-class:24",function(event){return showModal("کارنامه هنرجو",buildDetailedKarnamehHtml(
 getClassObj(state.schoolId,state.classId),this.getAttribute("data-legacy-click-arg9")))});EduLegacyEvents.register("ui-school-class:25",function(event){return openLessonConfig(
 this.getAttribute("data-legacy-click-arg10"))});EduLegacyEvents.register("ui-school-class:26",function(event){return openTransferModal(this.getAttribute("data-l\
 egacy-click-arg13"))});EduLegacyEvents.register("ui-school-class:27",function(event){return EduV24.course.copy(this.getAttribute("data-legacy-click-arg14")).catch(

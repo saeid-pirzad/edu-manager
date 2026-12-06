@@ -5,7 +5,7 @@ const { test } = require("node:test"),
   path = require("node:path"),
   vm = require("node:vm");
 
-function fixture({ today = "2026-11-06" } = {}) {
+function fixture({ today = "2026-11-06", view = "attendance-reminders" } = {}) {
   let day = today,
     reads = 0,
     modalOpen = false,
@@ -15,7 +15,9 @@ function fixture({ today = "2026-11-06" } = {}) {
     windowListeners = new Map(),
     intervals = [],
     rendered = [],
+    painted = [],
     region = { isConnected: true, innerHTML: "" },
+    bell = { isConnected: true, innerHTML: "", dataset: {} },
     modal = { classList: { contains: () => !modalOpen } },
     modalBody = { firstElementChild: { isConnected: true } },
     source = {
@@ -74,7 +76,7 @@ function fixture({ today = "2026-11-06" } = {}) {
         termKind: "first",
         revision: 1,
       },
-      state: { view: "schools" },
+      state: { view },
       db: source,
       writer: Promise.resolve(),
       todayISO: () => day,
@@ -84,6 +86,13 @@ function fixture({ today = "2026-11-06" } = {}) {
       renderAttendanceReminders(model) {
         rendered.push(model);
         return "range:" + model.start + "/" + model.end;
+      },
+      paintAttendanceReminderBell(button, options = {}) {
+        painted.push(options);
+        if (options.model) {
+          rendered.push(options.model);
+          button.innerHTML = "count:" + options.model.items.length;
+        } else if (options.error) button.innerHTML = "error:" + options.error;
       },
       lockControls() {},
       flushDrafts: forbidden,
@@ -101,7 +110,14 @@ function fixture({ today = "2026-11-06" } = {}) {
       document: {
         visibilityState: "visible",
         getElementById: (id) =>
-          ({ attendanceReminderRegion: region, modal, modalBody })[id] || null,
+          ({
+            attendanceReminderRegion:
+              context.state.view === "attendance-reminders" ? region : null,
+            attendanceReminderBell:
+              context.state.view === "schools" ? bell : null,
+            modal,
+            modalBody,
+          })[id] || null,
         addEventListener: (name, callback) =>
           listen(documentListeners, name, callback),
       },
@@ -132,11 +148,13 @@ function fixture({ today = "2026-11-06" } = {}) {
   return {
     c: context,
     region,
+    bell,
     modalBody,
     intervals,
     documentListeners,
     windowListeners,
     rendered,
+    painted,
     get reads() {
       return reads;
     },
@@ -241,9 +259,9 @@ for (const [name, pause, resume] of [
     (f) => (f.c.document.visibilityState = "visible"),
   ],
   [
-    "non-home page",
+    "page without a reminder surface",
     (f) => (f.c.state.view = "lesson"),
-    (f) => (f.c.state.view = "schools"),
+    (f) => (f.c.state.view = "attendance-reminders"),
   ],
   [
     "not-ready workspace",
@@ -299,7 +317,7 @@ for (const [name, pause, resume] of [
     (f) => f.assessmentDraft(false),
   ],
 ])
-  test(`${name} postpones the date scan and catches up when readable idle home returns`, async () => {
+  test(`${name} postpones the date scan and catches up when the readable idle follow-up page returns`, async () => {
     const f = fixture();
     await f.c.refreshAttendanceReminders();
     f.c.installAttendanceReminderClock();
@@ -400,7 +418,7 @@ test("a rollover refresh retains the existing generation guard against an older 
   assert.doesNotMatch(current, /notice/);
 });
 
-test("future academic-year home stays empty without a record scan as its first day arrives", async () => {
+test("the future academic-year follow-up page renders an empty state without a record scan as its first day arrives", async () => {
   const f = fixture(),
     start = f.c.EduAcademicYear.range(f.c.workspace.year).start;
   f.day(
@@ -413,7 +431,9 @@ test("future academic-year home stays empty without a record scan as its first d
   f.day(start);
   await f.tick();
   assert.equal(f.reads, 0);
-  assert.equal(f.region.innerHTML, "");
+  assert.equal(f.rendered.at(-1).items.length, 0);
+  assert.equal(f.rendered.at(-1).notHeld.length, 0);
+  assert.notEqual(f.region.innerHTML, "");
   f.day(
     new Date(Date.parse(start + "T00:00:00Z") + 86_400_000)
       .toISOString()
@@ -424,3 +444,116 @@ test("future academic-year home stays empty without a record scan as its first d
   assert.equal(f.rendered.at(-1).start, start);
   assert.equal(f.rendered.at(-1).end, start);
 });
+
+test("the visible home bell follows the same local-day clock without rescanning an unchanged day", async () => {
+  const f = fixture({ view: "schools" }),
+    before = JSON.stringify(f.c.db);
+  await f.c.refreshAttendanceReminders();
+  f.c.installAttendanceReminderClock();
+  const initial = f.painted.at(-1).model;
+  assert.ok(initial.items.length > 0);
+  assert.equal(f.bell.innerHTML, "count:" + initial.items.length);
+  assert.equal(f.region.innerHTML, "", "No home list is rendered");
+  for (let minute = 0; minute < 60; minute++) await f.tick();
+  await f.emit(f.windowListeners, "focus");
+  assert.equal(f.reads, 1);
+  f.day("2026-11-07");
+  await f.tick();
+  assert.equal(f.reads, 2);
+  assert.equal(f.painted.at(-1).model.end, "2026-11-06");
+  assert.equal(JSON.stringify(f.c.db), before);
+});
+
+test("a detached home bell postpones the date scan until that surface returns", async () => {
+  const f = fixture({ view: "schools" });
+  await f.c.refreshAttendanceReminders();
+  f.c.installAttendanceReminderClock();
+  const content = f.bell.innerHTML;
+  f.day("2026-11-07");
+  f.bell.isConnected = false;
+  await f.tick();
+  await f.emit(f.windowListeners, "focus");
+  assert.equal(f.reads, 1);
+  assert.equal(f.bell.innerHTML, content);
+  f.bell.isConnected = true;
+  await f.tick();
+  assert.equal(f.reads, 2);
+  assert.equal(f.painted.at(-1).model.end, "2026-11-06");
+});
+
+test("a failed home count read presents an error rather than publishing a fabricated zero model", async () => {
+  const f = fixture({ view: "schools" }),
+    before = JSON.stringify(f.c.db);
+  await f.c.refreshAttendanceReminders();
+  assert.ok(f.painted.at(-1).model.items.length > 0);
+  f.reader(() => {
+    throw Error("Synthetic protected peer is unreadable");
+  });
+  await f.c.refreshAttendanceReminders();
+  const failed = f.painted.at(-1);
+  assert.equal(failed.error, true);
+  assert.equal(failed.model, undefined);
+  assert.equal(f.rendered.length, 1);
+  assert.doesNotMatch(f.bell.innerHTML, /count:0/);
+  assert.equal(f.region.innerHTML, "");
+  assert.equal(JSON.stringify(f.c.db), before);
+});
+
+for (const [from, to] of [
+  ["schools", "attendance-reminders"],
+  ["attendance-reminders", "schools"],
+])
+  test(`a pending ${from} read cannot paint over the newer ${to} surface`, async () => {
+    const f = fixture({ view: from }),
+      pending = [];
+    f.reader(
+      () =>
+        new Promise((resolve) => {
+          pending.push(() =>
+            resolve({
+              periods: [{ ...f.c.workspace }],
+              recordSets: [f.c.db],
+            }),
+          );
+        }),
+    );
+    const old = f.c.refreshAttendanceReminders();
+    await new Promise(setImmediate);
+    assert.equal(pending.length, 1);
+    f.c.state.view = to;
+    const latest = f.c.refreshAttendanceReminders();
+    await new Promise(setImmediate);
+    assert.equal(pending.length, 2);
+    pending[1]();
+    await latest;
+    const region = f.region.innerHTML,
+      bell = f.bell.innerHTML;
+    pending[0]();
+    await old;
+    assert.equal(f.rendered.length, 1);
+    assert.equal(f.region.innerHTML, region);
+    assert.equal(f.bell.innerHTML, bell);
+    assert.equal(
+      f.painted.some((options) => options.error),
+      false,
+    );
+    assert.equal(f.c.state.view, to);
+  });
+
+for (const view of ["schools", "attendance-reminders"])
+  test(`a locked future-year ${view} surface never publishes a false zero before authorization`, async () => {
+    const f = fixture({ view });
+    f.c.workspace.year = "1418-1419";
+    f.c.db.settings.password = "synthetic-password";
+    f.c.isAuthenticated = false;
+    const before = JSON.stringify(f.c.db);
+    await f.c.refreshAttendanceReminders();
+    assert.equal(f.reads, 0);
+    assert.equal(f.rendered.length, 0);
+    if (view === "schools") {
+      assert.equal(f.painted.at(-1).error, true);
+      assert.equal(f.painted.at(-1).model, undefined);
+      assert.doesNotMatch(f.bell.innerHTML, /count:0/);
+    } else assert.match(f.region.innerHTML, /role="alert"/);
+    assert.equal(JSON.stringify(f.c.db), before);
+  });

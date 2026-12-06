@@ -6,6 +6,7 @@ const { test } = require("node:test"),
   vm = require("node:vm");
 
 function fixture() {
+  let modalOpen = true;
   const domain = vm.createContext({});
   for (const name of [
     "calendar",
@@ -24,11 +25,19 @@ function fixture() {
     confirmations = [],
     saves = [],
     renders = [],
+    reminderRenders = [],
     cancellationReason = { value: "exam", focus() {} },
     cancellationDetail = { value: "", focus() {} },
     modalBody = { firstElementChild: { isConnected: true } },
     region = { isConnected: true, innerHTML: "" },
-    modal = { classList: { contains: () => false } },
+    bell = {
+      isConnected: true,
+      innerHTML: "",
+      dataset: {},
+      focus: () => effects.push("bell-focus"),
+    },
+    title = { focus: () => effects.push("title-focus") },
+    modal = { classList: { contains: () => !modalOpen } },
     item = {
       key: "missing-key",
       kind: "missing",
@@ -46,7 +55,9 @@ function fixture() {
       installationToken: "original-installation",
       workspace: { id: "first", year: "1405-1406", revision: 1 },
       connection: {},
-      state: { view: "schools" },
+      state: { view: "attendance-reminders" },
+      ready: true,
+      blocked: false,
       fileMode: false,
       resetBusy: false,
       periodLoading: false,
@@ -55,7 +66,19 @@ function fixture() {
       currentSessionId: null,
       db: { settings: {}, schools: [], sessions: [] },
       writer: Promise.resolve(),
-      assertWorkspaceReadable() {},
+      assertWorkspaceReadable() {
+        if (
+          !context.ready ||
+          context.fileMode ||
+          context.resetBusy ||
+          context.periodLoading ||
+          context.connectionRetired ||
+          context.blocked
+        )
+          throw Error("unreadable workspace");
+        if (context.db.settings.password && !context.isAuthenticated)
+          throw Error("locked workspace");
+      },
       assertEntityWritable() {
         if (context.workspace.closed) throw Error("closed");
         if (context.db.settings.password && !context.isAuthenticated)
@@ -97,7 +120,17 @@ function fixture() {
       },
       uid: () => "marker-id",
       esc: (value) => String(value).replace(/</g, "&lt;"),
-      renderAttendanceReminders: () => "reminders rendered",
+      renderAttendanceReminders(model, options) {
+        reminderRenders.push(structuredClone({ model, options }));
+        return "reminders rendered";
+      },
+      paintAttendanceReminderBell(button, { model, error } = {}) {
+        button.innerHTML = error
+          ? "error:" + error
+          : model
+            ? "count:" + model.items.length
+            : "";
+      },
       attendanceReminderDialogHtml: () => "dialog",
       attendanceCancellationReasonDialogHtml: () => "reason editor",
       attendanceReminderListHtml: () => "list",
@@ -107,22 +140,35 @@ function fixture() {
           ({
             modalBody,
             modal,
-            attendanceReminderRegion: region,
+            attendanceReminderRegion:
+              context.state.view === "attendance-reminders" ? region : null,
+            attendanceReminderBell:
+              context.state.view === "schools" ? bell : null,
+            attendanceFollowupTitle:
+              context.state.view === "attendance-reminders" ? title : null,
             attendanceCancellationReason: cancellationReason,
             attendanceCancellationDetail: cancellationDetail,
           })[id],
+        querySelector: () => null,
       },
+      window: { scrollTo() {} },
       showModal: () => {
+        modalOpen = true;
         modalBody.firstElementChild.isConnected = false;
         modalBody.firstElementChild = { isConnected: true };
       },
       closeModal: () => {
+        modalOpen = false;
         modalBody.firstElementChild.isConnected = false;
         effects.push("close");
       },
       lockControls() {},
       render() {
         renders.push(structuredClone(context.db));
+      },
+      goSchools() {
+        context.state.view = "schools";
+        context.render();
       },
       saveDBV24: async (options) => {
         saves.push({ options, data: structuredClone(context.db) });
@@ -154,9 +200,14 @@ function fixture() {
     confirmations,
     saves,
     renders,
+    reminderRenders,
     item,
     modalBody,
     region,
+    bell,
+    modal(value) {
+      modalOpen = value;
+    },
     button,
     cancellationReason,
     cancellationDetail,
@@ -1460,7 +1511,7 @@ test("a replaced dashboard cancels its read before opening year transactions", a
   assert.equal(reads, 0);
 });
 
-test("future academic years do not issue background record reads or add empty dashboard cards", async () => {
+test("future academic years render the dedicated empty page without issuing background record reads", async () => {
   const f = fixture();
   let reads = 0;
   f.c.EduAcademicYear.range = () => ({ start: "2039-09-23" });
@@ -1470,7 +1521,7 @@ test("future academic years do not issue background record reads or add empty da
   };
   await f.c.refreshAttendanceReminders();
   assert.equal(reads, 0);
-  assert.equal(f.region.innerHTML, "");
+  assert.equal(f.region.innerHTML, "reminders rendered");
 });
 
 test("real year-session navigation recovers after a rolled-back earlier write", async () => {
@@ -1494,3 +1545,294 @@ test("real year-session navigation recovers after a rolled-back earlier write", 
   await f.c.openYearSession("first", "real");
   assert.deepEqual(f.effects, [["open", "real"]]);
 });
+
+test("the home bell opens the dedicated page and Back returns focus without writing data", async () => {
+  const f = fixture(),
+    before = structuredClone(f.c.db),
+    flushes = [];
+  f.c.state.view = "schools";
+  f.modal(false);
+  f.c.flushDrafts = async (options) => flushes.push(options);
+  vm.runInContext("attendanceFollowupState.page = 7", f.c);
+  assert.equal(await f.c.openAttendanceFollowup({ tab: "not-held" }), true);
+  assert.equal(f.c.state.view, "attendance-reminders");
+  assert.equal(vm.runInContext("attendanceFollowupState.tab", f.c), "not-held");
+  assert.equal(vm.runInContext("attendanceFollowupState.page", f.c), 0);
+  assert.equal(f.renders.length, 1);
+  assert.deepEqual(f.effects, ["title-focus"]);
+  await f.c.closeAttendanceFollowup();
+  assert.equal(f.c.state.view, "schools");
+  assert.equal(f.renders.length, 2);
+  assert.deepEqual(f.effects, ["title-focus", "bell-focus"]);
+  assert.equal(flushes.length, 2);
+  assert.ok(flushes.every((options) => options.strict === true));
+  assert.deepEqual(f.c.db, before);
+  assert.equal(f.saves.length, 0);
+});
+
+test("entering the follow-up page recovers from an earlier failed writer and resets its list scope", async () => {
+  const f = fixture();
+  f.c.state.view = "schools";
+  f.modal(false);
+  f.c.writer = Promise.reject(Error("earlier rolled-back write"));
+  vm.runInContext(
+    "attendanceFollowupState.tab = 'not-held'; attendanceFollowupState.page = 9",
+    f.c,
+  );
+  assert.equal(await f.c.openAttendanceFollowup({ tab: "unsupported" }), true);
+  assert.equal(f.c.state.view, "attendance-reminders");
+  assert.equal(vm.runInContext("attendanceFollowupState.tab", f.c), "pending");
+  assert.equal(vm.runInContext("attendanceFollowupState.page", f.c), 0);
+  assert.equal(f.saves.length, 0);
+});
+
+test("a modal that refuses to close prevents follow-up navigation without changing list scope", async () => {
+  const f = fixture();
+  f.c.state.view = "schools";
+  f.c.closeModal = () => {};
+  vm.runInContext("attendanceFollowupState.page = 4", f.c);
+  assert.equal(await f.c.openAttendanceFollowup({ tab: "not-held" }), false);
+  assert.equal(f.c.state.view, "schools");
+  assert.equal(vm.runInContext("attendanceFollowupState.page", f.c), 4);
+  assert.equal(vm.runInContext("attendanceFollowupState.tab", f.c), "pending");
+  assert.equal(f.renders.length, 0);
+  assert.equal(f.saves.length, 0);
+  assert.deepEqual(f.effects, []);
+});
+
+for (const direction of ["enter", "leave"])
+  test(`follow-up ${direction} rejects stale origins after flushing and preserves the current route`, async (t) => {
+    for (const [label, mutate] of [
+      ["installation", (f) => (f.c.installationToken = "replacement")],
+      ["connection", (f) => (f.c.connection = {})],
+      ["database", (f) => (f.c.db = structuredClone(f.c.db))],
+      ["workspace", (f) => (f.c.workspace.id = "another")],
+      ["view", (f) => (f.c.state.view = "reports")],
+      ["not ready", (f) => (f.c.ready = false)],
+      ["file mode", (f) => (f.c.fileMode = true)],
+      ["reset", (f) => (f.c.resetBusy = true)],
+      ["loading", (f) => (f.c.periodLoading = true)],
+      ["retired connection", (f) => (f.c.connectionRetired = true)],
+      ["blocked workspace", (f) => (f.c.blocked = true)],
+      [
+        "authentication",
+        (f) => {
+          f.c.db.settings.password = "password";
+          f.c.isAuthenticated = false;
+        },
+      ],
+    ])
+      await t.test(label, async () => {
+        const f = fixture();
+        f.c.state.view =
+          direction === "enter" ? "schools" : "attendance-reminders";
+        f.modal(false);
+        f.c.flushDrafts = async (options) => {
+          assert.equal(options.strict, true);
+          mutate(f);
+        };
+        await assert.rejects(
+          direction === "enter"
+            ? f.c.openAttendanceFollowup()
+            : f.c.closeAttendanceFollowup(),
+        );
+        assert.equal(
+          f.c.state.view,
+          label === "view"
+            ? "reports"
+            : direction === "enter"
+              ? "schools"
+              : "attendance-reminders",
+        );
+        assert.equal(f.renders.length, 0);
+        assert.equal(f.saves.length, 0);
+        assert.deepEqual(f.effects, []);
+      });
+  });
+
+test("entry rechecks the origin after awaiting an outstanding writer rather than opening a replaced workspace", async () => {
+  const f = fixture();
+  let release;
+  f.c.state.view = "schools";
+  f.modal(false);
+  f.c.writer = new Promise((resolve) => (release = resolve));
+  const entry = f.c.openAttendanceFollowup();
+  await new Promise(setImmediate);
+  assert.equal(f.c.state.view, "schools");
+  assert.equal(f.renders.length, 0);
+  f.c.connection = {};
+  release();
+  await assert.rejects(entry);
+  assert.equal(f.c.state.view, "schools");
+  assert.equal(f.renders.length, 0);
+  assert.equal(f.saves.length, 0);
+});
+
+test("follow-up tabs and page buttons refresh the visible page interactively without writes", async () => {
+  const f = fixture(),
+    flushes = [],
+    before = structuredClone(f.c.db);
+  f.modal(false);
+  f.c.flushDrafts = async (options) => flushes.push(options);
+  vm.runInContext("attendanceFollowupState.page = 8", f.c);
+  await f.c.setAttendanceFollowupTab({
+    isConnected: true,
+    dataset: { attendanceFollowupTab: "not-held" },
+  });
+  assert.equal(f.reminderRenders.at(-1).options.tab, "not-held");
+  assert.equal(f.reminderRenders.at(-1).options.page, 0);
+  await f.c.pageAttendanceReminders({
+    isConnected: true,
+    dataset: { page: "2" },
+    closest: (selector) =>
+      selector === "#attendanceReminderRegion" ? f.region : null,
+  });
+  assert.equal(f.reminderRenders.at(-1).options.tab, "not-held");
+  assert.equal(f.reminderRenders.at(-1).options.page, 2);
+  await f.c.setAttendanceFollowupTab({
+    isConnected: true,
+    dataset: { attendanceFollowupTab: "pending" },
+  });
+  assert.equal(f.reminderRenders.at(-1).options.tab, "pending");
+  assert.equal(f.reminderRenders.at(-1).options.page, 0);
+  assert.equal(flushes.length, 3);
+  assert.ok(flushes.every((options) => options.strict === true));
+  assert.deepEqual(f.c.db, before);
+  assert.equal(f.saves.length, 0);
+  assert.deepEqual(f.effects, ["title-focus"]);
+});
+
+test("invalid or detached follow-up tabs and page tokens never scan or mutate records", async () => {
+  for (const [action, values] of [
+    [
+      "setAttendanceFollowupTab",
+      [
+        { dataset: { attendanceFollowupTab: "unknown" }, isConnected: true },
+        { dataset: { attendanceFollowupTab: "pending" }, isConnected: false },
+      ],
+    ],
+    [
+      "pageAttendanceReminders",
+      ["", "-1", "1.5", "1;wipe()", "10000"].map((page) => ({
+        dataset: { page },
+        isConnected: true,
+      })),
+    ],
+  ])
+    for (const button of values) {
+      const f = fixture(),
+        before = structuredClone(f.c.db);
+      let reads = 0;
+      f.modal(false);
+      f.c.readAnnualRecordSets = async () => {
+        reads++;
+        throw Error("must not scan");
+      };
+      button.closest = (selector) =>
+        selector === "#attendanceReminderRegion" ? f.region : null;
+      await assert.rejects(f.c[action](button));
+      assert.equal(reads, 0);
+      assert.deepEqual(f.c.db, before);
+      assert.equal(f.saves.length, 0);
+    }
+  const f = fixture();
+  f.c.state.view = "schools";
+  await assert.rejects(
+    f.c.setAttendanceFollowupTab({
+      dataset: { attendanceFollowupTab: "not-held" },
+      isConnected: true,
+    }),
+  );
+  assert.equal(f.saves.length, 0);
+});
+
+async function pageHistoryFixture() {
+  const f = await reasonEditorFixture();
+  f.modal(false);
+  f.region.firstElementChild = { isConnected: true };
+  f.editButton.closest = (selector) =>
+    selector === "#attendanceReminderRegion" ? f.region : null;
+  vm.runInContext("attendanceFollowupState.tab = 'not-held'", f.c);
+  return f;
+}
+
+test("the dedicated not-held page opens a fresh reason editor and returns to the same page after saving", async () => {
+  const f = await pageHistoryFixture(),
+    before = structuredClone(f.c.db);
+  assert.equal(await f.c.editAttendanceReminderReason(f.editButton), true);
+  assert.deepEqual(f.c.db, before);
+  assert.equal(f.saves.length, 0);
+  f.cancellationReason.value = "official_holiday";
+  f.cancellationDetail.value = "تعطیلی رسمی";
+  assert.equal(await f.c.saveAttendanceReminderReason(), true);
+  assert.equal(f.c.state.view, "attendance-reminders");
+  assert.equal(
+    f.c.document.getElementById("modal").classList.contains("hidden"),
+    true,
+  );
+  assert.equal(f.region.innerHTML, "reminders rendered");
+  const expected = structuredClone(before);
+  Object.assign(expected.notHeldSessions[0], {
+    reason: "official_holiday",
+    reasonDetail: "تعطیلی رسمی",
+  });
+  assert.deepEqual(structuredClone(f.c.db), expected);
+  assert.deepEqual(f.saves[0].data, expected);
+  assert.equal(f.saves.length, 1);
+  assert.equal(f.reminderRenders.at(-1).options.tab, "not-held");
+});
+
+test("restoring one marker on the dedicated page stays on that page without fabricating or altering sessions", async () => {
+  const f = await pageHistoryFixture(),
+    before = structuredClone(f.c.db);
+  assert.equal(await f.c.restoreAttendanceReminder(f.editButton), true);
+  const expected = structuredClone(before);
+  expected.notHeldSessions = expected.notHeldSessions.filter(
+    (marker) => marker.id !== f.marker.id,
+  );
+  assert.deepEqual(f.c.db, expected);
+  assert.equal(f.c.state.view, "attendance-reminders");
+  assert.equal(
+    f.c.document.getElementById("modal").classList.contains("hidden"),
+    true,
+  );
+  assert.equal(f.region.innerHTML, "reminders rendered");
+  assert.equal(f.saves.length, 1);
+  assert.equal(f.reminderRenders.at(-1).options.tab, "not-held");
+});
+
+for (const action of [
+  "editAttendanceReminderReason",
+  "restoreAttendanceReminder",
+])
+  test(`page ${action} rejects a changed list while its fresh snapshot is read`, async (t) => {
+    for (const [label, mutate] of [
+      ["detached button", (f) => (f.editButton.isConnected = false)],
+      [
+        "detached list",
+        (f) => (f.region.firstElementChild.isConnected = false),
+      ],
+      [
+        "replaced list",
+        (f) => (f.region.firstElementChild = { isConnected: true }),
+      ],
+      [
+        "wrong tab",
+        (f) => vm.runInContext("attendanceFollowupState.tab = 'pending'", f.c),
+      ],
+      ["new modal", (f) => f.modal(true)],
+      ["changed view", (f) => (f.c.state.view = "reports")],
+    ])
+      await t.test(label, async () => {
+        const f = await pageHistoryFixture(),
+          before = structuredClone(f.c.db);
+        f.c.readAnnualRecordSets = async () => {
+          mutate(f);
+          return { periods: [{ ...f.c.workspace }], recordSets: [f.c.db] };
+        };
+        await assert.rejects(f.c[action](f.editButton));
+        assert.deepEqual(f.c.db, before);
+        assert.equal(f.saves.length, 0);
+        assert.equal(f.reminderRenders.length, 0);
+      });
+  });

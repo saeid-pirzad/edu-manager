@@ -164,7 +164,94 @@ function inspectFieldFocusRing(element) {
   return { shadow, alpha, spread, visible: alpha > 0 && spread >= 3 };
 }
 
-async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
+function inspectHistoryPageCards() {
+  const root = document.querySelector(".attendance-followup-page"),
+    panel = root.querySelector(".attendance-followup-panel"),
+    rect = (element) => {
+      const r = element.getBoundingClientRect();
+      return {
+        left: r.left,
+        right: r.right,
+        top: r.top,
+        bottom: r.bottom,
+        width: r.width,
+        height: r.height,
+      };
+    },
+    inside = (part, box) =>
+      part.left >= box.left - 1 &&
+      part.right <= box.right + 1 &&
+      part.top >= box.top - 1 &&
+      part.bottom <= box.bottom + 1,
+    overlaps = (a, b) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1,
+    rows = [...panel.querySelectorAll(".attendance-reminder-history-item")].map(
+      (row) => {
+        const box = rect(row),
+          style = getComputedStyle(row),
+          parts = [
+            ...row.querySelectorAll(
+              ".attendance-reminder-history-meta,.attendance-reminder-history-identity,.attendance-reminder-school,.attendance-reminder-history-reason,.attendance-reminder-history-actions",
+            ),
+          ],
+          boxes = parts.map(rect),
+          buttons = [...row.querySelectorAll("button")];
+        return {
+          box,
+          inside:
+            inside(box, rect(panel)) &&
+            boxes.every((part) => inside(part, box)),
+          overlap: boxes.some((part, index) =>
+            boxes.slice(index + 1).some((other) => overlaps(part, other)),
+          ),
+          clipped: parts.some(
+            (part) => part.scrollWidth > part.clientWidth + 1,
+          ),
+          border: [
+            style.borderTopWidth,
+            style.borderRightWidth,
+            style.borderBottomWidth,
+            style.borderLeftWidth,
+          ],
+          backgrounds: style.backgroundColor,
+          reason: !!row.querySelector(
+            ".attendance-reminder-history-reason .attendance-cancellation-reason",
+          ),
+          buttons: buttons.map((button) => ({
+            height: rect(button).height,
+            inside: inside(rect(button), box),
+            disabled: button.disabled,
+            clipped: button.scrollWidth > button.clientWidth + 1,
+            label: button.textContent.trim(),
+            aria: button.getAttribute("aria-label"),
+            action: button.dataset.workspaceAction,
+            key: button.dataset.key,
+            workspace: button.dataset.workspace,
+          })),
+        };
+      },
+    ),
+    scrollable = [
+      panel,
+      ...panel.querySelectorAll(
+        ".attendance-reminder-history-groups,.attendance-reminder-scroll,.attendance-reminder-items,.attendance-reminder-history-day",
+      ),
+    ];
+  return {
+    width: innerWidth,
+    overflow:
+      document.documentElement.scrollWidth > innerWidth + 1 ||
+      root.scrollWidth > root.clientWidth + 1,
+    nestedScroll: scrollable.some((element) =>
+      ["auto", "scroll"].includes(getComputedStyle(element).overflowY),
+    ),
+    pending: panel.querySelectorAll(".attendance-reminder-item").length,
+    rows,
+  };
+}
+
+async function run({ cdp, evaluate, cases, delay }) {
   const directory = fs.mkdtempSync(
       path.join(os.tmpdir(), "edu-attendance-reminders-"),
     ),
@@ -196,6 +283,42 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
         const backup=await EduV24.snapshotInstallation();
         return JSON.stringify({data:db,stores:backup.stores,reportDrafts:backup.reportDrafts,gradeDrafts:backup.gradeDrafts});
       })()`),
+    checkHistoryPageCards = async (id, expected) => {
+      const layout = await call(inspectHistoryPageCards);
+      check(
+        id,
+        !layout.overflow &&
+          !layout.nestedScroll &&
+          layout.pending === 0 &&
+          layout.rows.length === expected &&
+          layout.rows.every(
+            (row) =>
+              row.inside &&
+              !row.overlap &&
+              !row.clipped &&
+              row.reason &&
+              row.box.height <= (layout.width <= 600 ? 220 : 160) &&
+              row.border.every((width) => width === "1px") &&
+              Math.abs(row.box.width - layout.rows[0].box.width) <= 1 &&
+              row.backgrounds === layout.rows[0].backgrounds &&
+              row.buttons.length === 2 &&
+              row.buttons.every(
+                (button) =>
+                  !button.disabled &&
+                  button.inside &&
+                  !button.clipped &&
+                  button.height >= 44 &&
+                  button.key &&
+                  button.workspace &&
+                  button.aria &&
+                  (button.action === "attendance-reminder-reason-edit"
+                    ? button.label === "اصلاح علت"
+                    : button.label === "بازگرداندن"),
+              ),
+          ),
+        layout,
+      );
+    },
     setCancellation = (reason = "exam", detail = "") =>
       evaluate(`(()=>{
         const reason=document.getElementById('attendanceCancellationReason'),
@@ -581,28 +704,27 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       }
       check("REASON_EDITOR_VIEW_NO_WRITES", before === (await signature()));
     },
-    footerLayouts = async () => {
+    tabLayouts = async () => {
       const before = await signature();
       for (const scenario of [
-        { name: "BOTH", actions: ["all", "not-held"] },
-        { name: "STRESS", actions: ["all", "not-held"], count: 1000 },
-        { name: "ALL_ONLY", actions: ["all"], count: 1000 },
-        { name: "HISTORY_ONLY", actions: ["not-held"], count: 1000 },
+        { name: "BOTH", pending: 4, history: 1 },
+        { name: "STRESS", pending: 1000, history: 1000, tab: "not-held" },
+        { name: "PENDING_ONLY", pending: 1000, history: 0 },
+        { name: "HISTORY_ONLY", pending: 0, history: 1000, tab: "not-held" },
       ]) {
-        if (scenario.count)
-          await evaluate(`(()=>{
-            const source=${JSON.stringify(reminderViewSource)},
-              render=new Function('workspace','esc','faDate','EduIcons','model',
-                source+'\\nreturn renderAttendanceReminders(model);'),
-              items=Array.from({length:1000},(_,index)=>({
-                key:'footer-layout-'+index,date:${JSON.stringify(fixture.date)},period:0,kind:'missing',
-                schoolName:'هنرستان آزمایشی',className:'کلاس آزمایشی',lessonName:'درس آزمایشی'}));
-            document.getElementById('attendanceReminderRegion').innerHTML=
-              render(null,esc,faDate,EduIcons,{start:${JSON.stringify(fixture.prior)},
-                end:${JSON.stringify(fixture.date)},
-                items:${scenario.actions.includes("all") ? "items" : "[]"},
-                notHeld:${scenario.actions.includes("not-held") ? "Array.from({length:1000},(_,id)=>({id}))" : "[]"}});
-          })()`);
+        await evaluate(`(()=>{
+          const source=${JSON.stringify(reminderViewSource)},
+            render=new Function('workspace','esc','faDate','EduIcons','model','tab',
+              source+'\\nreturn renderAttendanceReminders(model,{tab});'),
+            items=Array.from({length:1000},(_,index)=>({
+              key:'tab-layout-'+index,id:'history-layout-'+index,date:${JSON.stringify(fixture.date)},period:0,kind:'missing',
+              sourcePeriodId:EduV24.test.getState().workspace.id,reason:'exam',reasonDetail:'امتحان پایان نوبت',
+              schoolName:'هنرستان آزمایشی',className:'کلاس آزمایشی',lessonName:'درس آزمایشی'}));
+          document.getElementById('attendanceReminderRegion').innerHTML=render(
+            EduV24.test.getState().workspace,esc,faDate,EduIcons,
+            {start:${JSON.stringify(fixture.prior)},end:${JSON.stringify(fixture.date)},
+              items:items.slice(0,${scenario.pending}),notHeld:items.slice(0,${scenario.history})},${JSON.stringify(scenario.tab || "pending")});
+        })()`);
         for (const width of [320, 360, 390, 768, 1024, 1280]) {
           await cdp("Emulation.setDeviceMetricsOverride", {
             width,
@@ -610,130 +732,111 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
             deviceScaleFactor: 1,
             mobile: false,
           });
-          await delay(100);
-          await evaluate(
-            "document.querySelector('#attendanceReminderRegion .attendance-reminders-footer').scrollIntoView({block:'center'})",
-          );
+          await evaluate("scrollTo(0,0)");
+          await delay(80);
           const layout = await evaluate(`(()=>{
             const root=document.getElementById('attendanceReminderRegion'),
-              footer=root.querySelector('.attendance-reminders-footer'),
-              actions=footer.querySelector('.attendance-reminders-footer-actions'),
-              buttons=[...footer.querySelectorAll('button')],hint=footer.querySelector('small'),
+              tabs=root.querySelector('.attendance-followup-tabs'),
               rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}},
-              inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1,
-              overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1,
-              box=rect(footer),buttonsLayout=buttons.map(button=>{
-                const label=button.querySelector('.attendance-reminders-action-label'),
-                  count=button.querySelector('.attendance-reminders-action-count'),
-                  icon=button.querySelector('svg'),buttonBox=rect(button),
-                  parts=[...(icon?.getClientRects().length?[icon]:[]),label,count].filter(Boolean).map(rect),
-                  range=label&&document.createRange();
-                if(range)range.selectNodeContents(label);
-                return {action:button.dataset.workspaceAction,text:button.textContent.trim(),
-                  label:label?.textContent.trim(),count:count?.textContent.trim(),rect:buttonBox,
-                  enabled:!button.disabled,inside:inside(buttonBox,box),
-                  clipped:button.scrollWidth>button.clientWidth+1,
-                  completeLabel:!!label&&getComputedStyle(label).textOverflow!=='ellipsis'&&
-                    label.scrollWidth<=label.clientWidth+1&&[...range.getClientRects()].every(r=>inside(r,buttonBox)),
-                  structure:!!label&&!!count&&!!icon&&button.dataset.uiIcon==='none',
-                  partsInside:parts.every(p=>inside(p,buttonBox)),
-                  partsOverlap:parts.some((p,index)=>parts.slice(index+1).some(q=>overlap(p,q)))};
+              box=rect(tabs),buttons=[...tabs.querySelectorAll('button')].map(button=>{
+                const r=rect(button),label=button.querySelector('span'),count=button.querySelector('bdi');
+                return {tab:button.dataset.attendanceFollowupTab,label:label?.textContent.trim(),
+                  count:count?.textContent.trim(),pressed:button.getAttribute('aria-pressed'),
+                  enabled:!button.disabled,rect:r,clipped:button.scrollWidth>button.clientWidth+1,
+                  inside:r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1,
+                  controlled:button.getAttribute('aria-controls')==='attendanceFollowupPanel'};
               });
-            return {width:innerWidth,scenario:${JSON.stringify(scenario.name)},
-              pageOverflow:document.documentElement.scrollWidth>innerWidth+1,
-              rootOverflow:root.scrollWidth>root.clientWidth+1,footerOverflow:footer.scrollWidth>footer.clientWidth+1,
-              actionsInside:!!actions&&inside(rect(actions),box),buttons:buttonsLayout,
-              sameRow:buttonsLayout.length===2&&Math.abs(buttonsLayout[0].rect.top-buttonsLayout[1].rect.top)<1,
-              equalHeight:buttonsLayout.length===2&&Math.abs(buttonsLayout[0].rect.height-buttonsLayout[1].rect.height)<1,
-              equalWidth:buttonsLayout.length===2&&Math.abs(buttonsLayout[0].rect.width-buttonsLayout[1].rect.width)<1,
-              singleFillsActions:buttonsLayout.length===1&&!!actions&&Math.abs(buttonsLayout[0].rect.width-rect(actions).width)<1,
-              noOverlap:buttonsLayout.length===2&&!overlap(buttonsLayout[0].rect,buttonsLayout[1].rect),
-              hintOwnLine:!hint||buttonsLayout.every(button=>rect(hint).top>=button.rect.bottom-1),
-              hint:hint&&{text:hint.textContent.trim(),rect:rect(hint),inside:inside(rect(hint),box)}};
+            return {overflow:document.documentElement.scrollWidth>innerWidth+1,
+              rootOverflow:root.scrollWidth>root.clientWidth+1,buttons,
+              sameRow:Math.abs(buttons[0].rect.top-buttons[1].rect.top)<1,
+              noOverlap:buttons[0].rect.right<=buttons[1].rect.left+1||buttons[1].rect.right<=buttons[0].rect.left+1,
+              rows:root.querySelectorAll('.attendance-reminder-item').length,
+              historyRows:root.querySelectorAll('.attendance-reminder-history-item').length,
+              modal:!document.getElementById('modal').classList.contains('hidden')};
           })()`);
-          if (!baselineFooter)
-            check(
-              "FOOTER_" + scenario.name + "_" + width,
-              !layout.pageOverflow &&
-                !layout.rootOverflow &&
-                !layout.footerOverflow &&
-                layout.actionsInside &&
-                (scenario.actions.length === 1
-                  ? width > 600 || layout.singleFillsActions
-                  : layout.sameRow &&
-                    layout.equalHeight &&
-                    layout.equalWidth &&
-                    layout.noOverlap) &&
-                (width > 600 || layout.hintOwnLine) &&
-                (!layout.hint || layout.hint.inside) &&
-                layout.buttons.length === scenario.actions.length &&
-                layout.buttons.every(
-                  (button) =>
-                    button.enabled &&
-                    button.inside &&
-                    !button.clipped &&
-                    button.completeLabel &&
-                    button.structure &&
-                    button.partsInside &&
-                    !button.partsOverlap &&
-                    button.rect.height >= 44 &&
-                    (!scenario.count || button.count === "۱٬۰۰۰"),
-                ) &&
-                layout.buttons.every(
-                  (button, index) =>
-                    button.action ===
-                      "attendance-reminders-" + scenario.actions[index] &&
-                    button.label ===
-                      (scenario.actions[index] === "all"
-                        ? "همهٔ موارد"
-                        : "برگزارنشده‌ها"),
-                ),
-              layout,
-            );
-          else console.log("Footer baseline: " + JSON.stringify(layout));
-          await evaluate(
-            "document.querySelector('#attendanceReminderRegion .attendance-reminders-footer button').focus({preventScroll:true})",
+          check(
+            "TABS_" + scenario.name + "_" + width,
+            !layout.overflow &&
+              !layout.rootOverflow &&
+              !layout.modal &&
+              layout.sameRow &&
+              layout.noOverlap &&
+              layout.rows ===
+                (scenario.tab === "not-held"
+                  ? 0
+                  : Math.min(10, scenario.pending)) &&
+              layout.historyRows ===
+                (scenario.tab === "not-held"
+                  ? Math.min(10, scenario.history)
+                  : 0) &&
+              layout.buttons.length === 2 &&
+              layout.buttons.every(
+                (button, index) =>
+                  button.enabled &&
+                  button.inside &&
+                  !button.clipped &&
+                  button.controlled &&
+                  button.rect.height >= 44 &&
+                  button.tab === (index === 0 ? "pending" : "not-held") &&
+                  button.label ===
+                    (index === 0 ? "نیازمند رسیدگی" : "برگزارنشده‌ها") &&
+                  button.pressed ===
+                    String(
+                      (index === 0 ? "pending" : "not-held") ===
+                        (scenario.tab || "pending"),
+                    ) &&
+                  button.count ===
+                    (index === 0
+                      ? scenario.pending
+                      : scenario.history
+                    ).toLocaleString("fa-IR"),
+              ),
+            layout,
           );
-          if (scenario.actions.length === 2)
-            for (const type of ["keyDown", "keyUp"])
-              await cdp("Input.dispatchKeyEvent", {
-                type,
-                key: "Tab",
-                code: "Tab",
-                windowsVirtualKeyCode: 9,
-              });
+          if (scenario.tab === "not-held")
+            await checkHistoryPageCards(
+              "COMPACT_HISTORY_STRESS_" + scenario.name + "_" + width,
+              10,
+            );
+          await evaluate(
+            "document.querySelector('[data-attendance-followup-tab=pending]').focus({preventScroll:true})",
+          );
+          for (const type of ["keyDown", "keyUp"])
+            await cdp("Input.dispatchKeyEvent", {
+              type,
+              key: "Tab",
+              code: "Tab",
+              windowsVirtualKeyCode: 9,
+            });
           const focus = await evaluate(`(()=>{
             const button=document.activeElement,style=getComputedStyle(button);
-            return {action:button.dataset.workspaceAction,visible:button.getClientRects().length>0,
-              focusVisible:button.matches(':focus-visible'),outline:style.outlineStyle,
-              outlineWidth:parseFloat(style.outlineWidth)};
+            return {tab:button.dataset.attendanceFollowupTab,visible:button.getClientRects().length>0,
+              focusVisible:button.matches(':focus-visible'),outline:style.outlineStyle,width:parseFloat(style.outlineWidth)};
           })()`);
-          if (!baselineFooter)
-            check(
-              "FOOTER_KEYBOARD_" + scenario.name + "_" + width,
-              focus.action ===
-                "attendance-reminders-" + scenario.actions.at(-1) &&
-                focus.visible &&
-                focus.focusVisible &&
-                focus.outline !== "none" &&
-                focus.outlineWidth >= 2,
-              focus,
-            );
+          check(
+            "TABS_KEYBOARD_" + scenario.name + "_" + width,
+            focus.tab === "not-held" &&
+              focus.visible &&
+              focus.focusVisible &&
+              focus.outline !== "none" &&
+              focus.width >= 2,
+            focus,
+          );
           const shot = await cdp("Page.captureScreenshot", { format: "png" });
           fs.writeFileSync(
             path.join(
               directory,
-              `footer-${baselineFooter ? "baseline" : "updated"}-${scenario.name.toLowerCase()}-${width}.png`,
+              `tabs-${scenario.name.toLowerCase()}-${width}.png`,
             ),
             Buffer.from(shot.data, "base64"),
           );
         }
       }
-      await evaluate("goSchools()");
+      await evaluate("__attendanceGoFollowup()");
       await wait(
-        "!!document.querySelector('#attendanceReminderRegion [data-workspace-action=attendance-reminders-not-held]')",
+        "!!document.querySelector('[data-attendance-followup-tab=not-held]')",
       );
-      check("FOOTER_LAYOUT_NO_WRITES", before === (await signature()));
+      check("TABS_LAYOUT_NO_WRITES", before === (await signature()));
     },
     orderedHistoryProbe = async () => {
       const before = await signature(),
@@ -856,7 +959,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
             id:'boundary-'+String(index).padStart(3,'0'),period:0,
             className:'کلاس '+String(index).padStart(3,'0'),
             date:index<45?'2026-11-06':index<55?'2026-11-05':'2026-11-04'})).reverse(),
-            before=JSON.stringify(rows),pages=[0,1,2].map(page=>{
+            before=JSON.stringify(rows),pages=Array.from({length:11},(_,page)=>{
               showModal('جلسات برگزارنشده',__attendanceHistoryProbeRender(rows,page));
               const root=document.querySelector('.attendance-reminder-history');
               return {dates:[...root.querySelectorAll('.attendance-reminder-history-day')].map(group=>group.dataset.date),
@@ -868,9 +971,17 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
           "HISTORY_DATE_GROUP_PAGE_BOUNDARY",
           pagination.unchanged &&
             JSON.stringify(pagination.pages.map((page) => page.keys.length)) ===
-              JSON.stringify([50, 50, 5]) &&
-            JSON.stringify(pagination.pages.map((page) => page.dates)) ===
+              JSON.stringify([...Array(10).fill(10), 5]) &&
+            JSON.stringify(
+              [
+                pagination.pages[0],
+                pagination.pages[4],
+                pagination.pages[5],
+                pagination.pages[10],
+              ].map((page) => page.dates),
+            ) ===
               JSON.stringify([
+                ["2026-11-06"],
                 ["2026-11-06", "2026-11-05"],
                 ["2026-11-05", "2026-11-04"],
                 ["2026-11-04"],
@@ -896,12 +1007,126 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
   await require("./browser-ready.cjs")({ cdp, evaluate, delay });
   const original = await evaluate("EduV24.snapshotInstallation()");
   const fixture = await call(seedReminders);
+  const navigationSource = `(()=>{
+    globalThis.__attendanceGoFollowup=async()=>{
+      closeModal();goSchools();
+      for(let attempt=0;attempt<150;attempt++){
+        const bell=document.getElementById('attendanceReminderBell');
+        if(bell?.dataset.state==='ready'&&!bell.disabled){bell.click();break;}
+        await new Promise(resolve=>setTimeout(resolve,30));
+      }
+      for(let attempt=0;attempt<150;attempt++){
+        if(document.querySelector('.attendance-followup-page .attendance-followup-content'))return;
+        await new Promise(resolve=>setTimeout(resolve,30));
+      }
+      throw Error('Follow-up route was not ready');
+    };
+    globalThis.__attendanceLegacyList=notHeld=>{
+      goSchools();
+      const button=document.createElement('button');
+      button.dataset.workspaceAction=notHeld?'attendance-reminders-not-held':'attendance-reminders-all';
+      document.getElementById('app').append(button);button.click();button.remove();
+    };
+  })()`;
+  await cdp("Page.addScriptToEvaluateOnNewDocument", {
+    source: navigationSource,
+  });
+  await evaluate(navigationSource);
   try {
+    await wait(
+      "document.getElementById('attendanceReminderBell')?.dataset.state==='ready'",
+    );
+    const navigationBefore = await signature();
+    const expectedPending = await evaluate(
+      "(async()=>{const parts=EduV24.validateFullBackup(await EduV24.snapshotInstallation()).map(part=>({period:part.period,data:part.data})),workspace=EduV24.test.getState().workspace;return EduAttendanceReminders.build(db,{year:workspace.year,today:todayISO(),workspaceId:workspace.id,parts}).items.length})()",
+    );
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await cdp("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await cdp("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+      });
+      await evaluate("scrollTo(0,0)");
+      await delay(80);
+      const home = await evaluate(`(()=>{
+        const bell=document.getElementById('attendanceReminderBell'),hero=document.querySelector('.schools-welcome'),
+          r=bell.getBoundingClientRect(),h=hero.getBoundingClientRect(),badge=bell.querySelector('bdi'),b=badge.getBoundingClientRect(),
+          icon=bell.querySelector('.attendance-reminder-bell-icon');
+        return {state:bell.dataset.state,pending:bell.dataset.pending,count:badge.textContent,
+          label:bell.getAttribute('aria-label'),inside:bell.parentElement===hero&&r.left>=h.left&&r.right<=h.right&&r.top>=h.top&&r.bottom<=h.bottom,
+          topLeft:r.left<h.left+h.width/2&&r.top<h.top+h.height/2,leftGap:r.left-h.left,topGap:r.top-h.top,
+          size:r.width>=44&&r.height>=44,badgeVisible:b.width>0&&b.height>0&&b.left>=h.left&&b.right<=h.right,
+          overflow:document.documentElement.scrollWidth>innerWidth+1,rows:document.querySelectorAll('#attendanceReminderRegion,.attendance-reminder-item').length,
+          animation:getComputedStyle(icon).animationName,iterations:getComputedStyle(icon).animationIterationCount};
+      })()`);
+      check(
+        "HOME_BELL_" + width,
+        home.state === "ready" &&
+          home.pending === "true" &&
+          home.count ===
+            (expectedPending > 99
+              ? "۹۹+"
+              : expectedPending.toLocaleString("fa-IR")) &&
+          home.label.includes(expectedPending.toLocaleString("fa-IR")) &&
+          home.inside &&
+          home.topLeft &&
+          Math.abs(home.leftGap - (width <= 600 ? 13 : 17)) <= 1 &&
+          Math.abs(home.topGap - (width <= 600 ? 13 : 17)) <= 1 &&
+          home.size &&
+          home.badgeVisible &&
+          !home.overflow &&
+          home.rows === 0 &&
+          home.animation === "attendance-followup-ring" &&
+          home.iterations === "infinite",
+        home,
+      );
+      await cdp("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+      });
+      check(
+        "HOME_REDUCED_MOTION_" + width,
+        await evaluate(
+          "getComputedStyle(document.querySelector('.attendance-reminder-bell-icon')).animationName==='none'",
+        ),
+      );
+      const shot = await cdp("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(
+        path.join(directory, `home-bell-${width}.png`),
+        Buffer.from(shot.data, "base64"),
+      );
+    }
+    await cdp("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+    });
+    const zero = await evaluate(`(()=>{
+      const bell=document.getElementById('attendanceReminderBell');
+      const render=new Function('button','model','workspace','esc','faDate','EduIcons',${JSON.stringify(reminderViewSource)}+'\\npaintAttendanceReminderBell(button,{model});');
+      render(bell,{items:[],notHeld:[{id:'synthetic-history-only'}]},EduV24.test.getState().workspace,esc,faDate,EduIcons);
+      return {text:bell.querySelector('bdi').textContent,pending:bell.dataset.pending,
+        label:bell.getAttribute('aria-label'),animation:getComputedStyle(bell.querySelector('.attendance-reminder-bell-icon')).animationName};
+    })()`);
+    check(
+      "HOME_ZERO_EXCLUDES_NOT_HELD",
+      zero.text === "۰" &&
+        zero.pending === "false" &&
+        zero.label.includes("موردی برای رسیدگی نیست") &&
+        zero.animation === "none",
+      zero,
+    );
+    await evaluate("goSchools()");
+    await wait(
+      "document.getElementById('attendanceReminderBell')?.dataset.state==='ready'",
+    );
+    await click("attendance-reminders-open");
     await wait(
       "!!document.querySelector('#attendanceReminderRegion .attendance-reminders')",
     );
     const initial = await evaluate(`({
-      placement: document.querySelector('.schools-welcome').nextElementSibling.id === 'attendanceReminderRegion',
+      placement: state.view==='attendance-reminders'&&!!document.querySelector('.attendance-followup-page #attendanceReminderRegion')&&!document.querySelector('.schools-welcome'),
       count: document.querySelectorAll('#attendanceReminderRegion .attendance-reminder-item').length,
       incomplete: !!document.querySelector('#attendanceReminderRegion .is-incomplete'),
       selected: [...document.querySelectorAll('#attendanceReminderRegion [data-key]')].some(b=>b.dataset.key===__attendanceFixture.key),
@@ -911,12 +1136,46 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
     check(
       "PLACEMENT_AND_YEAR_SCOPE",
       initial.placement &&
-        initial.count === 3 &&
+        initial.count === Math.min(10, expectedPending) &&
         initial.incomplete &&
         initial.selected &&
         !initial.peerDuplicated &&
         initial.range.includes("فعلی"),
       initial,
+    );
+    await click("attendance-reminders-home");
+    await wait(
+      "document.getElementById('attendanceReminderBell')?.dataset.state==='ready'",
+    );
+    const backFocus = await evaluate(
+      "({view:state.view,focus:document.activeElement?.id,disabled:document.getElementById('attendanceReminderBell')?.disabled,region:!!document.getElementById('attendanceReminderRegion')})",
+    );
+    check(
+      "BACK_HOME_FOCUS_NO_WRITES",
+      backFocus.view === "schools" &&
+        backFocus.focus === "attendanceReminderBell" &&
+        !backFocus.disabled &&
+        !backFocus.region &&
+        navigationBefore === (await signature()),
+      backFocus,
+    );
+    await evaluate("document.getElementById('attendanceReminderBell').focus()");
+    for (const type of ["keyDown", "keyUp"])
+      await cdp("Input.dispatchKeyEvent", {
+        type,
+        key: "Enter",
+        code: "Enter",
+        windowsVirtualKeyCode: 13,
+        ...(type === "keyDown" ? { text: "\r", unmodifiedText: "\r" } : {}),
+      });
+    await wait(
+      "!!document.querySelector('.attendance-followup-page #attendanceReminderRegion .attendance-reminder-item')",
+    );
+    check(
+      "KEYBOARD_OPEN_FOCUSES_PAGE",
+      (await evaluate(
+        "document.activeElement.id==='attendanceFollowupTitle'&&document.getElementById('modal').classList.contains('hidden')",
+      )) && navigationBefore === (await signature()),
     );
     for (const width of [320, 390, 768, 1024, 1440]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
@@ -928,7 +1187,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       await evaluate("scrollTo(0,0)");
       await delay(80);
       const layout = await evaluate(`(()=>{
-        const region=document.getElementById('attendanceReminderRegion'),box=region.getBoundingClientRect(),welcome=document.querySelector('.schools-welcome').getBoundingClientRect(),agenda=document.querySelector('.today-agenda').getBoundingClientRect(),
+        const region=document.getElementById('attendanceReminderRegion'),box=region.getBoundingClientRect(),heading=document.querySelector('.attendance-followup-heading').getBoundingClientRect(),
           rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}},
           inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1,
           overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1,
@@ -944,7 +1203,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
               pseudo:['::before','::after'].map(p=>getComputedStyle(button,p).content)};
           });
         return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth+1,
-          afterBanner:box.top>=welcome.bottom-1,beforeAgenda:box.bottom<=agenda.top+1,
+          afterHeading:box.top>=heading.bottom-1,noNestedScroll:getComputedStyle(region.querySelector('.attendance-reminder-items')).overflowY!=='auto',
           top:box.top,bottom:box.bottom,height:box.height,visibility:getComputedStyle(region).visibility,
           inside:[...region.querySelectorAll('button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=box.left-1&&r.right<=box.right+1&&r.height>=44}),
           grid:getComputedStyle(region.querySelector('.attendance-reminder-open')).display,
@@ -957,10 +1216,10 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
           layout.grid === "grid" &&
           layout.height > 100 &&
           layout.visibility === "visible" &&
-          layout.afterBanner &&
-          layout.beforeAgenda &&
+          layout.afterHeading &&
+          layout.noNestedScroll &&
           !layout.headingDecoration &&
-          layout.rows.length === 3 &&
+          layout.rows.length === Math.min(10, expectedPending) &&
           layout.rows.every(
             (row) =>
               row.hasCompactParts &&
@@ -978,10 +1237,43 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       );
       const shot = await cdp("Page.captureScreenshot", { format: "png" });
       fs.writeFileSync(
-        path.join(directory, `dashboard-${width}.png`),
+        path.join(directory, `followup-${width}.png`),
         Buffer.from(shot.data, "base64"),
       );
     }
+    const firstPendingPage = await evaluate(
+      "[...document.querySelectorAll('#attendanceReminderRegion .attendance-reminder-open')].map(button=>button.dataset.key)",
+    );
+    await evaluate(
+      "document.querySelector('#attendanceReminderRegion [data-workspace-action=attendance-reminders-page][data-page=\"1\"]').click()",
+    );
+    await wait(
+      "document.querySelector('#attendanceReminderRegion .attendance-reminder-pagination')?.textContent.includes('صفحهٔ ۲')",
+    );
+    const secondPendingPage = await evaluate(
+      "[...document.querySelectorAll('#attendanceReminderRegion .attendance-reminder-open')].map(button=>button.dataset.key)",
+    );
+    check(
+      "PAGE_PAGINATION_NO_DROPPED_OR_DUPLICATED_ROWS",
+      firstPendingPage.length === 10 &&
+        secondPendingPage.length === Math.min(10, expectedPending - 10) &&
+        !secondPendingPage.some((key) => firstPendingPage.includes(key)) &&
+        navigationBefore === (await signature()),
+      { first: firstPendingPage.length, second: secondPendingPage.length },
+    );
+    await evaluate(
+      "document.querySelector('#attendanceReminderRegion [data-workspace-action=attendance-reminders-page][data-page=\"0\"]').click()",
+    );
+    await wait(
+      "document.querySelector('#attendanceReminderRegion .attendance-reminder-pagination')?.textContent.includes('صفحهٔ ۱')",
+    );
+    check(
+      "PAGE_PAGINATION_BACK_PRESERVES_ORDER",
+      JSON.stringify(firstPendingPage) ===
+        (await evaluate(
+          "JSON.stringify([...document.querySelectorAll('#attendanceReminderRegion .attendance-reminder-open')].map(button=>button.dataset.key))",
+        )),
+    );
     await evaluate(
       "[...document.querySelectorAll('#attendanceReminderRegion [data-key]')].find(b=>b.dataset.key===__attendanceFixture.key).click()",
     );
@@ -1045,9 +1337,9 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       marked,
     );
     await require("./browser-ready.cjs")({ cdp, evaluate, delay });
-    await evaluate("goSchools()");
+    await evaluate("__attendanceGoFollowup()");
     await wait(
-      "!!document.querySelector('[data-workspace-action=attendance-reminders-not-held]')",
+      "!!document.querySelector('[data-attendance-followup-tab=not-held]')",
     );
     const durable = await evaluate(
       "({markers:db.notHeldSessions.length,sessions:db.sessions.length,reason:db.notHeldSessions[0].reason,detail:db.notHeldSessions[0].reasonDetail,missing:!!document.querySelector('#attendanceReminderRegion .attendance-reminder-open[data-key=\"'+db.notHeldSessions[0].date+'|0|reminder-school|reminder-class|reminder-lesson\"]')})",
@@ -1061,10 +1353,120 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
         durable.detail === "امتحان پایان نوبت",
       durable,
     );
-    await footerLayouts();
-    if (baselineFooter) return;
+    const historyPageBefore = await signature();
+    await evaluate(
+      "document.querySelector('[data-attendance-followup-tab=not-held]').click()",
+    );
+    await wait(
+      "!!document.querySelector('.attendance-followup-panel .attendance-reminder-history-item')",
+    );
+    check(
+      "HISTORY_TAB_IN_PAGE_NO_MODAL",
+      (await evaluate(`(()=>{
+      const root=document.querySelector('.attendance-followup-page');
+      return state.view==='attendance-reminders'&&document.getElementById('modal').classList.contains('hidden')&&
+        root.querySelector('[data-attendance-followup-tab=not-held]').getAttribute('aria-pressed')==='true'&&
+        root.querySelectorAll('.attendance-reminder-history-item').length===1&&
+        !root.querySelector('.attendance-reminder-item')&&root.textContent.includes('امتحان پایان نوبت');
+    })()`)) && historyPageBefore === (await signature()),
+    );
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await cdp("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await evaluate("scrollTo(0,0)");
+      await delay(80);
+      await checkHistoryPageCards("COMPACT_HISTORY_REAL_" + width, 1);
+      const shot = await cdp("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(
+        path.join(directory, `history-page-${width}.png`),
+        Buffer.from(shot.data, "base64"),
+      );
+    }
+    check(
+      "COMPACT_HISTORY_VIEW_NO_WRITES",
+      historyPageBefore === (await signature()),
+    );
+    await click("attendance-reminder-reason-edit");
+    await wait(
+      "!!document.querySelector('#modal:not(.hidden) .attendance-cancellation-editor')",
+    );
+    await setCancellation("other", "تغییر آزمایشی که لغو می‌شود");
+    await click("close");
+    await wait(
+      "document.getElementById('modal').classList.contains('hidden')&&!!document.querySelector('.attendance-followup-panel .attendance-reminder-history-item')",
+    );
+    check(
+      "PAGE_REASON_CANCEL_RETURNS_HISTORY_WITHOUT_WRITES",
+      historyPageBefore === (await signature()) &&
+        (await evaluate(
+          "document.querySelector('[data-attendance-followup-tab=not-held]').getAttribute('aria-pressed')==='true'",
+        )),
+    );
+    await evaluate(
+      "document.querySelector('[data-attendance-followup-tab=pending]').click()",
+    );
+    await wait(
+      "!!document.querySelector('.attendance-followup-panel .attendance-reminder-item')",
+    );
+    check(
+      "PENDING_TAB_RESTORES_NO_WRITES",
+      (await evaluate(
+        "!document.querySelector('.attendance-followup-panel .attendance-reminder-history-item')",
+      )) && historyPageBefore === (await signature()),
+    );
+    await evaluate(
+      "document.querySelector('[data-attendance-followup-tab=not-held]').click()",
+    );
+    await wait(
+      "!!document.querySelector('.attendance-followup-panel .attendance-reminder-history-item')",
+    );
+    const pageReasonBefore = await evaluate("structuredClone(db)");
+    await click("attendance-reminder-reason-edit");
+    await wait(
+      "!!document.querySelector('#modal:not(.hidden) .attendance-cancellation-editor')",
+    );
+    await setCancellation("official_holiday", "تعطیلی رسمی آزمایشی");
+    await click("attendance-reminder-reason-save");
+    await wait(
+      "document.getElementById('modal').classList.contains('hidden')&&document.querySelector('.attendance-followup-panel .attendance-cancellation-reason')?.dataset.reason==='official_holiday'",
+    );
+    check(
+      "PAGE_REASON_SAVE_ONLY_SELECTED_MARKER_DURABLE",
+      await evaluate(`(async()=>{
+      const expected=${JSON.stringify(pageReasonBefore)};expected.notHeldSessions[0].reason='official_holiday';expected.notHeldSessions[0].reasonDetail='تعطیلی رسمی آزمایشی';
+      const durable=EduV24.validateFullBackup(await EduV24.snapshotInstallation()).find(part=>part.period.id==='reminder-first').data;
+      return JSON.stringify(db)===JSON.stringify(expected)&&JSON.stringify(durable)===JSON.stringify(db)&&
+        document.querySelector('[data-attendance-followup-tab=not-held]').getAttribute('aria-pressed')==='true';
+    })()`),
+    );
+    await click("attendance-reminder-reason-edit");
+    await wait(
+      "!!document.querySelector('#modal:not(.hidden) .attendance-cancellation-editor')",
+    );
+    await setCancellation("exam", "امتحان پایان نوبت");
+    await click("attendance-reminder-reason-save");
+    await wait(
+      "document.getElementById('modal').classList.contains('hidden')&&document.querySelector('.attendance-followup-panel .attendance-cancellation-reason')?.dataset.reason==='exam'",
+    );
+    check(
+      "PAGE_REASON_RESTORE_ORIGINAL_VALUES",
+      await evaluate(
+        `JSON.stringify(db)===${JSON.stringify(JSON.stringify(pageReasonBefore))}`,
+      ),
+    );
+    await evaluate(
+      "document.querySelector('[data-attendance-followup-tab=pending]').click()",
+    );
+    await wait(
+      "!!document.querySelector('.attendance-followup-panel .attendance-reminder-item')",
+    );
+    await tabLayouts();
     await orderedHistoryProbe();
-    await click("attendance-reminders-not-held");
+    await evaluate("__attendanceLegacyList(true)");
     await wait(
       "!!document.querySelector('[data-workspace-action=attendance-reminder-restore]')",
     );
@@ -1139,7 +1541,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
         emptyHistory.markers === 0,
       emptyHistory,
     );
-    await evaluate("closeModal();goSchools()");
+    await evaluate("closeModal();__attendanceGoFollowup()");
     await wait(
       "!!document.querySelector('#attendanceReminderRegion .is-missing')",
     );
@@ -1165,7 +1567,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       (await evaluate("db.notHeldSessions.length===0")) &&
         (await evaluate("JSON.stringify(db.sessions)")) === beforeFailure,
     );
-    await evaluate("closeModal();goSchools()");
+    await evaluate("closeModal();__attendanceGoFollowup()");
     await wait(
       "!!document.querySelector('#attendanceReminderRegion .is-missing button')",
     );
@@ -1197,6 +1599,12 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
     await wait(
       "!!document.querySelector('.session-workspace[data-session-id=reminder-incomplete]')",
     );
+    check(
+      "EXISTING_SESSION_REMAINS_READ_ONLY",
+      await evaluate(
+        "!!document.querySelector('.session-workspace [data-workspace-action=session-toggle-edit]')&&!document.querySelector('.session-workspace .att-btns .present:not(:disabled)')",
+      ),
+    );
     await evaluate(
       "document.querySelector('[data-workspace-action=session-toggle-edit]').click()",
     );
@@ -1206,7 +1614,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
     await wait(
       "db.sessions.find(s=>s.id==='reminder-incomplete').attendance['reminder-student-b']==='present'&&!EduV24.test.getState().busy",
     );
-    await evaluate("closeModal();goSchools()");
+    await evaluate("closeModal();__attendanceGoFollowup()");
     await wait(
       "!!document.querySelector('#attendanceReminderRegion .attendance-reminders')&&!document.querySelector('#attendanceReminderRegion .is-incomplete')",
     );
@@ -1242,7 +1650,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
         key:[session.date,session.period,session.schoolId,session.classId,session.lessonId].join('|'),
         session:structuredClone(session),originalConfirm:window.confirm,confirmations:[]};
     })()`);
-    await evaluate("closeModal();goSchools()");
+    await evaluate("closeModal();__attendanceGoFollowup()");
     await wait(
       "!![...document.querySelectorAll('#attendanceReminderRegion .is-empty [data-key]')].find(b=>b.dataset.key===__emptyReminderAudit.key)",
     );
@@ -1264,7 +1672,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
     // dialog. The route itself may not silently remove a peer session.
     await evaluate(`(async()=>{
       __emptyReminderAudit.peerBefore=JSON.stringify((await EduV24.snapshotInstallation()).stores);
-      await EduV24.switchPeriod('reminder-second');goSchools();
+      await EduV24.switchPeriod('reminder-second');await __attendanceGoFollowup();
       window.confirm=message=>{__emptyReminderAudit.confirmations.push(String(message));return false};
     })()`);
     await wait(
@@ -1340,7 +1748,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
         failedEmpty.markers === 0,
       failedEmpty,
     );
-    await evaluate("closeModal();goSchools()");
+    await evaluate("closeModal();__attendanceGoFollowup()");
     await wait(
       "!![...document.querySelectorAll('#attendanceReminderRegion .is-empty [data-key]')].find(b=>b.dataset.key===__emptyReminderAudit.key)",
     );
@@ -1399,24 +1807,32 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
     await evaluate(`(async()=>{
       EduV24.previewFullBackup(${JSON.stringify(convertedBackup)});
       document.getElementById('fullRestoreConfirmed').checked=true;
-      await EduV24.restoreFullBackup();goSchools();
+      await EduV24.restoreFullBackup();await __attendanceGoFollowup();
     })()`);
     check(
       "EMPTY_CONVERSION_BACKUP_RESTORE_ROUNDTRIP",
       convertedDB === (await evaluate("JSON.stringify(db)")),
     );
     await wait(
-      "!!document.querySelector('[data-workspace-action=attendance-reminders-not-held]')",
+      "!!document.querySelector('[data-attendance-followup-tab=not-held]')",
     );
-    await click("attendance-reminders-not-held");
+    await evaluate(
+      "document.querySelector('[data-attendance-followup-tab=not-held]').click()",
+    );
     await wait(
       "!!document.querySelector('[data-workspace-action=attendance-reminder-restore]')",
     );
     await click("attendance-reminder-restore");
     await wait(
-      "db.notHeldSessions.length===0&&!EduV24.test.getState().busy&&!!document.querySelector('.attendance-reminder-history .attendance-reminders-empty')",
+      "db.notHeldSessions.length===0&&!EduV24.test.getState().busy&&!!document.querySelector('.attendance-followup-panel .attendance-followup-empty')&&document.getElementById('modal').classList.contains('hidden')",
     );
-    await evaluate("closeModal();goSchools()");
+    check(
+      "PAGE_HISTORY_RESTORE_RETURNS_PENDING_WITHOUT_REVIVING_EMPTY_SESSION",
+      await evaluate(
+        "state.view==='attendance-reminders'&&db.sessions.length===1&&db.sessions[0].id==='reminder-incomplete'&&document.querySelector('[data-attendance-followup-tab=not-held]').getAttribute('aria-pressed')==='true'",
+      ),
+    );
+    await evaluate("closeModal();__attendanceGoFollowup()");
     await wait(
       "!!document.querySelector('#attendanceReminderRegion .is-missing button')",
     );
@@ -1448,7 +1864,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
     await wait(
       "db.sessions.find(s=>s.id===__activityReminderId)?.scores.length===1&&!EduV24.test.getState().busy",
     );
-    await evaluate("closeModal();goSchools()");
+    await evaluate("closeModal();__attendanceGoFollowup()");
     await wait(
       "!!document.querySelector('#attendanceReminderRegion .is-incomplete button')",
     );
@@ -1467,11 +1883,11 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
           Object.keys(session.attendance).length===0&&db.notHeldSessions.length===0;
       })()`),
     );
-    await evaluate("closeModal();goSchools()");
+    await evaluate("closeModal();__attendanceGoFollowup()");
     await wait(
-      "!!document.querySelector('[data-workspace-action=attendance-reminders-all]')",
+      "!!document.querySelector('#attendanceReminderRegion .attendance-followup-content')",
     );
-    await click("attendance-reminders-all");
+    await evaluate("__attendanceLegacyList(false)");
     await wait("!!document.querySelector('.attendance-reminder-list-dialog')");
     for (const [width, height] of [
       [320, 640],
@@ -1511,7 +1927,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
     check(
       "BOUNDED_FULL_LIST",
       await evaluate(
-        "document.querySelectorAll('.attendance-reminder-list-dialog .attendance-reminder-item').length<=50",
+        "document.querySelectorAll('.attendance-reminder-list-dialog .attendance-reminder-item').length===10",
       ),
     );
   } catch (error) {
@@ -1527,6 +1943,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
       if(globalThis.__emptyReminderAudit?.originalConfirm)
         window.confirm=__emptyReminderAudit.originalConfirm;
       delete globalThis.__emptyReminderAudit;delete globalThis.__activityReminderId;
+      delete globalThis.__attendanceGoFollowup;delete globalThis.__attendanceLegacyList;
       closeModal();EduV24.previewFullBackup(${JSON.stringify(original)});
       document.getElementById('fullRestoreConfirmed').checked=true;
       await EduV24.restoreFullBackup();
@@ -1535,7 +1952,7 @@ async function run({ cdp, evaluate, cases, delay, baselineFooter = false }) {
   check(
     "PREVIEWS",
     fs.readdirSync(directory).filter((name) => name.endsWith(".png")).length ===
-      62,
+      72,
     { directory, fixture },
   );
 }
@@ -1544,11 +1961,7 @@ module.exports = { run, seedReminders };
 if (require.main === module)
   main({
     stage: "attendance-reminders",
-    runExtra: (context) =>
-      run({
-        ...context,
-        baselineFooter: process.argv.includes("--baseline-footer"),
-      }),
+    runExtra: run,
   }).catch((error) => {
     console.error(error.stack || String(error));
     process.exitCode = 2;
