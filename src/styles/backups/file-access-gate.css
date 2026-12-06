@@ -42,27 +42,114 @@
     min-width: 0;
   }
   #fileAccessDialog .file-access-file {
+    --backup-card-ink: var(--status-info);
+    --backup-card-line: var(--status-info-line);
+    --backup-card-surface: var(--status-info-soft);
     display: grid;
     gap: 8px;
     min-width: 0;
     margin: 0;
     padding: 14px;
-    border: 1px solid var(--theme-line);
+    border: 1px solid var(--backup-card-line);
     border-radius: 12px;
-    background: var(--theme-surface-subtle);
+    background: var(--backup-card-surface);
+  }
+  #fileAccessDialog .file-access-file[data-scope="bank"] {
+    --backup-card-ink: var(--theme-secondary);
+    --backup-card-line: var(--theme-secondary-line);
+    --backup-card-surface: var(--theme-secondary-soft);
   }
   #fileAccessDialog .file-access-file-heading {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px 10px;
+    gap: 8px;
     min-width: 0;
   }
-  #fileAccessDialog .file-access-file-heading strong {
+  #fileAccessDialog .file-access-scope-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--backup-card-line);
+    border-radius: 10px;
+    background: var(--theme-surface);
+    color: var(--backup-card-ink);
+  }
+  #fileAccessDialog .file-access-scope-icon .ui-icon {
+    width: 20px;
+    height: 20px;
+  }
+  #fileAccessDialog .file-access-identity {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  #fileAccessDialog .file-access-scope-description {
+    color: var(--theme-muted);
+    font-size: 10px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+  #fileAccessDialog .file-access-file-meta {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    padding: 7px 8px;
+    border: 1px solid var(--backup-card-line);
+    border-radius: 8px;
+    background: var(--theme-surface);
+  }
+  #fileAccessDialog .file-access-name-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 8px;
+    min-width: 0;
+    color: var(--theme-muted);
+    font-size: 10px;
+    line-height: 1.8;
+  }
+  #fileAccessDialog .file-access-details {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding-top: 5px;
+    border-top: 1px solid var(--theme-line-soft);
+    font-size: 10px;
+    line-height: 1.8;
+  }
+  #fileAccessDialog .file-access-details > div {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    min-width: 0;
+  }
+  #fileAccessDialog .file-access-details dt {
+    color: var(--theme-muted);
+  }
+  #fileAccessDialog .file-access-details dd {
+    min-width: 0;
+    margin: 0;
     color: var(--theme-ink);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  #fileAccessDialog .file-access-details time {
+    display: inline-block;
+    direction: rtl;
+    unicode-bidi: isolate;
+  }
+  #fileAccessDialog .file-access-file-heading strong {
+    color: var(--backup-card-ink);
     font-size: 13px;
     font-weight: 600;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
   }
   #fileAccessDialog .file-access-state {
     max-width: 100%;
@@ -72,6 +159,7 @@
     color: var(--status-danger);
     font-size: 10px;
     font-weight: 500;
+    flex-shrink: 0;
     overflow-wrap: anywhere;
   }
   #fileAccessDialog .file-access-file[data-state="active"] .file-access-state {
@@ -86,8 +174,9 @@
     display: block;
     min-width: 0;
     max-width: 100%;
-    color: var(--theme-muted);
+    color: var(--backup-card-ink);
     font-size: 11px;
+    font-weight: 500;
     line-height: 1.8;
     unicode-bidi: isolate;
     overflow-wrap: anywhere;
@@ -127,14 +216,23 @@
     cursor: pointer;
   }
   #fileAccessDialog .file-access-settings {
-    border-color: var(--theme-primary-line);
-    background: var(--theme-primary-soft);
-    color: var(--theme-primary);
+    border-color: var(--status-info-line);
+    background: var(--status-info-soft);
+    color: var(--status-info);
+  }
+  #fileAccessDialog .file-access-footer .file-access-settings:enabled {
+    border-color: var(--theme-ink);
+    background: var(--theme-ink);
+    color: var(--theme-highlight);
   }
   #fileAccessDialog
-    :is(.file-access-permission, .file-access-settings):focus-visible {
-    outline: 2px solid var(--theme-focus);
-    outline-offset: 3px;
+    :is(.file-access-permission, .file-access-settings):is(
+      :focus,
+      :focus-visible
+    ) {
+    outline: 0;
+    outline-offset: 0;
+    box-shadow: none;
   }
   #fileAccessDialog
     :is(.file-access-permission, .file-access-settings):disabled {
@@ -166,9 +264,14 @@
     background: var(--theme-primary-hover);
   }
   #fileAccessDialog .file-access-settings:enabled:hover {
-    border-color: var(--theme-primary-line);
-    background: var(--theme-surface);
-    color: var(--theme-primary-hover);
+    border-color: var(--status-info);
+    background: var(--status-info-soft);
+    color: var(--status-info-hover);
+  }
+  #fileAccessDialog .file-access-footer .file-access-settings:enabled:hover {
+    border-color: var(--theme-nav-surface);
+    background: var(--theme-ink);
+    color: var(--theme-highlight);
   }
 }
 @media screen and (max-width: 420px) {
@@ -180,11 +283,43 @@
     font-size: 16px;
   }
   #fileAccessDialog .file-access-file {
-    padding: 12px;
+    gap: 6px;
+    padding: 10px;
     border-radius: 10px;
+  }
+  #fileAccessDialog .file-access-file-heading {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  #fileAccessDialog .file-access-scope-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+  #fileAccessDialog .file-access-file-heading strong {
+    font-size: 12px;
   }
   #fileAccessDialog :is(.file-access-permission, .file-access-settings) {
     font-size: 11px;
+  }
+}
+@media screen and (max-width: 359px) {
+  #fileAccessDialog.file-access-dialog {
+    padding: 14px 12px;
+  }
+  #fileAccessDialog > p {
+    margin-bottom: 12px;
+  }
+  #fileAccessDialog .file-access-files {
+    gap: 8px;
+  }
+  #fileAccessDialog .file-access-file {
+    gap: 6px;
+    padding: 10px;
+  }
+  #fileAccessDialog .file-access-footer {
+    margin-top: 12px;
+    padding-top: 10px;
   }
 }
 @media print {

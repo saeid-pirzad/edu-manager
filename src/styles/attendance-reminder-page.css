@@ -617,8 +617,9 @@
   }
 }
 @media screen and (max-width: 420px) {
-  #app .schools-welcome:has(> .attendance-reminder-bell) {
-    padding-block-start: 66px;
+  #app .schools-welcome:has(> .attendance-reminder-bell) .schools-welcome-icon {
+    align-self: start;
+    margin-block-start: 2px;
   }
   #app .attendance-followup-heading {
     gap: 8px;

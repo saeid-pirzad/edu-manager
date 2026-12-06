@@ -223,7 +223,7 @@ function renderLessonSessions(
       sourceSessions,
     );
   let h =
-    `<section class="card session-create"><header class="session-setup-heading"><span class="session-setup-symbol" aria-hidden="true">${EduIcons.html("calendar")}</span><div><h3>شروع جلسه</h3><p>جلسهٔ جدید فقط در روز و زنگِ همین درس در برنامهٔ هفتگی ثبت می‌شود.</p></div></header><form class="session-create-form" novalidate data-session-school="${esc(schoolId)}" data-session-class="${classId}" data-session-lesson="${lessonId}" data-legacy-submit="ui-lesson:6" data-legacy-submit-arg0="${lessonId}">` +
+    `<section class="card session-create"><header class="session-setup-heading"><span class="session-setup-symbol" aria-hidden="true">${EduIcons.html("calendar")}</span><div><h3>شروع جلسه</h3><p>ثبت جلسه فقط در روز و زنگِ برنامهٔ این درس.</p></div></header><form class="session-create-form" novalidate data-session-school="${esc(schoolId)}" data-session-class="${classId}" data-session-lesson="${lessonId}" data-legacy-submit="ui-lesson:6" data-legacy-submit-arg0="${lessonId}">` +
     '<label>تاریخ جلسه<input type="date" name="date" required data-session-calendar="lesson" data-legacy-change="ui-lesson:session-date" value="' +
     date +
     '"></label>' +
@@ -234,18 +234,16 @@ function renderLessonSessions(
     esc(selection.summary) +
     "</p></section>";
   h +=
-    '<section class="card session-directory"><header class="session-list-heading directory-heading"><div><h3><span class="session-directory-symbol directory-symbol" aria-hidden="true">' +
+    '<section class="card session-directory"><header class="session-list-heading directory-heading directory-overview-heading"><span class="session-directory-symbol directory-symbol" aria-hidden="true">' +
     EduIcons.html("calendar") +
-    '</span>جلسات درس <span class="lesson-count">' +
+    '</span><div class="dashboard-directory-copy"><h3>جلسات درس</h3><p>' +
+    (annual ? "جلسات سال، از جدید به قدیم" : "حضور و فعالیت هر جلسه") +
+    '</p></div><div class="directory-overview-meta"><span class="lesson-count"><strong>' +
     sessions.length.toLocaleString("fa-IR") +
-    "</span></h3><p>" +
-    (annual
-      ? "همهٔ جلسات سال تحصیلی، از جدید به قدیم."
-      : "برای مشاهده، جلسه را انتخاب کنید.") +
-    "</p></div>";
+    "</strong> <span>جلسه</span></span>";
   if (sessions.length && !annual)
-    h += `<details class="session-list-actions"><summary>گزینه‌ها</summary><div><button class="danger" data-legacy-click="ui-lesson:7" data-legacy-click-arg0="${esc(classId)}" data-legacy-click-arg1="${esc(lessonId)}">حذف همه جلسات</button></div></details>`;
-  h += '</header><div class="session-list">';
+    h += `<details class="session-list-actions"><summary aria-label="گزینه‌های جلسات" title="گزینه‌های جلسات"><span aria-hidden="true">${EduIcons.html("more")}</span></summary><div><button class="danger" data-legacy-click="ui-lesson:7" data-legacy-click-arg0="${esc(classId)}" data-legacy-click-arg1="${esc(lessonId)}">حذف همه جلسات</button></div></details>`;
+  h += '</div></header><div class="session-list">';
   if (!sessions.length)
     h +=
       '<div class="empty"><strong>اولین جلسه را شروع کنید</strong><p>تاریخ و زنگ را در فرم بالا انتخاب کنید؛ سپس حضور و فعالیت کلاس را ثبت کنید.</p></div>';

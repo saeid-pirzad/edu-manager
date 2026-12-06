@@ -4,44 +4,51 @@
 return value?' id="'+escape(value)+'"':""}function attributes(value){return Object.entries(value||{}).filter(([name,item])=>/^(?:data-[\w-]+|aria-[\w-]+|id|title|name)$/.
 test(name)&&item!==null&&item!==void 0&&item!==false).map(([name,item])=>" "+name+'="'+escape(item)+'"').join("")}const sizeNumber=new Intl.NumberFormat("fa-IR",
 {maximumFractionDigits:1});function fileSize(size){if(!Number.isSafeInteger(size)||size<0)return"حجم نامشخص";const[divisor,unit]=size<1e3?[1,"بایت"]:
-size<1e6?[1e3,"کیلوبایت"]:[1e6,"مگابایت"];return sizeNumber.format(size/divisor)+" "+unit}function compactHtml(options={}){const{purpose="",name="",
-savedAt}=options;let saved=false;try{saved=Boolean(savedAt)&&Number.isFinite(new Date(savedAt).getTime())}catch{}const labels={inactive:"ذخیرهٔ خودکار غیرفعال",
-active:"ذخیرهٔ خودکار فعال",busy:"در حال ذخیره",permission:"نیاز به اجازه",paused:"ذخیره متوقف است",error:"خطا\
- در ذخیره",unsupported:"پشتیبان دستی"};let state=options.supported===false?"unsupported":options.state;if(!Object.hasOwn(labels,state))state="\
-inactive";if(!name&&!["error","unsupported"].includes(state))state="inactive";if(state==="active"&&!saved)state="paused";const scope=options.scope==="bank"?"ban\
-k":"school";return'<button type="button" class="welcome-storage-indicator" data-ui-icon="none" data-storage-control="open" data-scope="'+scope+'" data-state="'+
-state+'" data-active="'+(state==="active")+'" data-workspace-action="backups" data-backup-scope="'+scope+'" aria-label="پشتیبان و بازیابی · '+escape(
-purpose)+" · "+escape(labels[state])+'" title="'+escape(labels[state])+'">'+(scope==="bank"?"پشتیبان بانک سؤال و آزمون‌ها":"پشتیبان اط\
-لاعات مدرسه")+"</button>"}function accessHtml({files=[],busy=false,navigating=false,error=""}={}){const labels={active:"فعال",busy:"در حال ذخیره",
-permission:"نیاز به مجوز",paused:"نیاز به بررسی",error:"خطای فایل",unsupported:"پشتیبان دستی",inactive:"غیرفعال"};
-const rows=files.map(file=>{const scope2=file.scope==="bank"?"bank":"school";let state=file.supported===false?"unsupported":Object.hasOwn(labels,file.state)?file.
-state:"inactive";if(state==="active"){let saved=false;try{saved=!!file.savedAt&&Number.isFinite(new Date(file.savedAt).getTime())}catch{}if(!file.name||!saved)state=
-file.name?"paused":"inactive"}const permission=state==="permission"&&file.canRequest&&file.supported!==false;const action=permission?"permission":"settings";return'\
-<section class="file-access-file" data-scope="'+scope2+'" data-state="'+state+'"><div class="file-access-file-heading"><strong>'+escape(file.purpose)+'</strong>\
-<span class="file-access-state">'+labels[state]+'</span></div><bdi class="file-access-name" dir="auto">'+escape(file.name)+"</bdi>"+(file.message&&["permission",
-"paused","error"].includes(state)?'<p class="file-access-message">'+escape(file.message)+"</p>":"")+(state==="active"||state==="busy"?"":'<button type="button" \
-class="file-access-'+action+'" data-ui-icon="none" data-file-access-action="'+action+'" data-storage-control="'+action+'" data-scope="'+scope2+'" aria-label="'+
-(permission?"تأیید مجوز فایل · ":"تنظیم پشتیبان · ")+escape(file.purpose)+'"'+((permission?busy||navigating:navigating)?" disabled":"")+
-">"+(permission?"تأیید مجوز":"تنظیم پشتیبان")+"</button>")+"</section>"}).join("");const scope=files.find(file=>file.state!=="active")?.scope===
-"bank"?"bank":"school";return'<h2 id="fileAccessTitle">بررسی پشتیبان خودکار</h2><p id="fileAccessDescription">برای ادامه، دسترسی پشتیبان‌های متصل را تأیید کنید؛\
- اگر فایل در دسترس نیست، تنظیمات پشتیبان را باز کنید.</p><div class="file-access-files" aria-busy="'+Boolean(busy||navigating)+
-'">'+rows+'</div><div class="file-access-footer"><button type="button" class="file-access-settings" data-ui-icon="none" data-file-access-action="settings" data-\
-storage-control="settings" data-scope="'+scope+'"'+(navigating?" disabled":"")+'>تنظیم مسیر یا دریافت پشتیبان</button></div><p class="file-access-error" role="a\
-lert"'+(error?"":" hidden")+">"+escape(error)+"</p>"}function summaryHtml(options={}){const{name="",savedAt,needsReview=false}=options;let state=options.supported===
-false?"unsupported":options.state||(name?needsReview?"paused":"active":"inactive");const labels={inactive:"بدون اتصال",active:"متصل · ذخیرهٔ خودکار فعا\
-ل",permission:"نیاز به تأیید مجوز",paused:"اتصال متوقف است",error:"خطا در ذخیره",busy:"در حال ذخیره",unsupported:"\
-ذخیرهٔ خودکار پشتیبانی نمی‌شود"};const file=name?'<bdi class="schools-file-name" dir="auto" title="'+escape(name)+'">'+escape(name)+
-"</bdi>":"انتخاب نشده";let date;try{date=savedAt?new Date(savedAt):null}catch{date=null}const saved=date&&Number.isFinite(date.getTime());if(state==="\
-active"&&(!name||!saved))state=name?"paused":"inactive";const time=saved?'<time datetime="'+escape(date.toISOString())+'">'+escape(date.toLocaleString("fa-IR-u-\
-ca-persian",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}))+"</time>":"هنوز ذخیره نشده";const sizeKnown=name&&Number.
-isSafeInteger(options.size)&&options.size>=0;return'<div class="backup-connection" data-state="'+escape(state)+'"><span>وضعیت اتصال</span><strong>'+escape(
-labels[state]||labels.error)+'</strong></div><dl class="backup-file-details"><div class="backup-file-name-row"><dt>نام فایل</dt><dd>'+file+'</dd></div><d\
-iv><dt>نوع فایل</dt><dd><bdi dir="ltr">JSON</bdi> · فایل پشتیبان مستقل</dd></div><div><dt>آخرین ذخیرهٔ موفق</dt><dd>'+time+
-'</dd></div><div><dt>حجم فایل</dt><dd class="backup-file-size"'+(sizeKnown?' data-size-bytes="'+options.size+'"':"")+">"+(name?escape(fileSize(options.size)):
-"—")+'</dd></div><div class="backup-file-location-row"><dt>مسیر فایل</dt><dd>'+(name?"مسیر کامل در مرورگر در دسترس نیست.":"\
-فایل انتخاب نشده")+"</dd></div></dl>"}function noticeHtml({purpose="",name="",message=""}={}){return'<span class="single-file-message" role="statu\
-s"><strong class="backup-file-purpose">'+escape(purpose)+"</strong>"+(name?'<bdi class="backup-notice-filename" dir="ltr">'+escape(name)+"</bdi>":"")+'<span cla\
-ss="backup-file-detail">'+escape(message)+"</span></span>"}function html(options={}){const{supported=true,open=false,noticeHidden=false,fallback=false,ids={},aliases={},
+size<1e6?[1e3,"کیلوبایت"]:[1e6,"مگابایت"];return sizeNumber.format(size/divisor)+" "+unit}function fileTime(savedAt){let date;try{date=savedAt?new Date(
+savedAt):null}catch{date=null}if(!date||!Number.isFinite(date.getTime()))return"هنوز ذخیره نشده";return'<time datetime="'+escape(date.toISOString())+
+'">'+escape(date.toLocaleString("fa-IR-u-ca-persian",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}))+"</time>"}function compactHtml(options={}){
+const{purpose="",name="",savedAt}=options;let saved=false;try{saved=Boolean(savedAt)&&Number.isFinite(new Date(savedAt).getTime())}catch{}const labels={inactive:"\
+ذخیرهٔ خودکار غیرفعال",active:"ذخیرهٔ خودکار فعال",busy:"در حال ذخیره",permission:"نیاز به اجازه",paused:"\
+ذخیره متوقف است",error:"خطا در ذخیره",unsupported:"پشتیبان دستی"};let state=options.supported===false?"unsupported":options.state;
+if(!Object.hasOwn(labels,state))state="inactive";if(!name&&!["error","unsupported"].includes(state))state="inactive";if(state==="active"&&!saved)state="paused";
+const scope=options.scope==="bank"?"bank":"school";return'<button type="button" class="welcome-storage-indicator" data-ui-icon="none" data-storage-control="open\
+" data-scope="'+scope+'" data-state="'+state+'" data-active="'+(state==="active")+'" data-workspace-action="backups" data-backup-scope="'+scope+'" aria-label="پ\
+شتیبان و بازیابی · '+escape(purpose)+" · "+escape(labels[state])+'" title="'+escape(labels[state])+'">'+(scope==="bank"?"پشتیبان بانک سؤال و آزم\
+ون‌ها":"پشتیبان اطلاعات مدرسه")+"</button>"}function accessHtml({files=[],busy=false,navigating=false,error=""}={}){const labels={active:"\
+فعال",busy:"در حال ذخیره",permission:"نیاز به مجوز",paused:"نیاز به بررسی",error:"خطای فایل",unsupported:"پشتیبان دست\
+ی",inactive:"غیرفعال"};const rows=files.map(file=>{const scope2=file.scope==="bank"?"bank":"school";let state=file.supported===false?"unsupported":Object.
+hasOwn(labels,file.state)?file.state:"inactive";if(state==="active"){let saved=false;try{saved=!!file.savedAt&&Number.isFinite(new Date(file.savedAt).getTime())}catch{}
+if(!file.name||!saved)state=file.name?"paused":"inactive"}const permission=state==="permission"&&file.canRequest&&file.supported!==false;const action=permission?
+"permission":"settings";const icon=root.EduIcons?.html(scope2==="bank"?"book":"school")||"";const sizeKnown=file.name&&Number.isSafeInteger(file.size)&&file.size>=
+0;return'<section class="file-access-file" data-scope="'+scope2+'" data-state="'+state+'"><div class="file-access-file-heading"><span class="file-access-scope-i\
+con" aria-hidden="true">'+icon+'</span><div class="file-access-identity"><strong>'+escape(file.purpose)+'</strong><span class="file-access-scope-description">'+
+(scope2==="bank"?"سؤال‌ها و آزمون‌های طراحی‌شده":"کلاس‌ها، دانش‌آموزان و نمرات")+'</span></div><span cla\
+ss="file-access-state">'+labels[state]+'</span></div><div class="file-access-file-meta"><div class="file-access-name-heading"><span>نام فایل</span><bdi class="f\
+ile-access-name" dir="auto">'+escape(file.name)+'</bdi></div><dl class="file-access-details"><div><dt>حجم فایل</dt><dd class="file-access-size"'+(sizeKnown?
+' data-size-bytes="'+file.size+'"':"")+">"+(file.name?escape(fileSize(file.size)):"—")+"</dd></div><div><dt>آخرین ذخیرهٔ موفق</dt><dd>"+fileTime(
+file.name?file.savedAt:null)+"</dd></div></dl></div>"+(file.message&&["permission","paused","error"].includes(state)?'<p class="file-access-message">'+escape(file.
+message)+"</p>":"")+(state==="active"||state==="busy"?"":'<button type="button" class="file-access-'+action+'" data-ui-icon="none" data-file-access-action="'+action+
+'" data-storage-control="'+action+'" data-scope="'+scope2+'" aria-label="'+(permission?"تأیید مجوز فایل · ":"تنظیم پشتیبان · ")+escape(
+file.purpose)+'"'+((permission?busy||navigating:navigating)?" disabled":"")+">"+(permission?scope2==="bank"?"تأیید مجوز بانک سؤال":"تأیید مجوز \
+مدرسه":"تنظیم پشتیبان")+"</button>")+"</section>"}).join("");const scope=files.find(file=>file.state!=="active")?.scope==="bank"?"bank":"school";
+return'<h2 id="fileAccessTitle">بررسی پشتیبان خودکار</h2><p id="fileAccessDescription">'+(files.length>1?"اطلاعات مدرسه و بانک سؤال در دو فایل\
+ جدا ذخیره می‌شوند؛ هر فایل مجوز مستقل دارد.":"دسترسی فایل این بخش را تأیید کنید؛ در صورت نیاز، تنظیمات پشتیبان را باز کنید.")+
+'</p><div class="file-access-files" aria-busy="'+Boolean(busy||navigating)+'">'+rows+'</div><div class="file-access-footer"><button type="button" class="file-ac\
+cess-settings" data-ui-icon="none" data-file-access-action="settings" data-storage-control="settings" data-scope="'+scope+'"'+(navigating?" disabled":"")+'>تنظی\
+م مسیر یا دریافت پشتیبان</button></div><p class="file-access-error" role="alert"'+(error?"":" hidden")+">"+escape(error)+"</p>"}function summaryHtml(options={}){
+const{name="",savedAt,needsReview=false}=options;let state=options.supported===false?"unsupported":options.state||(name?needsReview?"paused":"active":"inactive");
+const labels={inactive:"بدون اتصال",active:"متصل · ذخیرهٔ خودکار فعال",permission:"نیاز به تأیید مجوز",paused:"اتصا\
+ل متوقف است",error:"خطا در ذخیره",busy:"در حال ذخیره",unsupported:"ذخیرهٔ خودکار پشتیبانی نمی‌شود"};const file=name?
+'<bdi class="schools-file-name" dir="auto" title="'+escape(name)+'">'+escape(name)+"</bdi>":"انتخاب نشده";let date;try{date=savedAt?new Date(savedAt):
+null}catch{date=null}const saved=date&&Number.isFinite(date.getTime());if(state==="active"&&(!name||!saved))state=name?"paused":"inactive";const time=fileTime(savedAt);
+const sizeKnown=name&&Number.isSafeInteger(options.size)&&options.size>=0;return'<div class="backup-connection" data-state="'+escape(state)+'"><span>وضعیت اتصال\
+</span><strong>'+escape(labels[state]||labels.error)+'</strong></div><dl class="backup-file-details"><div class="backup-file-name-row"><dt>نام فایل</dt><dd>'+
+file+'</dd></div><div><dt>نوع فایل</dt><dd><bdi dir="ltr">JSON</bdi> · فایل پشتیبان مستقل</dd></div><div><dt>آخرین ذخیرهٔ موفق</dt><dd>'+
+time+'</dd></div><div><dt>حجم فایل</dt><dd class="backup-file-size"'+(sizeKnown?' data-size-bytes="'+options.size+'"':"")+">"+(name?escape(fileSize(options.
+size)):"—")+'</dd></div><div class="backup-file-location-row"><dt>مسیر فایل</dt><dd>'+(name?"مسیر کامل در مرورگر در دسترس نیست.":
+"فایل انتخاب نشده")+"</dd></div></dl>"}function noticeHtml({purpose="",name="",message=""}={}){return'<span class="single-file-message" role="stat\
+us"><strong class="backup-file-purpose">'+escape(purpose)+"</strong>"+(name?'<bdi class="backup-notice-filename" dir="ltr">'+escape(name)+"</bdi>":"")+'<span cl\
+ass="backup-file-detail">'+escape(message)+"</span></span>"}function html(options={}){const{supported=true,open=false,noticeHidden=false,fallback=false,ids={},aliases={},
 actions={},disabled={},className=""}=options;const action=(key,label,title)=>'<button type="button" class="'+classes(key==="choose"?"":"ghost",aliases[key])+'" \
 data-backup-file-action="'+key+'" title="'+escape(title)+'"'+attributes(actions[key])+(!supported||disabled[key]?" disabled":"")+">"+label+"</button>";const summary='\
 <div class="'+classes("backup-file-summary",aliases.summary)+'"'+idAttribute(ids.summary)+">"+summaryHtml(options)+"</div>";return'<details class="'+classes("ba\

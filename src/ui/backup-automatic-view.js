@@ -48,6 +48,30 @@
           : [1000000, "مگابایت"];
     return sizeNumber.format(size / divisor) + " " + unit;
   }
+  function fileTime(savedAt) {
+    let date;
+    try {
+      date = savedAt ? new Date(savedAt) : null;
+    } catch {
+      date = null;
+    }
+    if (!date || !Number.isFinite(date.getTime())) return "هنوز ذخیره نشده";
+    return (
+      '<time datetime="' +
+      escape(date.toISOString()) +
+      '">' +
+      escape(
+        date.toLocaleString("fa-IR-u-ca-persian", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      ) +
+      "</time>"
+    );
+  }
   function compactHtml(options = {}) {
     const { purpose = "", name = "", savedAt } = options;
     let saved = false;
@@ -130,18 +154,34 @@
         const permission =
           state === "permission" && file.canRequest && file.supported !== false;
         const action = permission ? "permission" : "settings";
+        const icon =
+          root.EduIcons?.html(scope === "bank" ? "book" : "school") || "";
+        const sizeKnown =
+          file.name && Number.isSafeInteger(file.size) && file.size >= 0;
         return (
           '<section class="file-access-file" data-scope="' +
           scope +
           '" data-state="' +
           state +
-          '"><div class="file-access-file-heading"><strong>' +
+          '"><div class="file-access-file-heading"><span class="file-access-scope-icon" aria-hidden="true">' +
+          icon +
+          '</span><div class="file-access-identity"><strong>' +
           escape(file.purpose) +
-          '</strong><span class="file-access-state">' +
+          '</strong><span class="file-access-scope-description">' +
+          (scope === "bank"
+            ? "سؤال‌ها و آزمون‌های طراحی‌شده"
+            : "کلاس‌ها، دانش‌آموزان و نمرات") +
+          '</span></div><span class="file-access-state">' +
           labels[state] +
-          '</span></div><bdi class="file-access-name" dir="auto">' +
+          '</span></div><div class="file-access-file-meta"><div class="file-access-name-heading"><span>نام فایل</span><bdi class="file-access-name" dir="auto">' +
           escape(file.name) +
-          "</bdi>" +
+          '</bdi></div><dl class="file-access-details"><div><dt>حجم فایل</dt><dd class="file-access-size"' +
+          (sizeKnown ? ' data-size-bytes="' + file.size + '"' : "") +
+          ">" +
+          (file.name ? escape(fileSize(file.size)) : "—") +
+          "</dd></div><div><dt>آخرین ذخیرهٔ موفق</dt><dd>" +
+          fileTime(file.name ? file.savedAt : null) +
+          "</dd></div></dl></div>" +
           (file.message && ["permission", "paused", "error"].includes(state)
             ? '<p class="file-access-message">' + escape(file.message) + "</p>"
             : "") +
@@ -163,7 +203,11 @@
                 ? " disabled"
                 : "") +
               ">" +
-              (permission ? "تأیید مجوز" : "تنظیم پشتیبان") +
+              (permission
+                ? scope === "bank"
+                  ? "تأیید مجوز بانک سؤال"
+                  : "تأیید مجوز مدرسه"
+                : "تنظیم پشتیبان") +
               "</button>") +
           "</section>"
         );
@@ -175,7 +219,11 @@
         : "school";
     return (
       '<h2 id="fileAccessTitle">بررسی پشتیبان خودکار</h2>' +
-      '<p id="fileAccessDescription">برای ادامه، دسترسی پشتیبان‌های متصل را تأیید کنید؛ اگر فایل در دسترس نیست، تنظیمات پشتیبان را باز کنید.</p>' +
+      '<p id="fileAccessDescription">' +
+      (files.length > 1
+        ? "اطلاعات مدرسه و بانک سؤال در دو فایل جدا ذخیره می‌شوند؛ هر فایل مجوز مستقل دارد."
+        : "دسترسی فایل این بخش را تأیید کنید؛ در صورت نیاز، تنظیمات پشتیبان را باز کنید.") +
+      "</p>" +
       '<div class="file-access-files" aria-busy="' +
       Boolean(busy || navigating) +
       '">' +
@@ -224,21 +272,7 @@
     const saved = date && Number.isFinite(date.getTime());
     if (state === "active" && (!name || !saved))
       state = name ? "paused" : "inactive";
-    const time = saved
-      ? '<time datetime="' +
-        escape(date.toISOString()) +
-        '">' +
-        escape(
-          date.toLocaleString("fa-IR-u-ca-persian", {
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-        ) +
-        "</time>"
-      : "هنوز ذخیره نشده";
+    const time = fileTime(savedAt);
     const sizeKnown =
       name && Number.isSafeInteger(options.size) && options.size >= 0;
     return (

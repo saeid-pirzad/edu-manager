@@ -627,11 +627,77 @@
 }
 @media screen and (max-width: 700px) {
   #app .session-create {
-    padding: 16px;
+    padding: 12px;
+    border-radius: 14px;
   }
-  #app .session-create-form {
-    grid-template-columns: minmax(0, 1fr) 90px;
-    gap: 10px;
+  #app .session-create .session-setup-heading {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  #app .session-create .session-setup-heading > div {
+    min-width: 0;
+  }
+  #app .session-create .session-setup-symbol {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  #app .session-create .session-setup-symbol svg {
+    width: 16px;
+    height: 16px;
+  }
+  #app .session-create .session-setup-heading h3 {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  #app .session-create .session-setup-heading p {
+    margin-top: 2px;
+    font-size: 10px;
+    line-height: 1.7;
+  }
+  #app .session-create .session-create-form {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+  }
+  #app .session-create .session-create-form label {
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  #app .session-create .session-create-form :is(input, select) {
+    height: 44px;
+    min-height: 44px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    line-height: 1.4;
+  }
+  #app .card.session-create .session-create-form > button {
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 7px 10px;
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  #app
+    .card.session-create
+    .session-create-form
+    > button
+    :is(.control-icon, svg) {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
+  }
+  #app .card.session-create .session-schedule-hint {
+    margin-top: 8px;
+    font-size: 10px;
+    line-height: 1.7;
   }
   #modal:has(.session-workspace, .session-start-panel) {
     padding: 8px;

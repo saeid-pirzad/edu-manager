@@ -42,13 +42,6 @@ function approvedButtonColors(button) {
       button.background === rgb(expected[1])
     );
   }
-  if (button.colorRole === "agenda-schedule")
-    return (
-      button.tone === "settings" &&
-      button.variant === "soft" &&
-      button.color === rgb("#7c5105") &&
-      button.background === rgb("#fff")
-    );
   if (button.colorRole === "grade-clear")
     return (
       button.color === rgb("#5a6179") &&
@@ -491,18 +484,14 @@ function measure(isClippedAccessibleLabel) {
               : button.matches(".session-attendance-bulk .danger")
                 ? "attendance-absent"
                 : button.matches(
-                      '#app .today-agenda > .today-agenda-heading > button[data-legacy-click="ui-dashboard:3"]',
+                      '#modalBody .backup-hub button:is([data-workspace-action="export-full"],[data-workspace-action="single-file-choose"],[data-workspace-action="choose-import"])',
                     )
-                  ? "agenda-schedule"
+                  ? "backup-primary"
                   : button.matches(
-                        '#modalBody .backup-hub button:is([data-workspace-action="export-full"],[data-workspace-action="single-file-choose"],[data-workspace-action="choose-import"])',
+                        '#modalBody .backup-hub button:is([data-workspace-action="prepare-share-backup"],[data-workspace-action="single-file-save"])',
                       )
-                    ? "backup-primary"
-                    : button.matches(
-                          '#modalBody .backup-hub button:is([data-workspace-action="prepare-share-backup"],[data-workspace-action="single-file-save"])',
-                        )
-                      ? "backup-secondary"
-                      : "action"),
+                    ? "backup-secondary"
+                    : "action"),
         needsIcon:
           button.dataset.uiIcon !== "none" &&
           !button.matches(".backup-automatic-actions > button") &&

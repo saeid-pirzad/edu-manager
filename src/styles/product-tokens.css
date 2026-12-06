@@ -3,6 +3,7 @@
    The reference hover red is used for small white labels (6.26:1 contrast);
    its exact brand red remains available for decoration and selection strokes. */
 :root {
+  --section-heading-height: 64px;
   color-scheme: light;
   --theme-brand: #ed1c24;
   --theme-primary: #c0141b;
@@ -102,4 +103,9 @@
   --field-error-ring: #b423351a;
   --touch-teal: var(--status-success);
   --touch-amber: var(--status-warning);
+}
+@media screen and (max-width: 700px) {
+  :root {
+    --section-heading-height: 56px;
+  }
 }

@@ -264,6 +264,28 @@
   }
 }
 
+@media screen and (max-width: 700px) {
+  #modalBody .session-workspace .session-attendance-search {
+    gap: 4px;
+    margin: 8px 0;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  #modalBody
+    .session-workspace
+    .session-attendance-search
+    input[type="search"] {
+    appearance: none;
+    height: 44px;
+    min-height: 44px;
+    padding: 7px 10px;
+    line-height: 1.4;
+  }
+  #modalBody .session-workspace .session-attendance-search input::placeholder {
+    font-size: 13px;
+  }
+}
+
 @media screen and (max-width: 420px) {
   #modalBody .session-date-tools > .session-date-grid {
     grid-template-columns: minmax(0, 1fr);

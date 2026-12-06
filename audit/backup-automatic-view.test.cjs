@@ -204,6 +204,8 @@ test("shared access content keeps approvals independent and recovery settings av
           tag.includes('data-file-access-action="permission"'),
         );
       assert.equal(permission.length, 2);
+      assert.match(html, />تأیید مجوز مدرسه<\/button>/);
+      assert.match(html, />تأیید مجوز بانک سؤال<\/button>/);
       assert.equal(buttons.length, 3);
       for (const scope of ["school", "bank"])
         assert.equal(
@@ -304,6 +306,7 @@ for (const [size, scale, unit] of [
       },
       compact = view.compactHtml(options),
       detailed = view.summaryHtml({ ...options, detailed: true }),
+      access = view.accessHtml({ files: [options] }),
       amount = new Intl.NumberFormat("fa-IR", {
         maximumFractionDigits: 1,
       }).format(scale);
@@ -312,8 +315,11 @@ for (const [size, scale, unit] of [
       /welcome-storage-size|کیلوبایت|مگابایت|بایت|data-size-bytes/,
     );
     assert.match(detailed, /<dd\b[^>]*class="backup-file-size"/);
-    assert.ok(detailed.includes('data-size-bytes="' + size + '"'));
-    assert.ok(detailed.includes(amount + " " + unit));
+    for (const html of [detailed, access]) {
+      assert.match(html, /حجم فایل/);
+      assert.ok(html.includes('data-size-bytes="' + size + '"'));
+      assert.ok(html.includes(amount + " " + unit));
+    }
   });
 
 for (const size of [undefined, null, -1, 1.5, NaN, Infinity, "1250"])
@@ -322,6 +328,7 @@ for (const size of [undefined, null, -1, 1.5, NaN, Infinity, "1250"])
     for (const html of [
       view.compactHtml({ name: "school.json", size }),
       view.summaryHtml({ name: "school.json", size, detailed: true }),
+      view.accessHtml({ files: [{ name: "school.json", size }] }),
     ]) {
       assert.doesNotMatch(html, /data-size-bytes=|(?:۰|0) بایت/);
     }
@@ -410,18 +417,25 @@ test("automatic backup summary always exposes the current detailed metadata with
 });
 
 test("automatic backup summary escapes filenames and preserves their direction", () => {
-  const html = fixture().summaryHtml({
-    name: 'file<svg onload="bad()">&\'.json',
-    needsReview: true,
-  });
+  const view = fixture(),
+    options = {
+      name: 'file<svg onload="bad()">&\'.json',
+      needsReview: true,
+    },
+    html = view.summaryHtml(options),
+    access = view.accessHtml({ files: [options] });
   assert.match(html, /<bdi class="schools-file-name" dir="auto" title="/);
-  assert.match(
-    html,
-    /file&lt;svg onload=&quot;bad\(\)&quot;&gt;&amp;&#39;\.json/,
-  );
+  assert.match(access, /نام فایل/);
+  assert.match(access, /<bdi class="file-access-name" dir="auto"/);
+  for (const content of [html, access]) {
+    assert.match(
+      content,
+      /file&lt;svg onload=&quot;bad\(\)&quot;&gt;&amp;&#39;\.json/,
+    );
+    assert.doesNotMatch(content, /<svg|onload="|<time/);
+  }
   assert.match(html, /data-state="paused"/);
   assert.match(html, /هنوز ذخیره نشده/);
-  assert.doesNotMatch(html, /<svg|onload="|<time/);
 });
 
 test("automatic backup summary uses one shared Persian date and time formatter", () => {
@@ -433,14 +447,21 @@ test("automatic backup summary uses one shared Persian date and time formatter",
     hour: "2-digit",
     minute: "2-digit",
   });
-  const html = fixture().summaryHtml({ name: "MySchool.json", savedAt });
-  assert.ok(html.includes(expected));
+  const view = fixture(),
+    options = { name: "MySchool.json", savedAt },
+    html = view.summaryHtml(options),
+    access = view.accessHtml({ files: [options] });
+  for (const content of [html, access]) {
+    assert.ok(content.includes(expected));
+    assert.match(content, /آخرین ذخیرهٔ موفق/);
+    assert.match(content, /<time datetime="2026-11-17T12:34:56.789Z">/);
+    assert.doesNotMatch(content, /هنوز ذخیره نشده|نیاز به بررسی/);
+  }
   assert.match(
     html,
     /<dt>آخرین ذخیرهٔ موفق<\/dt><dd><time datetime="2026-11-17T12:34:56.789Z">/,
   );
   assert.match(html, /<\/time><\/dd>/);
-  assert.doesNotMatch(html, /هنوز ذخیره نشده|نیاز به بررسی/);
 });
 
 for (const savedAt of ["not-a-date", Infinity, Symbol("invalid date")])
@@ -448,9 +469,15 @@ for (const savedAt of ["not-a-date", Infinity, Symbol("invalid date")])
     "automatic backup summary safely ignores invalid saved dates: " +
       String(savedAt),
     () => {
-      const html = fixture().summaryHtml({ name: "bank.json", savedAt });
-      assert.match(html, /هنوز ذخیره نشده/);
-      assert.doesNotMatch(html, /<time|Invalid Date/);
+      const view = fixture(),
+        options = { name: "bank.json", savedAt };
+      for (const html of [
+        view.summaryHtml(options),
+        view.accessHtml({ files: [options] }),
+      ]) {
+        assert.match(html, /هنوز ذخیره نشده/);
+        assert.doesNotMatch(html, /<time|Invalid Date/);
+      }
     },
   );
 

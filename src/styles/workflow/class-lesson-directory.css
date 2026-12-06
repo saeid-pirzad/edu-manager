@@ -153,10 +153,37 @@
   }
   #app .class-directory .dashboard-search {
     margin: 0;
+    gap: 4px;
     padding: 12px 12px 0;
+    color: var(--theme-ink);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  #app .class-directory .dashboard-search input[type="search"] {
+    appearance: none;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    padding: 7px 10px;
+    border: 1px solid var(--theme-field-line);
+    border-radius: 10px;
+    background: var(--theme-field);
+    color: var(--theme-ink);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  #app .class-directory .dashboard-search input::placeholder {
+    font-size: 13px;
   }
   #app .class-directory .dashboard-search-result {
     margin: 10px 12px 0;
+  }
+}
+@media screen and (max-width: 700px) {
+  #app .class-directory .dashboard-search {
+    padding-top: 10px;
+    font-size: 11px;
   }
 }
 @media screen and (min-width: 701px) {

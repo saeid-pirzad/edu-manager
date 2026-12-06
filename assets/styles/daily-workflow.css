@@ -339,8 +339,11 @@ grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;m
 min-height:44px;height:44px;margin:0;padding:8px 10px;border-radius:9px;font-size:11px;line-height:1.8;white-space:nowrap}#app :is(.class-lessons .lesson-more,.class-directory
 .dashboard-entity-more){margin:0}#app :is(.class-lessons .lesson-more,.class-directory .dashboard-entity-more)>summary{width:68px;gap:5px;background:var(--theme-surface)}
 #app :is(.class-lessons .lesson-more,.class-directory .dashboard-entity-more)>summary svg,#app :is(.class-lessons .lesson-actions,.class-directory .dashboard-entity-actions)
-.entity-enter-arrow svg{width:17px;height:17px}#app .class-directory .dashboard-search{margin:0;padding:12px 12px 0}#app .class-directory .dashboard-search-result{
-margin:10px 12px 0}}@media screen and (min-width:701px){#app :is(.class-lessons .lesson-item,.class-directory .dashboard-entity){padding:16px}#app .class-directory
+.entity-enter-arrow svg{width:17px;height:17px}#app .class-directory .dashboard-search{margin:0;gap:4px;padding:12px 12px 0;color:var(--theme-ink);font-size:12px;
+line-height:1.6}#app .class-directory .dashboard-search input[type=search]{appearance:none;width:100%;min-width:0;height:44px;min-height:44px;padding:7px 10px;border:1px
+solid var(--theme-field-line);border-radius:10px;background:var(--theme-field);color:var(--theme-ink);font-size:14px;line-height:1.4}#app .class-directory .dashboard-search
+input::placeholder{font-size:13px}#app .class-directory .dashboard-search-result{margin:10px 12px 0}}@media screen and (max-width:700px){#app .class-directory .dashboard-search{
+padding-top:10px;font-size:11px}}@media screen and (min-width:701px){#app :is(.class-lessons .lesson-item,.class-directory .dashboard-entity){padding:16px}#app .class-directory
 .dashboard-entity{grid-template-columns:minmax(0,1fr) minmax(220px,auto);gap:18px}#app .class-directory .dashboard-entity-actions{grid-column:2;grid-row:1}#app .class-directory
 .dashboard-search{padding:16px 18px 0}#app .class-directory .dashboard-search-result{margin-inline:18px}}@media screen and (min-width:1101px){#app .class-lessons
 .lesson-item{grid-template-columns:minmax(0,1fr) auto minmax(220px,auto);gap:18px}#app .class-lessons .lesson-meta{grid-column:2;grid-row:1}#app .class-lessons .lesson-actions{
@@ -421,8 +424,15 @@ solid var(--theme-line-soft);border-radius:14px;background:var(--theme-surface)}
 grid-column:1 / -1}:is(#modalBody,.qb-body) .session-entry-actions{display:flex;gap:8px;min-width:0}:is(#modalBody,.qb-body) .session-entry-actions>button{flex:1;
 min-width:0;padding-inline:8px;font-size:12px;white-space:nowrap;min-height:46px;margin:0;border-radius:11px}.session-activity-records>h4{margin-bottom:12px}:is(#modalBody,
 .qb-body) .session-score-table{width:100%;table-layout:fixed}:is(#modalBody,.qb-body) .session-score-table :is(th,td){padding:10px;font-size:12px;overflow-wrap:anywhere}
-:is(#modalBody,.qb-body) .session-score-table button{min-width:44px;min-height:44px}}@media screen and (max-width:700px){#app .session-create{padding:16px}#app .session-create-form{
-grid-template-columns:minmax(0,1fr) 90px;gap:10px}#modal:has(.session-workspace,.session-start-panel){padding:8px;align-items:center}#modal:has(.session-workspace,
+:is(#modalBody,.qb-body) .session-score-table button{min-width:44px;min-height:44px}}@media screen and (max-width:700px){#app .session-create{padding:12px;border-radius:14px}
+#app .session-create .session-setup-heading{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start;gap:8px;margin-bottom:10px}#app .session-create
+.session-setup-heading>div{min-width:0}#app .session-create .session-setup-symbol{width:28px;height:28px;border-radius:8px}#app .session-create .session-setup-symbol
+svg{width:16px;height:16px}#app .session-create .session-setup-heading h3{font-size:14px;font-weight:600;line-height:1.6}#app .session-create .session-setup-heading
+p{margin-top:2px;font-size:10px;line-height:1.7}#app .session-create .session-create-form{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;margin:0}#app
+.session-create .session-create-form label{gap:4px;font-size:11px;line-height:1.6}#app .session-create .session-create-form :is(input,select){height:44px;min-height:44px;
+padding:7px 10px;border-radius:9px;line-height:1.4}#app .card.session-create .session-create-form>button{height:44px;min-height:44px;margin:0;padding:7px 10px;border-radius:9px;
+font-size:12px;line-height:1.4}#app .card.session-create .session-create-form>button :is(.control-icon,svg){width:16px;height:16px;flex-basis:16px}#app .card.session-create
+.session-schedule-hint{margin-top:8px;font-size:10px;line-height:1.7}#modal:has(.session-workspace,.session-start-panel){padding:8px;align-items:center}#modal:has(.session-workspace,
 .session-start-panel) .modal-dialog{max-height:calc(var(--app-viewport, 100dvh) - 16px);border-radius:17px}#modal:has(.session-workspace,.session-start-panel) .modal-header{
 padding:10px 14px}#modal:has(.session-workspace,.session-start-panel) .modal-body{padding:14px}.session-context{gap:10px;padding-bottom:12px}.session-context-icon{
 width:36px;height:36px;flex-basis:36px;border-radius:11px}.session-context h4{font-size:16px}:is(#modalBody,.qb-body) .session-mode-picker{top:-14px;margin-block:14px
@@ -468,12 +478,14 @@ white-space:nowrap}:is(#modalBody,.qb-body) .session-attendance-reuse small{grid
 .qb-body) .session-workspace .att-btns .leave.active{background:var(--status-leave-fill)}:is(#modalBody,.qb-body) .session-workspace .att-btns :is(.present,.absent,
 .late,.leave).active{color:var(--theme-surface);border-color:transparent;box-shadow:none}:is(#modalBody,.qb-body) .session-workspace .session-entry-form{margin-block:12px
 20px;border-color:var(--theme-line);border-radius:12px;background:var(--theme-surface)}:is(#modalBody,.qb-body) .session-workspace .session-entry-form .session-field
-:is(input,select){min-height:48px;font-size:16px}}@media screen and (max-width:420px){#modalBody .session-date-tools>.session-date-grid{grid-template-columns:minmax(0,1fr)}
-#modalBody .session-attendance-reuse{grid-template-columns:minmax(0,1fr);padding:10px}#modalBody .session-attendance-reuse button{width:100%}#modalBody .session-workspace
-.session-attendance-heading{gap:10px;padding:10px}}@media screen and (max-width:600px){#modalBody .session-workspace .session-attendance-bulk .control-icon{display:none}
-#modalBody .session-workspace .session-attendance-bulk .ui-button-label{min-width:0;white-space:normal}#modalBody .session-workspace .session-attendance-bulk button.ui-button{
-gap:0;padding-inline:3px;font-size:11px}}@media screen{#app .student-directory .student-roster{grid-template-columns:minmax(0,1fr);gap:10px}#app .student-directory
-.student-profile{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:10px;padding:14px;border-radius:14px;box-shadow:var(--surface-inner-shadow)}
+:is(input,select){min-height:48px;font-size:16px}}@media screen and (max-width:700px){#modalBody .session-workspace .session-attendance-search{gap:4px;margin:8px
+0;font-size:11px;line-height:1.6}#modalBody .session-workspace .session-attendance-search input[type=search]{appearance:none;height:44px;min-height:44px;padding:7px
+10px;line-height:1.4}#modalBody .session-workspace .session-attendance-search input::placeholder{font-size:13px}}@media screen and (max-width:420px){#modalBody .session-date-tools>
+.session-date-grid{grid-template-columns:minmax(0,1fr)}#modalBody .session-attendance-reuse{grid-template-columns:minmax(0,1fr);padding:10px}#modalBody .session-attendance-reuse
+button{width:100%}#modalBody .session-workspace .session-attendance-heading{gap:10px;padding:10px}}@media screen and (max-width:600px){#modalBody .session-workspace
+.session-attendance-bulk .control-icon{display:none}#modalBody .session-workspace .session-attendance-bulk .ui-button-label{min-width:0;white-space:normal}#modalBody
+.session-workspace .session-attendance-bulk button.ui-button{gap:0;padding-inline:3px;font-size:11px}}@media screen{#app .student-directory .student-roster{grid-template-columns:minmax(0,1fr);
+gap:10px}#app .student-directory .student-profile{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:10px;padding:14px;border-radius:14px;box-shadow:var(--surface-inner-shadow)}
 #app .student-directory .student-profile-main{gap:10px;padding:0;border:0}#app .student-directory .student-profile-actions{grid-template-columns:minmax(0,1fr) auto;
 align-items:center;gap:8px;margin:0;padding:0;border:0}#app .student-directory .student-profile-info h4{margin:0 0 3px;font-size:14px;line-height:1.8}#app .student-directory
 .student-profile-info p{font-size:11px;line-height:1.9}#app .student-directory .student-avatar.student-avatar-icon{flex:0 0 40px;width:40px;height:44px;border-radius:11px}
@@ -1363,24 +1375,21 @@ box-shadow:0 0 0 3px var(--field-focus-ring)!important}:is(#app,:is(#modalBody,.
 :is(#app,:is(#modalBody,.qb-body),#calPopup,#pwaWelcome) :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),select,textarea):focus,:is(#app,
 :is(#modalBody,.qb-body),#calPopup,#pwaWelcome) :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),select,textarea)[aria-invalid=true]:focus,
 :is(#app,:is(#modalBody,.qb-body),#calPopup,#pwaWelcome) input:is([type=checkbox],[type=radio],[type=range],[type=hidden]):focus{outline:2px solid Highlight!important;
-outline-offset:2px;border-color:Highlight!important;box-shadow:none!important}}@media screen{#app .session-directory>.session-list-heading{grid-template-columns:minmax(0,1fr)
-auto;gap:2px 10px;padding:8px 12px}#app .session-directory>.session-list-heading>div{display:contents}#app .session-directory .session-list-heading h3{gap:6px;font-size:14px;
-line-height:1.7}#app .session-directory .session-directory-symbol{flex-basis:28px;width:28px;height:28px;border-radius:8px}#app .session-directory .session-list-heading
-.lesson-count{min-width:22px;height:22px;font-size:11px}#app .session-directory .session-list-heading p{margin:0;font-size:11px;line-height:1.7}#app .session-directory>
-.session-list{gap:7px;padding:8px}#app .session-directory .session-card{border-radius:11px}#app .session-directory button.session-open{grid-template-columns:minmax(0,1fr);
-gap:5px;min-height:44px;padding:8px 10px}#app .session-directory .session-identity{grid-column:1;grid-row:1;gap:7px;min-height:44px;padding-inline-end:76px}#app
-.session-directory .session-calendar{flex-basis:28px;width:28px;height:30px;border-radius:8px}#app .session-directory .session-calendar svg{width:17px;height:17px}
-#app .session-directory .session-date{display:flex;align-items:center;flex-wrap:wrap;gap:1px 7px}#app .session-directory .session-date strong{font-size:12px}#app
-.session-directory .session-date-meta{gap:4px}#app .session-directory .session-counts{grid-column:1;grid-row:2;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-#app .session-directory .session-counts>span{flex-direction:row;flex-wrap:wrap;gap:0 3px;min-height:28px;padding:3px 2px;border-radius:6px;font-size:10px;line-height:1.7;
-white-space:normal}#app .session-directory .session-counts b{font-size:12px;line-height:1.5}#app .session-directory .session-unit{grid-column:1;grid-row:3;margin:0;
-padding-inline-start:7px;font-size:11px;line-height:1.7}#app .session-directory .session-enter-label{position:absolute;inset-inline-end:61px;top:21px;width:18px;
-height:18px;min-width:0;min-height:0;gap:0;margin:0;padding:0;overflow:hidden;border:0;border-radius:0;background:transparent;font-size:0;line-height:0}#app .session-directory
-.session-enter-label svg{width:18px;height:18px}#app .session-directory .session-card>.session-delete{inset-inline-end:8px;top:8px;width:44px;height:44px;border-radius:9px;
-transform:none}#app .session-directory .session-card:not(:has(>.session-delete)) .session-identity{padding-inline-end:24px}#app .session-directory .session-card:not(:has(>
-.session-delete)) .session-enter-label{inset-inline-end:12px}}@media screen and (min-width:1000px){#app .session-directory button.session-open{grid-template-columns:minmax(145px,0.8fr)
-minmax(0,1.6fr) auto;gap:5px 12px;padding-inline-end:64px}#app .session-directory .session-identity{padding-inline-end:0}#app .session-directory .session-counts{
-grid-column:2;grid-row:1}#app .session-directory .session-enter-label{position:static;grid-column:3;grid-row:1;width:auto;height:auto;gap:5px;overflow:visible;font-size:11px;
-line-height:1.7}#app .session-directory .session-unit{grid-column:1 / -1;grid-row:2}#app .session-directory .session-card:not(:has(>.session-delete)) button.session-open{
-padding-inline-end:10px}#app .session-directory .session-card:not(:has(>.session-delete)) .session-identity{padding-inline-end:0}}
+outline-offset:2px;border-color:Highlight!important;box-shadow:none!important}}@media screen{#app .session-directory>.session-list{gap:7px;padding:8px}#app .session-directory
+.session-card{border-radius:11px}#app .session-directory button.session-open{grid-template-columns:minmax(0,1fr);gap:5px;min-height:44px;padding:8px 10px}#app .session-directory
+.session-identity{grid-column:1;grid-row:1;gap:7px;min-height:44px;padding-inline-end:76px}#app .session-directory .session-calendar{flex-basis:28px;width:28px;
+height:30px;border-radius:8px}#app .session-directory .session-calendar svg{width:17px;height:17px}#app .session-directory .session-date{display:flex;align-items:center;
+flex-wrap:wrap;gap:1px 7px}#app .session-directory .session-date strong{font-size:12px}#app .session-directory .session-date-meta{gap:4px}#app .session-directory
+.session-counts{grid-column:1;grid-row:2;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}#app .session-directory .session-counts>span{flex-direction:row;flex-wrap:wrap;
+gap:0 3px;min-height:28px;padding:3px 2px;border-radius:6px;font-size:10px;line-height:1.7;white-space:normal}#app .session-directory .session-counts b{font-size:12px;
+line-height:1.5}#app .session-directory .session-unit{grid-column:1;grid-row:3;margin:0;padding-inline-start:7px;font-size:11px;line-height:1.7}#app .session-directory
+.session-enter-label{position:absolute;inset-inline-end:61px;top:21px;width:18px;height:18px;min-width:0;min-height:0;gap:0;margin:0;padding:0;overflow:hidden;border:0;
+border-radius:0;background:transparent;font-size:0;line-height:0}#app .session-directory .session-enter-label svg{width:18px;height:18px}#app .session-directory
+.session-card>.session-delete{inset-inline-end:8px;top:8px;width:44px;height:44px;border-radius:9px;transform:none}#app .session-directory .session-card:not(:has(>
+.session-delete)) .session-identity{padding-inline-end:24px}#app .session-directory .session-card:not(:has(>.session-delete)) .session-enter-label{inset-inline-end:12px}}
+@media screen and (min-width:1000px){#app .session-directory button.session-open{grid-template-columns:minmax(145px,0.8fr) minmax(0,1.6fr) auto;gap:5px 12px;padding-inline-end:64px}
+#app .session-directory .session-identity{padding-inline-end:0}#app .session-directory .session-counts{grid-column:2;grid-row:1}#app .session-directory .session-enter-label{
+position:static;grid-column:3;grid-row:1;width:auto;height:auto;gap:5px;overflow:visible;font-size:11px;line-height:1.7}#app .session-directory .session-unit{grid-column:1
+/ -1;grid-row:2}#app .session-directory .session-card:not(:has(>.session-delete)) button.session-open{padding-inline-end:10px}#app .session-directory .session-card:not(:has(>
+.session-delete)) .session-identity{padding-inline-end:0}}
 /*# sourceMappingURL=daily-workflow.css.map */

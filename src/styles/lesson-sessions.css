@@ -1,34 +1,5 @@
-/* Compact lesson history only; other directories and the session editor retain their geometry. */
+/* Compact lesson history; its header uses the shared directory presentation. */
 @media screen {
-  #app .session-directory > .session-list-heading {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 10px;
-    padding: 8px 12px;
-  }
-  #app .session-directory > .session-list-heading > div {
-    display: contents;
-  }
-  #app .session-directory .session-list-heading h3 {
-    gap: 6px;
-    font-size: 14px;
-    line-height: 1.7;
-  }
-  #app .session-directory .session-directory-symbol {
-    flex-basis: 28px;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-  }
-  #app .session-directory .session-list-heading .lesson-count {
-    min-width: 22px;
-    height: 22px;
-    font-size: 11px;
-  }
-  #app .session-directory .session-list-heading p {
-    margin: 0;
-    font-size: 11px;
-    line-height: 1.7;
-  }
   #app .session-directory > .session-list {
     gap: 7px;
     padding: 8px;

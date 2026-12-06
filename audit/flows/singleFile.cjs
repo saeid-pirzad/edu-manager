@@ -653,7 +653,7 @@ module.exports = async function singleFile() {
           action.type === "button" &&
           action.dataset.fileAccessAction === "permission" &&
           action.dataset.scope === "school" &&
-          action.textContent.trim() === "تأیید مجوز" &&
+          action.textContent.trim() === "تأیید مجوز مدرسه" &&
           visibleRow.dataset.state === "permission" &&
           visibleRow.querySelector(".file-access-name")?.textContent ===
             failedHandle.name &&

@@ -615,6 +615,96 @@
   }
 }
 
+@media screen and (max-width: 700px) {
+  #modalBody .session-workspace > header.session-context {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
+    border-radius: 10px;
+  }
+  #modalBody .session-workspace > header.session-context .session-context-icon {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+    border-radius: 8px;
+  }
+  #modalBody
+    .session-workspace
+    > header.session-context
+    .session-context-icon
+    svg {
+    width: 16px;
+    height: 16px;
+  }
+  #modalBody .session-workspace > header.session-context .session-context-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+  }
+  #modalBody .session-workspace > header.session-context .session-context-path,
+  #modalBody .session-workspace > header.session-context h4 {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  #modalBody .session-workspace > header.session-context p {
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.6;
+  }
+  #modalBody .session-workspace > header.session-context h4 {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  #modalBody
+    .session-workspace
+    > header.session-context
+    > .session-edit-notice {
+    gap: 6px;
+    margin: 0;
+    padding-top: 6px;
+  }
+  #modalBody .session-workspace > header.session-context .session-edit-copy {
+    gap: 0;
+  }
+  #modalBody
+    .session-workspace
+    > header.session-context
+    [data-session-edit-title] {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  #modalBody
+    .session-workspace
+    > header.session-context
+    [data-session-edit-description] {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  #modalBody
+    .session-workspace
+    > header.session-context
+    [data-session-edit-control] {
+    gap: 4px;
+    height: 44px;
+    min-height: 44px;
+    padding: 6px 7px;
+    border-radius: 8px;
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  #modalBody
+    .session-workspace
+    > header.session-context
+    [data-session-edit-control]
+    svg {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
+  }
+}
+
 /* Existing identities share the explicit view/edit pattern. */
 @media screen {
   :is(#modalBody, #app) .record-access {

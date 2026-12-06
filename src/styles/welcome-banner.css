@@ -130,8 +130,40 @@
   #app .workflow-welcome.schools-welcome .schools-product-intro {
     font-size: clamp(12px, calc(10px + 0.4vw), 16px);
   }
+  #app .schools-product-intro-short {
+    display: none;
+  }
 }
-@media screen and (min-width: 701px) and (max-width: 1024px) {
+@media screen and (min-width: 701px) and (max-width: 1024px),
+  screen and (min-width: 701px) and (max-width: 1280px) and (pointer: coarse) {
+  :is(#app, #deputyApp) .workflow-welcome.schools-welcome {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 10px 16px;
+    min-height: 0;
+    padding: 18px 24px 16px;
+  }
+  :is(#app, #deputyApp) .schools-welcome-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+  }
+  :is(#app, #deputyApp) .schools-welcome-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+  :is(#app, #deputyApp) .schools-welcome-copy {
+    gap: 5px;
+  }
+  :is(#app, #deputyApp) .workflow-welcome.schools-welcome h2 {
+    font-size: 24px;
+    line-height: 1.4;
+  }
+  :is(#app, #deputyApp) .workflow-welcome.schools-welcome p {
+    line-height: 1.75;
+  }
+  #app .workflow-welcome.schools-welcome .schools-product-intro {
+    font-size: clamp(12px, 1.7vw, 13px);
+  }
   :is(#app, #deputyApp) .workflow-welcome.schools-welcome .schools-about {
     padding-inline: 12px;
     gap: 7px;
@@ -145,18 +177,18 @@
 }
 @media screen and (max-width: 700px) {
   :is(#app, #deputyApp) .workflow-welcome.schools-welcome {
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr);
     align-items: center;
-    gap: 14px;
-    min-height: 158px;
-    padding: 26px 16px;
+    gap: 8px 12px;
+    min-height: 0;
+    padding: 14px 16px 12px;
     border-radius: 18px;
     margin-block: 8px 20px;
   }
   :is(#app, #deputyApp) .schools-welcome-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 15px;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
     margin: 0;
   }
   :is(#app, #deputyApp) .workflow-welcome.schools-welcome::before {
@@ -173,17 +205,19 @@
     bottom: -100px;
   }
   :is(#app, #deputyApp) .schools-welcome-icon svg {
-    width: 23px;
-    height: 23px;
+    width: 22px;
+    height: 22px;
   }
   :is(#app, #deputyApp) .schools-welcome-copy {
-    gap: 5px;
+    gap: 4px;
   }
   :is(#app, #deputyApp) .workflow-welcome.schools-welcome h2 {
-    font-size: 22px;
+    font-size: 20px;
+    line-height: 1.4;
   }
   :is(#app, #deputyApp) .workflow-welcome.schools-welcome p {
     font-size: 12px;
+    line-height: 1.75;
   }
   :is(#app, #deputyApp) .workflow-welcome.schools-welcome .schools-about {
     padding: 6px 10px;
@@ -197,24 +231,20 @@
     flex-basis: 14px;
   }
   #app .workflow-welcome.schools-welcome .schools-product-intro {
-    font-size: clamp(9px, 2.4vw, 12px);
+    font-size: 11px;
     white-space: nowrap;
+  }
+  #app .schools-product-intro-full {
+    display: none;
+  }
+  #app .schools-product-intro-short {
+    display: inline;
   }
 }
 @media screen and (max-width: 359px) {
   #app .workflow-welcome.schools-welcome {
-    grid-template-columns: 32px minmax(0, 1fr);
     column-gap: 8px;
     padding-inline: 12px;
-  }
-  #app .schools-welcome-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-  }
-  #app .schools-welcome-icon svg {
-    width: 20px;
-    height: 20px;
   }
 }
 

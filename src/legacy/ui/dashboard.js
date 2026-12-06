@@ -74,22 +74,19 @@ function dashboardDirectory(items, kind, schoolId = "") {
   let h =
     '<section class="card dashboard-directory' +
     (isSchool ? "" : " class-directory") +
-    '"><header class="dashboard-section-heading' +
+    '"><header class="dashboard-section-heading directory-overview-heading' +
     (isSchool ? "" : " directory-heading") +
-    '"><div><h3>' +
-    (isSchool
-      ? ""
-      : '<span class="directory-symbol" aria-hidden="true">' +
-        workflowIcon("classroom") +
-        "</span>") +
+    '"><span class="directory-symbol" aria-hidden="true">' +
+    workflowIcon(isSchool ? "school" : "classroom") +
+    '</span><div class="dashboard-directory-copy"><h3>' +
     name +
-    ' <span class="lesson-count">' +
+    "</h3><p>" +
+    (isSchool ? "مدیریت کلاس‌ها و هنرجویان" : "درس‌ها و هنرجویان هر کلاس") +
+    '</p></div><span class="lesson-count"><strong>' +
     items.length.toLocaleString("fa-IR") +
-    "</span></h3><p>" +
-    (isSchool
-      ? "مدیریت مدرسه‌ها و ورود به کلاس‌ها"
-      : "مدیریت کلاس‌های همین مدرسه") +
-    "</p></div></header>";
+    "</strong> <span>" +
+    (isSchool ? "مدرسه" : "کلاس") +
+    "</span></span></header>";
   if (items.length >= 4)
     h +=
       '<label class="dashboard-search no-print"><span>جست‌وجو در ' +
@@ -389,9 +386,7 @@ function renderTodayAgenda() {
     EduIcons.html("calendar") +
     '</span><div><h2 id="todayAgendaTitle">برنامه امروز</h2><p>' +
     esc(faDate(date)) +
-    '</p></div><button type="button" class="ghost" data-legacy-click="ui-dashboard:3">' +
-    EduIcons.html("calendar-week") +
-    "<span>برنامه هفتگی</span></button></header>";
+    "</p></div></header>";
   if (!planned.length)
     return (
       html +
@@ -422,9 +417,11 @@ function renderTodayAgenda() {
       esc(getPeriodName(period)) +
       '</span><div class="today-agenda-copy"><h3>' +
       esc(lesson.name) +
-      "</h3><p>" +
-      esc(school.name + " · " + classroom.name) +
-      "</p>" +
+      '</h3><p><span class="today-agenda-school">' +
+      esc(school.name) +
+      '</span> - <span class="today-agenda-class">' +
+      esc(classroom.name) +
+      "</span></p>" +
       (session
         ? '<span class="today-agenda-status' +
           (unknown || !roster.length ? " is-pending" : "") +
