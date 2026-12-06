@@ -195,17 +195,6 @@
   }
 }
 @media screen {
-  .module-simple-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 18px;
-  }
-  .module-simple-heading h3 {
-    margin: 0;
-    font-size: 18px;
-  }
   .module-draft {
     color: var(--status-warning);
     font-size: 11px;
@@ -341,7 +330,7 @@
 }
 @media screen and (max-width: 600px) {
   #app #lessonGradesArea > .module-simple {
-    padding: 12px;
+    --gradebook-padding: 12px;
     width: 100%;
     min-width: 0;
   }

@@ -217,6 +217,8 @@
     padding: 0;
     border: 0;
     border-radius: 6px;
+    background: transparent !important;
+    box-shadow: none;
     line-height: 0;
   }
   :is(#app, :is(#modal, .qb-dialog, .qb-confirm))
@@ -248,7 +250,17 @@
     .grade-editor
     button.grade-clear.ui-button:not(:disabled):is(:hover, :focus-visible) {
     --button-ink: var(--status-danger);
-    --button-soft: var(--status-danger-soft);
+  }
+  :is(#app, :is(#modal, .qb-dialog, .qb-confirm))
+    .grade-editor
+    button.grade-clear.ui-button:not(:disabled):is(:hover, :focus-visible)
+    svg {
+    stroke-width: 2.4;
+  }
+  :is(#app, :is(#modal, .qb-dialog, .qb-confirm))
+    .grade-editor
+    button.grade-clear.ui-button:focus-visible {
+    outline-offset: -3px;
   }
   :is(
       #app,
@@ -348,7 +360,7 @@
       #mobileBar,
       #pwaWelcome
     )
-    button.ui-button-flat[data-ui-tone]:not(:disabled):hover {
+    button.ui-button-flat[data-ui-tone]:not(.grade-clear):not(:disabled):hover {
     background: color-mix(
       in srgb,
       var(--button-soft) 86%,

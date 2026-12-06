@@ -915,24 +915,19 @@ display:none}}@media screen and (max-width:360px){#uiBottomNav>button{font-size:
 #app .topbar{padding-inline:12px}#app .topbar .header-actions>.header-action,#app .topbar .header-actions>.workspace-tools>summary{gap:6px}}@media screen and (min-width:701px)and (max-width:1100px)and (pointer:fine),screen and (min-width:1001px)and (max-width:1100px){
 #app .topbar{flex-wrap:wrap;column-gap:16px;row-gap:8px}#app .topbar .header-brand{flex:0 0 auto;min-inline-size:max-content}#app .topbar .header-brand h1{flex-shrink:0;
 white-space:nowrap}#app .topbar .navigation-menu{flex:0 0 auto;min-inline-size:max-content;margin-inline-start:auto}}@media screen{#lessonGradesArea{min-width:0}
-#app #lessonGradesArea>.card,#modalBody .gradebook{padding:24px;border:1px solid var(--workflow-line);border-radius:18px;background:var(--theme-surface)}.gradebook-heading{
-display:flex;align-items:center;gap:10px;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid var(--theme-line)}.gradebook-heading-icon{display:grid;place-items:center;
-flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:var(--theme-primary-soft);color:var(--theme-primary)}.gradebook-heading-icon>svg{display:block;
-width:21px;height:21px}.gradebook-heading-content{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;flex:1;min-width:0;gap:5px 14px}.gradebook-heading
-h3{min-width:0;margin:0;color:var(--workflow-ink);font-size:15px;line-height:1.7;overflow-wrap:anywhere}.gradebook-meta{display:flex;align-items:center;flex-wrap:wrap;
-min-width:0;gap:5px 8px;font-size:11px;line-height:1.7;color:var(--theme-muted)}.gradebook-method{overflow-wrap:anywhere}.gradebook-class-count{display:inline-flex;
-align-items:center;gap:4px;flex-shrink:0;padding:2px 7px;border-radius:6px;background:var(--theme-surface-muted);color:var(--theme-ink);font-size:11px;font-variant-numeric:tabular-nums}
-.gradebook-class-count bdi{font-weight:600}.gradebook .assessment-navigation{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;gap:4px;padding:5px;
-margin-bottom:12px;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-surface-muted)}:is(#lessonGradesArea,#modalBody) .gradebook .assessment-navigation
-button{min-width:0;min-height:46px;padding:8px 4px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--theme-muted);font-size:13px;
-font-weight:500;line-height:1.8;white-space:normal}:is(#lessonGradesArea,#modalBody) .gradebook .assessment-navigation button[aria-pressed=true]{background:var(--workflow-accent);
-border-color:var(--workflow-accent);color:#fff;box-shadow:0 2px 5px var(--theme-primary-shadow);font-weight:600}.gradebook-toolbar{display:flex;align-items:end;
-justify-content:space-between;gap:16px}.gradebook-toolbar h4{margin:0 0 4px;font-size:16px}.gradebook-toolbar p{margin:0;font-size:12px;color:var(--workflow-muted)}
-.gradebook-search{display:grid;gap:6px;width:min(100%,260px);min-width:0}.gradebook-search>span{font-size:12px;color:var(--workflow-muted)}.gradebook-search input{
-width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid var(--theme-field-line);border-radius:10px;background:var(--theme-field);font-size:14px}
-.gradebook-simple-search{margin-bottom:18px}.gradebook-simple-search input{width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid var(--theme-field-line);
-border-radius:10px;background:var(--theme-field);font-size:16px}.gradebook-help{margin:14px 0 18px}.gradebook-help summary{width:fit-content;min-height:44px;padding-block:10px;
-font-size:12px;color:var(--workflow-muted);cursor:pointer}.gradebook-help p{margin:0;padding:12px 14px;border-radius:10px;background:var(--theme-surface-muted);
+#app #lessonGradesArea>.card,#modalBody .gradebook{--gradebook-padding: 24px;padding:var(--gradebook-padding);border:1px solid var(--workflow-line);border-radius:18px;
+background:var(--theme-surface)}:is(#app,#modalBody) .gradebook>.directory-overview-heading{margin:calc(-1 * var(--gradebook-padding)) calc(-1 * var(--gradebook-padding))
+12px}.gradebook-heading h3{min-width:0;margin:0;overflow-wrap:anywhere}.gradebook-method{overflow-wrap:anywhere}.gradebook .assessment-navigation{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+min-width:0;gap:4px;padding:5px;margin-bottom:12px;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-surface-muted)}:is(#lessonGradesArea,
+#modalBody) .gradebook .assessment-navigation button{min-width:0;min-height:46px;padding:8px 4px;border:1px solid transparent;border-radius:9px;background:transparent;
+color:var(--theme-muted);font-size:13px;font-weight:500;line-height:1.8;white-space:normal}:is(#lessonGradesArea,#modalBody) .gradebook .assessment-navigation button[aria-pressed=true]{
+background:var(--workflow-accent);border-color:var(--workflow-accent);color:#fff;box-shadow:0 2px 5px var(--theme-primary-shadow);font-weight:600}.gradebook-toolbar{
+display:flex;align-items:end;justify-content:space-between;gap:16px}.gradebook-toolbar h4{margin:0 0 4px;font-size:16px}.gradebook-toolbar p{margin:0;font-size:12px;
+color:var(--workflow-muted)}.gradebook-search{display:grid;gap:6px;width:min(100%,260px);min-width:0}.gradebook-search>span{font-size:12px;color:var(--workflow-muted)}
+.gradebook-search input{width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid var(--theme-field-line);border-radius:10px;background:var(--theme-field);
+font-size:14px}.gradebook-simple-search{margin-bottom:18px}.gradebook-simple-search input{width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid
+var(--theme-field-line);border-radius:10px;background:var(--theme-field);font-size:16px}.gradebook-help{margin:14px 0 18px}.gradebook-help summary{width:fit-content;
+min-height:44px;padding-block:10px;font-size:12px;color:var(--workflow-muted);cursor:pointer}.gradebook-help p{margin:0;padding:12px 14px;border-radius:10px;background:var(--theme-surface-muted);
 color:var(--workflow-muted);font-size:12px;line-height:2}.gradebook-review{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0
 16px}.gradebook-incomplete{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--workflow-muted);cursor:pointer;min-height:44px}.gradebook-incomplete
 input{width:18px;height:18px;margin:0;accent-color:var(--workflow-accent)}.gradebook-progress{display:grid;gap:8px;width:min(180px,40%);font-size:11px;color:var(--workflow-muted);
@@ -964,7 +959,7 @@ var(--grade-clear-size);gap:0;width:100%;min-width:0;position:relative}:is(#less
 max-width:100%;min-width:0;min-height:48px;padding:8px;padding-left:calc(var(--grade-clear-size, 32px) + 8px);border:1px solid var(--theme-field-line);border-radius:9px;
 background:var(--theme-field);color:var(--theme-ink);font-size:20px;font-weight:500;text-align:center;font-variant-numeric:tabular-nums}:is(#lessonGradesArea,#modalBody)
 .grade-editor .grade-clear{grid-column:2;grid-row:1;z-index:1;align-self:center;width:32px;min-width:0;min-height:44px;margin:0;padding:0;border:0;border-radius:8px;
-background:transparent;color:var(--theme-muted);font-size:18px;line-height:1}:is(#lessonGradesArea,#modalBody) .grade-editor .grade-clear:hover{background:var(--status-danger-soft);
+background:transparent;color:var(--theme-muted);font-size:18px;line-height:1}:is(#lessonGradesArea,#modalBody) .grade-editor .grade-clear:hover{background:transparent;
 color:var(--status-danger)}:is(#lessonGradesArea,#modalBody) .grade-note{grid-column:1 / -1;min-height:18px;padding-top:4px;font-size:10px;line-height:1.7;color:var(--workflow-muted);
 overflow-wrap:anywhere}:is(#lessonGradesArea,#modalBody) input[data-grade]:focus{outline:2px solid var(--theme-focus-soft);outline-offset:2px;border-color:var(--theme-focus)}
 :is(#lessonGradesArea,#modalBody) input[data-grade][aria-invalid=true]{border:2px solid var(--status-danger-fill);background:var(--status-danger-soft)}.gradebook-result{
@@ -983,15 +978,15 @@ line-height:1.9}#lessonGradesArea tbody tr:focus-within{background:var(--theme-p
 font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}.gradebook .assessment-students>.empty{grid-column:1 / -1}}@media screen and (max-width:900px){
 :is(#lessonGradesArea,#modalBody) .gradebook .assessment-student{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px 20px}.gradebook-result{grid-column:2;
 display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}.gradebook-result [data-assessment-final]{font-size:20px}}@media screen and (max-width:600px){
-#app #lessonGradesArea>.card,#modalBody .gradebook{padding:16px;border-radius:16px}.gradebook .assessment-navigation{margin-bottom:12px}.gradebook-toolbar{display:grid;
-grid-template-columns:minmax(0,1fr);gap:14px}.gradebook-search{width:100%}.gradebook-search input{font-size:16px}:is(#lessonGradesArea,#modalBody) .gradebook .assessment-students{
-gap:12px;border-top:0}:is(#lessonGradesArea,#modalBody) .gradebook .assessment-student{grid-template-columns:minmax(0,1fr);gap:14px;padding:16px;border:1px solid
-var(--workflow-line);border-radius:12px;background:var(--theme-surface)}.gradebook .assessment-inputs{gap:12px}.gradebook .assessment-inputs.general-inputs{max-width:none}
-.gradebook-result{grid-column:1;justify-content:start;padding-top:12px;border-top:1px solid var(--theme-line-soft)}.gradebook-result [data-assessment-status]{margin-inline-start:auto}}
-@media screen{.module-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,0.7fr);align-items:end;gap:16px}.modular-gradebook .assessment-inputs{
-grid-template-columns:minmax(0,0.75fr) minmax(145px,1.25fr)}.modular-gradebook .assessment-student:focus-within{background:var(--theme-surface-subtle);box-shadow:inset
-0 0 0 1px var(--theme-primary-line)}.modular-gradebook .assessment-student[data-edit-state=error]{background:var(--status-danger-soft);box-shadow:inset 0 0 0 1px
-var(--status-danger-fill)}.gradebook .assessment-student[data-edit-state=pending] .gradebook-result strong,.gradebook .assessment-student[data-edit-state=error]
+#app #lessonGradesArea>.card,#modalBody .gradebook{--gradebook-padding: 16px;border-radius:16px}.gradebook .assessment-navigation{margin-bottom:12px}.gradebook-toolbar{
+display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.gradebook-search{width:100%}.gradebook-search input{font-size:16px}:is(#lessonGradesArea,#modalBody) .gradebook
+.assessment-students{gap:12px;border-top:0}:is(#lessonGradesArea,#modalBody) .gradebook .assessment-student{grid-template-columns:minmax(0,1fr);gap:14px;padding:16px;
+border:1px solid var(--workflow-line);border-radius:12px;background:var(--theme-surface)}.gradebook .assessment-inputs{gap:12px}.gradebook .assessment-inputs.general-inputs{
+max-width:none}.gradebook-result{grid-column:1;justify-content:start;padding-top:12px;border-top:1px solid var(--theme-line-soft)}.gradebook-result [data-assessment-status]{
+margin-inline-start:auto}}@media screen{.module-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,0.7fr);align-items:end;gap:16px}.modular-gradebook
+.assessment-inputs{grid-template-columns:minmax(0,0.75fr) minmax(145px,1.25fr)}.modular-gradebook .assessment-student:focus-within{background:var(--theme-surface-subtle);
+box-shadow:inset 0 0 0 1px var(--theme-primary-line)}.modular-gradebook .assessment-student[data-edit-state=error]{background:var(--status-danger-soft);box-shadow:inset
+0 0 0 1px var(--status-danger-fill)}.gradebook .assessment-student[data-edit-state=pending] .gradebook-result strong,.gradebook .assessment-student[data-edit-state=error]
 .gradebook-result strong{opacity:0.45}:is(#lessonGradesArea,#modalBody) .competency-choices button:focus-visible{outline:2px solid var(--theme-focus);outline-offset:1px;
 background:var(--theme-primary-soft)}:is(#lessonGradesArea,#modalBody) .competency-editor>input[data-grade]{display:none}.competency-choices{grid-column:1;grid-row:1;
 display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--theme-line);border-radius:9px;background:var(--theme-surface-muted)}
@@ -1011,8 +1006,7 @@ summary{padding:16px 0;min-height:48px;font-size:13px;color:var(--workflow-ink);
 min-width:520px}}@media screen and (max-width:600px){.module-toolbar{grid-template-columns:minmax(0,1fr);gap:14px}.module-picker select{font-size:16px}.module-gate{
 grid-column:1;display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--theme-line-soft)}.module-gate select{width:100%;font-size:16px}.modular-gradebook
 .gradebook-result [data-pod-status]{margin-inline-start:auto}}@media screen and (max-width:380px){.modular-gradebook .assessment-inputs{grid-template-columns:minmax(0,1fr)}}
-@media screen{.module-simple-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.module-simple-heading h3{margin:0;
-font-size:18px}.module-draft{color:var(--status-warning);font-size:11px}.module-simple .module-toolbar{margin-bottom:20px}.unit-gradebook .module-toolbar{grid-template-columns:repeat(3,minmax(0,1fr));
+@media screen{.module-draft{color:var(--status-warning);font-size:11px}.module-simple .module-toolbar{margin-bottom:20px}.unit-gradebook .module-toolbar{grid-template-columns:repeat(3,minmax(0,1fr));
 gap:10px;margin-bottom:8px}.unit-gradebook-hint{margin:0 0 14px;color:var(--theme-muted);font-size:12px;line-height:1.8}.unit-gradebook-title{display:none}.module-simple
 .module-toolbar>:is(input,select){width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid var(--theme-field-line);border-radius:9px;background:var(--theme-field);
 font-size:14px}.module-simple .assessment-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.module-simple .assessment-student:focus-within,.module-simple .assessment-student[data-edit-state=error]{
@@ -1030,8 +1024,8 @@ color:var(--theme-muted);font-weight:400}:is(#lessonGradesArea,#modalBody) .modu
 background:var(--status-danger-soft);box-shadow:0 0 0 2px var(--field-error-ring)}:is(#lessonGradesArea,#modalBody) .module-simple input[data-grade]::selection{
 background:var(--theme-primary-soft);color:var(--theme-ink)}:is(#lessonGradesArea,#modalBody) .module-simple .grade-editor{--grade-clear-size: 28px;--grade-clear-height:
 32px;--grade-clear-icon: 14px;grid-template-columns:minmax(0,1fr) var(--grade-clear-size)}}@media screen and (max-width:600px){#app #lessonGradesArea>.module-simple{
-padding:12px;width:100%;min-width:0}:is(#lessonGradesArea,#modalBody) .module-simple .assessment-student{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 50px;
-align-items:start;gap:8px;padding:14px 0}.module-simple .gradebook-student{padding-top:22px}.module-simple .gradebook-student{overflow:hidden}:is(#lessonGradesArea,
+--gradebook-padding: 12px;width:100%;min-width:0}:is(#lessonGradesArea,#modalBody) .module-simple .assessment-student{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)
+50px;align-items:start;gap:8px;padding:14px 0}.module-simple .gradebook-student{padding-top:22px}.module-simple .gradebook-student{overflow:hidden}:is(#lessonGradesArea,
 #modalBody) .module-simple .assessment-student h4{font-size:12px;line-height:1.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
 .module-simple .assessment-inputs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.module-simple .assessment-inputs label>span{justify-content:center;font-size:10px}
 .module-simple .assessment-inputs label>span small{display:none}.module-simple .gradebook-result{grid-column:3;display:grid;gap:4px;padding:0;text-align:center;
@@ -1053,12 +1047,11 @@ max-width:88px}:is(#lessonGradesArea,#modalBody) .gradebook .assessment-inputs l
 gap:8px;max-width:136px}:is(#lessonGradesArea,#modalBody) .gradebook .assessment-inputs.general-inputs{grid-template-columns:minmax(0,64px);max-width:64px}:is(#lessonGradesArea,
 #modalBody) .gradebook .grade-editor{max-width:64px}}@media print{.module-toolbar{display:none!important}.module-panel[hidden]{display:block!important}.unit-gradebook
 [data-unit-panel][hidden]{display:block!important}.gradebook-search,.gradebook-help,.gradebook .assessment-navigation{display:none!important}}@media screen and (max-width:700px){
-#app #lessonGradesArea>.assessment-editor,#modalBody .assessment-editor{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.assessment-editor
-.gradebook-heading{gap:8px;margin-bottom:10px;padding-bottom:10px}.assessment-editor .gradebook-heading-content{display:grid;justify-content:stretch;gap:3px}.assessment-editor
-.gradebook-heading h3{font-size:14px;line-height:1.7}.assessment-editor .gradebook-meta{gap:4px 7px;font-size:10.5px}.assessment-editor .gradebook-class-count{padding:1px
-6px;font-size:10.5px}.assessment-editor .assessment-navigation{padding:3px;border-radius:9px;margin-bottom:6px}:is(#lessonGradesArea,#modalBody) .assessment-editor
-.assessment-navigation button{min-height:44px;padding:4px 2px;border-radius:7px;font-size:11px;line-height:1.6}.assessment-editor .gradebook-simple-search{margin:10px
-0}.assessment-editor .gradebook-simple-search input{min-height:44px;padding:8px 10px;border-radius:8px}:is(#lessonGradesArea,#modalBody) .assessment-editor .assessment-students{
+#app #lessonGradesArea>.assessment-editor,#modalBody .assessment-editor{--gradebook-padding: 12px;border:0;border-radius:16px;background:transparent;box-shadow:none}
+.assessment-editor .assessment-navigation{padding:3px;border-radius:9px;margin-bottom:6px}:is(#lessonGradesArea,#modalBody) .assessment-editor .assessment-navigation
+button{min-height:44px;padding:4px 2px;border-radius:7px;font-size:11px;line-height:1.6}.assessment-editor .gradebook-simple-search{margin:8px 0}:is(#lessonGradesArea,
+#modalBody) .gradebook input[data-assessment-search]{appearance:none;height:44px;min-height:44px;padding:7px 10px;border-radius:10px;font-size:16px;line-height:1.4}
+:is(#lessonGradesArea,#modalBody) .gradebook input[data-assessment-search]::placeholder{font-size:13px}:is(#lessonGradesArea,#modalBody) .assessment-editor .assessment-students{
 gap:8px;border:0}:is(#lessonGradesArea,#modalBody) .assessment-editor .assessment-student{grid-template-columns:minmax(0,1fr);grid-template-areas:"student" "inp\
 uts" "result";gap:8px 10px;padding:10px;border:1px solid var(--theme-line);border-radius:10px;background:var(--theme-surface);box-shadow:none}.assessment-editor
 .gradebook-student{grid-area:student;gap:6px}.assessment-editor .gradebook-number{width:24px;height:24px;flex-basis:24px;border-radius:6px;font-size:11px}:is(#lessonGradesArea,
@@ -1293,22 +1286,24 @@ button.ui-button-compact{width:20px;min-width:20px;min-height:28px!important;hei
 .qb-confirm)) button.ui-button-compact .control-icon,:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) button.ui-button-compact .ui-icon{width:16px;height:16px;flex-basis:16px}
 :is(#app,:is(#modal,.qb-dialog,.qb-confirm)) .grade-editor button.grade-clear.ui-button{--button-ink: var(--theme-muted);--button-soft: transparent;--button-line:
 transparent;position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--grade-clear-size, 32px);min-width:0;height:var(--grade-clear-height,
-44px);min-height:var(--grade-clear-height, 44px)!important;flex:0 0 var(--grade-clear-size, 32px);gap:0;margin:0;padding:0;border:0;border-radius:6px;line-height:0}
-:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) .grade-editor button.grade-clear.ui-button::before{content:"";position:absolute;inset-inline-start:0;top:50%;width:1px;
-height:16px;background:var(--theme-line);transform:translateY(-50%);pointer-events:none}:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) .grade-editor button.grade-clear.ui-button
-.control-icon,:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) .grade-editor button.grade-clear.ui-button svg{width:var(--grade-clear-icon, 16px);height:var(--grade-clear-icon,
-16px);flex:0 0 var(--grade-clear-icon, 16px)}:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) .grade-editor button.grade-clear.ui-button:not(:disabled):is(:hover,:focus-visible){
---button-ink: var(--status-danger);--button-soft: var(--status-danger-soft)}:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome) button.ui-button-flat:focus-visible{
-outline:2px solid var(--button-ink, var(--theme-focus));outline-offset:3px}:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome) button.ui-button-flat:disabled{
-cursor:not-allowed;opacity:0.5;box-shadow:none}.control-copy-feedback{display:inline-flex;align-items:center;justify-content:center;min-width:0;gap:6px}:is(#app,
-:is(#modal,.qb-dialog,.qb-confirm)) button[data-copy-state=done]{color:var(--status-success)!important;background:var(--status-success-soft)!important;border-color:var(--status-success-line)!important}
-:is(#app,:is(#modalBody,.qb-body)) :is(.quick-create:not(.create-panel),.week-settings,.session-date-tools,.backup-hub details)>summary::after,:is(#app,:is(#modalBody,
-.qb-body)) .course-policy-section>summary::before{content:""!important;display:block;flex:0 0 28px;width:28px;height:28px;padding:0;border:1px solid var(--theme-primary-line);
-border-radius:8px;color:var(--theme-primary);background-color:var(--theme-primary-soft);background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);
-background-position:center;background-size:12px 2px,2px 12px;background-repeat:no-repeat;line-height:0;transform:none}:is(#app,:is(#modalBody,.qb-body)) :is(.quick-create:not(.create-panel),
+44px);min-height:var(--grade-clear-height, 44px)!important;flex:0 0 var(--grade-clear-size, 32px);gap:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent!important;
+box-shadow:none;line-height:0}:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) .grade-editor button.grade-clear.ui-button::before{content:"";position:absolute;inset-inline-start:0;
+top:50%;width:1px;height:16px;background:var(--theme-line);transform:translateY(-50%);pointer-events:none}:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) .grade-editor
+button.grade-clear.ui-button .control-icon,:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) .grade-editor button.grade-clear.ui-button svg{width:var(--grade-clear-icon,
+16px);height:var(--grade-clear-icon, 16px);flex:0 0 var(--grade-clear-icon, 16px)}:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) .grade-editor button.grade-clear.ui-button:not(:disabled):is(:hover,
+:focus-visible){--button-ink: var(--status-danger)}:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) .grade-editor button.grade-clear.ui-button:not(:disabled):is(:hover,
+:focus-visible) svg{stroke-width:2.4}:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) .grade-editor button.grade-clear.ui-button:focus-visible{outline-offset:-3px}:is(#app,
+:is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome) button.ui-button-flat:focus-visible{outline:2px solid var(--button-ink, var(--theme-focus));
+outline-offset:3px}:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome) button.ui-button-flat:disabled{cursor:not-allowed;opacity:0.5;box-shadow:none}
+.control-copy-feedback{display:inline-flex;align-items:center;justify-content:center;min-width:0;gap:6px}:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) button[data-copy-state=done]{
+color:var(--status-success)!important;background:var(--status-success-soft)!important;border-color:var(--status-success-line)!important}:is(#app,:is(#modalBody,
+.qb-body)) :is(.quick-create:not(.create-panel),.week-settings,.session-date-tools,.backup-hub details)>summary::after,:is(#app,:is(#modalBody,.qb-body)) .course-policy-section>
+summary::before{content:""!important;display:block;flex:0 0 28px;width:28px;height:28px;padding:0;border:1px solid var(--theme-primary-line);border-radius:8px;color:var(--theme-primary);
+background-color:var(--theme-primary-soft);background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);background-position:center;
+background-size:12px 2px,2px 12px;background-repeat:no-repeat;line-height:0;transform:none}:is(#app,:is(#modalBody,.qb-body)) :is(.quick-create:not(.create-panel),
 .week-settings,.session-date-tools,.backup-hub details)[open]>summary::after,:is(#app,:is(#modalBody,.qb-body)) .course-policy-section[open]>summary::before{background-size:12px
 2px,0 0}#app .create-panel>summary::after{content:none!important;display:none}}@media screen and (hover:hover){:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,
-#mobileBar,#pwaWelcome) button.ui-button-flat[data-ui-tone]:not(:disabled):hover{background:color-mix(in srgb,var(--button-soft) 86%,var(--button-ink))!important;
+#mobileBar,#pwaWelcome) button.ui-button-flat[data-ui-tone]:not(.grade-clear):not(:disabled):hover{background:color-mix(in srgb,var(--button-soft) 86%,var(--button-ink))!important;
 border-color:var(--button-ink)!important}:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome) button.ui-button-flat[data-ui-variant=solid]:not(:disabled):hover{
 background:var(--button-hover)!important;border-color:var(--button-hover)!important}}@media(prefers-reduced-motion:reduce){.ui-button{transition:none!important}}
 @media screen{:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#pwaWelcome) button.ui-button-flat[data-copy-state=done],:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#pwaWelcome)

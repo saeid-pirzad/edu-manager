@@ -104,10 +104,13 @@ function modularGradebook(c, l, students) {
     (unitBased ? " unit-gradebook" : "") +
     '" data-module-selection-key="' +
     esc(key) +
-    '"><header class="module-simple-heading"><h3>' +
+    '"><header class="module-simple-heading gradebook-heading directory-overview-heading"><span class="directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="dashboard-directory-copy"><h3>' +
     esc(l.name) +
-    "</h3>" +
-    "</header>";
+    "</h3><p>" +
+    (unitBased ? "پودمانی · واحد کار" : "پودمانی · مستمر و شایستگی") +
+    '</p></div><span class="lesson-count"><strong>' +
+    students.length.toLocaleString("fa-IR") +
+    "</strong> <span>هنرجو</span></span></header>";
   h +=
     '<div class="module-toolbar"><select data-module-picker aria-label="انتخاب پودمان">' +
     l.poudmans

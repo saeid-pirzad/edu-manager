@@ -5,78 +5,23 @@
   }
   #app #lessonGradesArea > .card,
   #modalBody .gradebook {
-    padding: 24px;
+    --gradebook-padding: 24px;
+    padding: var(--gradebook-padding);
     border: 1px solid var(--workflow-line);
     border-radius: 18px;
     background: var(--theme-surface);
   }
-  .gradebook-heading {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0 0 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--theme-line);
-  }
-  .gradebook-heading-icon {
-    display: grid;
-    place-items: center;
-    flex: 0 0 34px;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: var(--theme-primary-soft);
-    color: var(--theme-primary);
-  }
-  .gradebook-heading-icon > svg {
-    display: block;
-    width: 21px;
-    height: 21px;
-  }
-  .gradebook-heading-content {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    flex: 1;
-    min-width: 0;
-    gap: 5px 14px;
+  :is(#app, #modalBody) .gradebook > .directory-overview-heading {
+    margin: calc(-1 * var(--gradebook-padding))
+      calc(-1 * var(--gradebook-padding)) 12px;
   }
   .gradebook-heading h3 {
     min-width: 0;
     margin: 0;
-    color: var(--workflow-ink);
-    font-size: 15px;
-    line-height: 1.7;
     overflow-wrap: anywhere;
-  }
-  .gradebook-meta {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    min-width: 0;
-    gap: 5px 8px;
-    font-size: 11px;
-    line-height: 1.7;
-    color: var(--theme-muted);
   }
   .gradebook-method {
     overflow-wrap: anywhere;
-  }
-  .gradebook-class-count {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-    padding: 2px 7px;
-    border-radius: 6px;
-    background: var(--theme-surface-muted);
-    color: var(--theme-ink);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-  }
-  .gradebook-class-count bdi {
-    font-weight: 600;
   }
   .gradebook .assessment-navigation {
     display: grid;
@@ -440,7 +385,7 @@
     line-height: 1;
   }
   :is(#lessonGradesArea, #modalBody) .grade-editor .grade-clear:hover {
-    background: var(--status-danger-soft);
+    background: transparent;
     color: var(--status-danger);
   }
   :is(#lessonGradesArea, #modalBody) .grade-note {
@@ -594,7 +539,7 @@
 @media screen and (max-width: 600px) {
   #app #lessonGradesArea > .card,
   #modalBody .gradebook {
-    padding: 16px;
+    --gradebook-padding: 16px;
     border-radius: 16px;
   }
   .gradebook .assessment-navigation {

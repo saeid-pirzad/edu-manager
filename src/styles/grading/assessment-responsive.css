@@ -1,33 +1,11 @@
 @media screen and (max-width: 700px) {
   #app #lessonGradesArea > .assessment-editor,
   #modalBody .assessment-editor {
-    padding: 0;
+    --gradebook-padding: 12px;
     border: 0;
-    border-radius: 0;
+    border-radius: 16px;
     background: transparent;
     box-shadow: none;
-  }
-  .assessment-editor .gradebook-heading {
-    gap: 8px;
-    margin-bottom: 10px;
-    padding-bottom: 10px;
-  }
-  .assessment-editor .gradebook-heading-content {
-    display: grid;
-    justify-content: stretch;
-    gap: 3px;
-  }
-  .assessment-editor .gradebook-heading h3 {
-    font-size: 14px;
-    line-height: 1.7;
-  }
-  .assessment-editor .gradebook-meta {
-    gap: 4px 7px;
-    font-size: 10.5px;
-  }
-  .assessment-editor .gradebook-class-count {
-    padding: 1px 6px;
-    font-size: 10.5px;
   }
   .assessment-editor .assessment-navigation {
     padding: 3px;
@@ -45,12 +23,21 @@
     line-height: 1.6;
   }
   .assessment-editor .gradebook-simple-search {
-    margin: 10px 0;
+    margin: 8px 0;
   }
-  .assessment-editor .gradebook-simple-search input {
+  :is(#lessonGradesArea, #modalBody) .gradebook input[data-assessment-search] {
+    appearance: none;
+    height: 44px;
     min-height: 44px;
-    padding: 8px 10px;
-    border-radius: 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  :is(#lessonGradesArea, #modalBody)
+    .gradebook
+    input[data-assessment-search]::placeholder {
+    font-size: 13px;
   }
   :is(#lessonGradesArea, #modalBody) .assessment-editor .assessment-students {
     gap: 8px;
