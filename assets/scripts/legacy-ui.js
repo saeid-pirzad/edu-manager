@@ -507,39 +507,40 @@ te-error" role="alert"></p></form></details>`;create+='<details class="card stud
 ons"><button type="button" class="ghost" data-legacy-click="ui-school-class:17">دریافت قالب CSV</button><button type="button" data-mutating="1" data-legacy-clic\
 k="ui-school-class:18">انتخاب و بررسی فایل</button></div><p class="csv-import-note">حداکثر ۵ مگابایت؛ تا تأیید پیش‌نمایش، اطلاعاتی ثبت نمی‌شود.</p><p class="csv\
 -import-status" role="status" aria-live="polite"></p><p class="csv-import-error" role="alert"></p></div></details>';let h='<section class="card student-director\
-y"><header class="roster-heading"><div><h3>هنرجویان کلاس <span class="lesson-count">'+students.length.toLocaleString("fa-IR")+"</span></h3><p>افزودن\
-، ویرایش و مدیریت اعضای همین کلاس</p></div></header>";if(!students.length)h+='<div class="empty"><strong>هنوز هنرجویی در این کلاس نیس\
-ت</strong><p>از فرم بالا یک هنرجو اضافه کنید یا فهرست کلاس را با CSV وارد کنید.</p></div>';h+='<div class="rost\
-er-toolbar no-print" '+(!students.length?"hidden":"")+`><label class="roster-search"><span>جست‌وجو در کلاس</span><input type="search" placeholder="نام یا کد دان\
-ش‌آموزی…" data-legacy-input="ui-school-class:19"></label><label class="roster-sort"><span>مرتب‌سازی</span><select data-legacy-change="ui-school-class:20"><optio\
-n value="order">ترتیب ثبت / فایل ورودی</option><option value="family">نام خانوادگی</option><option value="name">نام</option><option value="code">کد دانش‌آموزی</\
-option></select></label></div><p class="roster-results" role="status" aria-live="polite">`+students.length.toLocaleString("fa-IR")+" نفر از "+students.length.
-toLocaleString("fa-IR")+' هنرجو</p><div class="student-roster">';for(const[i,st]of students.entries()){const id=esc(st.id);h+=`<article class="student-prof\
-ile" data-name="${esc(st.name)}" data-code="${esc(st.code||"")}" data-order="${i}"><div class="student-profile-main">${studentAvatarHtml(st.id)}<div class="stud\
-ent-profile-info"><h4>${esc(st.name)}</h4><p>${st.code?"کد دانش‌آموزی: <bdi>"+esc(st.code)+"</bdi>":'<span class="student-code-missing">کد ثبت نشده\
-</span>'}</p></div></div><div class="student-profile-actions no-print"><button class="ghost" data-legacy-click="ui-school-class:21" data-legacy-click-arg8="${esc(
-id)}">ویرایش مشخصات</button><details class="student-more"><summary id="student-menu-${esc(c.id)}-${id}" aria-label="عملیات بیشتر برای ${esc(
-st.name)}">بیشتر</summary><div class="student-more-menu"><button class="ghost" data-legacy-click="ui-school-class:26" data-legacy-click-arg13="${esc(id)}">\
-انتقال / کپی به کلاس دیگر</button><button class="danger" data-legacy-click="ui-school-class:28" data-legacy-click-arg14="${esc(id)}">بایگانی \
-هنرجو</button></div></details></div></article>`}h+='</div><div class="empty roster-no-results" hidden>هنرجویی پیدا نشد؛ نام یا کد دیگری جست‌وجو کنید.</div>\
-</section>';return h+create+buildArchiveHtml(c)}EduLegacyEvents.register("ui-school-class:0",function(event){return goMaster()});EduLegacyEvents.register("ui-sc\
-hool-class:1",function(event){return addSchool(event)});EduLegacyEvents.register("ui-school-class:2",function(event){return goSchools()});EduLegacyEvents.register(
-"ui-school-class:3",function(event){return openReportScope(this.getAttribute("data-legacy-click-arg2"))});EduLegacyEvents.register("ui-school-class:4",function(event){
-return EduV24.openEntityEditor("school",this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class:5",function(event){return addClass(
-event)});EduLegacyEvents.register("ui-school-class:6",function(event){return goSchools()});EduLegacyEvents.register("ui-school-class:7",function(event){return goSchool(
-this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class:8",function(event){return openReportScope(this.getAttribute("data-legac\
-y-click-arg0"),this.getAttribute("data-legacy-click-arg1"),"karnameh")});EduLegacyEvents.register("ui-school-class:9",function(event){return EduV24.openEntityEditor(
-"class",this.getAttribute("data-legacy-click-arg0"),this.getAttribute("data-legacy-click-arg1"))});EduLegacyEvents.register("ui-school-class:10",function(event){
-return setTab("lessons")});EduLegacyEvents.register("ui-school-class:11",function(event){return setTab("students")});EduLegacyEvents.register("ui-school-class:1\
-2",function(event){return goMaster(this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class:13",function(event){return addLesson(
-event)});EduLegacyEvents.register("ui-school-class:14",function(event){return goLesson(this.getAttribute("data-legacy-click-arg8"))});EduLegacyEvents.register("\
-ui-school-class:15",function(event){return EduV24.course.openNames(this.getAttribute("data-legacy-click-arg0")).catch(EduV24.course.error)});EduLegacyEvents.register(
-"ui-school-class:16",function(event){return addStudent(event)});EduLegacyEvents.register("ui-school-class:17",function(event){return downloadExcelTemplate()});EduLegacyEvents.
-register("ui-school-class:18",function(event){return document.getElementById("excelFile").click()});EduLegacyEvents.register("ui-school-class:19",function(event){
-return filterStudentRoster(this)});EduLegacyEvents.register("ui-school-class:20",function(event){return filterStudentRoster(this)});EduLegacyEvents.register("ui\
--school-class:21",function(event){return openEditStudentModal(this.getAttribute("data-legacy-click-arg8"))});EduLegacyEvents.register("ui-school-class:22",function(event){
-return goMaster(this.getAttribute("data-legacy-click-arg2"))});EduLegacyEvents.register("ui-school-class:23",function(event){return openBulkScoreModal(this.getAttribute(
-"data-legacy-click-arg9"))});EduLegacyEvents.register("ui-school-class:24",function(event){return showModal("کارنامه هنرجو",buildDetailedKarnamehHtml(
+y"><header class="roster-heading directory-heading directory-overview-heading"><span class="directory-symbol" aria-hidden="true">'+EduIcons.html("users")+'</spa\
+n><div class="dashboard-directory-copy"><h3>هنرجویان کلاس</h3><p>افزودن و ویرایش اعضای کلاس</p></div><span class="lesson-count"><strong>'+
+students.length.toLocaleString("fa-IR")+"</strong> <span>هنرجو</span></span></header>";if(!students.length)h+='<div class="empty"><strong>هنوز هنرجویی در ا\
+ین کلاس نیست</strong><p>از فرم بالا یک هنرجو اضافه کنید یا فهرست کلاس را با CSV وارد کنید.</p></div>';
+h+='<div class="roster-toolbar no-print" '+(!students.length?"hidden":"")+`><label class="roster-search"><span>جست‌وجو در کلاس</span><input type="search" placeh\
+older="نام یا کد دانش‌آموزی…" data-legacy-input="ui-school-class:19"></label><label class="roster-sort"><span>مرتب‌سازی</span><select data-legacy-change="ui-sch\
+ool-class:20"><option value="order">ترتیب ثبت / فایل ورودی</option><option value="family">نام خانوادگی</option><option value="name">نام</option><option value="c\
+ode">کد دانش‌آموزی</option></select></label></div><p class="roster-results" role="status" aria-live="polite">`+students.length.toLocaleString("fa-I\
+R")+" نفر از "+students.length.toLocaleString("fa-IR")+' هنرجو</p><div class="student-roster">';for(const[i,st]of students.entries()){const id=esc(st.
+id);h+=`<article class="student-profile" data-name="${esc(st.name)}" data-code="${esc(st.code||"")}" data-order="${i}"><div class="student-profile-main">${studentAvatarHtml(
+st.id)}<div class="student-profile-info"><h4>${esc(st.name)}</h4><p>${st.code?"کد دانش‌آموزی: <bdi>"+esc(st.code)+"</bdi>":'<span class="student-co\
+de-missing">کد ثبت نشده</span>'}</p></div></div><div class="student-profile-actions no-print"><button class="ghost" data-legacy-click="ui-school-class:\
+21" data-legacy-click-arg8="${esc(id)}">ویرایش مشخصات</button><details class="student-more"><summary id="student-menu-${esc(c.id)}-${id}" aria-label\
+="عملیات بیشتر برای ${esc(st.name)}">بیشتر</summary><div class="student-more-menu"><button class="ghost" data-legacy-click="ui-school-class:26" d\
+ata-legacy-click-arg13="${esc(id)}">انتقال / کپی به کلاس دیگر</button><button class="danger" data-legacy-click="ui-school-class:28" data-legacy-click-arg14="${esc(
+id)}">بایگانی هنرجو</button></div></details></div></article>`}h+='</div><div class="empty roster-no-results" hidden>هنرجویی پیدا نشد؛ نام یا کد دیگر\
+ی جست‌وجو کنید.</div></section>';return h+create+buildArchiveHtml(c)}EduLegacyEvents.register("ui-school-class:0",function(event){return goMaster()});
+EduLegacyEvents.register("ui-school-class:1",function(event){return addSchool(event)});EduLegacyEvents.register("ui-school-class:2",function(event){return goSchools()});
+EduLegacyEvents.register("ui-school-class:3",function(event){return openReportScope(this.getAttribute("data-legacy-click-arg2"))});EduLegacyEvents.register("ui-\
+school-class:4",function(event){return EduV24.openEntityEditor("school",this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class\
+:5",function(event){return addClass(event)});EduLegacyEvents.register("ui-school-class:6",function(event){return goSchools()});EduLegacyEvents.register("ui-scho\
+ol-class:7",function(event){return goSchool(this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class:8",function(event){return openReportScope(
+this.getAttribute("data-legacy-click-arg0"),this.getAttribute("data-legacy-click-arg1"),"karnameh")});EduLegacyEvents.register("ui-school-class:9",function(event){
+return EduV24.openEntityEditor("class",this.getAttribute("data-legacy-click-arg0"),this.getAttribute("data-legacy-click-arg1"))});EduLegacyEvents.register("ui-s\
+chool-class:10",function(event){return setTab("lessons")});EduLegacyEvents.register("ui-school-class:11",function(event){return setTab("students")});EduLegacyEvents.
+register("ui-school-class:12",function(event){return goMaster(this.getAttribute("data-legacy-click-arg0"))});EduLegacyEvents.register("ui-school-class:13",function(event){
+return addLesson(event)});EduLegacyEvents.register("ui-school-class:14",function(event){return goLesson(this.getAttribute("data-legacy-click-arg8"))});EduLegacyEvents.
+register("ui-school-class:15",function(event){return EduV24.course.openNames(this.getAttribute("data-legacy-click-arg0")).catch(EduV24.course.error)});EduLegacyEvents.
+register("ui-school-class:16",function(event){return addStudent(event)});EduLegacyEvents.register("ui-school-class:17",function(event){return downloadExcelTemplate()});
+EduLegacyEvents.register("ui-school-class:18",function(event){return document.getElementById("excelFile").click()});EduLegacyEvents.register("ui-school-class:19",
+function(event){return filterStudentRoster(this)});EduLegacyEvents.register("ui-school-class:20",function(event){return filterStudentRoster(this)});EduLegacyEvents.
+register("ui-school-class:21",function(event){return openEditStudentModal(this.getAttribute("data-legacy-click-arg8"))});EduLegacyEvents.register("ui-school-cla\
+ss:22",function(event){return goMaster(this.getAttribute("data-legacy-click-arg2"))});EduLegacyEvents.register("ui-school-class:23",function(event){return openBulkScoreModal(
+this.getAttribute("data-legacy-click-arg9"))});EduLegacyEvents.register("ui-school-class:24",function(event){return showModal("کارنامه هنرجو",buildDetailedKarnamehHtml(
 getClassObj(state.schoolId,state.classId),this.getAttribute("data-legacy-click-arg9")))});EduLegacyEvents.register("ui-school-class:25",function(event){return openLessonConfig(
 this.getAttribute("data-legacy-click-arg10"))});EduLegacyEvents.register("ui-school-class:26",function(event){return openTransferModal(this.getAttribute("data-l\
 egacy-click-arg13"))});EduLegacyEvents.register("ui-school-class:27",function(event){return EduV24.course.copy(this.getAttribute("data-legacy-click-arg14")).catch(

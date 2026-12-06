@@ -36,11 +36,6 @@
   #app .student-directory {
     padding: 0;
   }
-  #app .roster-heading {
-    padding: 20px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid var(--workflow-line);
-  }
   #app .roster-toolbar,
   #app .roster-results {
     padding-inline: 20px;
@@ -99,9 +94,7 @@
   }
   #app .student-directory > .roster-heading {
     order: 1;
-    padding: 0 4px 12px;
     margin: 0;
-    border: 0;
   }
   #app .student-directory > .roster-results {
     order: 2;

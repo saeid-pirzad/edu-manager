@@ -235,16 +235,22 @@ module.exports = async function annualActivityView() {
     }
     await restore(fixture);
     await openLesson();
-    let buttons = [
-      ...document.querySelectorAll(".session-directory .session-open"),
-    ];
+    const yearDirectory = document.querySelector(".session-directory"),
+      displayedCount = yearDirectory.querySelector(
+        ".lesson-count strong",
+      )?.textContent;
+    let buttons = [...yearDirectory.querySelectorAll(".session-open")];
     check(
       "01",
       "the lesson directory shows all three stored sessions across the academic year",
       buttons.length === 3 &&
-        document
-          .querySelector(".session-directory")
-          .textContent.includes("همهٔ جلسات"),
+        yearDirectory.dataset.yearScope === year &&
+        displayedCount === (3).toLocaleString("fa-IR"),
+      {
+        yearScope: yearDirectory.dataset.yearScope,
+        sessionCount: buttons.length,
+        displayedCount,
+      },
     );
     check(
       "02",

@@ -252,9 +252,11 @@ function renderStudentsTab(c) {
     ) +
     '<div class="csv-import-body"><ol class="csv-import-steps"><li>قالب را دریافت کنید.</li><li>نام‌ها و کدهای اختیاری را وارد و با فرمت CSV UTF-8 ذخیره کنید.</li><li>فایل را انتخاب و پیش‌نمایش را بررسی کنید.</li></ol><div class="csv-import-actions"><button type="button" class="ghost" data-legacy-click="ui-school-class:17">دریافت قالب CSV</button><button type="button" data-mutating="1" data-legacy-click="ui-school-class:18">انتخاب و بررسی فایل</button></div><p class="csv-import-note">حداکثر ۵ مگابایت؛ تا تأیید پیش‌نمایش، اطلاعاتی ثبت نمی‌شود.</p><p class="csv-import-status" role="status" aria-live="polite"></p><p class="csv-import-error" role="alert"></p></div></details>';
   let h =
-    '<section class="card student-directory"><header class="roster-heading"><div><h3>هنرجویان کلاس <span class="lesson-count">' +
+    '<section class="card student-directory"><header class="roster-heading directory-heading directory-overview-heading"><span class="directory-symbol" aria-hidden="true">' +
+    EduIcons.html("users") +
+    '</span><div class="dashboard-directory-copy"><h3>هنرجویان کلاس</h3><p>افزودن و ویرایش اعضای کلاس</p></div><span class="lesson-count"><strong>' +
     students.length.toLocaleString("fa-IR") +
-    "</span></h3><p>افزودن، ویرایش و مدیریت اعضای همین کلاس</p></div></header>";
+    "</strong> <span>هنرجو</span></span></header>";
   if (!students.length)
     h +=
       '<div class="empty"><strong>هنوز هنرجویی در این کلاس نیست</strong><p>از فرم بالا یک هنرجو اضافه کنید یا فهرست کلاس را با CSV وارد کنید.</p></div>';
