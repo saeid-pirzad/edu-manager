@@ -313,13 +313,13 @@ function preparePrint(button) {
   // Report disclosures organize the screen, never filter the printed content.
   copy
     .querySelectorAll(
-      "details.report-class-group, details.report-class-attendance, details.report-session-disclosure, details.report-session-compact, details.teaching-report-lesson-group, details.teaching-report-day, details.periodic-karnameh, details.student-report-disclosure",
+      "details.report-class-group, details.report-class-attendance, details.report-session-disclosure, details.report-session-compact, details.teaching-report-lesson-group, details.teaching-report-day, details.teaching-report-pending, details.periodic-karnameh, details.student-report-disclosure",
     )
     .forEach((section) => {
       section.open = true;
       section
         .querySelector(
-          ".report-class-body, .report-class-attendance-body, .report-session-body, .report-session-content, .teaching-report-lesson-body, .teaching-report-day-body, .periodic-karnameh-body, .student-report-body",
+          ".report-class-body, .report-class-attendance-body, .report-session-body, .report-session-content, .teaching-report-lesson-body, .teaching-report-day-body, .teaching-report-pending-body, .periodic-karnameh-body, .student-report-body",
         )
         ?.style.setProperty("display", "block", "important");
       // Native details content can fragment as an atomic box in PDF output.

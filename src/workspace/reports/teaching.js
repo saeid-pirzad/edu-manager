@@ -70,7 +70,7 @@ function buildTeachingReportModel(
         { school, classroom, lesson },
       ]),
     ),
-    sessions = source.sessions
+    scopedSessions = source.sessions
       .filter(
         (session) =>
           lookup.has(identity(session)) &&
@@ -94,13 +94,22 @@ function buildTeachingReportModel(
           ...EduTeachingLog.read(session),
         };
       })
-      .filter((session) => session.topics.length || session.note.trim())
       .sort(
         (a, b) =>
           a.date.localeCompare(b.date) ||
           a.period - b.period ||
           a.id.localeCompare(b.id),
       ),
+    sessions = scopedSessions.filter(
+      (session) => session.topics.length || session.note.trim(),
+    ),
+    coverageGroups = new Map(),
+    coverage = {
+      total: scopedSessions.length,
+      recorded: sessions.length,
+      missing: scopedSessions.length - sessions.length,
+      lessons: [],
+    },
     summarize = (rows) => {
       const topics = rows.reduce((sum, row) => sum + row.topics.length, 0),
         done = rows.reduce(
@@ -110,6 +119,27 @@ function buildTeachingReportModel(
       return { sessions: rows.length, topics, done, remaining: topics - done };
     },
     grouped = new Map();
+  for (const session of scopedSessions) {
+    const key = identity(session);
+    if (!coverageGroups.has(key))
+      coverageGroups.set(key, {
+        schoolId: session.schoolId,
+        schoolName: session.schoolName,
+        classId: session.classId,
+        className: session.className,
+        lessonId: session.lessonId,
+        lessonName: session.lessonName,
+        teacher: session.teacher,
+        total: 0,
+        recorded: 0,
+        missing: 0,
+      });
+    const group = coverageGroups.get(key);
+    group.total++;
+    if (session.topics.length || session.note.trim()) group.recorded++;
+    else group.missing++;
+  }
+  coverage.lessons = [...coverageGroups.values()];
   for (const session of sessions) {
     const key = identity(session);
     if (!grouped.has(key)) grouped.set(key, []);
@@ -137,6 +167,7 @@ function buildTeachingReportModel(
         }
       : null,
     summary: summarize(sessions),
+    coverage,
     overview: {
       lessons: grouped.size,
       classes: new Set(
@@ -161,6 +192,7 @@ function buildTeachingReportModel(
         lessonId: rows[0].lessonId,
         lessonName: rows[0].lessonName,
         teacher: rows[0].teacher,
+        coverage: coverageGroups.get(identity(rows[0])),
         ...summarize(rows),
         days: [...days].map(([date, entries]) => ({ date, entries })),
       };
@@ -209,6 +241,47 @@ function teachingReportHtml(model) {
     '<span>چاپ / PDF</span></button><button type="button" class="ghost" data-workspace-action="teaching-report-excel">' +
     EduIcons.html("download") +
     "<span>دریافت اکسل</span></button></div>";
+  html +=
+    '<dl class="teaching-report-coverage" aria-label="پوشش ثبت گزارش تدریس">' +
+    [
+      ["recorded", "با گزارش تدریس"],
+      ["missing", "بدون گزارش تدریس"],
+    ]
+      .map(
+        ([key, title]) =>
+          '<div data-teaching-coverage="' +
+          key +
+          '"><dt>' +
+          title +
+          "</dt><dd>" +
+          n(model.coverage[key]) +
+          "</dd></div>",
+      )
+      .join("") +
+    '</dl><p class="teaching-report-coverage-note">از ' +
+    n(model.coverage.total) +
+    " جلسهٔ ثبت‌شده؛ بدون گزارش تدریس به معنی تشکیل‌نشدن جلسه نیست.</p>";
+  const missingLessons = model.coverage.lessons.filter(
+    (lesson) => lesson.missing,
+  );
+  if (missingLessons.length)
+    html +=
+      '<div class="teaching-report-missing">' +
+      missingLessons
+        .map(
+          (lesson) =>
+            "<p><bdi>" +
+            esc(lesson.lessonName) +
+            "</bdi> · <bdi>" +
+            esc(lesson.schoolName) +
+            " / " +
+            esc(lesson.className) +
+            "</bdi><strong>" +
+            n(lesson.missing) +
+            " جلسه بدون گزارش تدریس</strong></p>",
+        )
+        .join("") +
+      "</div>";
   if (!model.sessions.length)
     html +=
       '<p class="teaching-report-empty" role="status">در این محدوده هنوز سرفصل یا یادداشت جلسه ثبت نشده است.</p>';
@@ -224,7 +297,52 @@ function teachingReportHtml(model) {
       n(lesson.sessions) +
       ' زنگ</span><span class="teaching-report-lesson-chevron" aria-hidden="true">' +
       EduIcons.html("chevron-left") +
-      '</span></summary><div class="teaching-report-lesson-body">';
+      '</span></summary><div class="teaching-report-lesson-body">' +
+      '<p class="teaching-report-teacher">دبیر: <bdi>' +
+      esc(lesson.teacher || "ثبت نشده") +
+      "</bdi></p>" +
+      '<dl class="teaching-report-lesson-summary">' +
+      [
+        [lesson.coverage.recorded, "با گزارش"],
+        [lesson.coverage.missing, "بدون گزارش"],
+        [lesson.done, "تدریس‌شده"],
+        [lesson.remaining, "ناتمام"],
+      ]
+        .map(
+          ([value, label]) =>
+            "<div><dt>" + label + "</dt><dd>" + n(value) + "</dd></div>",
+        )
+        .join("") +
+      "</dl>";
+    const pending = lesson.days.flatMap((day) =>
+      day.entries.flatMap((session) =>
+        session.topics
+          .filter((topic) => !topic.done)
+          .map((topic) => ({
+            title: topic.title,
+            date: session.date,
+            period: session.period,
+          })),
+      ),
+    );
+    if (pending.length)
+      html +=
+        '<details class="teaching-report-pending"><summary>سرفصل‌های ناتمام <span>' +
+        n(pending.length) +
+        '</span></summary><div class="teaching-report-pending-body"><ol>' +
+        pending
+          .map(
+            (topic) =>
+              '<li><span dir="auto">' +
+              esc(topic.title) +
+              "</span><small>" +
+              esc(faDate(topic.date)) +
+              " · " +
+              periodLabel(topic.period) +
+              "</small></li>",
+          )
+          .join("") +
+        "</ol></div></details>";
     for (const [dayIndex, day] of lesson.days.entries()) {
       html +=
         '<details class="teaching-report-day" data-date="' +
@@ -332,6 +450,8 @@ function teachingReportSheets(model) {
         ["سرفصل ثبت‌شده", model.summary.topics],
         ["تدریس‌شده", model.summary.done],
         ["باقی‌مانده", model.summary.remaining],
+        ["کل جلسات ثبت‌شده", model.coverage.total],
+        ["جلسات بدون گزارش تدریس", model.coverage.missing],
       ],
     },
     {
@@ -384,6 +504,42 @@ function teachingReportSheets(model) {
             topic.title,
             topic.done ? "تدریس‌شده" : "باقی‌مانده",
           ]),
+        ),
+      ],
+    },
+    {
+      name: "پوشش ثبت تدریس",
+      widths: [26, 26, 32, 24, 16, 18, 18],
+      rows: [
+        [
+          "مدرسه",
+          "کلاس",
+          "درس",
+          "دبیر",
+          "جلسهٔ ثبت‌شده",
+          "با گزارش تدریس",
+          "بدون گزارش تدریس",
+        ],
+        ...model.coverage.lessons.map((lesson) => [
+          lesson.schoolName,
+          lesson.className,
+          lesson.lessonName,
+          lesson.teacher,
+          lesson.total,
+          lesson.recorded,
+          lesson.missing,
+        ]),
+      ],
+    },
+    {
+      name: "سرفصل‌های ناتمام",
+      widths: [18, 10, 26, 26, 32, 24, 90],
+      rows: [
+        ["تاریخ", "زنگ", "مدرسه", "کلاس", "درس", "دبیر", "سرفصل ناتمام"],
+        ...model.sessions.flatMap((session) =>
+          session.topics
+            .filter((topic) => !topic.done)
+            .map((topic) => [...context(session), topic.title]),
         ),
       ],
     },

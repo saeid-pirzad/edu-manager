@@ -360,6 +360,69 @@ test("teaching report projects only one lesson's meaningful saved content in dat
   assert.equal(source.sessions[0].teachingLog.topics[0].title, "تدریس متغیر");
 });
 
+test("teaching coverage counts blank sessions without inventing non-held decisions and preserves pending identities", () => {
+  const c = load(),
+    source = data(),
+    before = plain(source);
+  const model = c.buildTeachingReportModel(source, {
+    schoolId: "school",
+    classId: "class",
+    lessonId: "lesson",
+  });
+  assert.equal(model.coverage.total, 6);
+  assert.equal(model.coverage.recorded, 3);
+  assert.equal(model.coverage.missing, 3);
+  assert.equal(model.coverage.lessons[0].teacher, "دبیر");
+  assert.equal(model.lessons[0].coverage.missing, 3);
+  const html = c.teachingReportHtml(model);
+  assert.match(html, /سرفصل‌های ناتمام/);
+  assert.match(html, /بدون گزارش تدریس به معنی تشکیل‌نشدن جلسه نیست/);
+  const sheets = c.teachingReportSheets(model);
+  assert.equal(sheets[3].rows[1][6], 3);
+  assert.equal(sheets[4].rows.length, 2);
+  assert.equal(sheets[4].rows[1][0], "شمسی:2026-11-02");
+  assert.equal(sheets[4].rows[1][1], 2);
+  source.sessions[1].teachingLog.topics.push({
+    id: "repeated",
+    title: "تمرین انگلیسی English",
+    done: false,
+  });
+  const repeated = c.buildTeachingReportModel(source, {
+    schoolId: "school",
+    classId: "class",
+    lessonId: "lesson",
+  });
+  assert.equal(c.teachingReportSheets(repeated)[4].rows.length, 3);
+  source.sessions = before.sessions;
+  assert.deepEqual(source, before);
+});
+
+test("coverage includes lessons with only blank sessions and respects range and scope", () => {
+  const c = load(),
+    source = data();
+  const model = c.buildTeachingReportModel(source, {
+    schoolId: "school",
+    classId: "class",
+    lessonId: "lesson",
+    from: "2026-11-03",
+    to: "2026-11-03",
+  });
+  assert.equal(model.sessions.length, 0);
+  assert.equal(model.coverage.total, 3);
+  assert.equal(model.coverage.missing, 3);
+  assert.equal(model.coverage.lessons.length, 1);
+  assert.match(c.teachingReportHtml(model), /۳ جلسه بدون گزارش تدریس/);
+  assert.doesNotMatch(c.teachingReportHtml(model), /PRIVATE_|سرفصل‌های ناتمام/);
+  source.sessions = [];
+  const empty = c.buildTeachingReportModel(source);
+  assert.deepEqual(plain(empty.coverage), {
+    total: 0,
+    recorded: 0,
+    missing: 0,
+    lessons: [],
+  });
+});
+
 test("teaching reports include exact academic-year boundaries and exclude old, future and invalid dates without changing saved history", () => {
   const c = load(),
     source = data(),
@@ -486,7 +549,7 @@ test("HTML preserves all private teaching evidence safely without inputs or stud
   for (const action of ["print", "teaching-report-excel"])
     assert.ok(html.includes('data-workspace-action="' + action + '"'));
   assert.doesNotMatch(html, /teaching-report-back|بازگشت به جلسه/);
-  assert.doesNotMatch(html, /teaching-report-teacher|دبیر: /);
+  assert.match(html, /teaching-report-teacher/);
   assert.equal(model.lessons[0].teacher, "دبیر");
   assert.equal((html.match(/data-taught="true"/g) || []).length, 2);
   assert.equal((html.match(/data-taught="false"/g) || []).length, 1);
@@ -505,7 +568,7 @@ test("Excel contains every topic and complete note once, with strings never beco
     sheets = c.teachingReportSheets(model),
     blob = c.xlsxWorkbook(sheets),
     bytes = Buffer.from(await blob.arrayBuffer());
-  assert.equal(sheets.length, 3);
+  assert.equal(sheets.length, 5);
   assert.equal(sheets[1].rows.length, 4);
   assert.equal(sheets[2].rows.length, 4);
   assert.equal(

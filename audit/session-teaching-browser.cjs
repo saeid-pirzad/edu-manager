@@ -532,7 +532,7 @@ async function run(env) {
     const lessonGroups = await evaluate(`(()=>{
       const report=document.querySelector('#teachingReportOutput .teaching-report'),groups=[...report.querySelectorAll('details.teaching-report-lesson-group')],rows=[...report.querySelectorAll('.teaching-report-table tbody tr')];
       const selected=groups.find(group=>group.textContent.includes('HISTORY_LESSON_TOPIC'));
-      const result={twoGroups:groups.length===2,closedByDefault:groups.every(group=>!group.open),firstDayOnlyPerLesson:groups.every(group=>[...group.querySelectorAll('details.teaching-report-day')].every((day,index)=>day.open===(index===0))),allPeriodsGrouped:rows.length===3&&groups.reduce((sum,group)=>sum+group.querySelectorAll('.teaching-report-table tbody tr').length,0)===3,noSummaryCards:!report.querySelector('.teaching-report-summary'),noOverviewTable:!report.querySelector('.teaching-report-overview,.teaching-report-lessons'),groupsFollowActions:report.querySelector('.teaching-report-actions').nextElementSibling===groups[0]};
+      const result={twoGroups:groups.length===2,closedByDefault:groups.every(group=>!group.open),firstDayOnlyPerLesson:groups.every(group=>[...group.querySelectorAll('details.teaching-report-day')].every((day,index)=>day.open===(index===0))),allPeriodsGrouped:rows.length===3&&groups.reduce((sum,group)=>sum+group.querySelectorAll('.teaching-report-table tbody tr').length,0)===3,noSummaryCards:!report.querySelector('.teaching-report-summary'),noOverviewTable:!report.querySelector('.teaching-report-overview,.teaching-report-lessons'),coverageAfterActions:report.querySelector('.teaching-report-actions').nextElementSibling?.classList.contains('teaching-report-coverage')};
       if(!selected)return {...result,independentToggle:false,visibleContent:false,canCollapse:false};
       selected.querySelector(':scope > summary').click();
       result.independentToggle=selected.open&&groups.filter(group=>group!==selected).every(group=>!group.open);
@@ -609,7 +609,7 @@ async function run(env) {
         JSON.stringify(title) +
         "),selectedNote:report.textContent.includes(" +
         JSON.stringify(note) +
-        "),history:report.textContent.includes('HISTORY_LESSON_TOPIC')&&report.textContent.includes('HISTORY_LESSON_NOTE'),scoped:!report.textContent.includes('PRIVATE_'),escaped:!report.querySelector('img,script')&&!globalThis.__teachingXss,noTeacherParagraph:!report.querySelector('p.teaching-report-teacher'),noStudentData:db.schools.flatMap(school=>school.classes.flatMap(classroom=>classroom.students)).every(student=>!report.textContent.includes(student.name)),currentTerm:report.textContent.includes('ترم دوم')};})()",
+        "),history:report.textContent.includes('HISTORY_LESSON_TOPIC')&&report.textContent.includes('HISTORY_LESSON_NOTE'),scoped:!report.textContent.includes('PRIVATE_'),escaped:!report.querySelector('img,script')&&!globalThis.__teachingXss,teacherShown:!!report.querySelector('p.teaching-report-teacher bdi'),noStudentData:db.schools.flatMap(school=>school.classes.flatMap(classroom=>classroom.students)).every(student=>!report.textContent.includes(student.name)),currentTerm:report.textContent.includes('ترم دوم')};})()",
     );
     check(
       "REPORT_SCOPE_PRIVACY_ESCAPING",
@@ -684,6 +684,17 @@ async function run(env) {
         "(()=>{const body=document.getElementById('app'),report=document.querySelector('.teaching-report'),controls=document.querySelector('.teaching-report-controls');return document.documentElement.scrollWidth<=innerWidth+1&&body.scrollWidth<=body.clientWidth+1&&[report,controls,...controls.querySelectorAll('input,select,button,label'),...report.querySelectorAll('table,td,th,p,li')].every(node=>node.scrollWidth<=node.clientWidth+1);})()",
       );
       check("REPORT_LAYOUT_" + width, fits);
+      const coverageLayout = await evaluate(`(() => {
+        const report = document.querySelector('.teaching-report');
+        const cards = [...report.querySelectorAll('.teaching-report-lesson-summary > div')];
+        const all = [...report.querySelectorAll('.teaching-report-coverage,.teaching-report-lesson-summary,.teaching-report-teacher'), ...cards];
+        return {twoCoverageCards: report.querySelectorAll('[data-teaching-coverage]').length === 2, fourLessonCards: cards.length === 4, fits: all.every(node => node.scrollWidth <= node.clientWidth + 1), equalRow: cards.every(node => Math.abs(node.getBoundingClientRect().top - cards[0].getBoundingClientRect().top) < 1)};
+      })()`);
+      check(
+        "REPORT_COVERAGE_LAYOUT_" + width,
+        Object.values(coverageLayout).every(Boolean),
+        coverageLayout,
+      );
       const dayToggle = await evaluate(`(()=>{
         const days=[...document.querySelectorAll('#teachingReportOutput details.teaching-report-day')],summary=days[1].querySelector(':scope > summary'),firstBody=days[0].querySelector('.teaching-report-day-body'),body=days[1].querySelector('.teaching-report-day-body');
         const initial=days.every(day=>day.open);summary.click();
@@ -1041,6 +1052,15 @@ async function run(env) {
       await evaluate(
         "[...document.querySelectorAll('#teachingReportOutput details.teaching-report-day')].every((day,index)=>day.open===(index===0))&&!document.querySelector('#printRoot details.teaching-report-day')",
       ),
+    );
+    check(
+      "STRESS_PRINT_PENDING_TOPICS",
+      await evaluate(`(() => {
+      const printed = document.querySelector('#printRoot .teaching-report-pending');
+      const live = document.querySelector('#teachingReportOutput details.teaching-report-pending');
+      const rows = [...(printed?.querySelectorAll('li') || [])];
+      return !!printed && printed.dataset.printExpanded === 'true' && rows.length === 40 && rows.every(row => row.getBoundingClientRect().height > 0) && !!live && !live.open;
+    })()`),
     );
     const stressPdfFile = path.join(previews, "teaching-stress.pdf"),
       stressPdf = await cdp("Page.printToPDF", {
