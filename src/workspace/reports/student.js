@@ -809,8 +809,10 @@ async function renderAcademicKarnameh(out, filter) {
     const snapshot = await prepareKarnamehSnapshot();
     if (!current()) return;
     const active = snapshot.parts.find((part) => part.period.id === origin.id);
-    const school = active.data.schools.find((item) =>
-      item.classes.some((classroom) => classroom.id === filter.classId),
+    const school = active.data.schools.find(
+      (item) =>
+        (!filter.schoolId || item.id === filter.schoolId) &&
+        item.classes.some((classroom) => classroom.id === filter.classId),
     );
     const classroom = school?.classes.find(
       (item) => item.id === filter.classId,
@@ -836,10 +838,11 @@ async function renderAcademicKarnameh(out, filter) {
       }
       merged.students = [...students.values()];
     }
-    const student = filter.studentId
-      ? knownStudents(classroom).find((item) => item.id === filter.studentId)
-      : null;
-    if (filter.studentId && !student)
+    const student =
+      !classReport && filter.studentId
+        ? knownStudents(classroom).find((item) => item.id === filter.studentId)
+        : null;
+    if (!classReport && filter.studentId && !student)
       throw Error("هنرجو در کلاس انتخاب‌شده موجود نیست.");
     const options = {
       parts: snapshot.parts,

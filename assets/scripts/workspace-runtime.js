@@ -2343,46 +2343,46 @@ const current=()=>generation===karnamehRenderGeneration&&out.isConnected&&docume
 "class-karnameh"].includes(reportTab)&&state.reportTab===reportTab&&workspace.id===origin.id&&karnamehFilter.classId===filter.classId&&karnamehFilter.schoolId===
 filter.schoolId&&(classReport||karnamehFilter.studentId===filter.studentId);out.innerHTML='<div class="card" role="status">در حال خواندن نمرات نوبت اول و دوم…</\
 div>';try{const snapshot=await prepareKarnamehSnapshot();if(!current())return;const active=snapshot.parts.find(part=>part.period.id===origin.id);const school=active.
-data.schools.find(item=>item.classes.some(classroom2=>classroom2.id===filter.classId));const classroom=school?.classes.find(item=>item.id===filter.classId);if(!classroom)
-throw Error("کلاس در نوبت فعلی موجود نیست.");assertAnnualLessonCompatibility(snapshot.parts,school.id,classroom.id);const merged={...classroom,
-lessons:karnamehLessons(snapshot.parts,school.id,classroom)};if(classReport){const students=new Map;for(const part of[...snapshot.parts.filter(item=>item!==active),
-active]){const version=part.data.schools.find(item=>item.id===school.id)?.classes.find(item=>item.id===classroom.id);if(version)for(const student2 of knownStudents(
-version))students.set(student2.id,student2)}merged.students=[...students.values()]}const student=filter.studentId?knownStudents(classroom).find(item=>item.id===
-filter.studentId):null;if(filter.studentId&&!student)throw Error("هنرجو در کلاس انتخاب‌شده موجود نیست.");const options={parts:snapshot.
-parts,student,source:active.data,schoolId:school.id};options.schoolName=school.name;if(classReport){const view=createPeriodicKarnamehView(snapshot.parts,{schoolId:school.
-id,classId:classroom.id});out.innerHTML='<div class="card report-document periodic-document karnameh-class-sheets"><header class="karnameh-report-heading"><div>\
-<h3>'+esc(classroom.name)+"</h3><p>"+esc(workspace.year)+'</p></div><div class="karnameh-class-exports no-print"><button type="button" data-workspace-action="pr\
-int" aria-label="چاپ / PDF همهٔ کارنامه‌های کلاس">چاپ / PDF کل کلاس</button><button type="button" data-workspace-action="karnameh-excel"'+
-(view.count?"":" disabled")+'>اکسل نمرات کل کلاس</button></div></header><details class="periodic-karnameh" open><summary class="periodic-karnameh-toggle"><stron\
-g>کارنامهٔ نمرات</strong></summary><div class="periodic-karnameh-body">'+view.html()+"</div></details></div>";initPeriodicKarnameh(out,snapshot.context,
-current,view,{schoolId:school.id,classId:classroom.id})}else out.innerHTML=individualKarnameh(merged,options);const report=out.querySelector(".report-document");
-if(report){report.classList.add("karnameh-year-document");karnamehSnapshots.set(report,snapshot.context);if(!classReport)initKarnamehStageControls(report,{schoolId:school.
-id,classId:classroom.id})}}catch(error){if(current())out.innerHTML='<div class="card report-empty" role="alert"><p>'+esc(error.message)+"</p></div>"}}function termAssessmentReport(c,lesson,sid=""){
-const general=lesson.gradingPolicy?.subjectType==="general";const weights=assessmentWeights(lesson);const students=getSortedStudents(sid?{students:knownStudents(
-c)}:c).filter(st=>!sid||st.id===sid);let html='<section class="card grade-report-section"><h3>'+esc(lesson.name)+'</h3><p class="report-term-label">نوبت '+esc(
-workspace.term)+" · "+(general?"عمومی · نمره از ۲۰":"عملی "+weights.practical.toLocaleString("fa-IR")+"٪ · نظری "+weights.theory.toLocaleString(
-"fa-IR")+"٪ · نتیجهٔ وزنی از ۲۰")+"</p>";if(!students.length)return html+'<div class="empty">دانش‌آموزی برای نمایش نیست.</div></section>';
-html+='<div class="table-scroll"><table class="grade-report-table"><thead><tr><th scope="col">دانش‌آموز</th><th scope="col">مرحله</th>'+(general?
-"":'<th scope="col">عملی</th><th scope="col">نظری</th>')+'<th scope="col">'+(general?"نمره":"میانگین وزنی")+'</th><th scope="col">وضعیت</\
-th></tr></thead><tbody>';for(const st of students)for(const stage of["midterm","final"]){const r=assessmentResult(lesson,st.id,stage);html+="<tr><td>"+esc(st.name)+
-"</td><td>"+(stage==="midterm"?"میان‌ترم":"پایان‌ترم")+"</td>"+(general?"":"<td>"+esc(r.practical??"—")+"</td><td>"+esc(r.theory??"—")+"<\
-/td>")+"<td><strong>"+finalText(r)+"</strong></td><td>"+gradeReportStatus(r,gradeStatus(r))+"</td></tr>"}return html+"</tbody></table></div></section>"}function detailedV24(c,sid){
-const st=getStudentObj(c,sid);if(!st)return'<div class="card">دانش‌آموز یافت نشد.</div>';const lessons=c.lessons||[],stats=lessons.map(l=>calcV24(
-c,l,sid)),mean=averageLabel(stats);if(!lessons.length)return'<div class="card report-empty" role="status"><h3>کارنامه '+esc(st.name)+"</h3><p>هنوز درسی ب\
-رای این کلاس ثبت نشده است.</p></div>";let html='<div class="card report-document grade-report"><header class="karnameh-report-heading"><div>\
-<span class="karnameh-report-kind">کارنامه هنرجو</span><h2>کارنامه '+esc(st.name)+"</h2><p>کلاس "+esc(c.name)+" | "+esc(workspace.year+" \
-/ "+workspace.term)+" | "+(workspace.closed?"ترم بسته":"گزارش در حال کار")+'</p></div><div class="karnameh-report-actions no-print"><button \
-type="button" class="ghost" data-workspace-action="karnameh-student" data-class="'+esc(c.id)+'" data-key="">نمای کلی کلاس</button><button data-workspace-action=\
-"print">چاپ / PDF</button></div></header><div class="table-scroll"><table class="grade-report-table karnameh-individual"><thead><tr><th>درس</th><th>عملی / پایان\
-ی</th><th>تئوری / مستمر</th><th>نتیجه پایان‌ترم / درس</th><th>وضعیت</th><th>حضور و غیاب</th></tr></thead><tbody>'+lessons.
-map((l,i)=>{const r=stats[i];return"<tr><td>"+esc(l.name)+"</td><td>"+((l.gradeMode==="kardanesh"?r.practical:r.avgP)??"—")+"</td><td>"+((l.gradeMode==="karda\
-nesh"?r.theory:r.avgM)??"—")+'</td><td class="report-final-cell"><strong>'+(r.unitBased?"نمرات مستقل واحدهای کار":finalText(r))+"</strong>\
-</td><td>"+gradeReportStatus(r,l.gradingPolicy||l.gradeMode==="kardanesh"?gradeStatus(r):r.final===null?"ناقص":"تکمیل")+'</td><td><div class="report-at\
-tendance-counts"><span class="is-present">حاضر <b>'+((r.att.present||0)+(r.att.late||0))+'</b></span><span class="is-absent">غایب <b>'+r.att.absent+'</b\
-></span><span class="is-late">تأخیر <b>'+r.att.late+'</b></span><span class="is-leave">مرخصی <b>'+(r.att.leave||0)+"</b></span></div></td></tr>"}).join(
-"")+"</tbody></table></div>"+(mean.applicable?"<p><b>"+esc(mean.label)+": "+(mean.average===null?"—":mean.average.toFixed(2))+"</b></p>":"");for(let i=0;i<lessons.
-length;i++){const l=lessons[i],r=stats[i];if(l.gradeMode==="kardanesh"){html+=termAssessmentReport(c,l,sid);continue}if(l.gradingPolicy){html+=courseUI.table(c,
-l,sid,false);continue}html+="<h3>"+esc(l.name)+"</h3><p>نمره گروهی بر جلسه اولویت دارد. هر واحد با وزن‌های مستمر "+
+data.schools.find(item=>(!filter.schoolId||item.id===filter.schoolId)&&item.classes.some(classroom2=>classroom2.id===filter.classId));const classroom=school?.classes.
+find(item=>item.id===filter.classId);if(!classroom)throw Error("کلاس در نوبت فعلی موجود نیست.");assertAnnualLessonCompatibility(snapshot.
+parts,school.id,classroom.id);const merged={...classroom,lessons:karnamehLessons(snapshot.parts,school.id,classroom)};if(classReport){const students=new Map;for(const part of[
+...snapshot.parts.filter(item=>item!==active),active]){const version=part.data.schools.find(item=>item.id===school.id)?.classes.find(item=>item.id===classroom.id);
+if(version)for(const student2 of knownStudents(version))students.set(student2.id,student2)}merged.students=[...students.values()]}const student=!classReport&&filter.
+studentId?knownStudents(classroom).find(item=>item.id===filter.studentId):null;if(!classReport&&filter.studentId&&!student)throw Error("هنرجو در کلاس انتخاب‌شده\
+ موجود نیست.");const options={parts:snapshot.parts,student,source:active.data,schoolId:school.id};options.schoolName=school.name;if(classReport){const view=createPeriodicKarnamehView(
+snapshot.parts,{schoolId:school.id,classId:classroom.id});out.innerHTML='<div class="card report-document periodic-document karnameh-class-sheets"><header class\
+="karnameh-report-heading"><div><h3>'+esc(classroom.name)+"</h3><p>"+esc(workspace.year)+'</p></div><div class="karnameh-class-exports no-print"><button type="b\
+utton" data-workspace-action="print" aria-label="چاپ / PDF همهٔ کارنامه‌های کلاس">چاپ / PDF کل کلاس</button><button type="button" data-workspace-action="karname\
+h-excel"'+(view.count?"":" disabled")+'>اکسل نمرات کل کلاس</button></div></header><details class="periodic-karnameh" open><summary class="periodic-karnameh-togg\
+le"><strong>کارنامهٔ نمرات</strong></summary><div class="periodic-karnameh-body">'+view.html()+"</div></details></div>";initPeriodicKarnameh(out,snapshot.
+context,current,view,{schoolId:school.id,classId:classroom.id})}else out.innerHTML=individualKarnameh(merged,options);const report=out.querySelector(".report-do\
+cument");if(report){report.classList.add("karnameh-year-document");karnamehSnapshots.set(report,snapshot.context);if(!classReport)initKarnamehStageControls(report,
+{schoolId:school.id,classId:classroom.id})}}catch(error){if(current())out.innerHTML='<div class="card report-empty" role="alert"><p>'+esc(error.message)+"</p></\
+div>"}}function termAssessmentReport(c,lesson,sid=""){const general=lesson.gradingPolicy?.subjectType==="general";const weights=assessmentWeights(lesson);const students=getSortedStudents(
+sid?{students:knownStudents(c)}:c).filter(st=>!sid||st.id===sid);let html='<section class="card grade-report-section"><h3>'+esc(lesson.name)+'</h3><p class="rep\
+ort-term-label">نوبت '+esc(workspace.term)+" · "+(general?"عمومی · نمره از ۲۰":"عملی "+weights.practical.toLocaleString("fa-IR")+"٪ · نظر\
+ی "+weights.theory.toLocaleString("fa-IR")+"٪ · نتیجهٔ وزنی از ۲۰")+"</p>";if(!students.length)return html+'<div class="empty">دانش‌آموزی برای \
+نمایش نیست.</div></section>';html+='<div class="table-scroll"><table class="grade-report-table"><thead><tr><th scope="col">دانش‌آموز</th><th scope="col\
+">مرحله</th>'+(general?"":'<th scope="col">عملی</th><th scope="col">نظری</th>')+'<th scope="col">'+(general?"نمره":"میانگین وزنی")+'\
+</th><th scope="col">وضعیت</th></tr></thead><tbody>';for(const st of students)for(const stage of["midterm","final"]){const r=assessmentResult(lesson,st.id,
+stage);html+="<tr><td>"+esc(st.name)+"</td><td>"+(stage==="midterm"?"میان‌ترم":"پایان‌ترم")+"</td>"+(general?"":"<td>"+esc(r.practical??"—")+
+"</td><td>"+esc(r.theory??"—")+"</td>")+"<td><strong>"+finalText(r)+"</strong></td><td>"+gradeReportStatus(r,gradeStatus(r))+"</td></tr>"}return html+"</tbody\
+></table></div></section>"}function detailedV24(c,sid){const st=getStudentObj(c,sid);if(!st)return'<div class="card">دانش‌آموز یافت نشد.</div>';
+const lessons=c.lessons||[],stats=lessons.map(l=>calcV24(c,l,sid)),mean=averageLabel(stats);if(!lessons.length)return'<div class="card report-empty" role="statu\
+s"><h3>کارنامه '+esc(st.name)+"</h3><p>هنوز درسی برای این کلاس ثبت نشده است.</p></div>";let html='<div class="card report-do\
+cument grade-report"><header class="karnameh-report-heading"><div><span class="karnameh-report-kind">کارنامه هنرجو</span><h2>کارنامه '+esc(st.
+name)+"</h2><p>کلاس "+esc(c.name)+" | "+esc(workspace.year+" / "+workspace.term)+" | "+(workspace.closed?"ترم بسته":"گزارش در حال کار")+
+'</p></div><div class="karnameh-report-actions no-print"><button type="button" class="ghost" data-workspace-action="karnameh-student" data-class="'+esc(c.id)+'"\
+ data-key="">نمای کلی کلاس</button><button data-workspace-action="print">چاپ / PDF</button></div></header><div class="table-scroll"><table class="grade-report-t\
+able karnameh-individual"><thead><tr><th>درس</th><th>عملی / پایانی</th><th>تئوری / مستمر</th><th>نتیجه پایان‌ترم / درس</th><th>وضعیت</th><th>حضور و غیاب</th></t\
+r></thead><tbody>'+lessons.map((l,i)=>{const r=stats[i];return"<tr><td>"+esc(l.name)+"</td><td>"+((l.gradeMode==="kardanesh"?r.practical:r.avgP)??"—")+"</td><\
+td>"+((l.gradeMode==="kardanesh"?r.theory:r.avgM)??"—")+'</td><td class="report-final-cell"><strong>'+(r.unitBased?"نمرات مستقل واحدهای کار":
+finalText(r))+"</strong></td><td>"+gradeReportStatus(r,l.gradingPolicy||l.gradeMode==="kardanesh"?gradeStatus(r):r.final===null?"ناقص":"تکمیل")+'</td><\
+td><div class="report-attendance-counts"><span class="is-present">حاضر <b>'+((r.att.present||0)+(r.att.late||0))+'</b></span><span class="is-absent">غایب <b\
+>'+r.att.absent+'</b></span><span class="is-late">تأخیر <b>'+r.att.late+'</b></span><span class="is-leave">مرخصی <b>'+(r.att.leave||0)+"</b></span></d\
+iv></td></tr>"}).join("")+"</tbody></table></div>"+(mean.applicable?"<p><b>"+esc(mean.label)+": "+(mean.average===null?"—":mean.average.toFixed(2))+"</b></p>":
+"");for(let i=0;i<lessons.length;i++){const l=lessons[i],r=stats[i];if(l.gradeMode==="kardanesh"){html+=termAssessmentReport(c,l,sid);continue}if(l.gradingPolicy){
+html+=courseUI.table(c,l,sid,false);continue}html+="<h3>"+esc(l.name)+"</h3><p>نمره گروهی بر جلسه اولویت دارد. هر واحد با وزن‌های مستمر "+
 l.weightMostamar+"٪ و پایانی "+l.weightPayani+"٪ محاسبه می‌شود.</p><table><thead><tr><th>پودمان / واحد</th><th>مستمر و منبع</th><th>پایانی و منبع</th><t\
 h>نهایی واحد</th></tr></thead><tbody>"+l.poudmans.map(p=>p.units.map(u=>{const d=r.details[p.id][u.id];return"<tr><td>"+esc(p.name+" / "+u.name)+"</td>\
 <td>"+(d.m??"—")+"<br>"+esc(scoreSource(c,l,p,u,sid,"m"))+"</td><td>"+(d.p??"—")+"<br>"+esc(scoreSource(c,l,p,u,sid,"p"))+"</td><td>"+finalText(d)+"</td></t\

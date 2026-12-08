@@ -423,6 +423,105 @@ test("coverage includes lessons with only blank sessions and respects range and 
   });
 });
 
+test("non-held markers never become missing teaching reports or suppress an actual session's evidence", () => {
+  const c = load(),
+    source = data(),
+    scope = { schoolId: "school", classId: "class", lessonId: "lesson" };
+  source.notHeldSessions = [
+    {
+      ...scope,
+      id: "cancelled_bell",
+      date: "2026-11-04",
+      period: 0,
+      recordedAt: "2026-11-04T10:00:00Z",
+      reason: "official_holiday",
+      reasonDetail: "PRIVATE_CANCELLATION_NOTE",
+    },
+    {
+      ...scope,
+      id: "legacy_conflicting_marker",
+      date: "2026-11-02",
+      period: 1,
+      recordedAt: "2026-11-02T10:00:00Z",
+    },
+  ];
+  const before = plain(source),
+    model = c.buildTeachingReportModel(source, scope),
+    emptyDay = c.buildTeachingReportModel(source, {
+      ...scope,
+      from: "2026-11-04",
+      to: "2026-11-04",
+    });
+  assert.equal(model.coverage.total, 6);
+  assert.equal(model.coverage.recorded, 3);
+  assert.equal(model.coverage.missing, 3);
+  assert.ok(model.sessions.some((session) => session.id === "later"));
+  assert.equal(emptyDay.coverage.total, 0);
+  assert.equal(emptyDay.coverage.missing, 0);
+  assert.equal(emptyDay.lessons.length, 0);
+  assert.doesNotMatch(
+    JSON.stringify({
+      model,
+      html: c.teachingReportHtml(model),
+      sheets: c.teachingReportSheets(model),
+    }),
+    /PRIVATE_CANCELLATION_NOTE|cancelled_bell|legacy_conflicting_marker/,
+  );
+  assert.deepEqual(source, before);
+});
+
+test("coverage and pending exports retain lesson identities, exact states and escaped metadata", () => {
+  const c = load(),
+    source = data(),
+    lesson = source.schools[0].classes[0].lessons[0],
+    otherLesson = source.schools[0].classes[1].lessons[0];
+  otherLesson.name = lesson.name;
+  lesson.teacher = '<img src=x onerror="bad()">';
+  source.sessions[0].teachingLog.topics[1].title =
+    '<svg onload="bad()"> & unfinished';
+  const before = plain(source),
+    model = c.buildTeachingReportModel(source),
+    html = c.teachingReportHtml(model),
+    sheets = c.teachingReportSheets(model),
+    coverage = sheets[3].rows.slice(1),
+    pending = sheets[4].rows.slice(1);
+  assert.equal(coverage.length, model.coverage.lessons.length);
+  for (const [index, group] of model.coverage.lessons.entries()) {
+    assert.equal(group.total, group.recorded + group.missing);
+    assert.deepEqual(plain(coverage[index]), [
+      group.schoolName,
+      group.className,
+      group.lessonName,
+      group.teacher,
+      group.total,
+      group.recorded,
+      group.missing,
+    ]);
+  }
+  assert.equal(pending.length, model.summary.remaining);
+  assert.deepEqual(plain(pending[0]), [
+    "شمسی:2026-11-02",
+    2,
+    "مدرسه",
+    "یازدهم شبکه",
+    lesson.name,
+    lesson.teacher,
+    source.sessions[0].teachingLog.topics[1].title,
+  ]);
+  assert.match(html, /&lt;img src=x onerror=&quot;bad\(\)&quot;&gt;/);
+  assert.match(html, /&lt;svg onload=&quot;bad\(\)&quot;&gt; &amp; unfinished/);
+  assert.doesNotMatch(html, /<img|<svg onload/);
+  assert.deepEqual(source, before);
+  source.sessions[0].teachingLog.topics[1].done = true;
+  const complete = c.buildTeachingReportModel(source);
+  assert.equal(complete.summary.remaining, 0);
+  assert.equal(c.teachingReportSheets(complete)[4].rows.length, 1);
+  assert.doesNotMatch(
+    c.teachingReportHtml(complete),
+    /teaching-report-pending/,
+  );
+});
+
 test("teaching reports include exact academic-year boundaries and exclude old, future and invalid dates without changing saved history", () => {
   const c = load(),
     source = data(),

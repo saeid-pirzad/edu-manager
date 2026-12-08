@@ -362,6 +362,10 @@ test("custom activity interval recomputes dates and evidence while official grad
   assert.equal(model.parentPerformance.lessons[0].records.length, 1);
   assert.equal(model.sessions[0].sourcePeriodId, "second");
   assert.equal(model.sessions[0].academicTerm, "دوم");
+  assert.equal(
+    model.parentPerformance.lessons[0].records[0].academicTerm,
+    "دوم",
+  );
   assert.equal(model.annualGrades[0].value, 10);
   assert.equal(model.gradePeriods.length, 2);
 });
@@ -411,6 +415,25 @@ test("annual roster exposes historical pupils and remains available through ordi
   assert.equal(f.api.getLast(), null);
   assert.equal(f.api.getStudents("school", "class"), undefined);
 });
+
+for (const stage of ["read", "publication"])
+  test(`an obsolete annual snapshot cannot publish its pupil picker cache after ${stage}`, async () => {
+    const f = fixture();
+    if (stage === "read")
+      f.prepareHook = async () => {
+        f.peerRevision++;
+      };
+    else {
+      let assertions = 0;
+      f.assertionHook = async () => {
+        if (++assertions === 2) f.peerRevision++;
+      };
+    }
+    await f.mount();
+    assert.equal(f.api.getLast(), null);
+    assert.equal(f.calls.documents.length, 0);
+    assert.equal(f.api.getStudents("school", "class"), undefined);
+  });
 
 for (const key of [
   "ready",

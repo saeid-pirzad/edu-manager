@@ -177,3 +177,30 @@ test("invalid deadlines fail instead of disabling bounded paint synchronization"
       /positive finite duration/,
     );
 });
+
+test("scoped paint waits for its subtree without waiting on unrelated page animations", async () => {
+  const unrelated = animation();
+  unrelated.item.playState = "paused";
+  const f = fixture([unrelated.item]);
+  let subtreeRead = false;
+  const result = await f.settle({
+    target: {
+      getAnimations(options) {
+        subtreeRead = options.subtree === true;
+        return [];
+      },
+    },
+  });
+  assert.equal(subtreeRead, true);
+  assert.equal(f.state.reads, 0);
+  assert.equal(result.waitedAnimations, 0);
+  assert.equal(unrelated.item.playState, "paused");
+});
+
+test("invalid paint scopes fail explicitly rather than skipping animation inspection", async () => {
+  for (const target of [null, {}, { getAnimations: false }])
+    await assert.rejects(
+      fixture([]).settle({ target }),
+      /must support native animation inspection/,
+    );
+});

@@ -151,6 +151,17 @@ function assertStudentReportScope(scope) {
       "هنرجو، بازه یا سال تحصیلی تغییر کرده است؛ گزارش را دوباره تهیه کنید.",
     );
 }
+async function assertStudentReportSnapshot(snapshot, scope) {
+  try {
+    await root.EduV24.assertReportSnapshot(snapshot.context);
+  } catch (error) {
+    // A snapshot rejected at publication time also invalidates the roster
+    // derived from it; a superseded request cannot clear a newer cache.
+    if (isStudentReportScopeCurrent(scope)) studentReportRosterCache = null;
+    throw error;
+  }
+  assertStudentReportScope(scope);
+}
 function studentReportBounds(source) {
   const annual = range("annual", localToday(), source.settings.academicYear),
     selected = studentReportState.range;
@@ -285,7 +296,9 @@ async function generateStudentReport({ refreshPicker = true } = {}) {
       annual: true,
       yearWide: true,
     });
-    assertStudentReportScope(scope);
+    // The annual picker is also published output: never seed it from a peer
+    // term snapshot that became obsolete while the asynchronous read finished.
+    await assertStudentReportSnapshot(snapshot, scope);
     const rosterChanged = cacheStudentReportRoster(snapshot, scope);
     if (rosterChanged && refreshPicker) {
       root.render();
@@ -339,6 +352,10 @@ async function generateStudentReport({ refreshPicker = true } = {}) {
         if (source?.sourcePeriodId)
           session.sourcePeriodId = source.sourcePeriodId;
       }
+      // The explicit-date model initially projects session evidence without
+      // annual term metadata. Rebuild only after restoring each session's term
+      // so HTML and Excel cannot label a first/second-term record as both terms.
+      model.parentPerformance = root.EduReportParentPerformance.build(model);
     }
     if (
       model.class?.id !== classroom.id ||
@@ -392,8 +409,7 @@ async function generateStudentReport({ refreshPicker = true } = {}) {
       model.definitions.push(
         "در ارزشیابی واحد کار، مستمر و شایستگی و نتیجهٔ هر واحد مستقل و در دو نوبت سال مشترک‌اند؛ پودمان فقط دسته‌بندی است و نمرهٔ تجمیعی پودمان یا درس محاسبه نمی‌شود. ورودی ناقص، صفر نیست.",
       );
-    await root.EduV24.assertReportSnapshot(snapshot.context);
-    assertStudentReportScope(scope);
+    await assertStudentReportSnapshot(snapshot, scope);
     const gradeView = root.EduV24.createPeriodicKarnamehView(snapshot.parts, {
         schoolId: school.id,
         classId: classroom.id,

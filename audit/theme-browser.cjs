@@ -10,9 +10,11 @@ const { main } = require("./data-integrity.cjs");
 // Inspect the settled native cascade, not an arbitrary intermediate transition
 // frame. This observes animations without finishing/cancelling or restyling them.
 // Infinite decorative animations cannot settle and do not delay the audit.
-async function settleThemePaint({ timeoutMs = 2000 } = {}) {
+async function settleThemePaint({ timeoutMs = 2000, target = document } = {}) {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0)
     throw Error("Theme paint timeout must be a positive finite duration");
+  if (!target || typeof target.getAnimations !== "function")
+    throw Error("Theme paint target must support native animation inspection");
   let timer,
     expired = false;
   const timeout = new Promise((_, reject) => {
@@ -30,11 +32,13 @@ async function settleThemePaint({ timeoutMs = 2000 } = {}) {
       await new Promise(requestAnimationFrame);
       await new Promise(requestAnimationFrame);
       if (expired) return;
-      const finite = document.getAnimations().filter((animation) => {
-        if (["finished", "idle"].includes(animation.playState)) return false;
-        const timing = animation.effect?.getComputedTiming?.();
-        return Number.isFinite(timing?.endTime);
-      });
+      const finite = target
+        .getAnimations({ subtree: true })
+        .filter((animation) => {
+          if (["finished", "idle"].includes(animation.playState)) return false;
+          const timing = animation.effect?.getComputedTiming?.();
+          return Number.isFinite(timing?.endTime);
+        });
       if (!finite.length) return { waitedAnimations, batches };
       waitedAnimations += finite.length;
       batches++;

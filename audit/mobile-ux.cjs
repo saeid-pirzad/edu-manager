@@ -240,7 +240,11 @@ async function inspectMobileUx(settlePaint) {
   await pause();
   await checkCreate("class");
   goClass(classroom.id);
-  await pause();
+  // App-shell decoration changes the tab paint through native CSS transitions.
+  // Inspect its settled appearance without disabling or finishing animations.
+  await settlePaint({
+    target: document.querySelector(".classroom-tabs-compact"),
+  });
   add("class view fits the viewport", fits());
   add(
     "selecting a class lands on its own lessons",
@@ -528,15 +532,24 @@ async function inspectMobileUx(settlePaint) {
   dayPicker
     .querySelector('[data-legacy-click-arg1="' + otherDay + '"]')
     .click();
-  await pause();
+  await settlePaint({ target: document.querySelector(".week-day-picker") });
+  const activeDay = document.querySelector(
+      '.week-day-picker [aria-pressed="true"]',
+    ),
+    daySelection = {
+      selected: state.scheduleDay,
+      expected: Number(otherDay),
+      selectedCount: document.querySelectorAll(
+        '.week-day-picker [aria-pressed="true"]',
+      ).length,
+      background: getComputedStyle(activeDay).backgroundColor,
+    };
   add(
     "weekday tab selection preserves the original action and coral active state",
-    state.scheduleDay === Number(otherDay) &&
-      document.querySelectorAll('.week-day-picker [aria-pressed="true"]')
-        .length === 1 &&
-      getComputedStyle(
-        document.querySelector('.week-day-picker [aria-pressed="true"]'),
-      ).backgroundColor === "rgb(195, 68, 67)",
+    daySelection.selected === daySelection.expected &&
+      daySelection.selectedCount === 1 &&
+      daySelection.background === "rgb(195, 68, 67)",
+    daySelection,
   );
   document
     .querySelector(
@@ -629,7 +642,7 @@ async function inspectMobileUx(settlePaint) {
       "rgba(0, 0, 0, 0)" && fits(),
   );
   goReports();
-  await settlePaint();
+  await settlePaint({ target: document.querySelector(".report-navigation") });
   const reportHeading = document.querySelector(".report-page-heading");
   add(
     "report page keeps only a compact title without redundant scope and statistics",
@@ -822,7 +835,7 @@ async function inspectMobileUx(settlePaint) {
   // painted. Open the real disclosure before inspecting its button palette.
   if (!automaticBackup.open)
     automaticBackup.querySelector(":scope > summary").click();
-  await settlePaint();
+  await settlePaint({ target: automaticBackup });
   const automaticActions = [
     ...automaticBackup.querySelectorAll("button[data-workspace-action]"),
   ];
