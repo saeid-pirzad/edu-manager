@@ -497,7 +497,8 @@ function overviewV24(c, options = {}) {
     "</h3><p>" +
     esc(
       workspace.year +
-        (lessons.every((lesson) => lesson.gradingPolicy?.method === "modular")
+        (options.parts ||
+        lessons.every((lesson) => lesson.gradingPolicy?.method === "modular")
           ? ""
           : " / " + workspace.term),
     ) +
@@ -772,6 +773,7 @@ function printCurrentKarnameh(button) {
   const report = button.closest(".karnameh-year-document");
   if (!report) return printReport(button);
   const selection = JSON.stringify(karnamehFilter);
+  const reportTab = state.reportTab;
   return printReport(button, {
     context: karnamehSnapshots.get(report),
     validate: () =>
@@ -779,7 +781,8 @@ function printCurrentKarnameh(button) {
       report.isConnected &&
       document.getElementById("karnamehTabOutput")?.contains(report) &&
       state.view === "reports" &&
-      state.reportTab === "karnameh" &&
+      ["karnameh", "class-karnameh"].includes(reportTab) &&
+      state.reportTab === reportTab &&
       JSON.stringify(karnamehFilter) === selection,
   });
 }
@@ -787,15 +790,19 @@ function printCurrentKarnameh(button) {
 async function renderAcademicKarnameh(out, filter) {
   const generation = ++karnamehRenderGeneration;
   const origin = captureWorkspaceContext();
+  const reportTab = state.reportTab;
+  const classReport = reportTab === "class-karnameh";
   const current = () =>
     generation === karnamehRenderGeneration &&
     out.isConnected &&
     document.getElementById("karnamehTabOutput") === out &&
     state.view === "reports" &&
-    state.reportTab === "karnameh" &&
+    ["karnameh", "class-karnameh"].includes(reportTab) &&
+    state.reportTab === reportTab &&
     workspace.id === origin.id &&
     karnamehFilter.classId === filter.classId &&
-    karnamehFilter.studentId === filter.studentId;
+    karnamehFilter.schoolId === filter.schoolId &&
+    (classReport || karnamehFilter.studentId === filter.studentId);
   out.innerHTML =
     '<div class="card" role="status">در حال خواندن نمرات نوبت اول و دوم…</div>';
   try {
@@ -814,6 +821,21 @@ async function renderAcademicKarnameh(out, filter) {
       ...classroom,
       lessons: karnamehLessons(snapshot.parts, school.id, classroom),
     };
+    if (classReport) {
+      const students = new Map();
+      for (const part of [
+        ...snapshot.parts.filter((item) => item !== active),
+        active,
+      ]) {
+        const version = part.data.schools
+          .find((item) => item.id === school.id)
+          ?.classes.find((item) => item.id === classroom.id);
+        if (version)
+          for (const student of knownStudents(version))
+            students.set(student.id, student);
+      }
+      merged.students = [...students.values()];
+    }
     const student = filter.studentId
       ? knownStudents(classroom).find((item) => item.id === filter.studentId)
       : null;
@@ -826,7 +848,9 @@ async function renderAcademicKarnameh(out, filter) {
       schoolId: school.id,
     };
     options.schoolName = school.name;
-    out.innerHTML = individualKarnameh(merged, options);
+    out.innerHTML = classReport
+      ? overviewV24(merged, options)
+      : individualKarnameh(merged, options);
     const report = out.querySelector(".report-document");
     if (report) {
       report.classList.add("karnameh-year-document");

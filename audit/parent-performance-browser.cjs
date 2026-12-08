@@ -188,14 +188,14 @@ async function run(env) {
         });
         if (mode === "annual") {
           const annualStatus = await evaluate(`(() => {
-            const status = document.getElementById('studentReportSourceStatus');
-            const strip = status?.closest('.student-report-range');
-            return { outsideGrid: !!status && !status.closest('.student-report-range-grid'), factualTerms: status?.textContent.includes('اول') && status.textContent.includes('دوم'), fits: !!strip && strip.scrollWidth <= strip.clientWidth + 1, liveStatus: status?.getAttribute('role')==='status' && status.getAttribute('aria-live')==='polite' };
+            const strip = document.querySelector('.student-report-range');
+            const model = EduStudentReports.getLast();
+            return { noSourceNote: !document.querySelector('#studentReportSourceStatus,.student-report-range-note'), factualTerms: ['اول','دوم'].every(term => model.gradePeriods.some(period => period.term === term)), fits: !!strip && strip.scrollWidth <= strip.clientWidth + 1, errorsRetained: document.querySelector('#studentReportError')?.getAttribute('role')==='alert' };
           })()`);
           cases.push({
             id: "PARENT_ANNUAL_STATUS_" + width,
             name:
-              "Student annual source status identifies both terms outside report inputs at " +
+              "Student report preserves both source terms without redundant explanatory text at " +
               width,
             pass: Object.values(annualStatus).every(Boolean),
             observed: annualStatus,
@@ -429,15 +429,13 @@ async function run(env) {
       await EduV24.restoreFullBackup();
       await EduV24.test.settle();
       const generated=await __showStudentReport({schoolId:__reportSurfaceIds.school,classId:__reportSurfaceIds.a,studentId:__reportSurfaceIds.a+'_student_1'});
-      const status = document.getElementById('studentReportSourceStatus');
-      const strip = status?.closest('.student-report-range');
-      const sourceStatus = { honestMissingTerm: !!status && status.textContent.includes('اول') && status.textContent.includes('نوبت دیگر هنوز در دسترس نیست'), outsideGrid: !!status && !status.closest('.student-report-range-grid'), liveRegion: status?.getAttribute('role') === 'status' && status?.getAttribute('aria-live') === 'polite' };
+      const sourceStatus = { noSourceNote: !document.querySelector('#studentReportSourceStatus,.student-report-range-note'), errorsRetained: document.querySelector('#studentReportError')?.getAttribute('role') === 'alert' };
       const honestPartialYear = !!generated && generated.gradePeriods.length === 1 && generated.gradePeriods[0].id === __reportSurfaceIds.first && generated.sessions.every(session => session.sourcePeriodId === __reportSurfaceIds.first) && generated.parentPerformance.lessons[0].records.length === 9 && generated.annualGrades.length > 0 && generated.annualGrades.every(grade => grade.complete !== true);
       return { ...sourceStatus, honestPartialYear };
     })()`);
     cases.push({
       id: "PARENT_ANNUAL_MISSING_SECOND_TERM",
-      name: "Student report identifies the available term and preserves honest partial-year results",
+      name: "Student report preserves honest partial-year results without redundant source notes",
       pass: Object.values(missingTerm).every(Boolean),
       observed: missingTerm,
     });
@@ -449,16 +447,16 @@ async function run(env) {
         mobile: width < 1000,
       });
       const missingStatusFits = await evaluate(`(() => {
-        const status = document.getElementById('studentReportSourceStatus');
-        const strip = status.closest('.student-report-range');
+        const strip = document.querySelector('.student-report-range');
         strip.scrollIntoView({block:'start'});
         window.scrollBy(0, -(document.querySelector('.topbar')?.getBoundingClientRect().height || 64) - 12);
-        return status.textContent.includes('اول') && status.textContent.includes('نوبت دیگر هنوز در دسترس نیست') && !status.closest('.student-report-range-grid') && strip.scrollWidth <= strip.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+        return !document.querySelector('#studentReportSourceStatus,.student-report-range-note') && strip.scrollWidth <= strip.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
       })()`);
       cases.push({
         id: "PARENT_MISSING_TERM_STATUS_LAYOUT_" + width,
         name:
-          "Missing-term annual status fits independently of inputs at " + width,
+          "Partial-year report controls fit without redundant source notes at " +
+          width,
         pass: missingStatusFits,
       });
       const screenshot = await cdp("Page.captureScreenshot", { format: "png" });

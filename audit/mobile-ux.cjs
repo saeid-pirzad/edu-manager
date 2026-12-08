@@ -697,6 +697,7 @@ async function inspectMobileUx(settlePaint) {
   for (const mode of [
     "teaching",
     "karnameh",
+    "class-karnameh",
     "daily",
     "weekly",
     "monthly",
@@ -704,7 +705,10 @@ async function inspectMobileUx(settlePaint) {
   ]) {
     document
       .querySelector(
-        '.report-navigation [data-legacy-click-arg2="' + mode + '"]',
+        (mode === "annual" ? ".report-subnavigation" : ".report-navigation") +
+          ' [data-legacy-click-arg2="' +
+          mode +
+          '"]',
       )
       .click();
     await pause();
@@ -716,7 +720,7 @@ async function inspectMobileUx(settlePaint) {
         document.querySelectorAll('.report-navigation [aria-current="page"]')
           .length === 1 &&
         document.querySelector('.report-navigation [aria-current="page"]')
-          .dataset.legacyClickArg2 === mode,
+          .dataset.legacyClickArg2 === (mode === "annual" ? "monthly" : mode),
     );
   }
   for (const mode of ["daily", "weekly", "monthly", "annual"]) {

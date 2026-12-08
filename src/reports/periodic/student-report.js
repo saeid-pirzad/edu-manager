@@ -126,7 +126,7 @@ function studentReportControlsHtml() {
     (!custom ? " hidden" : "") +
     '>تا تاریخ<input type="date" id="studentReportTo" data-student-report-range="to" value="' +
     esc(selected.to) +
-    '"></label></div><p class="muted student-report-range-note">حضور، تکلیف، فعالیت و تذکرها در بازهٔ انتخابی از نوبت‌های موجود همین سال خوانده می‌شوند؛ کارنامهٔ رسمی همیشه کل سال تحصیلی را پوشش می‌دهد.</p><p id="studentReportSourceStatus" class="muted" data-student-report-source-status role="status" aria-live="polite"></p><p id="studentReportError" role="alert"></p></section>'
+    '"></label></div><p id="studentReportError" role="alert"></p></section>'
   );
 }
 function syncStudentReportControls() {
@@ -144,21 +144,6 @@ function syncStudentReportControls() {
   studentReportState.out
     ?.querySelectorAll("[data-student-report-output]")
     .forEach((button) => (button.disabled = !!studentReportState.busy));
-}
-function studentReportPeriodStatus(parts) {
-  const el = document.getElementById("studentReportSourceStatus");
-  if (!el) return;
-  el.textContent =
-    "سوابق سال تحصیلی: " +
-    [
-      ...new Set(
-        parts.map((part) => part.period.displayTerm || part.period.term),
-      ),
-    ]
-      .map((term) => "نوبت " + term)
-      .join(" و ") +
-    (parts.length === 1 ? "؛ نوبت دیگر هنوز در دسترس نیست." : "") +
-    " کارنامهٔ رسمی به بازهٔ حضور و فعالیت محدود نمی‌شود.";
 }
 function assertStudentReportScope(scope) {
   if (!isStudentReportScopeCurrent(scope))
@@ -309,7 +294,6 @@ async function generateStudentReport({ refreshPicker = true } = {}) {
     if (!filter.studentId) {
       scope.out.innerHTML =
         '<div class="card report-empty" role="status"><p>در این کلاس دانش‌آموزی برای گزارش انتخاب نشده است.</p></div>';
-      studentReportPeriodStatus(snapshot.parts);
       return null;
     }
     const { school, classroom } = studentReportSourceClass(
@@ -451,7 +435,6 @@ async function generateStudentReport({ refreshPicker = true } = {}) {
         '<button type="button" class="ghost" data-workspace-action="print">چاپ نمرات / PDF</button>';
       gradeHeading.append(actions);
     }
-    studentReportPeriodStatus(snapshot.parts);
     return prepared;
   } catch (e) {
     if (isStudentReportScopeCurrent(scope)) {

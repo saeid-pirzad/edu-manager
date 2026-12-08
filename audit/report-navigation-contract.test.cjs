@@ -6,7 +6,23 @@ const { test } = require("node:test"),
   path = require("node:path"),
   vm = require("node:vm"),
   read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8"),
-  tabs = ["teaching", "karnameh", "daily", "weekly", "monthly", "annual"];
+  tabs = [
+    "teaching",
+    "karnameh",
+    "class-karnameh",
+    "daily",
+    "weekly",
+    "monthly",
+    "annual",
+  ],
+  primaryTabs = [
+    "teaching",
+    "karnameh",
+    "class-karnameh",
+    "daily",
+    "weekly",
+    "monthly",
+  ];
 
 function fixture() {
   const c = vm.createContext({
@@ -17,7 +33,8 @@ function fixture() {
     render: () => {},
     EduV24: { renderTeachingReportTabHtml: () => "TEACHING_BODY" },
     EduPeriodicReports: { render: (tab) => "PERIODIC_BODY_" + tab },
-    renderKarnamehTabHtml: () => "KARNAMEH_BODY",
+    renderKarnamehTabHtml: (options) =>
+      options?.classReport ? "CLASS_KARNAMEH_BODY" : "KARNAMEH_BODY",
   });
   for (const file of [
     "src/legacy/ui/navigation.js",
@@ -27,7 +44,7 @@ function fixture() {
   return c;
 }
 
-test("reports expose exactly the six retained tabs and the short teacher label", () => {
+test("reports group monthly and annual under Other and keep weekly beside the class report", () => {
   const c = fixture();
   for (const tab of tabs) {
     c.setReportTab(tab);
@@ -35,10 +52,29 @@ test("reports expose exactly the six retained tabs and the short teacher label",
       controls = [...html.matchAll(/data-legacy-click-arg2="([^"]+)"/g)];
     assert.deepEqual(
       controls.map((match) => match[1]),
-      tabs,
+      ["monthly", "annual"].includes(tab)
+        ? [...primaryTabs, "monthly", "annual"]
+        : primaryTabs,
     );
     assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
     assert.match(html, /<span class="report-tab-label">دبیر<\/span>/);
+    assert.match(html, /<span class="report-tab-label">کارنامه<\/span>/);
+    assert.match(html, /<span class="report-tab-label">سایر<\/span>/);
+    if (["monthly", "annual"].includes(tab)) {
+      assert.match(html, /aria-label="سایر گزارش‌ها"/);
+      assert.match(
+        html,
+        new RegExp(
+          'aria-pressed="true" data-legacy-click="reports-navigation:0" data-legacy-click-arg2="' +
+            tab +
+            '"',
+        ),
+      );
+      assert.match(
+        html,
+        /aria-current="page" class="active" data-legacy-click="reports-navigation:0" data-legacy-click-arg2="monthly"/,
+      );
+    } else assert.doesNotMatch(html, /report-subnavigation/);
     assert.doesNotMatch(
       html,
       /گزارش‌های دیگر|ریز فعالیت‌ها|گزارش دروس|report-extra|reports-comprehensive|reports-lesson/,
@@ -49,7 +85,9 @@ test("reports expose exactly the six retained tabs and the short teacher label",
           ? "TEACHING_BODY"
           : tab === "karnameh"
             ? "KARNAMEH_BODY"
-            : "PERIODIC_BODY_" + tab,
+            : tab === "class-karnameh"
+              ? "CLASS_KARNAMEH_BODY"
+              : "PERIODIC_BODY_" + tab,
       ),
     );
     c.goReports();

@@ -215,9 +215,9 @@ test("the dedicated student route exposes school, class, pupil and whole-year or
   assert.match(html, /<option value="year" selected>/);
   assert.match(html, /<option value="custom">/);
   assert.doesNotMatch(html, /reports-periodic-render:(?:0|5)["']|<textarea/);
-  assert.match(
+  assert.doesNotMatch(
     html,
-    /studentReportSourceStatus[^>]*role="status" aria-live="polite"/,
+    /studentReportSourceStatus|student-report-range-note|حضور، تکلیف، فعالیت/,
   );
 });
 

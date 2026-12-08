@@ -663,6 +663,110 @@ async function run(env) {
       crossed.cleared && crossed.management && crossed.noParentSelector,
       crossed,
     );
+    const classReport = await page(async () => {
+      setReportTab("class-karnameh");
+      for (let attempt = 0; attempt < 160; attempt++) {
+        if (document.querySelector("#karnamehTabOutput .karnameh-overview"))
+          break;
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+      const report = document.querySelector(
+        "#karnamehTabOutput .karnameh-year-document",
+      );
+      return {
+        ready: !!report?.querySelector(".karnameh-overview"),
+        rows: report?.querySelectorAll("tbody > tr").length,
+        archived: !!report?.textContent.includes("ARCHIVED_SELECTED"),
+        noIndividualControls: !document.querySelector(
+          "#karnamehStudent,.student-report-range-controls,.student-report-pagination",
+        ),
+        export: !!document.querySelector(
+          '[data-workspace-action="karnameh-excel"]:not(:disabled)',
+        ),
+        order: [
+          ...document.querySelectorAll(".report-navigation > button"),
+        ].map((button) => button.dataset.legacyClickArg2),
+      };
+    });
+    check(
+      "CLASS_REPORT_ROUTE",
+      "Class report is annual, includes archived first-term pupils and owns the grades export without individual filters",
+      classReport.ready &&
+        classReport.rows > 1 &&
+        classReport.archived &&
+        classReport.noIndividualControls &&
+        classReport.export &&
+        classReport.order.join(",") ===
+          "teaching,karnameh,class-karnameh,daily,weekly,monthly",
+      classReport,
+    );
+    for (const width of [320, 390, 700, 768, 1280]) {
+      await cdp("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await paint();
+      const layout = await page(() => ({
+        fits: document.documentElement.scrollWidth <= innerWidth + 1,
+        controls: [
+          ...document.querySelectorAll(".class-karnameh-controls select"),
+        ].every(
+          (node) =>
+            node.clientWidth > 0 && node.scrollWidth <= node.clientWidth + 1,
+        ),
+        tabs: [
+          ...document.querySelectorAll(".report-navigation > button"),
+        ].every((node) => node.scrollWidth <= node.clientWidth + 1),
+      }));
+      check(
+        "CLASS_REPORT_LAYOUT_" + width,
+        "Class report and main navigation fit at " + width,
+        Object.values(layout).every(Boolean),
+        layout,
+      );
+      await evaluate("scrollTo(0,0)");
+      const image = await cdp("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(
+        path.join(directory, "class-report-" + width + ".png"),
+        Buffer.from(image.data, "base64"),
+      );
+    }
+    const grouped = await page(() => {
+      document
+        .querySelector('.report-navigation [data-legacy-click-arg2="monthly"]')
+        .click();
+      const monthly =
+        state.reportTab === "monthly" &&
+        document.querySelectorAll(".report-subnavigation > button").length ===
+          2;
+      document
+        .querySelector(
+          '.report-subnavigation [data-legacy-click-arg2="annual"]',
+        )
+        .click();
+      const annual =
+        state.reportTab === "annual" &&
+        document.querySelector('.report-navigation [aria-current="page"]')
+          ?.dataset.legacyClickArg2 === "monthly";
+      document
+        .querySelector('.report-navigation [data-legacy-click-arg2="weekly"]')
+        .click();
+      return {
+        monthly,
+        annual,
+        weekly:
+          state.reportTab === "weekly" &&
+          !document.querySelector(".report-subnavigation"),
+      };
+    });
+    check(
+      "GROUPED_REPORT_NAVIGATION",
+      "Other contains monthly and annual while weekly remains a main report",
+      Object.values(grouped).every(Boolean),
+      grouped,
+    );
     const after = await evaluate(
       "EduV24.snapshotInstallation().then(file=>JSON.stringify([file.activeWorkspace,file.stores]))",
     );

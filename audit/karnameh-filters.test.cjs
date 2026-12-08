@@ -66,6 +66,33 @@ test("student report selection is disabled until a class is selected", () => {
   assert.match(html, /id="karnamehStudent"[^>]*disabled/);
   assert.doesNotMatch(html, /Active A|Active B|Archived A/);
   assert.match(html, /<optgroup label="School A">/);
+  assert.doesNotMatch(html, /data-workspace-action="karnameh-excel"/);
+});
+
+test("class report has only school and class filters and owns the grades export", () => {
+  const c = fixture({
+    schoolId: "school-a",
+    classId: "class-a",
+    studentId: "archived-a",
+  });
+  const html = c.renderKarnamehTabHtml({ classReport: true });
+  assert.match(html, /class-karnameh-controls/);
+  assert.match(html, /کارنامهٔ کلاس/);
+  assert.match(html, /id="karnamehSchool"/);
+  assert.match(html, /id="karnamehClass"/);
+  assert.match(html, /data-workspace-action="karnameh-excel"/);
+  assert.doesNotMatch(
+    html,
+    /id="karnamehStudent"|student-report-range|student-report-pagination/,
+  );
+  assert.equal(c.karnamehFilter.studentId, "archived-a");
+});
+
+test("class report export stays disabled without a selected class", () => {
+  const c = fixture();
+  const html = c.renderKarnamehTabHtml({ classReport: true });
+  assert.match(html, /data-workspace-action="karnameh-excel" disabled/);
+  assert.equal(c.karnamehFilter.studentId, "");
 });
 test("class-scoped report selector shows only its students and distinguishes archived identities", () => {
   const c = fixture({ classId: "class-a", studentId: "archived-a" });

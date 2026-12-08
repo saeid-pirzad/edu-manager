@@ -50,6 +50,7 @@ function normalizeReportTab(tab) {
   return [
     "teaching",
     "karnameh",
+    "class-karnameh",
     "daily",
     "weekly",
     "monthly",

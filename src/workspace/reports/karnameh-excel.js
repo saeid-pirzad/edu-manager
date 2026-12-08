@@ -76,7 +76,7 @@ function assertKarnamehExcelDialog(session) {
     workspace.id !== session.workspaceId ||
     workspace.year !== session.year ||
     state.view !== "reports" ||
-    state.reportTab !== "karnameh" ||
+    state.reportTab !== session.reportTab ||
     JSON.stringify(karnamehFilter) !== session.selection ||
     !session.entry.isConnected ||
     !session.panel?.isConnected ||
@@ -94,7 +94,7 @@ function openKarnamehExcel(button) {
   if (
     !button?.isConnected ||
     state.view !== "reports" ||
-    state.reportTab !== "karnameh" ||
+    !["karnameh", "class-karnameh"].includes(state.reportTab) ||
     !found ||
     (karnamehFilter.schoolId && found.school.id !== karnamehFilter.schoolId)
   )
@@ -126,6 +126,7 @@ function openKarnamehExcel(button) {
     workspaceId: workspace.id,
     year: workspace.year,
     selection: JSON.stringify(karnamehFilter),
+    reportTab: state.reportTab,
     schoolId: found.school.id,
     classId: found.classObj.id,
     studentId: student?.id || "",

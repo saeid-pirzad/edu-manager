@@ -208,6 +208,7 @@ async function resetFixture(options = {}) {
   await EduV24.restoreFullBackup();
   await EduV24.test.settle();
   EduV24.openKarnamehStudent(audit.ids.classroom, audit.students[1].id);
+  setReportTab("class-karnameh");
 }
 
 async function uiState() {
@@ -215,7 +216,7 @@ async function uiState() {
     requestAnimationFrame(() => requestAnimationFrame(resolve)),
   );
   const report = document.querySelector(
-      "#karnamehTabOutput .karnameh-student-sheet",
+      "#karnamehTabOutput .karnameh-year-document",
     ),
     entry = document.querySelector('[data-workspace-action="karnameh-excel"]');
   const disclosure = report?.closest("details.periodic-karnameh");
@@ -253,7 +254,7 @@ async function uiState() {
     entryOutsideReport:
       !!entry &&
       !!entry.closest(".karnameh-controls") &&
-      !entry.closest(".karnameh-student-sheet"),
+      !entry.closest(".karnameh-year-document"),
   };
 }
 
@@ -335,14 +336,12 @@ async function shareFlow({ cdp, evaluate, cases, delay, directory, fixture }) {
         () =>
           page(() => {
             const report = document.querySelector(
-              "#karnamehTabOutput .karnameh-student-sheet",
+              "#karnamehTabOutput .karnameh-year-document",
             );
             const disclosure = report?.closest("details.periodic-karnameh");
             if (disclosure && !disclosure.open)
               disclosure.querySelector(":scope > summary").click();
-            return (
-              !!report && report.dataset.studentId === karnamehFilter.studentId
-            );
+            return !!report && state.reportTab === "class-karnameh";
           }),
         "Report did not return after sharing modal",
       );
@@ -775,7 +774,7 @@ async function shareFlow({ cdp, evaluate, cases, delay, directory, fixture }) {
         page(
           () =>
             !!document.querySelector(
-              "#karnamehTabOutput .karnameh-student-sheet",
+              "#karnamehTabOutput .karnameh-year-document",
             ),
         ),
       "Peer notification fixture did not render",
@@ -862,22 +861,24 @@ async function run(env) {
         .readdirSync(directory)
         .filter((name) => name.endsWith(".xlsx"))
         .sort(),
-    waitSheet = () =>
-      wait(
+    waitSheet = async () => {
+      await page(() => {
+        if (state.reportTab === "karnameh") setReportTab("class-karnameh");
+      });
+      return wait(
         () =>
           page(() => {
             const report = document.querySelector(
-              "#karnamehTabOutput .karnameh-student-sheet",
+              "#karnamehTabOutput .karnameh-year-document",
             );
             const disclosure = report?.closest("details.periodic-karnameh");
             if (disclosure && !disclosure.open)
               disclosure.querySelector(":scope > summary").click();
-            return (
-              !!report && report.dataset.studentId === karnamehFilter.studentId
-            );
+            return !!report && state.reportTab === "class-karnameh";
           }),
-        "Student report did not render",
-      ),
+        "Class report did not render",
+      );
+    },
     open = async () => {
       await page(() =>
         document
@@ -959,13 +960,13 @@ async function run(env) {
     const baseline = await page(uiState);
     check(
       "ENTRY",
-      "One export control is added to filters while existing report controls stay intact",
+      "The class report owns one export control and does not expose individual report pagination",
       baseline.entryCount === 1 &&
         baseline.entryOutsideReport &&
         baseline.printCount === 1 &&
-        baseline.next &&
-        baseline.previous &&
-        baseline.tables.length === 3,
+        !baseline.next &&
+        !baseline.previous &&
+        baseline.tables.length === 1,
       { ...baseline, html: undefined, tables: baseline.tables.length },
     );
     for (const width of [320, 390, 768, 1280]) {

@@ -733,71 +733,66 @@ ction class="student-report-range no-print" aria-label="بازه گزارش دا
 n><option value="custom"'+(custom?" selected":"")+'>بازهٔ دلخواه در همین سال</option></select></label><label for="studentReportFrom"'+(!custom?
 " hidden":"")+'>از تاریخ<input type="date" id="studentReportFrom" data-student-report-range="from" value="'+esc(selected.from)+'"></label><label for="stu\
 dentReportTo"'+(!custom?" hidden":"")+'>تا تاریخ<input type="date" id="studentReportTo" data-student-report-range="to" value="'+esc(selected.to)+'"></lab\
-el></div><p class="muted student-report-range-note">حضور، تکلیف، فعالیت و تذکرها در بازهٔ انتخابی از نوبت‌های موجود همین سال خوانده می‌شوند؛ کارنامهٔ رسمی همیشه\
- کل سال تحصیلی را پوشش می‌دهد.</p><p id="studentReportSourceStatus" class="muted" data-student-report-source-status role="status" aria-live="polite"></p><p id="\
-studentReportError" role="alert"></p></section>'}function syncStudentReportControls(){const selected=studentReportState.range,custom=selected.mode==="custom";document.
-querySelectorAll("[data-student-report-range]").forEach(input=>{const key=input.dataset.studentReportRange;input.value=selected[key];if(key!=="mode"){input.closest(
-"label").hidden=!custom;input.disabled=!custom}});root.initShamsiPickers?.();studentReportState.out?.querySelectorAll("[data-student-report-output]").forEach(button=>button.
-disabled=!!studentReportState.busy)}function studentReportPeriodStatus(parts){const el=document.getElementById("studentReportSourceStatus");if(!el)return;el.textContent=
-"سوابق سال تحصیلی: "+[...new Set(parts.map(part=>part.period.displayTerm||part.period.term))].map(term=>"نوبت "+term).join(" و ")+(parts.length===
-1?"؛ نوبت دیگر هنوز در دسترس نیست.":"")+" کارنامهٔ رسمی به بازهٔ حضور و فعالیت محدود نمی‌شود."}
-function assertStudentReportScope(scope){if(!isStudentReportScopeCurrent(scope))throw Error("هنرجو، بازه یا سال تحصیلی تغییر کرده است؛ گزارش را دوباره تهیه کنید\
-.")}function studentReportBounds(source){const annual=range("annual",localToday(),source.settings.academicYear),selected=studentReportState.range;if(selected.mode===
-"year")return annual;isoDate(selected.from);isoDate(selected.to);if(selected.from>selected.to)throw Error("تاریخ پایان نباید قبل از تاریخ شروع باشد.");
-if(selected.from<annual.start||selected.to>annual.end)throw Error("بازهٔ حضور و فعالیت باید داخل همین سال تحصیلی باشد.");
-if((isoDate(selected.to)-isoDate(selected.from))/864e5+1>366)throw Error("بازهٔ گزارش حداکثر ۳۶۶ روز است.");return{start:selected.from,
-end:selected.to}}function studentReportSourceClass(source,filter){const matches=source.schools.flatMap(school=>!filter.schoolId||school.id===filter.schoolId?school.
-classes.filter(classroom=>classroom.id===filter.classId).map(classroom=>({school,classroom})):[]);if(matches.length!==1)throw Error("مدرسه و کلاس این هنرجو را د\
-وباره انتخاب کنید.");const match=matches[0],people=[...match.classroom.students||[],...match.classroom.archivedStudents||[],...source.sessions.filter(
-session=>session.schoolId===match.school.id&&session.classId===match.classroom.id).flatMap(session=>session.roster||[])];if(!people.some(student=>student.id===filter.
-studentId))throw Error("هنرجو در مدرسه و کلاس انتخاب‌شده پیدا نشد.");return match}function studentReportStudents(schoolId,classId){
-const cached=studentReportRosterCache,live=context();if(!cached||!live.ready||!live.authenticated||live.blocked||live.retired||live.resetting||cached.id!==live.
-id||cached.year!==live.year||cached.revision!==live.revision||cached.connection!==root.EduV24.getStudentReportConnection())return void 0;const matches=cached.classes.
-filter(item=>item.classId===classId&&(!schoolId||item.schoolId===schoolId));return matches.length===1?matches[0].students.map(student=>({...student})):[]}function cacheStudentReportRoster(snapshot,scope){
-const cached=studentReportStudents(studentReportState.filter.schoolId,studentReportState.filter.classId);const classes=snapshot.data.schools.flatMap(school=>school.
-classes.map(classroom=>{const students=new Map([...classroom.students||[],...classroom.archivedStudents||[]].map(student=>[student.id,student]));for(const session of snapshot.
-data.sessions)if(session.schoolId===school.id&&session.classId===classroom.id){for(const student of session.roster||[])if(!students.has(student.id))students.set(
-student.id,student)}return{schoolId:school.id,classId:classroom.id,students:[...students.values()].map(student=>({id:student.id,name:student.name,code:student.code||
-""})).sort((a,b)=>String(a.name).localeCompare(String(b.name),"fa")||String(a.id).localeCompare(String(b.id)))}}));assertStudentReportScope(scope);studentReportRosterCache=
-{id:scope.id,year:scope.year,revision:context().revision,connection:scope.connection,members:snapshot.context.members,classes};const current=studentReportStudents(
-studentReportState.filter.schoolId,studentReportState.filter.classId);return JSON.stringify(cached)!==JSON.stringify(current)}async function generateStudentReport({
-refreshPicker=true}={}){if(studentReportState.busy||!studentReportState.out?.isConnected)return null;const filter=studentReportState.filter;if(!filter?.classId)
-return null;const token=++studentReportState.generation,scope=studentReportScope(),previousOpen=!!studentReportState.out.querySelector("details.periodic-karname\
-h")?.open;studentReportState.busy=token;syncStudentReportControls();studentReportError();try{assertStudentReportScope(scope);const snapshot=await root.EduV24.prepareReportSnapshot(
-{annual:true,yearWide:true});assertStudentReportScope(scope);const rosterChanged=cacheStudentReportRoster(snapshot,scope);if(rosterChanged&&refreshPicker){root.
-render();if(!isStudentReportScopeCurrent(scope))return null}if(!filter.studentId){scope.out.innerHTML='<div class="card report-empty" role="status"><p>در این کل\
-اس دانش‌آموزی برای گزارش انتخاب نشده است.</p></div>';studentReportPeriodStatus(snapshot.parts);return null}const{school,classroom}=studentReportSourceClass(
-snapshot.data,filter),dates=studentReportBounds(snapshot.data),custom=studentReportState.range.mode==="custom",input={mode:custom?"weekly":"annual",date:dates.start,
-startDate:dates.start,endDate:dates.end,schoolId:school.id,classId:classroom.id,studentId:filter.studentId,audience:"parent",detailLevel:"full",author:"",note:""},
-model=build(snapshot.data,input);model.mode="annual";model.academicTerm=[...new Set(snapshot.parts.map(part=>part.period.term))].join(" و ");model.studentReport=
-true;model.studentReportRange={...studentReportState.range};model.start=dates.start;model.end=dates.end;if(custom){const sessions=new Map(snapshot.data.sessions.
-map(session=>[session.id,session]));for(const session of model.sessions){const source=sessions.get(session.id);if(source?.academicTerm)session.academicTerm=source.
-academicTerm;if(source?.sourcePeriodId)session.sourcePeriodId=source.sourcePeriodId}}if(model.class?.id!==classroom.id||model.student?.id!==filter.studentId)throw Error(
-"محدودهٔ گزارش هنرجو معتبر نیست.");model.technicalGrades=root.EduV24.annualTechnicalRows(snapshot.parts,school.id,classroom.id,filter.
-studentId);model.annualGrades=root.EduV24.annualGradeRows(snapshot.parts,school.id,classroom.id,filter.studentId);if(model.sessions.some(session=>session.classId!==
-classroom.id||[...session.participants,...session.marks].some(row=>row.studentId!==filter.studentId))||[...model.annualGrades,...model.technicalGrades].some(row=>row.
-classId!==classroom.id||row.studentId!==filter.studentId))throw Error("داده‌های گزارش با دانش‌آموز و کلاس انتخاب‌شده مطابقت ندارند.");
-model.gradePeriods=snapshot.parts.map(part=>({id:part.period.id,term:part.period.term,label:part.period.displayTerm||part.period.term,revision:part.period.revision}));
-model.periods=model.gradePeriods;model.definitions.push("حضور، فعالیت، تکلیف و تذکرها فقط در بازهٔ گزارش و از نوبت‌های موجود همین سال گردآوری شده‌اند؛ نمرات رسم\
-ی همیشه وضعیت فعلی کل سال تحصیلی در زمان تهیه گزارش‌اند.","کلاس و هنرجو با شناسه مشترک بین نوبت‌ها مرتبط می‌شوند؛ \
-شباهت نام، دلیل ادغام افراد نیست.");if(model.annualGrades.length)model.definitions.push("نمره هر مرحله طبق تنظیمات همان نوبت محاسبه م\
-ی‌شود؛ نهایی سالانه میانگین برابر هر چهار مرحله است و قبولی سالانه فقط با حدنصاب همین میانگین تعیین می‌شود. نمره ناقص، صفر محسوب نمی‌شود.");
-if(model.technicalGrades.some(grade=>grade.unitBased))model.definitions.push("در ارزشیابی واحد کار، مستمر و شایستگی و نتیجهٔ هر واحد مستقل و در دو نوبت سال مشتر\
-ک‌اند؛ پودمان فقط دسته‌بندی است و نمرهٔ تجمیعی پودمان یا درس محاسبه نمی‌شود. ورودی ناقص، صفر نیست.");
-await root.EduV24.assertReportSnapshot(snapshot.context);assertStudentReportScope(scope);const gradeView=root.EduV24.createPeriodicKarnamehView(snapshot.parts,{
-schoolId:school.id,classId:classroom.id,student:model.student}),prepared={signature:studentReportSignature(),context:snapshot.context,scope,model,gradeView,get gradeHtml(){
-return gradeView?.sheetHtml()||""}};const old=studentReportState.prepared;if(old&&excelShareSession?.prepared===old)invalidateExcelShare("گزارش تازه‌ای تهیه شد؛\
- فایل اکسل را دوباره آماده کنید.");studentReportState.prepared=prepared;scope.out.innerHTML=documentHtml(model,prepared.gradeHtml,{studentReport:true});
-if(previousOpen){const grades=scope.out.querySelector("details.periodic-karnameh");if(grades)grades.open=true}root.EduV24.initPeriodicKarnameh(scope.out,prepared.
-context,()=>isStudentReportCurrent(prepared),null,{schoolId:school.id,classId:classroom.id});const gradeSheet=scope.out.querySelector(".karnameh-student-sheet"),
-gradeHeading=gradeSheet?.querySelector(".karnameh-report-heading");if(gradeSheet&&gradeHeading){gradeSheet.classList.add("karnameh-year-document");const actions=document.
-createElement("div");actions.className="karnameh-report-actions no-print";actions.innerHTML='<button type="button" class="ghost" data-workspace-action="print">چ\
-اپ نمرات / PDF</button>';gradeHeading.append(actions)}studentReportPeriodStatus(snapshot.parts);return prepared}catch(e){if(isStudentReportScopeCurrent(scope)){
-invalidateStudentReport(e.message||String(e));studentReportError(e.message||String(e))}return null}finally{if(studentReportState.busy===token){studentReportState.
-busy=0;syncStudentReportControls()}}}function mountStudentReport(out,filter){resetStudentReportYear();invalidateStudentReport();studentReportState.out=out;studentReportState.
-filter=studentReportFilter(filter);studentReportError();if(!out)return Promise.resolve(null);if(!studentReportState.filter.classId){out.innerHTML='<div class="c\
-ard report-empty" role="status"><p>برای مشاهدهٔ گزارش، کلاس و یک دانش‌آموز را انتخاب کنید.</p></div>';return Promise.
-resolve(null)}out.innerHTML='<div class="card empty" role="status">در حال تهیهٔ گزارش دانش‌آموز از سوابق سال تحصیلی…</div>';
+el></div><p id="studentReportError" role="alert"></p></section>'}function syncStudentReportControls(){const selected=studentReportState.range,custom=selected.mode===
+"custom";document.querySelectorAll("[data-student-report-range]").forEach(input=>{const key=input.dataset.studentReportRange;input.value=selected[key];if(key!==
+"mode"){input.closest("label").hidden=!custom;input.disabled=!custom}});root.initShamsiPickers?.();studentReportState.out?.querySelectorAll("[data-student-repor\
+t-output]").forEach(button=>button.disabled=!!studentReportState.busy)}function assertStudentReportScope(scope){if(!isStudentReportScopeCurrent(scope))throw Error(
+"هنرجو، بازه یا سال تحصیلی تغییر کرده است؛ گزارش را دوباره تهیه کنید.")}function studentReportBounds(source){
+const annual=range("annual",localToday(),source.settings.academicYear),selected=studentReportState.range;if(selected.mode==="year")return annual;isoDate(selected.
+from);isoDate(selected.to);if(selected.from>selected.to)throw Error("تاریخ پایان نباید قبل از تاریخ شروع باشد.");if(selected.from<
+annual.start||selected.to>annual.end)throw Error("بازهٔ حضور و فعالیت باید داخل همین سال تحصیلی باشد.");if((isoDate(selected.
+to)-isoDate(selected.from))/864e5+1>366)throw Error("بازهٔ گزارش حداکثر ۳۶۶ روز است.");return{start:selected.from,end:selected.to}}function studentReportSourceClass(source,filter){
+const matches=source.schools.flatMap(school=>!filter.schoolId||school.id===filter.schoolId?school.classes.filter(classroom=>classroom.id===filter.classId).map(classroom=>({
+school,classroom})):[]);if(matches.length!==1)throw Error("مدرسه و کلاس این هنرجو را دوباره انتخاب کنید.");const match=matches[0],
+people=[...match.classroom.students||[],...match.classroom.archivedStudents||[],...source.sessions.filter(session=>session.schoolId===match.school.id&&session.classId===
+match.classroom.id).flatMap(session=>session.roster||[])];if(!people.some(student=>student.id===filter.studentId))throw Error("هنرجو در مدرسه و کلاس انتخاب‌شده \
+پیدا نشد.");return match}function studentReportStudents(schoolId,classId){const cached=studentReportRosterCache,live=context();if(!cached||!live.ready||!live.
+authenticated||live.blocked||live.retired||live.resetting||cached.id!==live.id||cached.year!==live.year||cached.revision!==live.revision||cached.connection!==root.
+EduV24.getStudentReportConnection())return void 0;const matches=cached.classes.filter(item=>item.classId===classId&&(!schoolId||item.schoolId===schoolId));return matches.
+length===1?matches[0].students.map(student=>({...student})):[]}function cacheStudentReportRoster(snapshot,scope){const cached=studentReportStudents(studentReportState.
+filter.schoolId,studentReportState.filter.classId);const classes=snapshot.data.schools.flatMap(school=>school.classes.map(classroom=>{const students=new Map([...classroom.
+students||[],...classroom.archivedStudents||[]].map(student=>[student.id,student]));for(const session of snapshot.data.sessions)if(session.schoolId===school.id&&
+session.classId===classroom.id){for(const student of session.roster||[])if(!students.has(student.id))students.set(student.id,student)}return{schoolId:school.id,
+classId:classroom.id,students:[...students.values()].map(student=>({id:student.id,name:student.name,code:student.code||""})).sort((a,b)=>String(a.name).localeCompare(
+String(b.name),"fa")||String(a.id).localeCompare(String(b.id)))}}));assertStudentReportScope(scope);studentReportRosterCache={id:scope.id,year:scope.year,revision:context().
+revision,connection:scope.connection,members:snapshot.context.members,classes};const current=studentReportStudents(studentReportState.filter.schoolId,studentReportState.
+filter.classId);return JSON.stringify(cached)!==JSON.stringify(current)}async function generateStudentReport({refreshPicker=true}={}){if(studentReportState.busy||
+!studentReportState.out?.isConnected)return null;const filter=studentReportState.filter;if(!filter?.classId)return null;const token=++studentReportState.generation,
+scope=studentReportScope(),previousOpen=!!studentReportState.out.querySelector("details.periodic-karnameh")?.open;studentReportState.busy=token;syncStudentReportControls();
+studentReportError();try{assertStudentReportScope(scope);const snapshot=await root.EduV24.prepareReportSnapshot({annual:true,yearWide:true});assertStudentReportScope(
+scope);const rosterChanged=cacheStudentReportRoster(snapshot,scope);if(rosterChanged&&refreshPicker){root.render();if(!isStudentReportScopeCurrent(scope))return null}
+if(!filter.studentId){scope.out.innerHTML='<div class="card report-empty" role="status"><p>در این کلاس دانش‌آموزی برای گزارش انتخاب نشده است.</p></div>';
+return null}const{school,classroom}=studentReportSourceClass(snapshot.data,filter),dates=studentReportBounds(snapshot.data),custom=studentReportState.range.mode===
+"custom",input={mode:custom?"weekly":"annual",date:dates.start,startDate:dates.start,endDate:dates.end,schoolId:school.id,classId:classroom.id,studentId:filter.
+studentId,audience:"parent",detailLevel:"full",author:"",note:""},model=build(snapshot.data,input);model.mode="annual";model.academicTerm=[...new Set(snapshot.parts.
+map(part=>part.period.term))].join(" و ");model.studentReport=true;model.studentReportRange={...studentReportState.range};model.start=dates.start;model.end=dates.
+end;if(custom){const sessions=new Map(snapshot.data.sessions.map(session=>[session.id,session]));for(const session of model.sessions){const source=sessions.get(
+session.id);if(source?.academicTerm)session.academicTerm=source.academicTerm;if(source?.sourcePeriodId)session.sourcePeriodId=source.sourcePeriodId}}if(model.class?.
+id!==classroom.id||model.student?.id!==filter.studentId)throw Error("محدودهٔ گزارش هنرجو معتبر نیست.");model.technicalGrades=root.EduV24.
+annualTechnicalRows(snapshot.parts,school.id,classroom.id,filter.studentId);model.annualGrades=root.EduV24.annualGradeRows(snapshot.parts,school.id,classroom.id,
+filter.studentId);if(model.sessions.some(session=>session.classId!==classroom.id||[...session.participants,...session.marks].some(row=>row.studentId!==filter.studentId))||
+[...model.annualGrades,...model.technicalGrades].some(row=>row.classId!==classroom.id||row.studentId!==filter.studentId))throw Error("داده‌های گزارش با دانش‌آمو\
+ز و کلاس انتخاب‌شده مطابقت ندارند.");model.gradePeriods=snapshot.parts.map(part=>({id:part.period.id,term:part.period.term,label:part.
+period.displayTerm||part.period.term,revision:part.period.revision}));model.periods=model.gradePeriods;model.definitions.push("حضور، فعالیت، تکلیف و تذکرها فقط \
+در بازهٔ گزارش و از نوبت‌های موجود همین سال گردآوری شده‌اند؛ نمرات رسمی همیشه وضعیت فعلی کل سال تحصیلی در زمان تهیه گزارش‌اند.",
+"کلاس و هنرجو با شناسه مشترک بین نوبت‌ها مرتبط می‌شوند؛ شباهت نام، دلیل ادغام افراد نیست.");
+if(model.annualGrades.length)model.definitions.push("نمره هر مرحله طبق تنظیمات همان نوبت محاسبه می‌شود؛ نهایی سالانه میانگین برابر هر چهار مرحله است و قبولی سال\
+انه فقط با حدنصاب همین میانگین تعیین می‌شود. نمره ناقص، صفر محسوب نمی‌شود.");if(model.technicalGrades.
+some(grade=>grade.unitBased))model.definitions.push("در ارزشیابی واحد کار، مستمر و شایستگی و نتیجهٔ هر واحد مستقل و در دو نوبت سال مشترک‌اند؛ پودمان فقط دسته‌بن\
+دی است و نمرهٔ تجمیعی پودمان یا درس محاسبه نمی‌شود. ورودی ناقص، صفر نیست.");await root.EduV24.assertReportSnapshot(
+snapshot.context);assertStudentReportScope(scope);const gradeView=root.EduV24.createPeriodicKarnamehView(snapshot.parts,{schoolId:school.id,classId:classroom.id,
+student:model.student}),prepared={signature:studentReportSignature(),context:snapshot.context,scope,model,gradeView,get gradeHtml(){return gradeView?.sheetHtml()||
+""}};const old=studentReportState.prepared;if(old&&excelShareSession?.prepared===old)invalidateExcelShare("گزارش تازه‌ای تهیه شد؛ فایل اکسل را دوباره آماده کنید\
+.");studentReportState.prepared=prepared;scope.out.innerHTML=documentHtml(model,prepared.gradeHtml,{studentReport:true});if(previousOpen){const grades=scope.out.
+querySelector("details.periodic-karnameh");if(grades)grades.open=true}root.EduV24.initPeriodicKarnameh(scope.out,prepared.context,()=>isStudentReportCurrent(prepared),
+null,{schoolId:school.id,classId:classroom.id});const gradeSheet=scope.out.querySelector(".karnameh-student-sheet"),gradeHeading=gradeSheet?.querySelector(".kar\
+nameh-report-heading");if(gradeSheet&&gradeHeading){gradeSheet.classList.add("karnameh-year-document");const actions=document.createElement("div");actions.className=
+"karnameh-report-actions no-print";actions.innerHTML='<button type="button" class="ghost" data-workspace-action="print">چاپ نمرات / PDF</button>';gradeHeading.
+append(actions)}return prepared}catch(e){if(isStudentReportScopeCurrent(scope)){invalidateStudentReport(e.message||String(e));studentReportError(e.message||String(
+e))}return null}finally{if(studentReportState.busy===token){studentReportState.busy=0;syncStudentReportControls()}}}function mountStudentReport(out,filter){resetStudentReportYear();
+invalidateStudentReport();studentReportState.out=out;studentReportState.filter=studentReportFilter(filter);studentReportError();if(!out)return Promise.resolve(null);
+if(!studentReportState.filter.classId){out.innerHTML='<div class="card report-empty" role="status"><p>برای مشاهدهٔ گزارش، کلاس و یک دانش‌آموز را انتخاب کنید.</p\
+></div>';return Promise.resolve(null)}out.innerHTML='<div class="card empty" role="status">در حال تهیهٔ گزارش دانش‌آموز از سوابق سال تحصیلی…</div>';
 syncStudentReportControls();return generateStudentReport()}function setStudentReportRange(key,value){key={startDate:"from",endDate:"to"}[key]||key;if(!["mode","\
 from","to"].includes(key))return Promise.resolve(null);if(key==="mode"&&!["year","custom"].includes(value))return Promise.resolve(null);invalidateStudentReport();
 studentReportState.range[key]=String(value);if(key==="mode"&&studentReportState.range.mode==="custom"){try{const annual=studentReportYearRange();studentReportState.

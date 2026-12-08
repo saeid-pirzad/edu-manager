@@ -129,7 +129,10 @@ function legacy_render() {
   initShamsiPickers();
   setTimeout(initShamsiPickers, 0);
 
-  if (state.view === "reports" && state.reportTab === "karnameh")
+  if (
+    state.view === "reports" &&
+    ["karnameh", "class-karnameh"].includes(state.reportTab)
+  )
     setTimeout(renderKarnamehTabReports, 0);
   if (state.view === "lesson" && state.tab === "grades") {
     const el = document.getElementById("lessonGradesArea");
