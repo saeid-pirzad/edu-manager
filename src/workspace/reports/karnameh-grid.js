@@ -618,6 +618,266 @@ let karnamehStageSelection = {
   legacy: "first-term",
 };
 
+// Class report: one lesson table, all annual pupils. Grade rules stay shared
+// with the individual annual sheet; only the table's row identity changes.
+function classKarnamehLessons(c, options = {}) {
+  const { parts = [], schoolId, lessonId = "" } = options;
+  const lessons = (c.lessons || []).filter(
+    (lesson) => !lessonId || lesson.id === lessonId,
+  );
+  if (lessonId && !lessons.length)
+    throw Error("درس انتخاب‌شده در این کلاس موجود نیست.");
+  const students = karnamehReportStudents(c);
+  if (!lessons.length || !students.length)
+    return (
+      '<p class="empty">' +
+      (!lessons.length
+        ? "درسی برای نمایش ثبت نشده است."
+        : "هنرجویی برای نمایش ثبت نشده است.") +
+      "</p>"
+    );
+  const stages = [
+    { term: "اول", stage: "midterm", label: "میان‌ترم اول" },
+    { term: "اول", stage: "final", label: "پایان‌ترم اول" },
+    { term: "دوم", stage: "midterm", label: "میان‌ترم دوم" },
+    { term: "دوم", stage: "final", label: "پایان‌ترم دوم" },
+  ];
+  return lessons
+    .map((lesson) => {
+      const assessment = lesson.gradeMode === "kardanesh";
+      const general =
+        assessment && lesson.gradingPolicy?.subjectType === "general";
+      const modular = !assessment && lesson.gradingPolicy?.method === "modular";
+      const unitBased = modular && EduPolicy.unitBased(lesson.gradingPolicy);
+      const fields = assessment
+        ? general
+          ? [["theory", "نمره"]]
+          : [
+              ["practical", "عملی"],
+              ["theory", "نظری"],
+              ["result", "نتیجه"],
+            ]
+        : [
+            ["continuous", "مستمر"],
+            ["competency", "شایستگی"],
+            ["module-result", "نتیجه"],
+          ];
+      const slots = unitBased
+        ? lesson.poudmans.flatMap((pod, modulePosition) =>
+            (pod.units || []).map((unit, unitIndex) => ({
+              moduleId: pod.id,
+              unitId: unit.id,
+              modulePosition,
+              unitIndex,
+              label: pod.name + " · " + unit.name,
+            })),
+          )
+        : modular
+          ? lesson.poudmans.map((pod) => ({
+              moduleId: pod.id,
+              label: pod.name,
+            }))
+          : stages;
+      const groups = assessment ? stages : slots;
+      const tableClass = assessment
+        ? general
+          ? "karnameh-general-table"
+          : "karnameh-assessment-table"
+        : unitBased
+          ? "karnameh-unit-competency-table"
+          : modular
+            ? "karnameh-modular-table"
+            : "karnameh-legacy-table";
+      const headerGroups =
+        modular || assessment
+          ? groups
+          : [{ label: "نوبت اول" }, { label: "نوبت دوم" }];
+      const groupWidth = modular || assessment ? fields.length : 1;
+      const headers = headerGroups
+        .map(
+          (group) =>
+            '<th scope="colgroup" colspan="' +
+            groupWidth +
+            '" class="karnameh-stage-group"' +
+            (unitBased
+              ? ' data-karnameh-module-position="' +
+                group.modulePosition +
+                '" data-karnameh-unit-index="' +
+                group.unitIndex +
+                '"'
+              : "") +
+            "><span>" +
+            esc(group.label) +
+            "</span></th>",
+        )
+        .join("");
+      const subHeaders = headerGroups
+        .map(() =>
+          modular || assessment
+            ? fields
+                .map(([, label]) => '<th scope="col">' + label + "</th>")
+                .join("")
+            : '<th scope="col">نمرات ثبت‌شده</th>',
+        )
+        .join("");
+      const rows = students
+        .map((student, index) => {
+          let cells;
+          if (assessment) {
+            const row = annualGradeRows(parts, schoolId, c.id, student.id).find(
+              (item) => item.lessonId === lesson.id,
+            );
+            cells = stages
+              .map((stage) => {
+                const component = row?.components.find(
+                  (item) =>
+                    item.term === stage.term && item.stage === stage.stage,
+                );
+                return fields
+                  .map(([field, label]) =>
+                    karnamehSheetCell(
+                      field === "result" ? null : component?.[field],
+                      lesson.name + " · " + stage.label + " · " + label,
+                      {
+                        field,
+                        result:
+                          field === "result"
+                            ? component || { complete: false }
+                            : null,
+                      },
+                    ),
+                  )
+                  .join("");
+              })
+              .join("");
+          } else if (modular) {
+            const annual = annualModularLesson(
+              parts,
+              schoolId,
+              c.id,
+              lesson,
+              student.id,
+            );
+            const result = EduReportGrades.modular(annual, student.id);
+            cells = slots
+              .map((slot, position) => {
+                const module = result.modules.find(
+                  (item) => item.id === slot.moduleId,
+                );
+                const grade = unitBased
+                  ? module?.units.find((item) => item.id === slot.unitId)
+                  : module;
+                const raw = unitBased
+                  ? grade?.inputs || {}
+                  : ownScoreRecord(
+                      annual.poudmans.find((pod) => pod.id === slot.moduleId)
+                        ?.podScores,
+                      student.id,
+                    );
+                const unitContext = unitBased ? { ...slot, position } : null;
+                const label = lesson.name + " · " + slot.label;
+                return (
+                  karnamehSheetCell(raw.m, label + " · مستمر", {
+                    field: "continuous",
+                    unitContext,
+                  }) +
+                  karnamehSheetCell(raw.c, label + " · شایستگی", {
+                    field: "competency",
+                    unitContext,
+                  }) +
+                  karnamehSheetCell(null, label + " · نتیجه", {
+                    field: unitBased ? "unit-result" : "module-result",
+                    result: grade || { complete: false },
+                    unitContext,
+                  })
+                );
+              })
+              .join("");
+          } else {
+            const rows = annualTechnicalRows(
+              parts,
+              schoolId,
+              c.id,
+              student.id,
+            ).filter((item) => item.lessonId === lesson.id);
+            cells = ["اول", "دوم"]
+              .map((term) => {
+                const row = rows.find((item) => item.term === term);
+                return (
+                  '<td class="karnameh-legacy-cell">' +
+                  (row?.complete
+                    ? esc(karnamehSheetNumber(finalText(row)))
+                    : "—") +
+                  (row?.legacyUnits?.length
+                    ? '<ul class="karnameh-unit-list">' +
+                      row.legacyUnits
+                        .map(
+                          (unit) =>
+                            "<li><strong>" +
+                            esc(unit.moduleName + " / " + unit.unitName) +
+                            "</strong><span>مستمر " +
+                            esc(unit.mostamar ?? "—") +
+                            " · پایانی " +
+                            esc(unit.payani ?? "—") +
+                            " · نتیجه " +
+                            esc(unit.final ?? "—") +
+                            "</span></li>",
+                        )
+                        .join("") +
+                      "</ul>"
+                    : "") +
+                  "</td>"
+                );
+              })
+              .join("");
+          }
+          return (
+            '<tr data-class-student-id="' +
+            esc(student.id) +
+            '"><th scope="row" class="karnameh-lesson-name"><span class="karnameh-lesson-index">' +
+            karnamehSheetNumber(index + 1) +
+            '</span><span class="karnameh-lesson-title"><bdi>' +
+            esc(student.name) +
+            "</bdi>" +
+            (student.code
+              ? "<small>کد: <bdi>" + esc(student.code) + "</bdi></small>"
+              : "") +
+            "</span></th>" +
+            cells +
+            "</tr>"
+          );
+        })
+        .join("");
+      return (
+        '<section class="karnameh-class-lesson karnameh-subject-section" data-class-lesson-id="' +
+        esc(lesson.id) +
+        '"><header class="karnameh-subject-header"><h4>' +
+        esc(lesson.name) +
+        "</h4>" +
+        (lesson.teacher
+          ? '<p class="karnameh-class-teacher">دبیر: <bdi>' +
+            esc(lesson.teacher) +
+            "</bdi></p>"
+          : "") +
+        '</header><div class="table-scroll karnameh-sheet-scroll" role="region" tabindex="0" aria-label="' +
+        esc("نمرات " + lesson.name) +
+        '"><table class="karnameh-sheet-table ' +
+        tableClass +
+        '" data-mobile-layout="table" style="--karnameh-score-columns:' +
+        headerGroups.length * groupWidth +
+        '"><caption class="sr-only">' +
+        esc(lesson.name + " · " + c.name) +
+        '</caption><thead><tr><th scope="col" rowspan="2" class="karnameh-lesson-name">هنرجو</th>' +
+        headers +
+        "</tr><tr>" +
+        subHeaders +
+        "</tr></thead><tbody>" +
+        rows +
+        "</tbody></table></div></section>"
+      );
+    })
+    .join("");
+}
 function karnamehStagePreference(schoolId, classId) {
   const scope = JSON.stringify([
     workspace.id,
@@ -866,7 +1126,9 @@ function initKarnamehStageControls(
   report.dataset.karnamehCompactReady = "true";
 }
 async function selectKarnamehStage(button) {
-  const report = button.closest(".karnameh-student-sheet");
+  const report = button.closest(
+    ".karnameh-student-sheet,.karnameh-class-sheets",
+  );
   const controller = karnamehStageControllers.get(report);
   const section = button.closest(".karnameh-subject-section");
   const kind = section?.dataset.karnamehGroupSet;

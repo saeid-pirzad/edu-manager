@@ -13,31 +13,31 @@ const faDigits=["۰","۱","۲","۳","۴","۵","۶","۷","۸","۹"];return String
 applyOptions:{pos:false,neg:false,hw:false,present:false,late:false}}]}))}function legacy_defaultDB(){return{schools:[],sessions:[],masterSchedule:{},activeDays:[
 0,1,2,3,4,5],periods:6,settings:{weekStartDate:todayISO(),academicYear:"۱۴۰۳-۱۴۰۴",password:""}}}let storageSnapshot=null,storageBlocked=false,storageProblem="";
 let db=loadDB();let state={view:"schools",schoolId:null,classId:null,lessonId:null,tab:"lessons",masterFilter:null,reportTab:"daily"};let currentSessionId=null;
-let isAuthenticated=false;let karnamehFilter={schoolId:"",classId:"",studentId:""};function loadDB(){try{storageSnapshot=localStorage.getItem(STORAGE_KEY);if(storageSnapshot)
-return prepareDB(JSON.parse(storageSnapshot))}catch(e){storageBlocked=true;storageProblem="داده قابل خواندن نیست؛ ذخیره مسدود شد. نسخه خام را دریافت و پشتیبان س\
-الم بازیابی کنید.";console.error(e)}return defaultDB()}function migrateUnitScores(d){(d.schools||[]).forEach(s=>s.classes.forEach(c=>{(c.lessons||
-[]).forEach(l=>{(l.poudmans||[]).forEach(p=>{(p.units||[]).forEach(u=>{if(!u.unitScores)u.unitScores={};if(!u.applyOptions)u.applyOptions={};u.applyOptions=Object.
-assign({pos:false,neg:false,hw:false,present:false,late:false},u.applyOptions)})})})}))}function migrateToMaster(d){if(!d.masterSchedule)d.masterSchedule={};if(!d.
-periods){let mx=6;(d.schools||[]).forEach(s=>s.classes.forEach(c=>{if(c.periods>mx)mx=c.periods}));d.periods=mx}if(!d.activeDays)d.activeDays=[0,1,2,3,4,5]}function legacy_saveDB(){
-try{if(storageBlocked)throw Error(storageProblem);if(localStorage.getItem(STORAGE_KEY)!==storageSnapshot)throw Error("داده در تب دیگری تغییر کرده؛ صفحه را دوبار\
-ه بارگذاری کنید.");const next=prepareDB(db),raw=JSON.stringify(next);localStorage.setItem(STORAGE_KEY,raw);storageSnapshot=raw;db=next;return true}catch(e){
-try{db=storageSnapshot?prepareDB(JSON.parse(storageSnapshot)):defaultDB()}catch(ignore){}alert("ذخیره انجام نشد؛ تغییر اخیر ثبت نشده است. "+
-e.message);throw e}}function getSchool(id){return db.schools.find(s=>s.id===id)}function getClassObj(sId,cId){const s=getSchool(sId);return s?s.classes.find(c=>c.
-id===cId):null}function getLessonObj(cObj,lId){return cObj?(cObj.lessons||[]).find(l=>l.id===lId):null}function getStudentObj(cObj,stId){return cObj?[...cObj.students,
-...cObj.archivedStudents||[]].find(s=>s.id===stId):null}function findClassById(cId){for(const s of db.schools){const c=s.classes.find(x=>x.id===cId);if(c)return{
-school:s,classObj:c}}return null}function getClassColor(cId){const all=[];db.schools.forEach(s=>s.classes.forEach(c=>all.push(c.id)));const idx=all.indexOf(cId);
-if(idx<0)return"var(--theme-muted, #6b6675)";const colorIndex=idx%COLORS.length;return`var(--week-class-color-${colorIndex}, ${COLORS[colorIndex]})`}function getSaturdayOf(dateStr){
-const d=new Date(dateStr+"T00:00:00");d.setDate(d.getDate()-(d.getDay()+1)%7);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).
-padStart(2,"0")}`}function getWeekParity(dateStr){return EduSessionSlots.weekParity(db,dateStr||todayISO())}function getMasterEntry(day,period,dateStr){return EduSessionSlots.
-entry(db,day,period,dateStr||todayISO())}function getBothEntries(day,period){const m=db.masterSchedule||{};return{all:m[`${day}-${period}-all`]||null,odd:m[`${day}\
--${period}-odd`]||null,even:m[`${day}-${period}-even`]||null}}function goSchools(){state={view:"schools",schoolId:null,classId:null,lessonId:null,tab:"lessons",
-masterFilter:null,reportTab:"daily"};render()}function goSchool(id){state.view="school";state.schoolId=id;state.classId=null;state.lessonId=null;render()}function goClass(id){
-state.view="class";state.classId=id;state.lessonId=null;state.tab="lessons";render()}function goLesson(id){state.view="lesson";state.lessonId=id;state.tab="sess\
-ions";render()}function backToClass(){state.view="class";state.lessonId=null;state.tab="lessons";render()}function goMaster(filterClassId){state.view="master";state.
-masterFilter=filterClassId||null;render()}function goReports(){state.view="reports";state.reportTab=normalizeReportTab(state.reportTab);render()}function normalizeReportTab(tab){
-return["teaching","karnameh","class-karnameh","daily","weekly","monthly","annual"].includes(tab)?tab:"daily"}function goQuestionBank(){state.view="question-bank";
-render()}function setTab(t){state.tab=t;render()}function setReportTab(t){state.reportTab=normalizeReportTab(t);render()}function renderLogin(){const app=document.
-getElementById("app");app.innerHTML=`
+let isAuthenticated=false;let karnamehFilter={schoolId:"",classId:"",studentId:"",lessonId:""};function loadDB(){try{storageSnapshot=localStorage.getItem(STORAGE_KEY);
+if(storageSnapshot)return prepareDB(JSON.parse(storageSnapshot))}catch(e){storageBlocked=true;storageProblem="داده قابل خواندن نیست؛ ذخیره مسدود شد. نسخه خام را\
+ دریافت و پشتیبان سالم بازیابی کنید.";console.error(e)}return defaultDB()}function migrateUnitScores(d){(d.schools||[]).forEach(s=>s.
+classes.forEach(c=>{(c.lessons||[]).forEach(l=>{(l.poudmans||[]).forEach(p=>{(p.units||[]).forEach(u=>{if(!u.unitScores)u.unitScores={};if(!u.applyOptions)u.applyOptions=
+{};u.applyOptions=Object.assign({pos:false,neg:false,hw:false,present:false,late:false},u.applyOptions)})})})}))}function migrateToMaster(d){if(!d.masterSchedule)
+d.masterSchedule={};if(!d.periods){let mx=6;(d.schools||[]).forEach(s=>s.classes.forEach(c=>{if(c.periods>mx)mx=c.periods}));d.periods=mx}if(!d.activeDays)d.activeDays=
+[0,1,2,3,4,5]}function legacy_saveDB(){try{if(storageBlocked)throw Error(storageProblem);if(localStorage.getItem(STORAGE_KEY)!==storageSnapshot)throw Error("داد\
+ه در تب دیگری تغییر کرده؛ صفحه را دوباره بارگذاری کنید.");const next=prepareDB(db),raw=JSON.stringify(next);localStorage.
+setItem(STORAGE_KEY,raw);storageSnapshot=raw;db=next;return true}catch(e){try{db=storageSnapshot?prepareDB(JSON.parse(storageSnapshot)):defaultDB()}catch(ignore){}
+alert("ذخیره انجام نشد؛ تغییر اخیر ثبت نشده است. "+e.message);throw e}}function getSchool(id){return db.schools.find(s=>s.id===
+id)}function getClassObj(sId,cId){const s=getSchool(sId);return s?s.classes.find(c=>c.id===cId):null}function getLessonObj(cObj,lId){return cObj?(cObj.lessons||
+[]).find(l=>l.id===lId):null}function getStudentObj(cObj,stId){return cObj?[...cObj.students,...cObj.archivedStudents||[]].find(s=>s.id===stId):null}function findClassById(cId){
+for(const s of db.schools){const c=s.classes.find(x=>x.id===cId);if(c)return{school:s,classObj:c}}return null}function getClassColor(cId){const all=[];db.schools.
+forEach(s=>s.classes.forEach(c=>all.push(c.id)));const idx=all.indexOf(cId);if(idx<0)return"var(--theme-muted, #6b6675)";const colorIndex=idx%COLORS.length;return`\
+var(--week-class-color-${colorIndex}, ${COLORS[colorIndex]})`}function getSaturdayOf(dateStr){const d=new Date(dateStr+"T00:00:00");d.setDate(d.getDate()-(d.getDay()+
+1)%7);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}function getWeekParity(dateStr){return EduSessionSlots.
+weekParity(db,dateStr||todayISO())}function getMasterEntry(day,period,dateStr){return EduSessionSlots.entry(db,day,period,dateStr||todayISO())}function getBothEntries(day,period){
+const m=db.masterSchedule||{};return{all:m[`${day}-${period}-all`]||null,odd:m[`${day}-${period}-odd`]||null,even:m[`${day}-${period}-even`]||null}}function goSchools(){
+state={view:"schools",schoolId:null,classId:null,lessonId:null,tab:"lessons",masterFilter:null,reportTab:"daily"};render()}function goSchool(id){state.view="sch\
+ool";state.schoolId=id;state.classId=null;state.lessonId=null;render()}function goClass(id){state.view="class";state.classId=id;state.lessonId=null;state.tab="l\
+essons";render()}function goLesson(id){state.view="lesson";state.lessonId=id;state.tab="sessions";render()}function backToClass(){state.view="class";state.lessonId=
+null;state.tab="lessons";render()}function goMaster(filterClassId){state.view="master";state.masterFilter=filterClassId||null;render()}function goReports(){state.
+view="reports";state.reportTab=normalizeReportTab(state.reportTab);render()}function normalizeReportTab(tab){return["teaching","karnameh","class-karnameh","dail\
+y","weekly","monthly","annual"].includes(tab)?tab:"daily"}function goQuestionBank(){state.view="question-bank";render()}function setTab(t){state.tab=t;render()}
+function setReportTab(t){state.reportTab=normalizeReportTab(t);render()}function renderLogin(){const app=document.getElementById("app");app.innerHTML=`
     <div class="login-box">
       <div class="login-brand"><span class="app-brand-mark" aria-hidden="true"><img class="app-logo" src="./assets/logo3.png" width="500" height="500" alt="" de\
 coding="async"></span><strong>کلاس‌یار</strong></div>
@@ -144,16 +144,18 @@ key?"active":""}" aria-pressed="${tab===key}" data-legacy-click="reports-navigat
 EduLegacyEvents.register("reports-navigation:0",function(event){return setReportTab(this.getAttribute("data-legacy-click-arg2"))});function renderKarnamehTabHtml({
 classReport=false}={}){const allClasses=[];db.schools.forEach(s=>s.classes.forEach(c=>allClasses.push({school:s,class:c})));if(!db.schools.some(school=>school.id===
 karnamehFilter.schoolId))karnamehFilter.schoolId="";const classes=allClasses.filter(item=>!karnamehFilter.schoolId||item.school.id===karnamehFilter.schoolId);const selected=classes.
-find(item=>item.class.id===karnamehFilter.classId);if(!selected){karnamehFilter.classId="";karnamehFilter.studentId=""}const people=new Map;const annualStudents=selected?
-window.EduStudentReports.getStudents?.(selected.school.id,selected.class.id):null;if(selected){for(const student of[...selected.class.students,...selected.class.
-archivedStudents||[]])if(!people.has(student.id))people.set(student.id,student);for(const session of db.sessions.filter(session2=>session2.schoolId===selected.school.
-id&&session2.classId===selected.class.id))for(const student of session.roster||[])if(!people.has(student.id))people.set(student.id,student);for(const student of annualStudents||
-[])if(!people.has(student.id))people.set(student.id,student)}const students=getSortedStudents({students:[...people.values()]});const pendingStudent=selected&&karnamehFilter.
-studentId&&!students.some(student=>student.id===karnamehFilter.studentId)&&!Array.isArray(annualStudents);if(!pendingStudent&&!students.some(student=>student.id===
-karnamehFilter.studentId))karnamehFilter.studentId="";if(selected&&!karnamehFilter.studentId&&!classReport)karnamehFilter.studentId=getSortedStudents(selected.class)[0]?.
-id||students[0]?.id||"";const groups=db.schools.map(school=>{const items=classes.filter(item=>item.school.id===school.id);if(!items.length)return"";return`<optg\
-roup label="${esc(school.name)}">${items.map(item=>`<option value="${esc(item.class.id)}" ${karnamehFilter.classId===item.class.id?"selected":""}>${esc(item.class.
-name)}</option>`).join("")}</optgroup>`}).join("");const index=students.findIndex(student=>student.id===karnamehFilter.studentId);const studentButton=(student,direction,label)=>`\
+find(item=>item.class.id===karnamehFilter.classId);if(!selected){karnamehFilter.classId="";karnamehFilter.studentId="";karnamehFilter.lessonId=""}const people=new Map;
+const annualStudents=selected?window.EduStudentReports.getStudents?.(selected.school.id,selected.class.id):null;if(selected){for(const student of[...selected.class.
+students,...selected.class.archivedStudents||[]])if(!people.has(student.id))people.set(student.id,student);for(const session of db.sessions.filter(session2=>session2.
+schoolId===selected.school.id&&session2.classId===selected.class.id))for(const student of session.roster||[])if(!people.has(student.id))people.set(student.id,student);
+for(const student of annualStudents||[])if(!people.has(student.id))people.set(student.id,student)}const students=getSortedStudents({students:[...people.values()]});
+const lessons=selected?.class.lessons||[];const selectedLesson=lessons.find(lesson=>lesson.id===karnamehFilter.lessonId);if(classReport&&!selectedLesson&&allClasses.
+some(item=>item.class.lessons?.some(lesson=>lesson.id===karnamehFilter.lessonId)))karnamehFilter.lessonId="";const pendingStudent=selected&&karnamehFilter.studentId&&
+!students.some(student=>student.id===karnamehFilter.studentId)&&!Array.isArray(annualStudents);if(!pendingStudent&&!students.some(student=>student.id===karnamehFilter.
+studentId))karnamehFilter.studentId="";if(selected&&!karnamehFilter.studentId&&!classReport)karnamehFilter.studentId=getSortedStudents(selected.class)[0]?.id||students[0]?.
+id||"";const groups=db.schools.map(school=>{const items=classes.filter(item=>item.school.id===school.id);if(!items.length)return"";return`<optgroup label="${esc(
+school.name)}">${items.map(item=>`<option value="${esc(item.class.id)}" ${karnamehFilter.classId===item.class.id?"selected":""}>${esc(item.class.name)}</option>`).
+join("")}</optgroup>`}).join("");const index=students.findIndex(student=>student.id===karnamehFilter.studentId);const studentButton=(student,direction,label)=>`\
 <button type="button" class="ghost" data-workspace-action="karnameh-student" data-student-report-nav="${direction}" data-class="${esc(selected?.class.id||"")}" \
 data-key="${esc(student?.id||"")}" aria-label="${esc(label)}"${student?` title="${esc(student.name)}"`:" disabled"}><svg class="student-report-nav-icon" width="\
 16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path\
@@ -169,6 +171,10 @@ evious","دانش‌آموز قبلی")}<span class="student-report-position" ro
 map(school=>`<option value="${esc(school.id)}" ${karnamehFilter.schoolId===school.id?"selected":""}>${esc(school.name)}</option>`).join("")}</select></label>
     <label for="karnamehClass">کلاس<select id="karnamehClass" data-legacy-change="reports-student:1" ${classes.length?"":"disabled"}><option value="">${classes.
 length?"کلاس را انتخاب کنید":"هنوز کلاسی ثبت نشده"}</option>${groups}</select></label>
+    ${classReport?`<label for="karnamehLesson">درس<select id="karnamehLesson" data-legacy-change="reports-student:15" ${selected?"":"disabled"}><option value\
+="">همهٔ دروس</option>${!selectedLesson&&karnamehFilter.lessonId?`<option value="${esc(karnamehFilter.lessonId)}" selected>در حال دریافت فهرست درس‌ها…</\
+option>`:""}${lessons.map(lesson=>`<option value="${esc(lesson.id)}" ${lesson.id===karnamehFilter.lessonId?"selected":""}>${esc(lesson.name)}</option>`).join("")}\
+</select></label>`:""}
     ${classReport?"":`<label for="karnamehStudent">دانش‌آموز<select id="karnamehStudent" data-legacy-change="reports-student:2" ${selected?"":"disable\
 d"}><option value="">${selected?"دانش‌آموز را انتخاب کنید":"ابتدا کلاس را انتخاب کنید"}</option>${pendingStudent?`<op\
 tion value="${esc(karnamehFilter.studentId)}" selected>در حال دریافت سوابق دانش‌آموز</option>`:""}${students.map(student=>`<option val\
@@ -177,13 +183,14 @@ ue="${esc(student.id)}" ${karnamehFilter.studentId===student.id?"selected":""}>$
 l>`}
     </div>${classReport?"":`<div class="student-report-range-controls">${window.EduStudentReports.controlsHtml()}</div>${navigation}`}</section><div id="karname\
 hTabOutput" aria-live="polite"></div>`}function updateKarnamehFilter(key,val){window.EduStudentReports.invalidate();karnamehFilter[key]=val;if(key==="schoolId"){
-karnamehFilter.classId="";karnamehFilter.studentId=""}if(key==="classId"){karnamehFilter.studentId=""}render()}function renderKarnamehTabReports(){const out=document.
-getElementById("karnamehTabOutput");if(!out)return;if(!karnamehFilter.classId){out.innerHTML=`<div class="card"><div class="empty">لطفاً یک کلاس انتخاب کنید.</d\
-iv></div>`;return}const cls=findClassById(karnamehFilter.classId);if(!cls){out.innerHTML=`<div class="card"><div class="empty">کلاس یافت نشد.</div></div>`;
-return}if(karnamehFilter.schoolId&&cls.school?.id!==karnamehFilter.schoolId){out.innerHTML='<div class="card report-empty" role="status"><p>کلاس انتخاب‌شده متعل\
-ق به این مدرسه نیست؛ کلاس را دوباره انتخاب کنید.</p></div>';return}if(state.reportTab==="class-karnameh")return EduV24.renderAcademicKarnameh(
-out,{...karnamehFilter,studentId:""});return window.EduStudentReports.mount(out,{...karnamehFilter})}function legacy_buildOverviewKarnamehHtml(c){const lessons=c.
-lessons||[];let h=`<div class="card"><h3>📋 نمای کلی کارنامه کلاس ${esc(c.name)}</h3>
+karnamehFilter.classId="";karnamehFilter.studentId="";karnamehFilter.lessonId=""}if(key==="classId"){karnamehFilter.studentId="";karnamehFilter.lessonId=""}render()}
+function renderKarnamehTabReports(){const out=document.getElementById("karnamehTabOutput");if(!out)return;if(!karnamehFilter.classId){out.innerHTML=`<div class=\
+"card"><div class="empty">لطفاً یک کلاس انتخاب کنید.</div></div>`;return}const cls=findClassById(karnamehFilter.classId);if(!cls){out.innerHTML=
+`<div class="card"><div class="empty">کلاس یافت نشد.</div></div>`;return}if(karnamehFilter.schoolId&&cls.school?.id!==karnamehFilter.schoolId){out.innerHTML=
+'<div class="card report-empty" role="status"><p>کلاس انتخاب‌شده متعلق به این مدرسه نیست؛ کلاس را دوباره انتخاب کنید.</p></div>';
+return}if(state.reportTab==="class-karnameh")return EduV24.renderAcademicKarnameh(out,{...karnamehFilter,studentId:""});return window.EduStudentReports.mount(out,
+{...karnamehFilter})}function legacy_buildOverviewKarnamehHtml(c){const lessons=c.lessons||[];let h=`<div class="card"><h3>📋 نمای کلی کارنامه کلاس ${esc(
+c.name)}</h3>
     <div class="row no-print" style="justify-content:flex-end;margin-bottom:14px">
       <button data-legacy-click="reports-student:3">🖨️ چاپ / PDF</button>
     </div>`;if(!lessons.length){h+=`<div class="empty">درسی تعریف نشده</div></div>`;return h}h+=`<div style="overflow-x:auto"><table class="karname\
@@ -272,16 +279,17 @@ anesh"?"عملی":"پایانی"} ${stats.avgP!==null?stats.avgP.toFixed(2):"---
 `}});if(!hasData)text+=`هنوز هیچ اطلاعاتی برای این دانش‌آموز ثبت نشده است.
 `;text+=`
 ✅ تولید شده توسط کلاس‌یار`;return text}EduLegacyEvents.register("reports-student:0",function(event){return updateKarnamehFilter("schoolId",
-this.value)});EduLegacyEvents.register("reports-student:1",function(event){return updateKarnamehFilter("classId",this.value)});EduLegacyEvents.register("reports\
--student:2",function(event){return updateKarnamehFilter("studentId",this.value)});EduLegacyEvents.register("reports-student:3",function(event){return EduV24.printReport(
-this)});EduLegacyEvents.register("reports-student:4",function(event){return EduV24.printReport(this)});EduLegacyEvents.register("reports-student:5",function(event){
-return toggleAllApplyForLesson(this.getAttribute("data-legacy-change-arg1"),"pos",this.checked)});EduLegacyEvents.register("reports-student:6",function(event){return toggleAllApplyForLesson(
-this.getAttribute("data-legacy-change-arg2"),"neg",this.checked)});EduLegacyEvents.register("reports-student:7",function(event){return toggleAllApplyForLesson(this.
-getAttribute("data-legacy-change-arg3"),"hw",this.checked)});EduLegacyEvents.register("reports-student:8",function(event){return toggleAllApplyForLesson(this.getAttribute(
-"data-legacy-change-arg4"),"present",this.checked)});EduLegacyEvents.register("reports-student:9",function(event){return toggleAllApplyForLesson(this.getAttribute(
-"data-legacy-change-arg5"),"late",this.checked)});EduLegacyEvents.register("reports-student:10",function(event){return toggleUnitApply(this.getAttribute("data-l\
-egacy-change-arg9"),this.getAttribute("data-legacy-change-arg10"),this.getAttribute("data-legacy-change-arg11"),"pos",this.checked)});EduLegacyEvents.register("\
-reports-student:11",function(event){return toggleUnitApply(this.getAttribute("data-legacy-change-arg13"),this.getAttribute("data-legacy-change-arg14"),this.getAttribute(
+this.value)});EduLegacyEvents.register("reports-student:15",function(event){return updateKarnamehFilter("lessonId",this.value)});EduLegacyEvents.register("repor\
+ts-student:1",function(event){return updateKarnamehFilter("classId",this.value)});EduLegacyEvents.register("reports-student:2",function(event){return updateKarnamehFilter(
+"studentId",this.value)});EduLegacyEvents.register("reports-student:3",function(event){return EduV24.printReport(this)});EduLegacyEvents.register("reports-stude\
+nt:4",function(event){return EduV24.printReport(this)});EduLegacyEvents.register("reports-student:5",function(event){return toggleAllApplyForLesson(this.getAttribute(
+"data-legacy-change-arg1"),"pos",this.checked)});EduLegacyEvents.register("reports-student:6",function(event){return toggleAllApplyForLesson(this.getAttribute("\
+data-legacy-change-arg2"),"neg",this.checked)});EduLegacyEvents.register("reports-student:7",function(event){return toggleAllApplyForLesson(this.getAttribute("d\
+ata-legacy-change-arg3"),"hw",this.checked)});EduLegacyEvents.register("reports-student:8",function(event){return toggleAllApplyForLesson(this.getAttribute("dat\
+a-legacy-change-arg4"),"present",this.checked)});EduLegacyEvents.register("reports-student:9",function(event){return toggleAllApplyForLesson(this.getAttribute("\
+data-legacy-change-arg5"),"late",this.checked)});EduLegacyEvents.register("reports-student:10",function(event){return toggleUnitApply(this.getAttribute("data-le\
+gacy-change-arg9"),this.getAttribute("data-legacy-change-arg10"),this.getAttribute("data-legacy-change-arg11"),"pos",this.checked)});EduLegacyEvents.register("r\
+eports-student:11",function(event){return toggleUnitApply(this.getAttribute("data-legacy-change-arg13"),this.getAttribute("data-legacy-change-arg14"),this.getAttribute(
 "data-legacy-change-arg15"),"neg",this.checked)});EduLegacyEvents.register("reports-student:12",function(event){return toggleUnitApply(this.getAttribute("data-l\
 egacy-change-arg17"),this.getAttribute("data-legacy-change-arg18"),this.getAttribute("data-legacy-change-arg19"),"hw",this.checked)});EduLegacyEvents.register("\
 reports-student:13",function(event){return toggleUnitApply(this.getAttribute("data-legacy-change-arg21"),this.getAttribute("data-legacy-change-arg22"),this.getAttribute(

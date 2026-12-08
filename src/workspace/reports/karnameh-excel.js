@@ -1,7 +1,13 @@
 // Excel is prepared from a fresh annual snapshot, independently of the visible stage.
 let karnamehExcelDialog = null;
 
-function karnamehExcelFilename({ classroom, studentId, year, generatedAt }) {
+function karnamehExcelFilename({
+  classroom,
+  studentId,
+  lessonId = "",
+  year,
+  generatedAt,
+}) {
   const clean = (value) =>
     Array.from(String(value || ""), (character) =>
       character.charCodeAt(0) < 32 ||
@@ -28,6 +34,10 @@ function karnamehExcelFilename({ classroom, studentId, year, generatedAt }) {
     : null;
   if (studentId && !student)
     throw Error("هنرجوی انتخاب‌شده در کلاس موجود نیست.");
+  const lesson = lessonId
+    ? classroom.lessons.find((item) => item.id === lessonId)
+    : null;
+  if (lessonId && !lesson) throw Error("درس انتخاب‌شده در کلاس موجود نیست.");
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("fa-IR-u-nu-latn", {
       year: "numeric",
@@ -60,6 +70,7 @@ function karnamehExcelFilename({ classroom, studentId, year, generatedAt }) {
     stamp +
     "_نمرات-" +
     (student ? clean(student.name) : "کل-کلاس-" + clean(classroom.name)) +
+    (lesson ? "_" + clean(lesson.name) : "") +
     "_" +
     clean(year) +
     ".xlsx"
@@ -117,8 +128,11 @@ function openKarnamehExcel(button) {
     ],
   });
   if (!students.length) throw Error("در کلاس انتخاب‌شده هنرجویی وجود ندارد.");
-  const student = students.find((item) => item.id === karnamehFilter.studentId);
-  if (karnamehFilter.studentId && !student)
+  const classReport = state.reportTab === "class-karnameh";
+  const student = classReport
+    ? null
+    : students.find((item) => item.id === karnamehFilter.studentId);
+  if (!classReport && karnamehFilter.studentId && !student)
     throw Error("هنرجوی انتخاب‌شده در کلاس موجود نیست.");
   const session = {
     connection,
@@ -127,9 +141,11 @@ function openKarnamehExcel(button) {
     year: workspace.year,
     selection: JSON.stringify(karnamehFilter),
     reportTab: state.reportTab,
+    classReport,
     schoolId: found.school.id,
     classId: found.classObj.id,
     studentId: student?.id || "",
+    lessonId: classReport ? karnamehFilter.lessonId || "" : "",
     entry: button,
     panel: null,
     working: false,
@@ -159,17 +175,21 @@ function openKarnamehExcel(button) {
         [found.school.name, found.classObj.name, workspace.year].join(" · "),
       ) +
       '</p></div></div><p class="karnameh-excel-description">همهٔ مراحل و پودمان‌های همین سال در فایل قرار می‌گیرند؛ نمرهٔ ثبت‌نشده خالی می‌ماند.</p><div class="karnameh-excel-delivery" aria-label="روش دریافت اکسل"><button type="button" class="ghost" data-workspace-action="karnameh-excel-mode" data-delivery="download" aria-pressed="true">دریافت فایل</button><button type="button" class="ghost" data-workspace-action="karnameh-excel-mode" data-delivery="share" aria-pressed="false">ارسال در پیام‌رسان</button></div><div class="karnameh-excel-choices">' +
-      choice(
-        "student",
-        "اکسل هنرجوی انتخاب‌شده",
-        student?.name || "ابتدا یک هنرجو انتخاب کنید.",
-        "grades",
-        !student,
-      ) +
+      (classReport
+        ? ""
+        : choice(
+            "student",
+            "اکسل هنرجوی انتخاب‌شده",
+            student?.name || "ابتدا یک هنرجو انتخاب کنید.",
+            "grades",
+            !student,
+          )) +
       choice(
         "class",
         "اکسل نمرات کل کلاس",
-        karnamehSheetNumber(students.length) + " هنرجو · فعال و بایگانی",
+        karnamehSheetNumber(students.length) +
+          " هنرجو · فعال و بایگانی · " +
+          (session.lessonId ? "درس انتخاب‌شده" : "همهٔ دروس"),
         "users",
       ) +
       '</div><p data-karnameh-excel-status role="status" aria-live="polite"></p><section class="karnameh-excel-ready" data-karnameh-excel-ready hidden><strong data-karnameh-excel-file dir="auto"></strong><span data-karnameh-excel-file-size></span><div class="karnameh-excel-ready-actions"><button type="button" data-workspace-action="karnameh-excel-send" hidden disabled>' +
@@ -209,6 +229,7 @@ async function downloadKarnamehExcel(button) {
       !button.isConnected ||
       button.closest("#karnamehExcelPanel") !== session.panel ||
       !["student", "class"].includes(scope) ||
+      (session.classReport && scope !== "class") ||
       (scope === "student" && !session.studentId) ||
       button.disabled
     )
@@ -250,13 +271,21 @@ async function downloadKarnamehExcel(button) {
             if (!annualPeople.has(student.id))
               annualPeople.set(student.id, student);
     }
+    const annualLessons = karnamehLessons(snapshot.parts, school.id, classroom);
+    if (
+      session.lessonId &&
+      !annualLessons.some((lesson) => lesson.id === session.lessonId)
+    )
+      throw Error("درس انتخاب‌شده در اطلاعات سال تحصیلی این کلاس موجود نیست.");
     const merged = {
       ...classroom,
       archivedStudents: [...annualPeople.values()].filter(
         (student) =>
           !classroom.students.some((person) => person.id === student.id),
       ),
-      lessons: karnamehLessons(snapshot.parts, school.id, classroom),
+      lessons: session.lessonId
+        ? annualLessons.filter((lesson) => lesson.id === session.lessonId)
+        : annualLessons,
     };
     if (!merged.lessons.length)
       throw Error("هنوز درسی برای خروجی نمرات این کلاس تعریف نشده است.");
@@ -267,6 +296,7 @@ async function downloadKarnamehExcel(button) {
       schoolId: school.id,
       classroom: merged,
       studentId,
+      lessonId: session.lessonId,
       year: session.year,
       generatedAt,
     });
@@ -274,6 +304,7 @@ async function downloadKarnamehExcel(button) {
     const name = karnamehExcelFilename({
       classroom: merged,
       studentId,
+      lessonId: session.lessonId,
       year: session.year,
       generatedAt,
     });
@@ -347,7 +378,9 @@ function invalidateKarnamehExcelShare(message) {
   )
     clearPreparedKarnamehExcel(
       session,
-      "اطلاعات نمرات تغییر کرده است؛ کلاس یا هنرجو را بزنید تا فایل تازه آماده شود.",
+      session.classReport
+        ? "اطلاعات نمرات تغییر کرده است؛ اکسل کل کلاس را دوباره آماده کنید."
+        : "اطلاعات نمرات تغییر کرده است؛ کلاس یا هنرجو را بزنید تا فایل تازه آماده شود.",
     );
 }
 
@@ -412,8 +445,12 @@ function setKarnamehExcelDelivery(button) {
   karnamehExcelMessage(
     session,
     delivery === "share"
-      ? "هنرجو یا کل کلاس را انتخاب کنید؛ پس از آماده‌شدن فایل، پیام‌رسان را انتخاب می‌کنید."
-      : "هنرجو یا کل کلاس را انتخاب کنید تا فایل اکسل دریافت شود.",
+      ? session.classReport
+        ? "اکسل کل کلاس را آماده کنید؛ سپس پیام‌رسان را انتخاب می‌کنید."
+        : "هنرجو یا کل کلاس را انتخاب کنید؛ پس از آماده‌شدن فایل، پیام‌رسان را انتخاب می‌کنید."
+      : session.classReport
+        ? "اکسل کل کلاس را بزنید تا فایل دریافت شود."
+        : "هنرجو یا کل کلاس را انتخاب کنید تا فایل اکسل دریافت شود.",
   );
   return true;
 }
@@ -440,7 +477,11 @@ function assertPreparedKarnamehExcel(session, prepared) {
     prepared.invalid ||
     !prepared.blob
   )
-    throw Error("فایل آماده نیست؛ کلاس یا هنرجو را دوباره انتخاب کنید.");
+    throw Error(
+      session.classReport
+        ? "فایل آماده نیست؛ اکسل کل کلاس را دوباره آماده کنید."
+        : "فایل آماده نیست؛ کلاس یا هنرجو را دوباره انتخاب کنید.",
+    );
   assertWorkspaceContext(prepared.context);
   if (
     busy ||

@@ -71,7 +71,7 @@ function preservePeriodicAppearance(source, copy) {
     // copying screen-hidden stage styles would omit the other exam stages.
     if (
       original.closest(
-        ".karnameh-student-sheet,.report-session-disclosure,.periodic-karnameh,.student-report-disclosure,.report-class-report,.report-class-attendance",
+        ".karnameh-student-sheet,.karnameh-class-lesson,.report-session-disclosure,.periodic-karnameh,.student-report-disclosure,.report-class-report,.report-class-attendance",
       )
     )
       return;

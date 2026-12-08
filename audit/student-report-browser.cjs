@@ -3,7 +3,11 @@
 const fs = require("node:fs"),
   os = require("node:os"),
   path = require("node:path");
-const { settleThemePaint } = require("./theme-browser.cjs");
+const {
+  settleThemePaint,
+  isVisibleThemeElement,
+  inspectTheme,
+} = require("./theme-browser.cjs");
 
 // Shared by the parent-performance and annual-pagination audits. This drives
 // the actual student route; domain-only parent compatibility is tested elsewhere.
@@ -88,6 +92,88 @@ async function prepareStudentFixture() {
         midtermTheory: 13,
       };
     }
+    if (classroom.id === ids.a) {
+      const pupils = [...classroom.students, ...classroom.archivedStudents],
+        scores = Object.fromEntries(
+          pupils.map((pupil) => [pupil.id, { m: 4, c: 3 }]),
+        ),
+        common = {
+          teacher: "دبیر مصنوعی آزمون",
+          gradeMode: "standard",
+        };
+      classroom.lessons.push(
+        {
+          ...common,
+          id: ids.a + "_general",
+          name: "ریاضی عمومی آزمایشی",
+          gradeMode: "kardanesh",
+          gradingPolicy: {
+            ...EduPolicy.defaults("dual", "1405-1406"),
+            subjectType: "general",
+            confirmed: true,
+            code: "SURFACE-GENERAL",
+          },
+          poudmans: [],
+          kardaneshScores: Object.fromEntries(
+            pupils.map((pupil) => [
+              pupil.id,
+              {
+                theory: record.workspace === ids.first ? 0 : 18,
+                midtermTheory: 14,
+              },
+            ]),
+          ),
+        },
+        {
+          ...common,
+          id: ids.a + "_modular",
+          name: "توسعهٔ نرم‌افزار پودمانی آزمایشی",
+          kardaneshScores: {},
+          gradingPolicy: {
+            ...EduPolicy.defaults("modular", "1405-1406"),
+            confirmed: true,
+            code: "SURFACE-MODULE",
+          },
+          poudmans: [0, 1].map((moduleIndex) => ({
+            id: ids.a + "_modular_pod_" + moduleIndex,
+            name: "پودمان " + (moduleIndex + 1),
+            podScores: structuredClone(scores),
+            units: [
+              {
+                id: ids.a + "_modular_unit_" + moduleIndex,
+                name: "واحد آموزشی",
+                unitScores: {},
+              },
+            ],
+          })),
+        },
+        {
+          ...common,
+          id: ids.a + "_workunits",
+          name: "ارزشیابی مستقل واحدهای کار شبکه آزمایشی",
+          kardaneshScores: {},
+          gradingPolicy: {
+            ...EduPolicy.defaults("modular", "1405-1406"),
+            version: 2,
+            modularScope: "unit",
+            unitCount: 2,
+            confirmed: true,
+            code: "SURFACE-WORKUNIT",
+          },
+          poudmans: [0, 1, 2].map((moduleIndex) => ({
+            id: ids.a + "_work_pod_" + moduleIndex,
+            name: "پودمان کار " + (moduleIndex + 1),
+            podScores: {},
+            units: [0, 1].map((unitIndex) => ({
+              id: ids.a + "_work_unit_" + moduleIndex + "_" + unitIndex,
+              name: "واحد کار " + (unitIndex + 1),
+              unitScores: {},
+              competencyScores: structuredClone(scores),
+            })),
+          })),
+        },
+      );
+    }
   }
   for (const record of file.stores.records) {
     if (!record.logical.startsWith("session:")) continue;
@@ -129,7 +215,17 @@ async function prepareStudentFixture() {
   document.getElementById("fullRestoreConfirmed").checked = true;
   await EduV24.restoreFullBackup();
   await EduV24.test.settle();
-  globalThis.__studentReportAudit = { selected, archived };
+  globalThis.__studentReportAudit = {
+    selected,
+    archived,
+    lessonIds: [
+      ids.a + "_lesson",
+      ids.a + "_general",
+      ids.a + "_modular",
+      ids.a + "_workunits",
+    ],
+    pupilIds: [selected, ids.a + "_student_2", ids.a + "_student_3", archived],
+  };
 }
 
 function inspectStudent() {
@@ -669,44 +765,57 @@ async function run(env) {
     const classReport = await page(async () => {
       setReportTab("class-karnameh");
       for (let attempt = 0; attempt < 160; attempt++) {
-        if (
-          document.querySelector("#karnamehTabOutput .karnameh-student-sheet")
-        )
+        if (document.querySelector("#karnamehTabOutput .karnameh-class-lesson"))
           break;
         await new Promise((resolve) => setTimeout(resolve, 30));
       }
       const report = document.querySelector(
         "#karnamehTabOutput .karnameh-year-document",
       );
-      let archived = false;
-      const visited = new Set();
-      for (let index = 0; index < 20; index++) {
-        const sheet = report?.querySelector(".karnameh-student-sheet");
-        if (!sheet) break;
-        visited.add(sheet.dataset.studentId);
-        archived ||= sheet.textContent.includes("ARCHIVED_SELECTED");
-        const next = report.querySelector(
-          '[data-periodic-karnameh-nav="next"]',
-        );
-        if (!next || next.disabled) break;
-        next.click();
-      }
-      for (let index = 0; index < 20; index++) {
-        const previous = report?.querySelector(
-          '[data-periodic-karnameh-nav="previous"]',
-        );
-        if (!previous || previous.disabled) break;
-        previous.click();
-      }
+      const lessons = [
+          ...(report?.querySelectorAll(".karnameh-class-lesson") || []),
+        ],
+        lessonFilter = document.getElementById("karnamehLesson"),
+        expectedNames = [
+          "SELECTED_STUDENT",
+          "PRIVATE_" + globalThis.__reportSurfaceIds.a + "_student_2",
+          "PRIVATE_" + globalThis.__reportSurfaceIds.a + "_student_3",
+          "ARCHIVED_SELECTED",
+        ];
       return {
         ready:
-          report?.querySelectorAll(".karnameh-student-sheet").length === 1 &&
-          visited.size > 1,
+          lessons.length > 0 &&
+          lessons.every((lesson) =>
+            expectedNames.every((name) => lesson.textContent.includes(name)),
+          ),
         rows: report?.querySelectorAll("tbody > tr").length,
-        archived,
-        noIndividualControls: !document.querySelector(
-          "#karnamehStudent,.student-report-range-controls,.student-report-pagination",
+        registrationOrder:
+          JSON.stringify(
+            lessons.map((lesson) => lesson.dataset.classLessonId),
+          ) === JSON.stringify(globalThis.__studentReportAudit.lessonIds),
+        archived: lessons.every((lesson) =>
+          lesson.textContent.includes("ARCHIVED_SELECTED"),
         ),
+        lessonFilter:
+          lessonFilter?.value === "" &&
+          [...lessonFilter.options].some(
+            (option) =>
+              option.value === "" && option.textContent.includes("همه"),
+          ) &&
+          lessons.every((lesson) =>
+            [...lessonFilter.options].some(
+              (option) => option.value === lesson.dataset.classLessonId,
+            ),
+          ),
+        noForeignClass: !report?.textContent.includes(
+          "PRIVATE_DUPLICATE_ID_OTHER_CLASS",
+        ),
+        noIndividualControls: !document.querySelector(
+          "#karnamehStudent,.student-report-range-controls,.student-report-pagination,.karnameh-class-sheets .periodic-karnameh-pagination,.karnameh-class-sheets .karnameh-student-sheet,.karnameh-class-sheets [data-workspace-action=karnameh-student]",
+        ),
+        onlyClassPrint:
+          report?.querySelectorAll('[data-workspace-action="print"]').length ===
+          1,
         export: !!document.querySelector(
           '[data-workspace-action="karnameh-excel"]:not(:disabled)',
         ),
@@ -717,11 +826,15 @@ async function run(env) {
     });
     check(
       "CLASS_REPORT_ROUTE",
-      "Class report is annual, includes archived first-term pupils and owns the grades export without individual filters",
+      "Class report groups every annual pupil by lesson with an all-lessons filter and no individual pagination or exports",
       classReport.ready &&
         classReport.rows > 0 &&
+        classReport.registrationOrder &&
         classReport.archived &&
+        classReport.lessonFilter &&
+        classReport.noForeignClass &&
         classReport.noIndividualControls &&
+        classReport.onlyClassPrint &&
         classReport.export &&
         classReport.order.join(",") ===
           "teaching,karnameh,class-karnameh,daily,weekly,monthly",
@@ -751,6 +864,46 @@ async function run(env) {
           );
         })(),
         fits: document.documentElement.scrollWidth <= innerWidth + 1,
+        compactMatrixFits:
+          innerWidth > 1024 ||
+          [
+            ...document.querySelectorAll(
+              ".karnameh-class-lesson .karnameh-sheet-scroll",
+            ),
+          ].every((scroll) => {
+            const frame = scroll.getBoundingClientRect();
+            return (
+              scroll.scrollWidth <= scroll.clientWidth + 1 &&
+              [...scroll.querySelectorAll("th,td")]
+                .filter((cell) => getComputedStyle(cell).display !== "none")
+                .every((cell) => {
+                  const box = cell.getBoundingClientRect();
+                  return (
+                    box.width > 0 &&
+                    box.left >= frame.left - 1 &&
+                    box.right <= frame.right + 1 &&
+                    cell.scrollWidth <= cell.clientWidth + 1
+                  );
+                })
+            );
+          }),
+        desktopScrollOnlyWhenNecessary:
+          innerWidth <= 1024 ||
+          [
+            ...document.querySelectorAll(
+              ".karnameh-class-lesson .karnameh-sheet-scroll",
+            ),
+          ].every((scroll) => {
+            const table = scroll.querySelector("table"),
+              scoreColumns = [...table.tHead.rows[0].cells]
+                .slice(1)
+                .reduce((sum, cell) => sum + cell.colSpan, 0),
+              minimumReadableWidth = 145 + scoreColumns * 58;
+            return (
+              minimumReadableWidth > scroll.clientWidth + 1 ||
+              scroll.scrollWidth <= scroll.clientWidth + 1
+            );
+          }),
         controls: [
           ...document.querySelectorAll(".class-karnameh-controls select"),
         ].every(
@@ -767,6 +920,25 @@ async function run(env) {
         Object.values(layout).every(Boolean),
         layout,
       );
+      const headerContrast = await evaluate(
+        "(" +
+          inspectTheme.toString() +
+          ")((element)=>!!element.closest('.karnameh-class-lesson thead')&&(" +
+          isVisibleThemeElement.toString() +
+          ")(element))",
+      );
+      check(
+        "CLASS_REPORT_HEADER_CONTRAST_" + width,
+        "Every visible class grade header remains readable at " + width,
+        headerContrast.sampled > 0 &&
+          !headerContrast.failed.length &&
+          !headerContrast.unsupported.length,
+        {
+          sampled: headerContrast.sampled,
+          failed: headerContrast.failed,
+          unsupported: headerContrast.unsupported,
+        },
+      );
       await evaluate("scrollTo(0,0)");
       const image = await cdp("Page.captureScreenshot", { format: "png" });
       fs.writeFileSync(
@@ -774,7 +946,7 @@ async function run(env) {
         Buffer.from(image.data, "base64"),
       );
       await evaluate(
-        "document.querySelector('.karnameh-class-sheets .karnameh-student-sheet').scrollIntoView({block:'start'});window.scrollBy(0,-90)",
+        "document.querySelector('.karnameh-class-sheets .karnameh-class-lesson').scrollIntoView({block:'start'});window.scrollBy(0,-90)",
       );
       const gradesImage = await cdp("Page.captureScreenshot", {
         format: "png",
@@ -784,6 +956,391 @@ async function run(env) {
         Buffer.from(gradesImage.data, "base64"),
       );
     }
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      width: 320,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await paint();
+    const allClassPrint = await page(async () => {
+      globalThis.__EDU_PRINT_TEST__ = true;
+      try {
+        const source = document.querySelector(".karnameh-class-sheets"),
+          evidence = (root) =>
+            [...root.querySelectorAll(".karnameh-class-lesson")].flatMap(
+              (lesson) =>
+                [...lesson.querySelectorAll("tbody tr")].flatMap((row) =>
+                  [...row.querySelectorAll("td")].map((cell) => [
+                    JSON.stringify([
+                      lesson.dataset.classLessonId,
+                      row.dataset.classStudentId,
+                      cell.dataset.karnamehGroup,
+                      cell.dataset.karnamehField,
+                    ]),
+                    cell.textContent.replace(/\s+/g, " ").trim(),
+                  ]),
+                ),
+            ),
+          expected = new Map(evidence(source)),
+          expectedLessons = globalThis.__studentReportAudit.lessonIds,
+          expectedPupils = globalThis.__studentReportAudit.pupilIds;
+        const allSelected =
+          document.getElementById("karnamehLesson").value === "";
+        source.querySelector('[data-workspace-action="print"]').click();
+        for (let attempt = 0; attempt < 160; attempt++) {
+          const printed = document.querySelector(
+            "#printRoot .karnameh-class-sheets",
+          );
+          if (printed) {
+            const lessons = [
+                ...printed.querySelectorAll(".karnameh-class-lesson"),
+              ],
+              ids = lessons.map((lesson) => lesson.dataset.classLessonId),
+              actual = evidence(printed),
+              stages = [
+                "first-midterm",
+                "first-final",
+                "second-midterm",
+                "second-final",
+              ],
+              workTables = [
+                ...printed.querySelectorAll(".karnameh-unit-competency-table"),
+              ];
+            return {
+              ready: true,
+              fromPhone: innerWidth === 320,
+              allSelected,
+              registrationOrder:
+                JSON.stringify(
+                  ids.filter((id, index) => !index || id !== ids[index - 1]),
+                ) === JSON.stringify(expectedLessons),
+              allPupils: lessons.every((lesson) => {
+                const pupils = [...lesson.querySelectorAll("tbody tr")].map(
+                  (row) => row.dataset.classStudentId,
+                );
+                return (
+                  pupils.length === expectedPupils.length &&
+                  expectedPupils.every((id) => pupils.includes(id))
+                );
+              }),
+              allGrades:
+                actual.length === expected.size &&
+                new Map(actual).size === expected.size &&
+                actual.every(([key, value]) => expected.get(key) === value),
+              allFourStages: [
+                ...printed.querySelectorAll(
+                  ".karnameh-assessment-table,.karnameh-general-table",
+                ),
+              ].every(
+                (table) =>
+                  JSON.stringify(
+                    [...table.tHead.rows[0].cells]
+                      .slice(1)
+                      .map((cell) => cell.dataset.karnamehGroup),
+                  ) === JSON.stringify(stages),
+              ),
+              modernModular:
+                printed.querySelectorAll(
+                  ".karnameh-modular-table thead .karnameh-stage-group",
+                ).length === 2,
+              workUnitSplits:
+                workTables.length === 2 &&
+                JSON.stringify(
+                  workTables.map((table) => [
+                    Number(table.dataset.karnamehUnitStart),
+                    Number(table.dataset.karnamehUnitEnd),
+                    Number(table.dataset.karnamehUnitCount),
+                  ]),
+                ) ===
+                  JSON.stringify([
+                    [1, 4, 4],
+                    [5, 6, 2],
+                  ]),
+              noIndividual: !printed.querySelector(
+                ".karnameh-student-sheet,.periodic-karnameh-pagination,.student-report-pagination,button,select,[data-workspace-action]",
+              ),
+            };
+          }
+          await new Promise((resolve) => setTimeout(resolve, 30));
+        }
+        return { ready: false };
+      } finally {
+        delete globalThis.__EDU_PRINT_TEST__;
+      }
+    });
+    check(
+      "CLASS_ALL_LESSONS_PRINT",
+      "The actual all-lessons print action from a 320px viewport preserves registration order, complete annual rosters and grades while splitting six work units without individual outputs",
+      Object.values(allClassPrint).every(Boolean),
+      allClassPrint,
+    );
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      width: 1032,
+      height: 703,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await cdp("Emulation.setEmulatedMedia", { media: "print" });
+    const allPrintGeometry = await page(() => {
+      const root = document.getElementById("printRoot"),
+        page = root.getBoundingClientRect(),
+        cells = [
+          ...root.querySelectorAll(
+            ".karnameh-sheet-table th,.karnameh-sheet-table td",
+          ),
+        ],
+        bad = cells
+          .filter((cell) => {
+            const box = cell.getBoundingClientRect();
+            return (
+              getComputedStyle(cell).display !== "table-cell" ||
+              box.width <= 0 ||
+              box.left < page.left - 1 ||
+              box.right > page.right + 1 ||
+              cell.scrollWidth > cell.clientWidth + 1
+            );
+          })
+          .map((cell) => ({
+            text: cell.textContent.slice(0, 40),
+            rect: [
+              cell.getBoundingClientRect().left,
+              cell.getBoundingClientRect().right,
+            ],
+            width: [cell.clientWidth, cell.scrollWidth],
+          }));
+      return {
+        whiteBody:
+          getComputedStyle(document.body).backgroundColor ===
+          "rgb(255, 255, 255)",
+        whiteHtml:
+          getComputedStyle(document.documentElement).backgroundColor ===
+          "rgb(255, 255, 255)",
+        pupilCodesVisible: [
+          ...root.querySelectorAll(".karnameh-class-lesson tbody tr"),
+        ].every((row) => {
+          const code = row.querySelector("th small");
+          return (
+            !!code &&
+            getComputedStyle(code).display !== "none" &&
+            code.getBoundingClientRect().width > 0
+          );
+        }),
+        allCellsVisibleAndFit: cells.length > 100 && !bad.length,
+        printWidth: page.width,
+        cells: cells.length,
+        bad,
+      };
+    });
+    check(
+      "CLASS_ALL_LESSONS_PRINT_GEOMETRY",
+      "Actual print media uses a white page and keeps every assessment, module and work-unit cell inside the landscape page width",
+      allPrintGeometry.whiteBody &&
+        allPrintGeometry.whiteHtml &&
+        allPrintGeometry.pupilCodesVisible &&
+        allPrintGeometry.allCellsVisibleAndFit,
+      allPrintGeometry,
+    );
+    const allClassPdf = await cdp("Page.printToPDF", {
+        printBackground: true,
+        preferCSSPageSize: true,
+        displayHeaderFooter: false,
+      }),
+      allClassBytes = Buffer.from(allClassPdf.data, "base64"),
+      allClassFile = path.join(directory, "class-all-lessons.pdf");
+    fs.writeFileSync(allClassFile, allClassBytes);
+    const raster = require("./pdf-raster.cjs").rasterizePdf(
+      allClassFile,
+      path.join(directory, "class-all-lessons-raster"),
+    );
+    check(
+      "CLASS_ALL_LESSONS_NATIVE_PDF",
+      "The native all-lessons PDF spans readable A4 landscape pages with every page's ink inside the physical margins",
+      allClassBytes.subarray(0, 5).toString() === "%PDF-" &&
+        raster.pageCount >= 2 &&
+        raster.pages.every(
+          (page) =>
+            page.widthPoints > page.heightPoints &&
+            Math.abs(page.widthPoints - 841.92) < 2 &&
+            page.ink.inkPixels > 0 &&
+            [
+              page.ink.leftMargin,
+              page.ink.rightMargin,
+              page.ink.topMargin,
+              page.ink.bottomMargin,
+            ].every((margin) => margin >= 35),
+        ),
+      {
+        bytes: allClassBytes.length,
+        pageCount: raster.pageCount,
+        pages: raster.pages.map((page) => ({
+          file: page.file,
+          size: [page.widthPoints, page.heightPoints],
+          margins: [
+            page.ink.leftMargin,
+            page.ink.rightMargin,
+            page.ink.topMargin,
+            page.ink.bottomMargin,
+          ],
+        })),
+      },
+    );
+    await cdp("Emulation.setEmulatedMedia", { media: "" });
+    await evaluate(
+      "document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove()",
+    );
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      width: 1280,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    const lessonSelection = await page(async () => {
+      const previous = document.querySelector(".karnameh-class-sheets"),
+        select = document.getElementById("karnamehLesson"),
+        lessonId = [...select.options].find((option) => option.value)?.value;
+      if (!lessonId) return { ready: false };
+      select.value = lessonId;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      for (let attempt = 0; attempt < 160; attempt++) {
+        const report = document.querySelector(".karnameh-class-sheets"),
+          lessons = [
+            ...(report?.querySelectorAll(".karnameh-class-lesson") || []),
+          ];
+        if (
+          report !== previous &&
+          lessons.length === 1 &&
+          lessons[0].dataset.classLessonId === lessonId
+        )
+          return {
+            ready: true,
+            lessonId,
+            scope: karnamehFilter.lessonId === lessonId,
+            archived: report.textContent.includes("ARCHIVED_SELECTED"),
+            noIndividual: !report.querySelector(
+              ".karnameh-student-sheet,.periodic-karnameh-pagination",
+            ),
+          };
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+      return { ready: false, lessonId };
+    });
+    check(
+      "CLASS_LESSON_FILTER",
+      "Choosing one lesson rebuilds its complete annual class table without changing the pupil scope",
+      lessonSelection.ready &&
+        lessonSelection.scope &&
+        lessonSelection.archived &&
+        lessonSelection.noIndividual,
+      lessonSelection,
+    );
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      width: 320,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await paint();
+    const classPrint = await page(async () => {
+      globalThis.__EDU_PRINT_TEST__ = true;
+      try {
+        const source = document.querySelector(".karnameh-class-sheets"),
+          expected = [...source.querySelectorAll(".karnameh-class-lesson")].map(
+            (lesson) => lesson.dataset.classLessonId,
+          ),
+          rows = source.querySelectorAll("tbody > tr").length;
+        source.querySelector('[data-workspace-action="print"]').click();
+        for (let attempt = 0; attempt < 160; attempt++) {
+          const printed = document.querySelector(
+            "#printRoot .karnameh-class-sheets",
+          );
+          if (printed)
+            return {
+              ready: true,
+              sameLessonOrder:
+                JSON.stringify(
+                  [...printed.querySelectorAll(".karnameh-class-lesson")].map(
+                    (lesson) => lesson.dataset.classLessonId,
+                  ),
+                ) === JSON.stringify(expected),
+              sameRows: printed.querySelectorAll("tbody > tr").length === rows,
+              archived: printed.textContent.includes("ARCHIVED_SELECTED"),
+              noIndividual: !printed.querySelector(
+                ".karnameh-student-sheet,.periodic-karnameh-pagination,[data-workspace-action]",
+              ),
+            };
+          await new Promise((resolve) => setTimeout(resolve, 30));
+        }
+        return { ready: false };
+      } finally {
+        delete globalThis.__EDU_PRINT_TEST__;
+      }
+    });
+    check(
+      "CLASS_LESSON_PRINT",
+      "The actual class PDF action from a phone viewport preserves the selected lesson and every annual pupil without individual controls",
+      Object.values(classPrint).every(Boolean),
+      classPrint,
+    );
+    const classPdf = await cdp("Page.printToPDF", {
+        printBackground: true,
+        preferCSSPageSize: true,
+        displayHeaderFooter: false,
+      }),
+      classBytes = Buffer.from(classPdf.data, "base64");
+    fs.writeFileSync(
+      path.join(directory, "class-selected-lesson.pdf"),
+      classBytes,
+    );
+    check(
+      "CLASS_LESSON_PDF",
+      "The selected class lesson produces a native PDF",
+      classBytes.subarray(0, 5).toString() === "%PDF-" &&
+        classBytes.length > 5000,
+      { bytes: classBytes.length },
+    );
+    await evaluate(
+      "document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove()",
+    );
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      width: 1280,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    const classChange = await page(async () => {
+      const previous = document.querySelector(".karnameh-class-sheets"),
+        select = document.getElementById("karnamehClass");
+      select.value = globalThis.__reportSurfaceIds.b;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      for (let attempt = 0; attempt < 160; attempt++) {
+        const report = document.querySelector(".karnameh-class-sheets"),
+          lessons = [
+            ...(report?.querySelectorAll(".karnameh-class-lesson") || []),
+          ];
+        if (report !== previous && lessons.length)
+          return {
+            ready: true,
+            cleared:
+              karnamehFilter.lessonId === "" &&
+              document.getElementById("karnamehLesson")?.value === "",
+            scope: lessons.every(
+              (lesson) =>
+                lesson.dataset.classLessonId ===
+                globalThis.__reportSurfaceIds.b + "_lesson",
+            ),
+            noOldClass: !report.textContent.includes("ARCHIVED_SELECTED"),
+          };
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+      return { ready: false };
+    });
+    check(
+      "CLASS_LESSON_RESET",
+      "Changing class resets the lesson filter and cannot retain another class's tables",
+      Object.values(classChange).every(Boolean),
+      classChange,
+    );
     const grouped = await page(() => {
       document
         .querySelector('.report-navigation [data-legacy-click-arg2="monthly"]')
@@ -829,6 +1386,7 @@ async function run(env) {
   } finally {
     console.log("Student report artifacts: " + directory);
     await cdp("Browser.setDownloadBehavior", { behavior: "default" });
+    await cdp("Emulation.setEmulatedMedia", { media: "" });
     await cdp("Emulation.clearDeviceMetricsOverride");
     await evaluate(
       "document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove();delete globalThis.__studentReportAudit;globalThis.__reportSurfaceCleanup?.()",

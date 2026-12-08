@@ -14,6 +14,10 @@ function fixture(filter = {}) {
             {
               id: "class-a",
               name: "Class A",
+              lessons: [
+                { id: "lesson-a", name: "Lesson A" },
+                { id: "lesson-a-2", name: "Lesson A Second" },
+              ],
               students: [{ id: "active-a", name: "Active A" }],
               archivedStudents: [{ id: "archived-a", name: "Archived A" }],
             },
@@ -26,6 +30,7 @@ function fixture(filter = {}) {
             {
               id: "class-b",
               name: "Class B",
+              lessons: [{ id: "lesson-b", name: "Lesson B" }],
               students: [{ id: "active-b", name: "Active B" }],
               archivedStudents: [],
             },
@@ -41,7 +46,13 @@ function fixture(filter = {}) {
         invalidate() {},
       },
     },
-    karnamehFilter: { schoolId: "", classId: "", studentId: "", ...filter },
+    karnamehFilter: {
+      schoolId: "",
+      classId: "",
+      studentId: "",
+      lessonId: "",
+      ...filter,
+    },
     esc: (value) =>
       String(value).replaceAll('"', "&quot;").replaceAll("<", "&lt;"),
     getSortedStudents: (classroom) => classroom.students,
@@ -69,7 +80,7 @@ test("student report selection is disabled until a class is selected", () => {
   assert.doesNotMatch(html, /data-workspace-action="karnameh-excel"/);
 });
 
-test("class report has only school and class filters; exports belong beside the generated report", () => {
+test("class report has school, class and lesson filters; exports belong beside the generated report", () => {
   const c = fixture({
     schoolId: "school-a",
     classId: "class-a",
@@ -80,6 +91,11 @@ test("class report has only school and class filters; exports belong beside the 
   assert.match(html, /کارنامهٔ کلاس/);
   assert.match(html, /id="karnamehSchool"/);
   assert.match(html, /id="karnamehClass"/);
+  assert.match(html, /id="karnamehLesson"/);
+  assert.match(html, /<option value=""[^>]*>همهٔ? (?:درس|دروس)/);
+  assert.match(html, /value="lesson-a"/);
+  assert.match(html, /value="lesson-a-2"/);
+  assert.doesNotMatch(html, /value="lesson-b"/);
   assert.doesNotMatch(html, /data-workspace-action="karnameh-excel"/);
   assert.doesNotMatch(
     html,
@@ -92,6 +108,8 @@ test("class report has no export before a class report is generated", () => {
   const c = fixture();
   const html = c.renderKarnamehTabHtml({ classReport: true });
   assert.doesNotMatch(html, /data-workspace-action="karnameh-excel"/);
+  assert.match(html, /id="karnamehLesson"[^>]*disabled/);
+  assert.doesNotMatch(html, /value="lesson-a"|value="lesson-b"/);
   assert.equal(c.karnamehFilter.studentId, "");
 });
 test("class-scoped report selector shows only its students and distinguishes archived identities", () => {
@@ -117,11 +135,37 @@ test("stale class or foreign student filters cannot survive a school change", ()
   assert.equal(c.karnamehFilter.studentId, "active-b");
 });
 test("switching class clears the previously selected individual report", () => {
-  const c = fixture({ classId: "class-a", studentId: "active-a" });
+  const c = fixture({
+    classId: "class-a",
+    studentId: "active-a",
+    lessonId: "lesson-a",
+  });
   c.updateKarnamehFilter("classId", "class-b");
   assert.equal(c.karnamehFilter.studentId, "");
+  assert.equal(c.karnamehFilter.lessonId, "");
+  c.karnamehFilter.lessonId = "lesson-b";
   c.updateKarnamehFilter("schoolId", "school-a");
   assert.equal(c.karnamehFilter.classId, "");
+  assert.equal(c.karnamehFilter.lessonId, "");
+});
+
+test("choosing one class-report lesson preserves the class and cannot impose a pupil filter", () => {
+  const c = fixture({
+    schoolId: "school-a",
+    classId: "class-a",
+    studentId: "archived-a",
+  });
+  c.updateKarnamehFilter("lessonId", "lesson-a-2");
+  const html = c.renderKarnamehTabHtml({ classReport: true });
+  assert.equal(c.karnamehFilter.schoolId, "school-a");
+  assert.equal(c.karnamehFilter.classId, "class-a");
+  assert.equal(c.karnamehFilter.studentId, "archived-a");
+  assert.equal(c.karnamehFilter.lessonId, "lesson-a-2");
+  assert.match(html, /value="lesson-a-2" selected/);
+  assert.doesNotMatch(html, /id="karnamehStudent"|student-report-pagination/);
+  c.updateKarnamehFilter("lessonId", "");
+  c.renderKarnamehTabHtml({ classReport: true });
+  assert.equal(c.karnamehFilter.lessonId, "");
 });
 
 test("selecting a class automatically opens its first active student", () => {

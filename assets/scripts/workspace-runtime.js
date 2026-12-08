@@ -2159,56 +2159,91 @@ lessons.length)+" درس</span>"+(archived?'<span class="karnameh-archived-tag">
 c,student))+(body?body:'<div class="report-empty" role="status">هنوز درسی در این کلاس تعریف نشده است.</div>')+'<p class="karnameh-s\
 heet-note">«—» نمرهٔ ثبت‌نشده یا نتیجهٔ تکمیل‌نشده است؛ صفر، نمرهٔ ثبت‌شده است. نمرات جلسه و فعالیت از امتحان رسمی جدا هستند.</p></article>'}
 const karnamehStageControllers=new WeakMap;let karnamehStageSelection={scope:"",assessment:"first-midterm",modular:"module-0",unit:"unit-0-0",legacy:"first-term"};
-function karnamehStagePreference(schoolId,classId){const scope=JSON.stringify([workspace.id,workspace.year,schoolId,classId]);if(karnamehStageSelection.scope!==
-scope)karnamehStageSelection={scope,assessment:"first-midterm",modular:"module-0",unit:"unit-0-0",legacy:"first-term"};return karnamehStageSelection}function karnamehTableStageGroups(table){
-if(table.classList.contains("karnameh-assessment-table")||table.classList.contains("karnameh-general-table")){const width=table.classList.contains("karnameh-gen\
-eral-table")?1:3;return[{key:"first-midterm",label:"میان‌ترم اول",width},{key:"first-final",label:"پایان‌ترم اول",width},{key:"second-m\
-idterm",label:"میان‌ترم دوم",width},{key:"second-final",label:"پایان‌ترم دوم",width}]}if(table.classList.contains("karnameh-modular-tab\
-le")){const count=Math.max(0,table.tHead.rows[0].cells.length-1);return Array.from({length:count},(_,index)=>({key:"module-"+index,label:"پودمان "+karnamehSheetNumber(
-index+1),width:3}))}if(table.classList.contains("karnameh-unit-competency-table")){return[...table.tHead.rows[0].cells].slice(1).map(header=>{const modulePosition=Number(
-header.dataset.karnamehModulePosition);const unitIndex=Number(header.dataset.karnamehUnitIndex);return{key:"unit-"+modulePosition+"-"+unitIndex,label:"پودمان "+
-karnamehSheetNumber(modulePosition+1)+" · واحد کار "+karnamehSheetNumber(unitIndex+1),shortLabel:karnamehSheetNumber(unitIndex+1),modulePosition,unitIndex,
-width:3}})}if(table.classList.contains("karnameh-legacy-table"))return[{key:"first-term",label:"نوبت اول",width:1},{key:"second-term",label:"نوبت دوم",
-width:1}];return[]}function karnamehTableStageOptions(table){return karnamehTableStageGroups(table)}function applyKarnamehStage(report,kind,selected){for(const section of report.
-querySelectorAll(".karnameh-subject-section")){if(section.dataset.karnamehGroupSet!==kind)continue;const buttons=[...section.querySelectorAll("[data-karnameh-st\
-age]")],selectedButton=buttons.find(button=>button.dataset.karnamehStage===selected)||buttons.find(button=>button.dataset.karnamehStage===section.dataset.karnamehActiveGroup)||
-buttons[0];if(!selectedButton)continue;const activeStage=selectedButton.dataset.karnamehStage;const activeModule=selectedButton.dataset.karnamehUnitModule;section.
-dataset.karnamehActiveGroup=activeStage;section.querySelector("table").dataset.karnamehActiveGroup=activeStage;for(const cell of section.querySelectorAll("[data\
--karnameh-group]"))cell.toggleAttribute("data-karnameh-group-active",cell.dataset.karnamehGroup===activeStage);for(const button of buttons){const active=button.
-dataset.karnamehStage===activeStage;if(kind==="unit")button.hidden=button.dataset.karnamehUnitModule!==activeModule;button.setAttribute("aria-pressed",String(active));
-const options=button.parentElement;if(active&&options&&options.scrollWidth>options.clientWidth){const frame=options.getBoundingClientRect(),bounds=button.getBoundingClientRect();
-if(bounds.left<frame.left+4)options.scrollLeft+=bounds.left-frame.left-4;else if(bounds.right>frame.right-4)options.scrollLeft+=bounds.right-frame.right+4}}if(kind===
-"unit")for(const button of section.querySelectorAll("[data-karnameh-unit-module]:not([data-karnameh-stage])"))button.setAttribute("aria-pressed",String(button.dataset.
-karnamehUnitModule===activeModule));const scroll=section.querySelector(".karnameh-sheet-scroll");if(scroll)scroll.scrollLeft=0}}function initKarnamehStageControls(report,{
-schoolId,classId,validate=null,preserveSelection=false}){const preference=validate&&!preserveSelection?{assessment:"first-midterm",modular:"module-0",unit:"unit\
--0-0",legacy:"first-term"}:karnamehStagePreference(schoolId,classId);for(const section of report.querySelectorAll(".karnameh-subject-section")){const table=section.
-querySelector("table.karnameh-sheet-table");if(!table)continue;const groups=karnamehTableStageGroups(table),options=karnamehTableStageOptions(table);if(!options.
-length)continue;const kind=table.classList.contains("karnameh-modular-table")?"modular":table.classList.contains("karnameh-unit-competency-table")?"unit":table.
-classList.contains("karnameh-legacy-table")?"legacy":"assessment";section.dataset.karnamehGroupSet=kind;const selected=options.some(group=>group.key===preference[kind])?
-preference[kind]:options[0].key;preference[kind]=selected;const headers=[...table.tHead.rows[0].cells].slice(1);headers.forEach((cell,index)=>{cell.dataset.karnamehGroup=
-groups[index].key});const subGroups=groups.flatMap((group,index)=>headers[index].rowSpan===1?Array(group.width).fill(group.key):[]);[...table.tHead.rows[1]?.cells||
-[]].forEach((cell,index)=>{cell.dataset.karnamehGroup=subGroups[index]});const columns=groups.flatMap(group=>Array(group.width).fill(group.key));for(const body of table.
-tBodies)for(const row of body.rows){let position=0;for(const cell of[...row.cells].slice(1)){cell.dataset.karnamehGroup=columns[position];position+=cell.colSpan}}
-if(!section.querySelector(".karnameh-stage-switcher")){const stageButtons=options.map(group=>'<button type="button" data-workspace-action="karnameh-stage" data-\
-karnameh-stage="'+group.key+'" aria-pressed="'+(group.key===selected)+'"'+(kind==="unit"?' data-karnameh-unit-module="'+group.modulePosition+'" data-karnameh-un\
-it-index="'+group.unitIndex+'"':"")+(group.shortLabel?' aria-label="'+esc(group.label)+'" title="'+esc(group.label)+'"':"")+">"+esc(group.shortLabel||group.label)+
-"</button>").join("");const controls=kind==="unit"?'<div class="karnameh-stage-switcher karnameh-unit-stage-switcher no-print"><div class="karnameh-unit-stage-r\
-ow"><span class="karnameh-unit-stage-label">پودمان</span><div class="karnameh-stage-options" role="group" aria-label="انتخاب پودمان واحدهای کار">'+
-[...new Set(options.map(group=>group.modulePosition))].map(modulePosition=>'<button type="button" data-workspace-action="karnameh-stage" data-karnameh-unit-modu\
-le="'+modulePosition+'" aria-label="پودمان '+karnamehSheetNumber(modulePosition+1)+'" title="پودمان '+karnamehSheetNumber(modulePosition+1)+'">'+karnamehSheetNumber(
-modulePosition+1)+"</button>").join("")+'</div></div><div class="karnameh-unit-stage-row"><span class="karnameh-unit-stage-label">واحد کار</span><div class="kar\
-nameh-stage-options" role="group" aria-label="انتخاب واحد کار پودمان">'+stageButtons+"</div></div></div>":'<div class="karnameh-stage-switche\
-r no-print"><div class="karnameh-stage-options" role="group" aria-label="'+(kind==="modular"?"انتخاب پودمان":kind==="unit"?"انتخاب واحد کار":
-"انتخاب مرحلهٔ کارنامه")+'">'+stageButtons+"</div></div>";section.querySelector(".karnameh-subject-header").insertAdjacentHTML("beforeend",controls)}
-applyKarnamehStage(report,kind,selected)}const controller={validate,preserveSelection,scope:preference.scope,workspaceId:workspace.id,workspaceYear:workspace.year,
-schoolId,classId,studentId:report.dataset.studentId,requests:{}};karnamehStageControllers.set(report,controller);report.dataset.karnamehCompactReady="true"}async function selectKarnamehStage(button){
-const report=button.closest(".karnameh-student-sheet");const controller=karnamehStageControllers.get(report);const section=button.closest(".karnameh-subject-sec\
-tion");const kind=section?.dataset.karnamehGroupSet;let selected=button.dataset.karnamehStage;const current=()=>!!controller&&!!section&&karnamehStageControllers.
-get(report)===controller&&report.isConnected&&button.isConnected&&report.contains(section)&&workspace.year===controller.workspaceYear&&(!controller.preserveSelection||
-karnamehStageSelection.scope===controller.scope)&&(controller.validate?controller.validate():document.getElementById("karnamehTabOutput")?.contains(report)&&workspace.
-id===controller.workspaceId&&state.view==="reports"&&state.reportTab==="karnameh"&&karnamehFilter.classId===controller.classId&&karnamehFilter.studentId===controller.
-studentId&&(!karnamehFilter.schoolId||karnamehFilter.schoolId===controller.schoolId)&&karnamehStageSelection.scope===controller.scope);if(!current()||!["assessm\
-ent","modular","unit","legacy"].includes(kind)||button.disabled||!section.querySelector(".karnameh-stage-switcher")?.contains(button))return;const options=karnamehTableStageOptions(
+function classKarnamehLessons(c,options={}){const{parts=[],schoolId,lessonId=""}=options;const lessons=(c.lessons||[]).filter(lesson=>!lessonId||lesson.id===lessonId);
+if(lessonId&&!lessons.length)throw Error("درس انتخاب‌شده در این کلاس موجود نیست.");const students=karnamehReportStudents(c);if(!lessons.
+length||!students.length)return'<p class="empty">'+(!lessons.length?"درسی برای نمایش ثبت نشده است.":"هنرجویی برای نمایش ثبت نشده است.")+
+"</p>";const stages=[{term:"اول",stage:"midterm",label:"میان‌ترم اول"},{term:"اول",stage:"final",label:"پایان‌ترم اول"},{term:"دو\
+م",stage:"midterm",label:"میان‌ترم دوم"},{term:"دوم",stage:"final",label:"پایان‌ترم دوم"}];return lessons.map(lesson=>{const assessment=lesson.
+gradeMode==="kardanesh";const general=assessment&&lesson.gradingPolicy?.subjectType==="general";const modular=!assessment&&lesson.gradingPolicy?.method==="modul\
+ar";const unitBased=modular&&EduPolicy.unitBased(lesson.gradingPolicy);const fields=assessment?general?[["theory","نمره"]]:[["practical","عملی"],["theor\
+y","نظری"],["result","نتیجه"]]:[["continuous","مستمر"],["competency","شایستگی"],["module-result","نتیجه"]];const slots=unitBased?lesson.
+poudmans.flatMap((pod,modulePosition)=>(pod.units||[]).map((unit,unitIndex)=>({moduleId:pod.id,unitId:unit.id,modulePosition,unitIndex,label:pod.name+" · "+unit.
+name}))):modular?lesson.poudmans.map(pod=>({moduleId:pod.id,label:pod.name})):stages;const groups=assessment?stages:slots;const tableClass=assessment?general?"k\
+arnameh-general-table":"karnameh-assessment-table":unitBased?"karnameh-unit-competency-table":modular?"karnameh-modular-table":"karnameh-legacy-table";const headerGroups=modular||
+assessment?groups:[{label:"نوبت اول"},{label:"نوبت دوم"}];const groupWidth=modular||assessment?fields.length:1;const headers=headerGroups.map(group=>'\
+<th scope="colgroup" colspan="'+groupWidth+'" class="karnameh-stage-group"'+(unitBased?' data-karnameh-module-position="'+group.modulePosition+'" data-karnameh-\
+unit-index="'+group.unitIndex+'"':"")+"><span>"+esc(group.label)+"</span></th>").join("");const subHeaders=headerGroups.map(()=>modular||assessment?fields.map(([
+,label])=>'<th scope="col">'+label+"</th>").join(""):'<th scope="col">نمرات ثبت‌شده</th>').join("");const rows=students.map((student,index)=>{let cells;
+if(assessment){const row=annualGradeRows(parts,schoolId,c.id,student.id).find(item=>item.lessonId===lesson.id);cells=stages.map(stage=>{const component=row?.components.
+find(item=>item.term===stage.term&&item.stage===stage.stage);return fields.map(([field,label])=>karnamehSheetCell(field==="result"?null:component?.[field],lesson.
+name+" · "+stage.label+" · "+label,{field,result:field==="result"?component||{complete:false}:null})).join("")}).join("")}else if(modular){const annual=annualModularLesson(
+parts,schoolId,c.id,lesson,student.id);const result=EduReportGrades.modular(annual,student.id);cells=slots.map((slot,position)=>{const module=result.modules.find(
+item=>item.id===slot.moduleId);const grade=unitBased?module?.units.find(item=>item.id===slot.unitId):module;const raw=unitBased?grade?.inputs||{}:ownScoreRecord(
+annual.poudmans.find(pod=>pod.id===slot.moduleId)?.podScores,student.id);const unitContext=unitBased?{...slot,position}:null;const label=lesson.name+" · "+slot.
+label;return karnamehSheetCell(raw.m,label+" · مستمر",{field:"continuous",unitContext})+karnamehSheetCell(raw.c,label+" · شایستگی",{field:"compete\
+ncy",unitContext})+karnamehSheetCell(null,label+" · نتیجه",{field:unitBased?"unit-result":"module-result",result:grade||{complete:false},unitContext})}).join(
+"")}else{const rows2=annualTechnicalRows(parts,schoolId,c.id,student.id).filter(item=>item.lessonId===lesson.id);cells=["اول","دوم"].map(term=>{const row=rows2.
+find(item=>item.term===term);return'<td class="karnameh-legacy-cell">'+(row?.complete?esc(karnamehSheetNumber(finalText(row))):"—")+(row?.legacyUnits?.length?
+'<ul class="karnameh-unit-list">'+row.legacyUnits.map(unit=>"<li><strong>"+esc(unit.moduleName+" / "+unit.unitName)+"</strong><span>مستمر "+esc(unit.mostamar??
+"—")+" · پایانی "+esc(unit.payani??"—")+" · نتیجه "+esc(unit.final??"—")+"</span></li>").join("")+"</ul>":"")+"</td>"}).join("")}return'<tr d\
+ata-class-student-id="'+esc(student.id)+'"><th scope="row" class="karnameh-lesson-name"><span class="karnameh-lesson-index">'+karnamehSheetNumber(index+1)+'</sp\
+an><span class="karnameh-lesson-title"><bdi>'+esc(student.name)+"</bdi>"+(student.code?"<small>کد: <bdi>"+esc(student.code)+"</bdi></small>":"")+"</span></th>"+
+cells+"</tr>"}).join("");return'<section class="karnameh-class-lesson karnameh-subject-section" data-class-lesson-id="'+esc(lesson.id)+'"><header class="karname\
+h-subject-header"><h4>'+esc(lesson.name)+"</h4>"+(lesson.teacher?'<p class="karnameh-class-teacher">دبیر: <bdi>'+esc(lesson.teacher)+"</bdi></p>":"")+'</hea\
+der><div class="table-scroll karnameh-sheet-scroll" role="region" tabindex="0" aria-label="'+esc("نمرات "+lesson.name)+'"><table class="karnameh-sheet-tabl\
+e '+tableClass+'" data-mobile-layout="table" style="--karnameh-score-columns:'+headerGroups.length*groupWidth+'"><caption class="sr-only">'+esc(lesson.name+" · "+
+c.name)+'</caption><thead><tr><th scope="col" rowspan="2" class="karnameh-lesson-name">هنرجو</th>'+headers+"</tr><tr>"+subHeaders+"</tr></thead><tbody>"+rows+
+"</tbody></table></div></section>"}).join("")}function karnamehStagePreference(schoolId,classId){const scope=JSON.stringify([workspace.id,workspace.year,schoolId,
+classId]);if(karnamehStageSelection.scope!==scope)karnamehStageSelection={scope,assessment:"first-midterm",modular:"module-0",unit:"unit-0-0",legacy:"first-term"};
+return karnamehStageSelection}function karnamehTableStageGroups(table){if(table.classList.contains("karnameh-assessment-table")||table.classList.contains("karna\
+meh-general-table")){const width=table.classList.contains("karnameh-general-table")?1:3;return[{key:"first-midterm",label:"میان‌ترم اول",width},{key:"\
+first-final",label:"پایان‌ترم اول",width},{key:"second-midterm",label:"میان‌ترم دوم",width},{key:"second-final",label:"پایان‌ترم دوم",
+width}]}if(table.classList.contains("karnameh-modular-table")){const count=Math.max(0,table.tHead.rows[0].cells.length-1);return Array.from({length:count},(_,index)=>({
+key:"module-"+index,label:"پودمان "+karnamehSheetNumber(index+1),width:3}))}if(table.classList.contains("karnameh-unit-competency-table")){return[...table.
+tHead.rows[0].cells].slice(1).map(header=>{const modulePosition=Number(header.dataset.karnamehModulePosition);const unitIndex=Number(header.dataset.karnamehUnitIndex);
+return{key:"unit-"+modulePosition+"-"+unitIndex,label:"پودمان "+karnamehSheetNumber(modulePosition+1)+" · واحد کار "+karnamehSheetNumber(unitIndex+
+1),shortLabel:karnamehSheetNumber(unitIndex+1),modulePosition,unitIndex,width:3}})}if(table.classList.contains("karnameh-legacy-table"))return[{key:"first-term",
+label:"نوبت اول",width:1},{key:"second-term",label:"نوبت دوم",width:1}];return[]}function karnamehTableStageOptions(table){return karnamehTableStageGroups(
+table)}function applyKarnamehStage(report,kind,selected){for(const section of report.querySelectorAll(".karnameh-subject-section")){if(section.dataset.karnamehGroupSet!==
+kind)continue;const buttons=[...section.querySelectorAll("[data-karnameh-stage]")],selectedButton=buttons.find(button=>button.dataset.karnamehStage===selected)||
+buttons.find(button=>button.dataset.karnamehStage===section.dataset.karnamehActiveGroup)||buttons[0];if(!selectedButton)continue;const activeStage=selectedButton.
+dataset.karnamehStage;const activeModule=selectedButton.dataset.karnamehUnitModule;section.dataset.karnamehActiveGroup=activeStage;section.querySelector("table").
+dataset.karnamehActiveGroup=activeStage;for(const cell of section.querySelectorAll("[data-karnameh-group]"))cell.toggleAttribute("data-karnameh-group-active",cell.
+dataset.karnamehGroup===activeStage);for(const button of buttons){const active=button.dataset.karnamehStage===activeStage;if(kind==="unit")button.hidden=button.
+dataset.karnamehUnitModule!==activeModule;button.setAttribute("aria-pressed",String(active));const options=button.parentElement;if(active&&options&&options.scrollWidth>
+options.clientWidth){const frame=options.getBoundingClientRect(),bounds=button.getBoundingClientRect();if(bounds.left<frame.left+4)options.scrollLeft+=bounds.left-
+frame.left-4;else if(bounds.right>frame.right-4)options.scrollLeft+=bounds.right-frame.right+4}}if(kind==="unit")for(const button of section.querySelectorAll("[\
+data-karnameh-unit-module]:not([data-karnameh-stage])"))button.setAttribute("aria-pressed",String(button.dataset.karnamehUnitModule===activeModule));const scroll=section.
+querySelector(".karnameh-sheet-scroll");if(scroll)scroll.scrollLeft=0}}function initKarnamehStageControls(report,{schoolId,classId,validate=null,preserveSelection=false}){
+const preference=validate&&!preserveSelection?{assessment:"first-midterm",modular:"module-0",unit:"unit-0-0",legacy:"first-term"}:karnamehStagePreference(schoolId,
+classId);for(const section of report.querySelectorAll(".karnameh-subject-section")){const table=section.querySelector("table.karnameh-sheet-table");if(!table)continue;
+const groups=karnamehTableStageGroups(table),options=karnamehTableStageOptions(table);if(!options.length)continue;const kind=table.classList.contains("karnameh-\
+modular-table")?"modular":table.classList.contains("karnameh-unit-competency-table")?"unit":table.classList.contains("karnameh-legacy-table")?"legacy":"assessme\
+nt";section.dataset.karnamehGroupSet=kind;const selected=options.some(group=>group.key===preference[kind])?preference[kind]:options[0].key;preference[kind]=selected;
+const headers=[...table.tHead.rows[0].cells].slice(1);headers.forEach((cell,index)=>{cell.dataset.karnamehGroup=groups[index].key});const subGroups=groups.flatMap(
+(group,index)=>headers[index].rowSpan===1?Array(group.width).fill(group.key):[]);[...table.tHead.rows[1]?.cells||[]].forEach((cell,index)=>{cell.dataset.karnamehGroup=
+subGroups[index]});const columns=groups.flatMap(group=>Array(group.width).fill(group.key));for(const body of table.tBodies)for(const row of body.rows){let position=0;
+for(const cell of[...row.cells].slice(1)){cell.dataset.karnamehGroup=columns[position];position+=cell.colSpan}}if(!section.querySelector(".karnameh-stage-switch\
+er")){const stageButtons=options.map(group=>'<button type="button" data-workspace-action="karnameh-stage" data-karnameh-stage="'+group.key+'" aria-pressed="'+(group.
+key===selected)+'"'+(kind==="unit"?' data-karnameh-unit-module="'+group.modulePosition+'" data-karnameh-unit-index="'+group.unitIndex+'"':"")+(group.shortLabel?
+' aria-label="'+esc(group.label)+'" title="'+esc(group.label)+'"':"")+">"+esc(group.shortLabel||group.label)+"</button>").join("");const controls=kind==="unit"?
+'<div class="karnameh-stage-switcher karnameh-unit-stage-switcher no-print"><div class="karnameh-unit-stage-row"><span class="karnameh-unit-stage-label">پودمان<\
+/span><div class="karnameh-stage-options" role="group" aria-label="انتخاب پودمان واحدهای کار">'+[...new Set(options.map(group=>group.modulePosition))].
+map(modulePosition=>'<button type="button" data-workspace-action="karnameh-stage" data-karnameh-unit-module="'+modulePosition+'" aria-label="پودمان '+karnamehSheetNumber(
+modulePosition+1)+'" title="پودمان '+karnamehSheetNumber(modulePosition+1)+'">'+karnamehSheetNumber(modulePosition+1)+"</button>").join("")+'</div></div><\
+div class="karnameh-unit-stage-row"><span class="karnameh-unit-stage-label">واحد کار</span><div class="karnameh-stage-options" role="group" aria-label="انتخاب و\
+احد کار پودمان">'+stageButtons+"</div></div></div>":'<div class="karnameh-stage-switcher no-print"><div class="karnameh-stage-options" role="group" \
+aria-label="'+(kind==="modular"?"انتخاب پودمان":kind==="unit"?"انتخاب واحد کار":"انتخاب مرحلهٔ کارنامه")+'">'+stageButtons+
+"</div></div>";section.querySelector(".karnameh-subject-header").insertAdjacentHTML("beforeend",controls)}applyKarnamehStage(report,kind,selected)}const controller={
+validate,preserveSelection,scope:preference.scope,workspaceId:workspace.id,workspaceYear:workspace.year,schoolId,classId,studentId:report.dataset.studentId,requests:{}};
+karnamehStageControllers.set(report,controller);report.dataset.karnamehCompactReady="true"}async function selectKarnamehStage(button){const report=button.closest(
+".karnameh-student-sheet,.karnameh-class-sheets");const controller=karnamehStageControllers.get(report);const section=button.closest(".karnameh-subject-section");
+const kind=section?.dataset.karnamehGroupSet;let selected=button.dataset.karnamehStage;const current=()=>!!controller&&!!section&&karnamehStageControllers.get(report)===
+controller&&report.isConnected&&button.isConnected&&report.contains(section)&&workspace.year===controller.workspaceYear&&(!controller.preserveSelection||karnamehStageSelection.
+scope===controller.scope)&&(controller.validate?controller.validate():document.getElementById("karnamehTabOutput")?.contains(report)&&workspace.id===controller.
+workspaceId&&state.view==="reports"&&state.reportTab==="karnameh"&&karnamehFilter.classId===controller.classId&&karnamehFilter.studentId===controller.studentId&&
+(!karnamehFilter.schoolId||karnamehFilter.schoolId===controller.schoolId)&&karnamehStageSelection.scope===controller.scope);if(!current()||!["assessment","modul\
+ar","unit","legacy"].includes(kind)||button.disabled||!section.querySelector(".karnameh-stage-switcher")?.contains(button))return;const options=karnamehTableStageOptions(
 section.querySelector("table"));if(kind==="unit"){if(selected){const group=options.find(option=>option.key===selected);if(button.hidden||!group||button.dataset.
 karnamehUnitModule!==String(group.modulePosition)||button.dataset.karnamehUnitIndex!==String(group.unitIndex))return}else{const moduleOptions=options.filter(group=>String(
 group.modulePosition)===button.dataset.karnamehUnitModule);const active=options.find(group=>group.key===section.dataset.karnamehActiveGroup);const target=moduleOptions.
@@ -2341,47 +2376,48 @@ state.view==="reports"&&["karnameh","class-karnameh"].includes(reportTab)&&state
 const generation=++karnamehRenderGeneration;const origin=captureWorkspaceContext();const reportTab=state.reportTab;const classReport=reportTab==="class-karnameh";
 const current=()=>generation===karnamehRenderGeneration&&out.isConnected&&document.getElementById("karnamehTabOutput")===out&&state.view==="reports"&&["karnameh",
 "class-karnameh"].includes(reportTab)&&state.reportTab===reportTab&&workspace.id===origin.id&&karnamehFilter.classId===filter.classId&&karnamehFilter.schoolId===
-filter.schoolId&&(classReport||karnamehFilter.studentId===filter.studentId);out.innerHTML='<div class="card" role="status">در حال خواندن نمرات نوبت اول و دوم…</\
-div>';try{const snapshot=await prepareKarnamehSnapshot();if(!current())return;const active=snapshot.parts.find(part=>part.period.id===origin.id);const school=active.
-data.schools.find(item=>(!filter.schoolId||item.id===filter.schoolId)&&item.classes.some(classroom2=>classroom2.id===filter.classId));const classroom=school?.classes.
-find(item=>item.id===filter.classId);if(!classroom)throw Error("کلاس در نوبت فعلی موجود نیست.");assertAnnualLessonCompatibility(snapshot.
-parts,school.id,classroom.id);const merged={...classroom,lessons:karnamehLessons(snapshot.parts,school.id,classroom)};if(classReport){const students=new Map;for(const part of[
-...snapshot.parts.filter(item=>item!==active),active]){const version=part.data.schools.find(item=>item.id===school.id)?.classes.find(item=>item.id===classroom.id);
-if(version)for(const student2 of knownStudents(version))students.set(student2.id,student2)}merged.students=[...students.values()]}const student=!classReport&&filter.
-studentId?knownStudents(classroom).find(item=>item.id===filter.studentId):null;if(!classReport&&filter.studentId&&!student)throw Error("هنرجو در کلاس انتخاب‌شده\
- موجود نیست.");const options={parts:snapshot.parts,student,source:active.data,schoolId:school.id};options.schoolName=school.name;if(classReport){const view=createPeriodicKarnamehView(
-snapshot.parts,{schoolId:school.id,classId:classroom.id});out.innerHTML='<div class="card report-document periodic-document karnameh-class-sheets"><header class\
-="karnameh-report-heading"><div><h3>'+esc(classroom.name)+"</h3><p>"+esc(workspace.year)+'</p></div><div class="karnameh-class-exports no-print"><button type="b\
-utton" data-workspace-action="print" aria-label="چاپ / PDF همهٔ کارنامه‌های کلاس">چاپ / PDF کل کلاس</button><button type="button" data-workspace-action="karname\
-h-excel"'+(view.count?"":" disabled")+'>اکسل نمرات کل کلاس</button></div></header><details class="periodic-karnameh" open><summary class="periodic-karnameh-togg\
-le"><strong>کارنامهٔ نمرات</strong></summary><div class="periodic-karnameh-body">'+view.html()+"</div></details></div>";initPeriodicKarnameh(out,snapshot.
-context,current,view,{schoolId:school.id,classId:classroom.id})}else out.innerHTML=individualKarnameh(merged,options);const report=out.querySelector(".report-do\
-cument");if(report){report.classList.add("karnameh-year-document");karnamehSnapshots.set(report,snapshot.context);if(!classReport)initKarnamehStageControls(report,
-{schoolId:school.id,classId:classroom.id})}}catch(error){if(current())out.innerHTML='<div class="card report-empty" role="alert"><p>'+esc(error.message)+"</p></\
-div>"}}function termAssessmentReport(c,lesson,sid=""){const general=lesson.gradingPolicy?.subjectType==="general";const weights=assessmentWeights(lesson);const students=getSortedStudents(
-sid?{students:knownStudents(c)}:c).filter(st=>!sid||st.id===sid);let html='<section class="card grade-report-section"><h3>'+esc(lesson.name)+'</h3><p class="rep\
-ort-term-label">نوبت '+esc(workspace.term)+" · "+(general?"عمومی · نمره از ۲۰":"عملی "+weights.practical.toLocaleString("fa-IR")+"٪ · نظر\
-ی "+weights.theory.toLocaleString("fa-IR")+"٪ · نتیجهٔ وزنی از ۲۰")+"</p>";if(!students.length)return html+'<div class="empty">دانش‌آموزی برای \
-نمایش نیست.</div></section>';html+='<div class="table-scroll"><table class="grade-report-table"><thead><tr><th scope="col">دانش‌آموز</th><th scope="col\
-">مرحله</th>'+(general?"":'<th scope="col">عملی</th><th scope="col">نظری</th>')+'<th scope="col">'+(general?"نمره":"میانگین وزنی")+'\
-</th><th scope="col">وضعیت</th></tr></thead><tbody>';for(const st of students)for(const stage of["midterm","final"]){const r=assessmentResult(lesson,st.id,
-stage);html+="<tr><td>"+esc(st.name)+"</td><td>"+(stage==="midterm"?"میان‌ترم":"پایان‌ترم")+"</td>"+(general?"":"<td>"+esc(r.practical??"—")+
-"</td><td>"+esc(r.theory??"—")+"</td>")+"<td><strong>"+finalText(r)+"</strong></td><td>"+gradeReportStatus(r,gradeStatus(r))+"</td></tr>"}return html+"</tbody\
-></table></div></section>"}function detailedV24(c,sid){const st=getStudentObj(c,sid);if(!st)return'<div class="card">دانش‌آموز یافت نشد.</div>';
-const lessons=c.lessons||[],stats=lessons.map(l=>calcV24(c,l,sid)),mean=averageLabel(stats);if(!lessons.length)return'<div class="card report-empty" role="statu\
-s"><h3>کارنامه '+esc(st.name)+"</h3><p>هنوز درسی برای این کلاس ثبت نشده است.</p></div>";let html='<div class="card report-do\
-cument grade-report"><header class="karnameh-report-heading"><div><span class="karnameh-report-kind">کارنامه هنرجو</span><h2>کارنامه '+esc(st.
-name)+"</h2><p>کلاس "+esc(c.name)+" | "+esc(workspace.year+" / "+workspace.term)+" | "+(workspace.closed?"ترم بسته":"گزارش در حال کار")+
-'</p></div><div class="karnameh-report-actions no-print"><button type="button" class="ghost" data-workspace-action="karnameh-student" data-class="'+esc(c.id)+'"\
- data-key="">نمای کلی کلاس</button><button data-workspace-action="print">چاپ / PDF</button></div></header><div class="table-scroll"><table class="grade-report-t\
-able karnameh-individual"><thead><tr><th>درس</th><th>عملی / پایانی</th><th>تئوری / مستمر</th><th>نتیجه پایان‌ترم / درس</th><th>وضعیت</th><th>حضور و غیاب</th></t\
-r></thead><tbody>'+lessons.map((l,i)=>{const r=stats[i];return"<tr><td>"+esc(l.name)+"</td><td>"+((l.gradeMode==="kardanesh"?r.practical:r.avgP)??"—")+"</td><\
-td>"+((l.gradeMode==="kardanesh"?r.theory:r.avgM)??"—")+'</td><td class="report-final-cell"><strong>'+(r.unitBased?"نمرات مستقل واحدهای کار":
-finalText(r))+"</strong></td><td>"+gradeReportStatus(r,l.gradingPolicy||l.gradeMode==="kardanesh"?gradeStatus(r):r.final===null?"ناقص":"تکمیل")+'</td><\
-td><div class="report-attendance-counts"><span class="is-present">حاضر <b>'+((r.att.present||0)+(r.att.late||0))+'</b></span><span class="is-absent">غایب <b\
->'+r.att.absent+'</b></span><span class="is-late">تأخیر <b>'+r.att.late+'</b></span><span class="is-leave">مرخصی <b>'+(r.att.leave||0)+"</b></span></d\
-iv></td></tr>"}).join("")+"</tbody></table></div>"+(mean.applicable?"<p><b>"+esc(mean.label)+": "+(mean.average===null?"—":mean.average.toFixed(2))+"</b></p>":
-"");for(let i=0;i<lessons.length;i++){const l=lessons[i],r=stats[i];if(l.gradeMode==="kardanesh"){html+=termAssessmentReport(c,l,sid);continue}if(l.gradingPolicy){
+filter.schoolId&&(!classReport||(karnamehFilter.lessonId||"")===(filter.lessonId||""))&&(classReport||karnamehFilter.studentId===filter.studentId);out.innerHTML=
+'<div class="card" role="status">در حال خواندن نمرات نوبت اول و دوم…</div>';try{const snapshot=await prepareKarnamehSnapshot();if(!current())
+return;const active=snapshot.parts.find(part=>part.period.id===origin.id);const school=active.data.schools.find(item=>(!filter.schoolId||item.id===filter.schoolId)&&
+item.classes.some(classroom2=>classroom2.id===filter.classId));const classroom=school?.classes.find(item=>item.id===filter.classId);if(!classroom)throw Error("ک\
+لاس در نوبت فعلی موجود نیست.");assertAnnualLessonCompatibility(snapshot.parts,school.id,classroom.id);const merged={...classroom,lessons:karnamehLessons(
+snapshot.parts,school.id,classroom)};if(classReport){const students=new Map;for(const part of[...snapshot.parts.filter(item=>item!==active),active]){const version=part.
+data.schools.find(item=>item.id===school.id)?.classes.find(item=>item.id===classroom.id);if(version)for(const student2 of knownStudents(version))students.set(student2.
+id,student2)}merged.students=[...students.values()]}const student=!classReport&&filter.studentId?knownStudents(classroom).find(item=>item.id===filter.studentId):
+null;if(!classReport&&filter.studentId&&!student)throw Error("هنرجو در کلاس انتخاب‌شده موجود نیست.");const options={parts:snapshot.
+parts,student,source:active.data,schoolId:school.id};options.schoolName=school.name;if(classReport){const body=classKarnamehLessons(merged,{...options,lessonId:filter.
+lessonId||""});const picker=document.getElementById("karnamehLesson");if(picker)picker.innerHTML='<option value="">همهٔ دروس</option>'+merged.lessons.map(
+lesson=>'<option value="'+esc(lesson.id)+'"'+(lesson.id===filter.lessonId?" selected":"")+">"+esc(lesson.name)+"</option>").join("");out.innerHTML='<div class="\
+card report-document periodic-document karnameh-class-sheets"><header class="karnameh-report-heading"><div><h3>'+esc(classroom.name)+"</h3><p>"+esc(school.name+
+" · "+workspace.year)+'</p></div><div class="karnameh-class-exports no-print"><button type="button" data-workspace-action="print" aria-label="چاپ / PDF کارنامه\
+ٔ دروس کلاس">چاپ / PDF کلاس</button><button type="button" data-workspace-action="karnameh-excel"'+(merged.students.length&&merged.lessons.length?
+"":" disabled")+">اکسل نمرات کلاس</button></div></header>"+body+"</div>"}else out.innerHTML=individualKarnameh(merged,options);const report=out.querySelector(
+".report-document");if(report){report.classList.add("karnameh-year-document");karnamehSnapshots.set(report,snapshot.context);initKarnamehStageControls(report,{schoolId:school.
+id,classId:classroom.id,...classReport?{validate:current,preserveSelection:true}:{}})}}catch(error){if(current())out.innerHTML='<div class="card report-empty" r\
+ole="alert"><p>'+esc(error.message)+"</p></div>"}}function termAssessmentReport(c,lesson,sid=""){const general=lesson.gradingPolicy?.subjectType==="general";const weights=assessmentWeights(
+lesson);const students=getSortedStudents(sid?{students:knownStudents(c)}:c).filter(st=>!sid||st.id===sid);let html='<section class="card grade-report-section"><\
+h3>'+esc(lesson.name)+'</h3><p class="report-term-label">نوبت '+esc(workspace.term)+" · "+(general?"عمومی · نمره از ۲۰":"عملی "+weights.practical.
+toLocaleString("fa-IR")+"٪ · نظری "+weights.theory.toLocaleString("fa-IR")+"٪ · نتیجهٔ وزنی از ۲۰")+"</p>";if(!students.length)return html+
+'<div class="empty">دانش‌آموزی برای نمایش نیست.</div></section>';html+='<div class="table-scroll"><table class="grade-report-table"><the\
+ad><tr><th scope="col">دانش‌آموز</th><th scope="col">مرحله</th>'+(general?"":'<th scope="col">عملی</th><th scope="col">نظری</th>')+'<th s\
+cope="col">'+(general?"نمره":"میانگین وزنی")+'</th><th scope="col">وضعیت</th></tr></thead><tbody>';for(const st of students)for(const stage of[
+"midterm","final"]){const r=assessmentResult(lesson,st.id,stage);html+="<tr><td>"+esc(st.name)+"</td><td>"+(stage==="midterm"?"میان‌ترم":"پایان‌ترم")+
+"</td>"+(general?"":"<td>"+esc(r.practical??"—")+"</td><td>"+esc(r.theory??"—")+"</td>")+"<td><strong>"+finalText(r)+"</strong></td><td>"+gradeReportStatus(
+r,gradeStatus(r))+"</td></tr>"}return html+"</tbody></table></div></section>"}function detailedV24(c,sid){const st=getStudentObj(c,sid);if(!st)return'<div class\
+="card">دانش‌آموز یافت نشد.</div>';const lessons=c.lessons||[],stats=lessons.map(l=>calcV24(c,l,sid)),mean=averageLabel(stats);if(!lessons.length)
+return'<div class="card report-empty" role="status"><h3>کارنامه '+esc(st.name)+"</h3><p>هنوز درسی برای این کلاس ثبت نشده است.</p></div>";
+let html='<div class="card report-document grade-report"><header class="karnameh-report-heading"><div><span class="karnameh-report-kind">کارنامه هنرجو</span><h2\
+>کارنامه '+esc(st.name)+"</h2><p>کلاس "+esc(c.name)+" | "+esc(workspace.year+" / "+workspace.term)+" | "+(workspace.closed?"ترم بسته":"گزارش د\
+ر حال کار")+'</p></div><div class="karnameh-report-actions no-print"><button type="button" class="ghost" data-workspace-action="karnameh-student" data-cl\
+ass="'+esc(c.id)+'" data-key="">نمای کلی کلاس</button><button data-workspace-action="print">چاپ / PDF</button></div></header><div class="table-scroll"><table cl\
+ass="grade-report-table karnameh-individual"><thead><tr><th>درس</th><th>عملی / پایانی</th><th>تئوری / مستمر</th><th>نتیجه پایان‌ترم / درس</th><th>وضعیت</th><th>\
+حضور و غیاب</th></tr></thead><tbody>'+lessons.map((l,i)=>{const r=stats[i];return"<tr><td>"+esc(l.name)+"</td><td>"+((l.gradeMode==="kardanesh"?r.practical:
+r.avgP)??"—")+"</td><td>"+((l.gradeMode==="kardanesh"?r.theory:r.avgM)??"—")+'</td><td class="report-final-cell"><strong>'+(r.unitBased?"نمرات مستقل واحدهای\
+ کار":finalText(r))+"</strong></td><td>"+gradeReportStatus(r,l.gradingPolicy||l.gradeMode==="kardanesh"?gradeStatus(r):r.final===null?"ناقص":"تکمیل")+
+'</td><td><div class="report-attendance-counts"><span class="is-present">حاضر <b>'+((r.att.present||0)+(r.att.late||0))+'</b></span><span class="is-absent">\
+غایب <b>'+r.att.absent+'</b></span><span class="is-late">تأخیر <b>'+r.att.late+'</b></span><span class="is-leave">مرخصی <b>'+(r.att.leave||0)+"</b\
+></span></div></td></tr>"}).join("")+"</tbody></table></div>"+(mean.applicable?"<p><b>"+esc(mean.label)+": "+(mean.average===null?"—":mean.average.toFixed(2))+
+"</b></p>":"");for(let i=0;i<lessons.length;i++){const l=lessons[i],r=stats[i];if(l.gradeMode==="kardanesh"){html+=termAssessmentReport(c,l,sid);continue}if(l.gradingPolicy){
 html+=courseUI.table(c,l,sid,false);continue}html+="<h3>"+esc(l.name)+"</h3><p>نمره گروهی بر جلسه اولویت دارد. هر واحد با وزن‌های مستمر "+
 l.weightMostamar+"٪ و پایانی "+l.weightPayani+"٪ محاسبه می‌شود.</p><table><thead><tr><th>پودمان / واحد</th><th>مستمر و منبع</th><th>پایانی و منبع</th><t\
 h>نهایی واحد</th></tr></thead><tbody>"+l.poudmans.map(p=>p.units.map(u=>{const d=r.details[p.id][u.id];return"<tr><td>"+esc(p.name+" / "+u.name)+"</td>\
@@ -2400,26 +2436,28 @@ st.id):"مستمر "+(r.avgM??"—")+" | پایانی "+(r.avgP??"—"))+(r.unit
 late+"\n"}const mean=averageLabel(c.lessons.map(l=>calcV24(c,l,st.id,source)));return mean.applicable?text+"\n"+mean.label+": "+(mean.average===null?"—":mean.
 average.toFixed(2)):text}const karnamehExcelBuilder=EduKarnamehExcel({grades:EduReportGrades,annualGradeRows,annualModularLesson,annualTechnicalRows,assertAnnualLessonCompatibility,
 assessmentWeights,finalText,lessons:karnamehLessons,students:karnamehReportStudents,ownScoreRecord});function karnamehExcelSheets(options){return karnamehExcelBuilder.
-sheets(options)}let karnamehExcelDialog=null;function karnamehExcelFilename({classroom,studentId,year,generatedAt}){const clean=value=>Array.from(String(value||
-""),character=>character.charCodeAt(0)<32||character.charCodeAt(0)===127||'\\/:*?"<>|'.includes(character)?"-":character).join("").trim().slice(0,55).replace(/[. ]+$/g,
-"")||"نمرات";const teachers=[...new Set(classroom.lessons.map(lesson=>String(lesson.teacher||"").trim()).filter(Boolean))];const teacher=teachers.length===
-1?teachers[0]:teachers.length?"چند دبیر":"دبیر";const student=studentId?karnamehReportStudents(classroom).find(item=>item.id===studentId):null;if(studentId&&
-!student)throw Error("هنرجوی انتخاب‌شده در کلاس موجود نیست.");const parts=Object.fromEntries(new Intl.DateTimeFormat("fa-IR-u-nu\
--latn",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",timeZone:"Asia/Tehran"}).formatToParts(new Date(
-generatedAt)).map(part=>[part.type,part.value]));const stamp=parts.year+"-"+parts.month+"-"+parts.day+"_"+parts.hour+"-"+parts.minute+"-"+parts.second;return clean(
-teacher)+"_"+stamp+"_نمرات-"+(student?clean(student.name):"کل-کلاس-"+clean(classroom.name))+"_"+clean(year)+".xlsx"}function assertKarnamehExcelDialog(session){
-assertWorkspaceReadable();if(!session||karnamehExcelDialog!==session||connection!==session.connection||installationToken!==session.installation||workspace.id!==
-session.workspaceId||workspace.year!==session.year||state.view!=="reports"||state.reportTab!==session.reportTab||JSON.stringify(karnamehFilter)!==session.selection||
-!session.entry.isConnected||!session.panel?.isConnected||document.getElementById("karnamehExcelPanel")!==session.panel||document.getElementById("modal").classList.
-contains("hidden"))throw Error("کارنامه یا اطلاعات برنامه تغییر کرده است؛ پنجرهٔ اکسل را دوباره باز کنید.")}
-function openKarnamehExcel(button){assertWorkspaceReadable();const found=findClassById(karnamehFilter.classId);if(!button?.isConnected||state.view!=="reports"||
-!["karnameh","class-karnameh"].includes(state.reportTab)||!found||karnamehFilter.schoolId&&found.school.id!==karnamehFilter.schoolId)throw Error("ابتدا مدرسه و \
-کلاس کارنامه را انتخاب کنید.");const students=karnamehReportStudents({...found.classObj,archivedStudents:[...found.classObj.archivedStudents||
-[],...(window.EduStudentReports?.getStudents?.(found.school.id,found.classObj.id)||[]).filter(student2=>!knownStudents(found.classObj).some(person=>person.id===
-student2.id))]});if(!students.length)throw Error("در کلاس انتخاب‌شده هنرجویی وجود ندارد.");const student=students.find(item=>item.
-id===karnamehFilter.studentId);if(karnamehFilter.studentId&&!student)throw Error("هنرجوی انتخاب‌شده در کلاس موجود نیست.");const session={
-connection,installation:installationToken,workspaceId:workspace.id,year:workspace.year,selection:JSON.stringify(karnamehFilter),reportTab:state.reportTab,schoolId:found.
-school.id,classId:found.classObj.id,studentId:student?.id||"",entry:button,panel:null,working:false,delivery:"download",prepared:null};const choice=(scope,title,detail,icon,disabled=false)=>'\
+sheets(options)}let karnamehExcelDialog=null;function karnamehExcelFilename({classroom,studentId,lessonId="",year,generatedAt}){const clean=value=>Array.from(String(
+value||""),character=>character.charCodeAt(0)<32||character.charCodeAt(0)===127||'\\/:*?"<>|'.includes(character)?"-":character).join("").trim().slice(0,55).replace(
+/[. ]+$/g,"")||"نمرات";const teachers=[...new Set(classroom.lessons.map(lesson2=>String(lesson2.teacher||"").trim()).filter(Boolean))];const teacher=teachers.
+length===1?teachers[0]:teachers.length?"چند دبیر":"دبیر";const student=studentId?karnamehReportStudents(classroom).find(item=>item.id===studentId):null;
+if(studentId&&!student)throw Error("هنرجوی انتخاب‌شده در کلاس موجود نیست.");const lesson=lessonId?classroom.lessons.find(item=>item.
+id===lessonId):null;if(lessonId&&!lesson)throw Error("درس انتخاب‌شده در کلاس موجود نیست.");const parts=Object.fromEntries(new Intl.
+DateTimeFormat("fa-IR-u-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",timeZone:"Asia/T\
+ehran"}).formatToParts(new Date(generatedAt)).map(part=>[part.type,part.value]));const stamp=parts.year+"-"+parts.month+"-"+parts.day+"_"+parts.hour+"-"+parts.minute+
+"-"+parts.second;return clean(teacher)+"_"+stamp+"_نمرات-"+(student?clean(student.name):"کل-کلاس-"+clean(classroom.name))+(lesson?"_"+clean(lesson.name):
+"")+"_"+clean(year)+".xlsx"}function assertKarnamehExcelDialog(session){assertWorkspaceReadable();if(!session||karnamehExcelDialog!==session||connection!==session.
+connection||installationToken!==session.installation||workspace.id!==session.workspaceId||workspace.year!==session.year||state.view!=="reports"||state.reportTab!==
+session.reportTab||JSON.stringify(karnamehFilter)!==session.selection||!session.entry.isConnected||!session.panel?.isConnected||document.getElementById("karname\
+hExcelPanel")!==session.panel||document.getElementById("modal").classList.contains("hidden"))throw Error("کارنامه یا اطلاعات برنامه تغییر کرده است؛ پنجرهٔ اکسل \
+را دوباره باز کنید.")}function openKarnamehExcel(button){assertWorkspaceReadable();const found=findClassById(karnamehFilter.classId);if(!button?.
+isConnected||state.view!=="reports"||!["karnameh","class-karnameh"].includes(state.reportTab)||!found||karnamehFilter.schoolId&&found.school.id!==karnamehFilter.
+schoolId)throw Error("ابتدا مدرسه و کلاس کارنامه را انتخاب کنید.");const students=karnamehReportStudents({...found.classObj,archivedStudents:[
+...found.classObj.archivedStudents||[],...(window.EduStudentReports?.getStudents?.(found.school.id,found.classObj.id)||[]).filter(student2=>!knownStudents(found.
+classObj).some(person=>person.id===student2.id))]});if(!students.length)throw Error("در کلاس انتخاب‌شده هنرجویی وجود ندارد.");const classReport=state.
+reportTab==="class-karnameh";const student=classReport?null:students.find(item=>item.id===karnamehFilter.studentId);if(!classReport&&karnamehFilter.studentId&&!student)
+throw Error("هنرجوی انتخاب‌شده در کلاس موجود نیست.");const session={connection,installation:installationToken,workspaceId:workspace.
+id,year:workspace.year,selection:JSON.stringify(karnamehFilter),reportTab:state.reportTab,classReport,schoolId:found.school.id,classId:found.classObj.id,studentId:student?.
+id||"",lessonId:classReport?karnamehFilter.lessonId||"":"",entry:button,panel:null,working:false,delivery:"download",prepared:null};const choice=(scope,title,detail,icon,disabled=false)=>'\
 <button type="button" class="ghost" data-workspace-action="karnameh-excel-download" data-scope="'+scope+'"'+(disabled?" disabled":"")+'><span class="karnameh-ex\
 cel-choice-icon" aria-hidden="true">'+EduIcons.html(icon)+'</span><span class="karnameh-excel-choice-copy"><strong>'+esc(title)+"</strong><small>"+esc(detail)+'\
 </small></span><span class="karnameh-excel-choice-end" aria-hidden="true">'+EduIcons.html("download")+"</span></button>";const opened=showModal("خروجی اکسل نمرا\
@@ -2428,19 +2466,20 @@ ue">'+EduIcons.html("grades")+"</span><div><h4>نمرات سال تحصیلی</h
 '</p></div></div><p class="karnameh-excel-description">همهٔ مراحل و پودمان‌های همین سال در فایل قرار می‌گیرند؛ نمرهٔ ثبت‌نشده خالی می‌ماند.</p><div class="karna\
 meh-excel-delivery" aria-label="روش دریافت اکسل"><button type="button" class="ghost" data-workspace-action="karnameh-excel-mode" data-delivery="download" aria-p\
 ressed="true">دریافت فایل</button><button type="button" class="ghost" data-workspace-action="karnameh-excel-mode" data-delivery="share" aria-pressed="false">ارس\
-ال در پیام‌رسان</button></div><div class="karnameh-excel-choices">'+choice("student","اکسل هنرجوی انتخاب‌شده",student?.name||
-"ابتدا یک هنرجو انتخاب کنید.","grades",!student)+choice("class","اکسل نمرات کل کلاس",karnamehSheetNumber(students.length)+"\
- هنرجو · فعال و بایگانی","users")+'</div><p data-karnameh-excel-status role="status" aria-live="polite"></p><section class="karnameh-excel-rea\
-dy" data-karnameh-excel-ready hidden><strong data-karnameh-excel-file dir="auto"></strong><span data-karnameh-excel-file-size></span><div class="karnameh-excel-\
-ready-actions"><button type="button" data-workspace-action="karnameh-excel-send" hidden disabled>'+EduIcons.html("share")+'<span>انتخاب پیام‌رسان و ارسال</span>\
-</button><button type="button" class="ghost" data-workspace-action="karnameh-excel-save" disabled>'+EduIcons.html("download")+"<span>دریافت فایل برای پیوست</spa\
-n></button></div></section></section>");if(opened===false)return false;session.panel=document.getElementById("karnamehExcelPanel");clearPreparedKarnamehExcel(karnamehExcelDialog);
-karnamehExcelDialog=session;if(typeof MutationObserver==="function"){const modal=document.getElementById("modal");const observer=new MutationObserver(()=>{if(!session.
-panel.isConnected||modal.classList.contains("hidden")){clearPreparedKarnamehExcel(session);if(karnamehExcelDialog===session)karnamehExcelDialog=null;observer.disconnect()}});
-observer.observe(modal,{attributes:true,attributeFilter:["class"]});observer.observe(document.getElementById("modalBody"),{childList:true})}return true}async function downloadKarnamehExcel(button){
-const session=karnamehExcelDialog;if(!session||session.working)return false;const status2=session.panel.querySelector("[data-karnameh-excel-status]");let unlock=()=>{};
-try{assertKarnamehExcelDialog(session);const scope=button.dataset.scope;if(!button.isConnected||button.closest("#karnamehExcelPanel")!==session.panel||!["studen\
-t","class"].includes(scope)||scope==="student"&&!session.studentId||button.disabled)throw Error("محدودهٔ خروجی معتبر نیست؛ کلاس یا هنرجو را دوباره انتخاب کنید.");
+ال در پیام‌رسان</button></div><div class="karnameh-excel-choices">'+(classReport?"":choice("student","اکسل هنرجوی انتخاب‌شده",
+student?.name||"ابتدا یک هنرجو انتخاب کنید.","grades",!student))+choice("class","اکسل نمرات کل کلاس",karnamehSheetNumber(students.
+length)+" هنرجو · فعال و بایگانی · "+(session.lessonId?"درس انتخاب‌شده":"همهٔ دروس"),"users")+'</div><p data-karnameh-e\
+xcel-status role="status" aria-live="polite"></p><section class="karnameh-excel-ready" data-karnameh-excel-ready hidden><strong data-karnameh-excel-file dir="au\
+to"></strong><span data-karnameh-excel-file-size></span><div class="karnameh-excel-ready-actions"><button type="button" data-workspace-action="karnameh-excel-se\
+nd" hidden disabled>'+EduIcons.html("share")+'<span>انتخاب پیام‌رسان و ارسال</span></button><button type="button" class="ghost" data-workspace-action="karnameh-\
+excel-save" disabled>'+EduIcons.html("download")+"<span>دریافت فایل برای پیوست</span></button></div></section></section>");if(opened===false)
+return false;session.panel=document.getElementById("karnamehExcelPanel");clearPreparedKarnamehExcel(karnamehExcelDialog);karnamehExcelDialog=session;if(typeof MutationObserver===
+"function"){const modal=document.getElementById("modal");const observer=new MutationObserver(()=>{if(!session.panel.isConnected||modal.classList.contains("hidde\
+n")){clearPreparedKarnamehExcel(session);if(karnamehExcelDialog===session)karnamehExcelDialog=null;observer.disconnect()}});observer.observe(modal,{attributes:true,
+attributeFilter:["class"]});observer.observe(document.getElementById("modalBody"),{childList:true})}return true}async function downloadKarnamehExcel(button){const session=karnamehExcelDialog;
+if(!session||session.working)return false;const status2=session.panel.querySelector("[data-karnameh-excel-status]");let unlock=()=>{};try{assertKarnamehExcelDialog(
+session);const scope=button.dataset.scope;if(!button.isConnected||button.closest("#karnamehExcelPanel")!==session.panel||!["student","class"].includes(scope)||session.
+classReport&&scope!=="class"||scope==="student"&&!session.studentId||button.disabled)throw Error("محدودهٔ خروجی معتبر نیست؛ کلاس یا هنرجو را دوباره انتخاب کنید.");
 clearPreparedKarnamehExcel(session);unlock=lockKarnamehExcel(session);status2.dataset.state="working";status2.textContent="در حال آماده‌سازی اکسل نمرات…";
 const snapshot=await prepareKarnamehSnapshot();assertKarnamehExcelDialog(session);const active=snapshot.parts.find(part=>part.period.id===session.workspaceId);const school=active?.
 data.schools.find(item=>item.id===session.schoolId);const classroom=school?.classes.find(item=>item.id===session.classId);if(!classroom)throw Error("کلاس انتخاب\
@@ -2448,12 +2487,14 @@ data.schools.find(item=>item.id===session.schoolId);const classroom=school?.clas
 knownStudents(classroom).map(student=>[student.id,student]));for(const part of snapshot.parts){const version=part.data.schools.find(item=>item.id===school.id)?.
 classes.find(item=>item.id===classroom.id);if(version){for(const student of knownStudents(version))if(!annualPeople.has(student.id))annualPeople.set(student.id,
 student)}for(const session2 of part.data.sessions||[])if(session2.schoolId===school.id&&session2.classId===classroom.id){for(const student of session2.roster||[])
-if(!annualPeople.has(student.id))annualPeople.set(student.id,student)}}const merged={...classroom,archivedStudents:[...annualPeople.values()].filter(student=>!classroom.
-students.some(person=>person.id===student.id)),lessons:karnamehLessons(snapshot.parts,school.id,classroom)};if(!merged.lessons.length)throw Error("هنوز درسی برا\
-ی خروجی نمرات این کلاس تعریف نشده است.");const studentId=scope==="student"?session.studentId:"";const generatedAt=new Date().toISOString();
-const sheets=karnamehExcelSheets({parts:snapshot.parts,schoolId:school.id,classroom:merged,studentId,year:session.year,generatedAt});const blob=window.EduPeriodicReports.
-createWorkbook(sheets);const name=karnamehExcelFilename({classroom:merged,studentId,year:session.year,generatedAt});await assertReportSnapshot(snapshot.context);
-assertKarnamehExcelDialog(session);if(session.delivery==="share"){showPreparedKarnamehExcel(session,{context:snapshot.context,blob,name})}else{downloadLocalFile(
+if(!annualPeople.has(student.id))annualPeople.set(student.id,student)}}const annualLessons=karnamehLessons(snapshot.parts,school.id,classroom);if(session.lessonId&&
+!annualLessons.some(lesson=>lesson.id===session.lessonId))throw Error("درس انتخاب‌شده در اطلاعات سال تحصیلی این کلاس موجود نیست.");
+const merged={...classroom,archivedStudents:[...annualPeople.values()].filter(student=>!classroom.students.some(person=>person.id===student.id)),lessons:session.
+lessonId?annualLessons.filter(lesson=>lesson.id===session.lessonId):annualLessons};if(!merged.lessons.length)throw Error("هنوز درسی برای خروجی نمرات این کلاس تع\
+ریف نشده است.");const studentId=scope==="student"?session.studentId:"";const generatedAt=new Date().toISOString();const sheets=karnamehExcelSheets({parts:snapshot.
+parts,schoolId:school.id,classroom:merged,studentId,lessonId:session.lessonId,year:session.year,generatedAt});const blob=window.EduPeriodicReports.createWorkbook(
+sheets);const name=karnamehExcelFilename({classroom:merged,studentId,lessonId:session.lessonId,year:session.year,generatedAt});await assertReportSnapshot(snapshot.
+context);assertKarnamehExcelDialog(session);if(session.delivery==="share"){showPreparedKarnamehExcel(session,{context:snapshot.context,blob,name})}else{downloadLocalFile(
 blob,name);status2.dataset.state="saved";status2.textContent=scope==="student"?"فایل اکسل نمرات هنرجوی انتخاب‌شده برای دریافت به مرورگر تحویل داده شد.":
 "فایل اکسل نمرات کل کلاس برای دریافت به مرورگر تحویل داده شد."}return true}catch(error){if(karnamehExcelDialog===
 session&&session.panel.isConnected){status2.dataset.state="error";status2.textContent=error.message||String(error)}return false}finally{unlock()}}function karnamehExcelMessage(session,message,state2="\
@@ -2464,23 +2505,26 @@ a-karnameh-excel-ready]");if(ready2)ready2.hidden=true;for(const action of["karn
 '[data-workspace-action="'+action+'"]');if(button)button.disabled=true}if(message)karnamehExcelMessage(session,message,"error")}function invalidateKarnamehExcelShare(message){
 const session=karnamehExcelDialog;const prepared=session?.prepared;if(!prepared||!message?.workspace)return;const member=prepared.context.members?.find(item=>item.
 id===message.workspace);if(message.type==="period-deleted"||Number.isSafeInteger(message.revision)&&message.revision>0&&(!member||message.revision>member.revision))
-clearPreparedKarnamehExcel(session,"اطلاعات نمرات تغییر کرده است؛ کلاس یا هنرجو را بزنید تا فایل تازه آماده شود.")}
-function lockKarnamehExcel(session){const buttons=[...session.panel.querySelectorAll("button[data-scope]"),...session.panel.querySelectorAll("button[data-delive\
-ry]"),session.panel.querySelector('[data-workspace-action="karnameh-excel-send"]'),session.panel.querySelector('[data-workspace-action="karnameh-excel-save"]')].
-filter(Boolean);const disabled=buttons.map(button=>button.disabled);session.working=true;session.panel.setAttribute("aria-busy","true");buttons.forEach(button=>{
-button.disabled=true});return()=>{session.working=false;session.panel.removeAttribute("aria-busy");buttons.forEach((button,index)=>{button.disabled=disabled[index]});
-const ready2=!!session.prepared&&!session.prepared.invalid;for(const action of["karnameh-excel-send","karnameh-excel-save"]){const button=session.panel.querySelector(
-'[data-workspace-action="'+action+'"]');if(button)button.disabled=!ready2}}}function setKarnamehExcelDelivery(button){const session=karnamehExcelDialog;if(!session||
-session.working)return false;assertKarnamehExcelDialog(session);const delivery=button.dataset.delivery;if(!button.isConnected||button.closest("#karnamehExcelPan\
-el")!==session.panel||!["download","share"].includes(delivery))return false;clearPreparedKarnamehExcel(session);session.delivery=delivery;for(const option of session.
-panel.querySelectorAll("button[data-delivery]"))option.setAttribute("aria-pressed",String(option.dataset.delivery===delivery));for(const choice of session.panel.
-querySelectorAll("button[data-scope]")){const icon=choice.querySelector(".karnameh-excel-choice-end");if(icon)icon.innerHTML=EduIcons.html(delivery==="share"?"s\
-hare":"download")}karnamehExcelMessage(session,delivery==="share"?"هنرجو یا کل کلاس را انتخاب کنید؛ پس از آماده‌شدن فایل، پیام‌رسان را انتخاب می‌کنید.":
+clearPreparedKarnamehExcel(session,session.classReport?"اطلاعات نمرات تغییر کرده است؛ اکسل کل کلاس را دوباره آماده کنید.":
+"اطلاعات نمرات تغییر کرده است؛ کلاس یا هنرجو را بزنید تا فایل تازه آماده شود.")}function lockKarnamehExcel(session){
+const buttons=[...session.panel.querySelectorAll("button[data-scope]"),...session.panel.querySelectorAll("button[data-delivery]"),session.panel.querySelector('[\
+data-workspace-action="karnameh-excel-send"]'),session.panel.querySelector('[data-workspace-action="karnameh-excel-save"]')].filter(Boolean);const disabled=buttons.
+map(button=>button.disabled);session.working=true;session.panel.setAttribute("aria-busy","true");buttons.forEach(button=>{button.disabled=true});return()=>{session.
+working=false;session.panel.removeAttribute("aria-busy");buttons.forEach((button,index)=>{button.disabled=disabled[index]});const ready2=!!session.prepared&&!session.
+prepared.invalid;for(const action of["karnameh-excel-send","karnameh-excel-save"]){const button=session.panel.querySelector('[data-workspace-action="'+action+'"\
+]');if(button)button.disabled=!ready2}}}function setKarnamehExcelDelivery(button){const session=karnamehExcelDialog;if(!session||session.working)return false;assertKarnamehExcelDialog(
+session);const delivery=button.dataset.delivery;if(!button.isConnected||button.closest("#karnamehExcelPanel")!==session.panel||!["download","share"].includes(delivery))
+return false;clearPreparedKarnamehExcel(session);session.delivery=delivery;for(const option of session.panel.querySelectorAll("button[data-delivery]"))option.setAttribute(
+"aria-pressed",String(option.dataset.delivery===delivery));for(const choice of session.panel.querySelectorAll("button[data-scope]")){const icon=choice.querySelector(
+".karnameh-excel-choice-end");if(icon)icon.innerHTML=EduIcons.html(delivery==="share"?"share":"download")}karnamehExcelMessage(session,delivery==="share"?session.
+classReport?"اکسل کل کلاس را آماده کنید؛ سپس پیام‌رسان را انتخاب می‌کنید.":"هنرجو یا کل کلاس را انتخاب کنید؛ \
+پس از آماده‌شدن فایل، پیام‌رسان را انتخاب می‌کنید.":session.classReport?"اکسل کل کلاس را بزنید تا فایل دریافت شود.":
 "هنرجو یا کل کلاس را انتخاب کنید تا فایل اکسل دریافت شود.");return true}function canShareKarnamehExcel(file){try{return!!(globalThis.
 isSecureContext&&file&&typeof navigator.share==="function"&&typeof navigator.canShare==="function"&&navigator.canShare({files:[file]}))}catch{return false}}function assertPreparedKarnamehExcel(session,prepared){
-assertKarnamehExcelDialog(session);if(!prepared||session.prepared!==prepared||prepared.invalid||!prepared.blob)throw Error("فایل آماده نیست؛ کلاس یا هنرجو را دو\
-باره انتخاب کنید.");assertWorkspaceContext(prepared.context);if(busy||drafts.size||assessmentContext.hasDrafts()||draftWritesPending||draftRecoveryFailed)
-throw Error("ویرایش یا ذخیرهٔ ناتمام وجود دارد؛ پس از ثبت، اکسل را دوباره آماده کنید.")}function showPreparedKarnamehExcel(session,prepared){
+assertKarnamehExcelDialog(session);if(!prepared||session.prepared!==prepared||prepared.invalid||!prepared.blob)throw Error(session.classReport?"فایل آماده نیست؛\
+ اکسل کل کلاس را دوباره آماده کنید.":"فایل آماده نیست؛ کلاس یا هنرجو را دوباره انتخاب کنید.");
+assertWorkspaceContext(prepared.context);if(busy||drafts.size||assessmentContext.hasDrafts()||draftWritesPending||draftRecoveryFailed)throw Error("ویرایش یا ذخی\
+رهٔ ناتمام وجود دارد؛ پس از ثبت، اکسل را دوباره آماده کنید.")}function showPreparedKarnamehExcel(session,prepared){
 let file=null;try{if(typeof File==="function")file=new File([prepared.blob],prepared.name,{type:prepared.blob.type})}catch{}prepared.file=file;prepared.invalid=
 false;session.prepared=prepared;const supported=canShareKarnamehExcel(file);const ready2=session.panel.querySelector("[data-karnameh-excel-ready]");session.panel.
 querySelector("[data-karnameh-excel-file]").textContent=prepared.name;session.panel.querySelector("[data-karnameh-excel-file-size]").textContent="XLSX · "+karnamehSheetNumber(
@@ -2510,128 +2554,128 @@ const properties=["display","box-sizing","direction","font-family","font-size","
 or","background-image","text-align","text-decoration","white-space","overflow-wrap","word-break","border-top","border-right","border-bottom","border-left","bord\
 er-radius","padding","margin","gap","row-gap","column-gap","flex-direction","flex-wrap","flex-grow","flex-shrink","flex-basis","align-items","align-content","al\
 ign-self","justify-content","grid-column","grid-row","list-style","font-variant-numeric"];const originals=[source,...source.querySelectorAll("*")];const clones=[
-copy,...copy.querySelectorAll("*")];originals.forEach((original,index)=>{if(original.closest(".karnameh-student-sheet,.report-session-disclosure,.periodic-karna\
-meh,.student-report-disclosure,.report-class-report,.report-class-attendance"))return;if(original.matches(".report-performance-label-full,.report-performance-la\
-bel-short,.report-performance-metric > small"))return;if(original.matches(".report-parent-performance caption")){clones[index].style.setProperty("display","none",
-"important");return}const target=clones[index],style=getComputedStyle(original);for(const property of properties)target.style.setProperty(property,style.getPropertyValue(
-property),"important");if(style.display==="grid"){const columns=style.gridTemplateColumns;target.style.setProperty("grid-template-columns",/^\d/.test(columns)&&
-columns.split(" ").every(value=>/^\d+(\.\d+)?px$/.test(value))?columns.split(" ").map(value=>"minmax(0, "+parseFloat(value)+"fr)").join(" "):columns,"important")}
-target.style.setProperty("print-color-adjust","exact","important");target.style.setProperty("-webkit-print-color-adjust","exact","important")});copy.style.setProperty(
-"break-inside","auto","important");copy.style.setProperty("margin","0","important");copy.style.setProperty("padding","0","important");copy.style.setProperty("bo\
-rder","0","important")}function prepareKarnamehPrint(copy){const originalHeader=copy.querySelector(".karnameh-report-heading");if(!originalHeader)return;const name=originalHeader.
-querySelector("h3")?.textContent||"",code=copy.dataset.karnamehCode||"—",archived=!!copy.querySelector(".karnameh-archived-tag"),context=[["مدرسه",copy.dataset.
-karnamehSchool],["کلاس",copy.dataset.karnamehClass],["سال تحصیلی",copy.dataset.karnamehYear]],header=document.createElement("header");header.className=
-"karnameh-print-header";header.innerHTML='<div class="karnameh-print-identity"><span class="karnameh-print-kind">کارنامهٔ تحصیلی</span><h2>'+esc(name)+
-"</h2><p>کد هنرجو: <bdi>"+esc(code)+"</bdi>"+(archived?' <span class="karnameh-print-archive">بایگانی</span>':"")+'</p></div><dl class="karnameh-p\
-rint-context">'+context.filter(([,value])=>value).map(([label,value])=>"<div><dt>"+esc(label)+"</dt><dd>"+esc(value)+"</dd></div>").join("")+"</dl>";originalHeader.
-replaceWith(header);copy.querySelector(".karnameh-student-meta")?.remove()}function prepareKarnamehUnitPrintTables(copy){const trimColumns=(row,start,end,fixed)=>{
-let position=0;for(const cell of[...row.cells].slice(fixed)){const next=position+cell.colSpan;if(next<=start||position>=end)cell.remove();position=next}};for(const table of copy.
-querySelectorAll("table.karnameh-unit-competency-table")){const headers=[...table.tHead?.rows[0]?.cells||[]].slice(1),count=headers.length;if(count<=5)continue;
-const section=table.closest(".karnameh-subject-section");if(!section)continue;const hierarchy=headers.map(cell=>({module:Number(cell.dataset.karnamehModulePosition),
-unit:Number(cell.dataset.karnamehUnitIndex)}));const hasHierarchy=hierarchy.every((group,index)=>Number.isInteger(group.module)&&group.module>=0&&Number.isInteger(
-group.unit)&&group.unit>=0&&(!index||group.module>=hierarchy[index-1].module));const sections=[];for(let start=0;start<count;){let end=Math.min(start+5,count);if(hasHierarchy&&
-end<count&&hierarchy[end-1].module===hierarchy[end].module){let boundary=end;while(boundary>start&&hierarchy[boundary-1].module===hierarchy[end].module)boundary--;
-if(boundary>start)end=boundary}const part=section.cloneNode(true),sheet=part.querySelector("table.karnameh-unit-competency-table");for(const[index,row]of[...sheet.
-tHead.rows].entries())trimColumns(row,start*3,end*3,index===0?1:0);for(const body of sheet.tBodies)for(const row of body.rows)trimColumns(row,start*3,end*3,1);for(const element of[
-part,sheet]){element.dataset.karnamehUnitStart=String(start+1);element.dataset.karnamehUnitEnd=String(end);element.dataset.karnamehUnitCount=String(end-start);if(hasHierarchy){
-element.dataset.karnamehModuleStart=String(hierarchy[start].module+1);element.dataset.karnamehModuleEnd=String(hierarchy[end-1].module+1)}}const heading=part.querySelector(
-".karnameh-subject-header h4");if(heading){let range="واحدهای "+karnamehSheetNumber(start+1)+" تا "+karnamehSheetNumber(end);if(hasHierarchy){const first=hierarchy[start],
-last=hierarchy[end-1];range=first.module===last.module?"پودمان "+karnamehSheetNumber(first.module+1):"پودمان‌های "+karnamehSheetNumber(first.module+
-1)+" تا "+karnamehSheetNumber(last.module+1);if(first.module===last.module&&(start>0&&hierarchy[start-1].module===first.module||end<count&&hierarchy[end].module===
-first.module))range+=end-start===1?" · واحد کار "+karnamehSheetNumber(first.unit+1):" · واحدهای "+karnamehSheetNumber(first.unit+1)+" تا "+karnamehSheetNumber(
-last.unit+1)}heading.textContent+=" · "+range}sections.push(part);start=end}section.replaceWith(...sections)}}function preparePrint(button){printAuthorization=
-null;document.getElementById("printRoot")?.remove();const modal=document.getElementById("modal"),isModal=button?button.closest("#modal"):!modal.classList.contains(
-"hidden");let source=isModal?document.getElementById("modalBody"):button?.closest(".report-document,#karnamehTabOutput,#periodicReportOutput")||button?.closest(
-".card")||document.getElementById("karnamehTabOutput")||document.getElementById("periodicReportOutput")||document.getElementById("app");if(!source)throw Error("\
-گزارشی برای چاپ انتخاب نشده است.");const copy=source.cloneNode(true);copy.querySelectorAll("[data-attendance-month]").forEach(body=>{body.
-dataset.monthVisible="true"});const periodic=source.matches(".periodic-document")||!!source.querySelector(".periodic-document");const karnameh=source.matches(".\
-karnameh-student-sheet");if(periodic){preservePeriodicAppearance(source,copy);const sections=source.querySelectorAll("details.periodic-karnameh"),copies=copy.querySelectorAll(
-"details.periodic-karnameh");sections.forEach((section,index)=>{const prepared=periodicKarnamehViews.get(section);if(!prepared)return;if(!prepared.validate())throw Error(
-"محدودهٔ کارنامه تغییر کرده است؛ گزارش را دوباره تهیه کنید.");copies[index].querySelector(".periodic-karnameh-sh\
-eet").innerHTML=prepared.view.renderAll()})}copy.querySelectorAll(".student-attendance-months").forEach(pager=>pager.remove());if(karnameh)prepareKarnamehPrint(
-copy);prepareKarnamehUnitPrintTables(copy);copy.querySelectorAll("details.report-class-group, details.report-class-attendance, details.report-session-disclosure\
-, details.report-session-compact, details.teaching-report-lesson-group, details.teaching-report-day, details.teaching-report-pending, details.periodic-karnameh,\
- details.student-report-disclosure").forEach(section=>{section.open=true;section.querySelector(".report-class-body, .report-class-attendance-body, .report-sessi\
-on-body, .report-session-content, .teaching-report-lesson-body, .teaching-report-day-body, .teaching-report-pending-body, .periodic-karnameh-body, .student-repo\
-rt-body")?.style.setProperty("display","block","important");const expanded=document.createElement("section");for(const attr of[...section.attributes])expanded.setAttribute(
-attr.name,attr.value);expanded.dataset.printExpanded="true";expanded.append(...section.childNodes);const summary=expanded.querySelector(":scope > summary");if(summary){
-const heading=document.createElement("header");for(const attr of[...summary.attributes])heading.setAttribute(attr.name,attr.value);heading.append(...summary.childNodes);
-summary.replaceWith(heading)}section.replaceWith(expanded)});copy.querySelectorAll("button,.no-print,form,script,select").forEach(x=>x.remove());copy.querySelectorAll(
-"input,textarea").forEach(input=>{const span=document.createElement("span");span.textContent=input.type==="checkbox"?input.checked?"بله":"خیر":input.value;
-input.replaceWith(span)});copy.querySelectorAll("*").forEach(el=>{for(const attr of[...el.attributes])if(attr.name.startsWith("on")||attr.name==="id")el.removeAttribute(
-attr.name);el.style.removeProperty("overflow");el.style.removeProperty("overflow-x");el.style.removeProperty("overflow-y");el.style.removeProperty("max-height");
-el.style.removeProperty("height")});const root=document.createElement("div");root.id="printRoot";if(karnameh)root.className="karnameh-print-root";root.innerHTML=
-periodic||karnameh?"":"<header><h1>گزارش مدرسه</h1><p>"+esc(workspace.year+" / "+workspace.term)+" · "+esc(new Date().toLocaleString("fa-IR"))+"</p><\
-/header>";root.append(copy);document.body.append(root);const columns=Math.max(0,...[...copy.querySelectorAll("tr")].map(tr=>[...tr.children].reduce((sum,cell)=>sum+
-(Number(cell.colSpan)||1),0)));document.getElementById("printPageStyle")?.remove();const style=document.createElement("style");style.id="printPageStyle";style.textContent=
-"@page { size: A4 "+(columns>8?"landscape":"portrait")+"; margin: 12mm; }";document.head.append(style);return root}async function printReport(button,{context,validate}={}){
-try{const expected=context||captureWorkspaceContext();const scope=!context&&typeof reportCopyScope==="function"?reportCopyScope():null;const sourceConnection=typeof connection===
-"undefined"?null:connection;await document.fonts?.ready;await flushDrafts({strict:true});await writer.catch(()=>{});if(!fileMode)await assertReportSnapshot(expected);
-if(button?.isConnected===false||sourceConnection&&connection!==sourceConnection||scope!==null&&reportCopyScope()!==scope)throw Error("صفحه یا محدودهٔ گزارش تغیی\
-ر کرد؛ گزارش را دوباره برای چاپ انتخاب کنید.");if(validate&&!validate())throw Error("محدوده یا متن گزارش تغییر کرده است؛ گزار\
-ش را دوباره تهیه کنید.");preparePrint(button);printAuthorization=expected;if(!globalThis.__EDU_PRINT_TEST__)window.print();return true}catch(error){
-if(context)throw error;handleError(error);return false}}function reportCopyScope(){return JSON.stringify({navigation:state,student:karnamehFilter,session:currentSessionId})}
-async function copyReportV24(buildText,button,formatHTML){const origin=workspace?.id,sourceConnection=connection,scope=reportCopyScope();const ensureCurrent=()=>{
-if(!fileMode)assertWorkspaceReadable();else if(!ready||blocked||periodLoading||resetBusy||connectionRetired||db.settings.password&&!isAuthenticated)throw Error(
-"اطلاعات برای تهیهٔ گزارش آماده نیست.");if(workspace?.id!==origin||connection!==sourceConnection||reportCopyScope()!==scope||button?.
-isConnected===false)throw Error("صفحه یا محدودهٔ گزارش تغییر کرد؛ گزارش را دوباره تهیه کنید.")};try{ensureCurrent();
-const snapshot=fileMode?null:await prepareReportSnapshot();ensureCurrent();const text=buildText(snapshot?.data||db);if(typeof text!=="string"||!text.length)return false;
-const html=formatHTML?formatHTML(text):void 0;if(snapshot)await assertReportSnapshot(snapshot.context);ensureCurrent();copyToClipboard(text,button,html);return true}catch(error){
-handleError(error);return false}}const STUDENT_CSV_MAX_ROWS=500;function studentCSVLimitError(){return Error("هر فایل ورود هنرجویان می‌تواند حداکثر ۵۰۰ ردیف داش\
-ته باشد؛ فایل را به بخش‌های کوچک‌تر تقسیم و هر بخش را در کلاس مربوط وارد کنید.")}function assertStudentCSVRows(rows){
-if(!Array.isArray(rows)||rows.length>STUDENT_CSV_MAX_ROWS)throw studentCSVLimitError()}function csvPlan(text,c){let rows;try{rows=parseCSV(text,{maxRows:STUDENT_CSV_MAX_ROWS+
-1})}catch(error){if(error.code==="CSV_ROW_LIMIT")throw studentCSVLimitError();throw error}if(rows.length<2)throw Error("فایل باید سرستون و دست‌کم یک ردیف داشته \
-باشد.");const headers=rows[0].map(normalizedName),nameColumns=headers.flatMap((x,index)=>x.includes("نام")?[index]:[]),codeColumns=headers.flatMap((x,index)=>x===
-"کد"||x.includes("کد")&&(x.includes("دانش")||x.includes("هنرجو"))?[index]:[]);if(!nameColumns.length)throw Error("ستون نام یافت نشد.");
-if(nameColumns.length>1||codeColumns.length>1)throw Error("ستون نام یا کد مبهم است؛ برای هرکدام فقط یک ستون در فایل نگه دارید.");
-const nameIndex=nameColumns[0],codeIndex=codeColumns[0]??-1,known=knownStudents(c),existingCodes=new Map,existingNames=new Set(known.map(st=>normalizedName(st.name))),
-activeIds=new Set(c.students.map(st=>st.id));for(const student of known)if(student.code&&!existingCodes.has(student.code))existingCodes.set(student.code,student);
-const codes=new Set,names=new Set,plan=[];for(let i=1;i<rows.length;i++){const row=rows[i];if(row.length!==headers.length)throw Error("تعداد ستون ردیف "+
-(i+1)+" معتبر نیست.");const name=normalizedName(row[nameIndex]),code=codeIndex<0?"":asciiDigits(row[codeIndex]);if(row.every(cell=>!String(cell).trim()))
-continue;if(name.startsWith("مثال:"))continue;try{studentIdentity(name,code)}catch(error){throw Error("ردیف "+(i+1)+": "+error.message,{cause:error})}if(code&&
-codes.has(code))throw Error("کد "+code+" در فایل تکراری است.");if(code)codes.add(code);const exact=code?existingCodes.get(code):null,sameName=existingNames.
-has(name)||names.has(name);plan.push({row:i+1,name,code,existingId:exact?.id||null,archived:exact?!activeIds.has(exact.id):false,duplicate:!exact&&sameName,choice:exact?
-"skip":sameName?"skip":"add"});names.add(name)}return plan}function csvPreviewHtml(plan,c,filename){assertStudentCSVRows(plan);const fresh=plan.filter(row=>row.
-choice==="add").length;return'<form id="studentCSVEditor" class="record-editor csv-preview-editor" data-review-mode="none" data-workspace-submit="commit-csv" da\
-ta-mutating="1"><div class="csv-preview-context"><strong><bdi>'+esc(c.name)+"</bdi></strong><span><bdi>"+esc(filename||"فایل CSV")+'</bdi></span></div><div \
-class="csv-preview-summary"><span><strong>'+plan.length.toLocaleString("fa-IR")+"</strong> ردیف</span><span><strong>"+fresh.toLocaleString("fa-IR")+"</stron\
-g> آمادهٔ افزودن</span><span><strong>"+(plan.length-fresh).toLocaleString("fa-IR")+'</strong> نیازمند بررسی</span></div><p class="csv-preview-help">\
-کدهای موجود و افراد هم‌نام خودکار اضافه یا ادغام نمی‌شوند؛ تصمیم هر ردیف را بررسی کنید.</p><ol class="csv-preview-list">'+
-plan.map((row,index)=>'<li class="csv-preview-row"><div class="csv-row-identity"><span class="csv-row-number">'+row.row.toLocaleString("fa-IR")+"</span><div><st\
-rong><bdi>"+esc(row.name)+"</bdi></strong><small>کد: <bdi>"+esc(row.code||"ثبت نشده")+'</bdi></small></div></div><span class="csv-row-status '+(row.choice===
-"add"?"is-new":"needs-review")+'">'+(row.existingId?row.archived?"کد موجود در بایگانی":"کد موجود در کلاس":row.duplicate?"هم‌نام؛ بر\
-رسی شود":"هنرجوی جدید")+'</span><label class="csv-row-decision" for="csvDecision'+index+'"><span>تصمیم برای این ردیف</span><select id="csvDecisi\
-on'+index+'" data-csv-row="'+index+'"><option value="skip" '+(row.choice==="skip"?"selected":"")+">ثبت نشود</option>"+(!row.existingId?'<option value="ad\
-d" '+(row.choice==="add"?"selected":"")+">"+(row.duplicate?"افزودن به‌عنوان فرد مستقل":"افزودن هنرجو")+"</option>":!row.archived?
-'<option value="update">اصلاح نام صاحب این کد</option>':"")+"</select></label></li>").join("")+'</ol><p id="operationError" role="alert"></p><d\
-iv class="record-editor-actions"><button type="submit">ثبت موارد انتخاب‌شده</button><button type="button" class="ghost" data-workspace-action="close">انصراف</bu\
-tton></div></form>'}let csvReading=false;async function csvImportV24(e){if(csvReading)return;const file=e.target.files[0];if(!file)return;csvReading=true;const panel=document.
-querySelector(".student-import");const button=panel?.querySelector('[data-legacy-click="ui-school-class:18"]');const status2=panel?.querySelector(".csv-import-s\
-tatus");const errorBox=panel?.querySelector(".csv-import-error");if(button)setControlLock(button,"csv-reading",true);if(panel)panel.setAttribute("aria-busy","tr\
-ue");if(status2)status2.textContent="در حال بررسی فایل…";if(errorBox)errorBox.textContent="";const origin={workspace:workspace?.id,connection,schoolId:state.
-schoolId,classId:state.classId,revision:workspace?.revision};try{assertEntityWritable();await flushDrafts({strict:true});await writer.catch(()=>{});assertEntityWritable();
-if(origin.workspace!==workspace.id||origin.connection!==connection||origin.schoolId!==state.schoolId||origin.classId!==state.classId)throw Error("کلاس یا ترم تغ\
-ییر کرده است؛ فایل را دوباره انتخاب کنید.");origin.revision=workspace.revision;if(file.size>5*1024*1024)throw Error("حداکثر حجم\
- CSV پنج مگابایت است.");const c=getClassObj(state.schoolId,state.classId);if(!c)throw Error("کلاس انتخاب نشده است.");const text=await file.
-text();await writer.catch(()=>{});assertEntityWritable();if(origin.workspace!==workspace.id||origin.connection!==connection||origin.schoolId!==state.schoolId||origin.
-classId!==state.classId||origin.revision!==workspace.revision)throw Error("کلاس، ترم یا اطلاعات تغییر کرده است؛ فایل را دوباره انتخاب کنید.");
-const plan=csvPlan(text,getClassObj(origin.schoolId,origin.classId));if(!plan.length)throw Error("فایل ردیف قابل ثبت ندارد.");const opened=showModal(
-"پیش‌نمایش ورود دانش‌آموزان",csvPreviewHtml(plan,c,file.name));if(opened!==false){pendingCSV={...origin,plan};rememberRecordEditor()}}catch(error){
-if(errorBox?.isConnected&&origin.workspace===workspace?.id&&origin.classId===state.classId){panel.open=true;errorBox.textContent=error.message||String(error)}else
-handleError(error)}finally{csvReading=false;if(button)setControlLock(button,"csv-reading",false);if(panel)panel.removeAttribute("aria-busy");if(status2)status2.
-textContent="";e.target.value=""}}let csvSaving=false;async function commitCSV(){if(csvSaving)return false;const form=document.querySelector("#modal:not(.hidden\
-) #studentCSVEditor");if(!form)return false;csvSaving=true;const context=pendingCSV;const sourceConnection=connection;const choices=[...form.querySelectorAll("[\
-data-csv-row]")].map(el=>el.value);const finish=beginRecordEditorSave(form);try{const check=()=>{assertEntityWritable();if(!context||pendingCSV!==context||connection!==
-sourceConnection||context.connection&&context.connection!==connection||context.workspace!==workspace.id||context.revision!==workspace.revision||context.schoolId!==
-state.schoolId||context.classId!==state.classId)throw Error("کلاس، ترم یا اطلاعات تغییر کرده است؛ پیش‌نمایش را دوباره بسازید.");
-const c2=getClassObj(context.schoolId,context.classId);if(!c2)throw Error("کلاس دیگر وجود ندارد.");return c2};check();assertStudentCSVRows(context.
-plan);await flushDrafts({strict:true});await writer.catch(()=>{});const c=check(),additions=[],updates=[];const codes=new Set(knownStudents(c).map(st=>st.code).
-filter(Boolean));const activeById=new Map(c.students.map(student=>[student.id,student]));context.plan.forEach((row,i)=>{const choice=choices[i];if(choice==="ski\
-p")return;const identity=studentIdentity(row.name,row.code);if(choice==="add"&&!row.existingId){if(identity.code&&codes.has(identity.code))throw Error("کد هنرجو\
- در کلاس تکراری است: "+identity.code);if(identity.code)codes.add(identity.code);additions.push({id:uid(),...identity})}else if(choice==="update"&&
-row.existingId&&!row.archived){const student=activeById.get(row.existingId);if(!student||student.code!==identity.code)throw Error("هویت هنرجوی مقصد تغییر کرده ا\
-ست؛ فایل را دوباره بررسی کنید.");if(student.name!==identity.name||student.recovered)updates.push({student,identity})}else throw Error("ت\
-صمیم ردیف "+row.row+" معتبر نیست.")});if(!additions.length&&!updates.length)throw Error("تغییری برای ثبت انتخاب نشده است.");
+copy,...copy.querySelectorAll("*")];originals.forEach((original,index)=>{if(original.closest(".karnameh-student-sheet,.karnameh-class-lesson,.report-session-dis\
+closure,.periodic-karnameh,.student-report-disclosure,.report-class-report,.report-class-attendance"))return;if(original.matches(".report-performance-label-full\
+,.report-performance-label-short,.report-performance-metric > small"))return;if(original.matches(".report-parent-performance caption")){clones[index].style.setProperty(
+"display","none","important");return}const target=clones[index],style=getComputedStyle(original);for(const property of properties)target.style.setProperty(property,
+style.getPropertyValue(property),"important");if(style.display==="grid"){const columns=style.gridTemplateColumns;target.style.setProperty("grid-template-columns",
+/^\d/.test(columns)&&columns.split(" ").every(value=>/^\d+(\.\d+)?px$/.test(value))?columns.split(" ").map(value=>"minmax(0, "+parseFloat(value)+"fr)").join(" "):
+columns,"important")}target.style.setProperty("print-color-adjust","exact","important");target.style.setProperty("-webkit-print-color-adjust","exact","important")});
+copy.style.setProperty("break-inside","auto","important");copy.style.setProperty("margin","0","important");copy.style.setProperty("padding","0","important");copy.
+style.setProperty("border","0","important")}function prepareKarnamehPrint(copy){const originalHeader=copy.querySelector(".karnameh-report-heading");if(!originalHeader)
+return;const name=originalHeader.querySelector("h3")?.textContent||"",code=copy.dataset.karnamehCode||"—",archived=!!copy.querySelector(".karnameh-archived-ta\
+g"),context=[["مدرسه",copy.dataset.karnamehSchool],["کلاس",copy.dataset.karnamehClass],["سال تحصیلی",copy.dataset.karnamehYear]],header=document.
+createElement("header");header.className="karnameh-print-header";header.innerHTML='<div class="karnameh-print-identity"><span class="karnameh-print-kind">کارنام\
+هٔ تحصیلی</span><h2>'+esc(name)+"</h2><p>کد هنرجو: <bdi>"+esc(code)+"</bdi>"+(archived?' <span class="karnameh-print-archive">بایگانی</span>':
+"")+'</p></div><dl class="karnameh-print-context">'+context.filter(([,value])=>value).map(([label,value])=>"<div><dt>"+esc(label)+"</dt><dd>"+esc(value)+"</dd><\
+/div>").join("")+"</dl>";originalHeader.replaceWith(header);copy.querySelector(".karnameh-student-meta")?.remove()}function prepareKarnamehUnitPrintTables(copy){
+const trimColumns=(row,start,end,fixed)=>{let position=0;for(const cell of[...row.cells].slice(fixed)){const next=position+cell.colSpan;if(next<=start||position>=
+end)cell.remove();position=next}};for(const table of copy.querySelectorAll("table.karnameh-unit-competency-table")){const headers=[...table.tHead?.rows[0]?.cells||
+[]].slice(1),count=headers.length;if(count<=5)continue;const section=table.closest(".karnameh-subject-section");if(!section)continue;const hierarchy=headers.map(
+cell=>({module:Number(cell.dataset.karnamehModulePosition),unit:Number(cell.dataset.karnamehUnitIndex)}));const hasHierarchy=hierarchy.every((group,index)=>Number.
+isInteger(group.module)&&group.module>=0&&Number.isInteger(group.unit)&&group.unit>=0&&(!index||group.module>=hierarchy[index-1].module));const sections=[];for(let start=0;start<
+count;){let end=Math.min(start+5,count);if(hasHierarchy&&end<count&&hierarchy[end-1].module===hierarchy[end].module){let boundary=end;while(boundary>start&&hierarchy[boundary-
+1].module===hierarchy[end].module)boundary--;if(boundary>start)end=boundary}const part=section.cloneNode(true),sheet=part.querySelector("table.karnameh-unit-com\
+petency-table");for(const[index,row]of[...sheet.tHead.rows].entries())trimColumns(row,start*3,end*3,index===0?1:0);for(const body of sheet.tBodies)for(const row of body.
+rows)trimColumns(row,start*3,end*3,1);for(const element of[part,sheet]){element.dataset.karnamehUnitStart=String(start+1);element.dataset.karnamehUnitEnd=String(
+end);element.dataset.karnamehUnitCount=String(end-start);if(hasHierarchy){element.dataset.karnamehModuleStart=String(hierarchy[start].module+1);element.dataset.
+karnamehModuleEnd=String(hierarchy[end-1].module+1)}}const heading=part.querySelector(".karnameh-subject-header h4");if(heading){let range="واحدهای "+karnamehSheetNumber(
+start+1)+" تا "+karnamehSheetNumber(end);if(hasHierarchy){const first=hierarchy[start],last=hierarchy[end-1];range=first.module===last.module?"پودمان "+
+karnamehSheetNumber(first.module+1):"پودمان‌های "+karnamehSheetNumber(first.module+1)+" تا "+karnamehSheetNumber(last.module+1);if(first.module===last.
+module&&(start>0&&hierarchy[start-1].module===first.module||end<count&&hierarchy[end].module===first.module))range+=end-start===1?" · واحد کار "+karnamehSheetNumber(
+first.unit+1):" · واحدهای "+karnamehSheetNumber(first.unit+1)+" تا "+karnamehSheetNumber(last.unit+1)}heading.textContent+=" · "+range}sections.push(
+part);start=end}section.replaceWith(...sections)}}function preparePrint(button){printAuthorization=null;document.getElementById("printRoot")?.remove();const modal=document.
+getElementById("modal"),isModal=button?button.closest("#modal"):!modal.classList.contains("hidden");let source=isModal?document.getElementById("modalBody"):button?.
+closest(".report-document,#karnamehTabOutput,#periodicReportOutput")||button?.closest(".card")||document.getElementById("karnamehTabOutput")||document.getElementById(
+"periodicReportOutput")||document.getElementById("app");if(!source)throw Error("گزارشی برای چاپ انتخاب نشده است.");const copy=source.cloneNode(
+true);copy.querySelectorAll("[data-attendance-month]").forEach(body=>{body.dataset.monthVisible="true"});const periodic=source.matches(".periodic-document")||!!source.
+querySelector(".periodic-document");const karnameh=source.matches(".karnameh-student-sheet");if(periodic){preservePeriodicAppearance(source,copy);const sections=source.
+querySelectorAll("details.periodic-karnameh"),copies=copy.querySelectorAll("details.periodic-karnameh");sections.forEach((section,index)=>{const prepared=periodicKarnamehViews.
+get(section);if(!prepared)return;if(!prepared.validate())throw Error("محدودهٔ کارنامه تغییر کرده است؛ گزارش را دوباره تهیه کنید.");
+copies[index].querySelector(".periodic-karnameh-sheet").innerHTML=prepared.view.renderAll()})}copy.querySelectorAll(".student-attendance-months").forEach(pager=>pager.
+remove());if(karnameh)prepareKarnamehPrint(copy);prepareKarnamehUnitPrintTables(copy);copy.querySelectorAll("details.report-class-group, details.report-class-at\
+tendance, details.report-session-disclosure, details.report-session-compact, details.teaching-report-lesson-group, details.teaching-report-day, details.teaching\
+-report-pending, details.periodic-karnameh, details.student-report-disclosure").forEach(section=>{section.open=true;section.querySelector(".report-class-body, .\
+report-class-attendance-body, .report-session-body, .report-session-content, .teaching-report-lesson-body, .teaching-report-day-body, .teaching-report-pending-b\
+ody, .periodic-karnameh-body, .student-report-body")?.style.setProperty("display","block","important");const expanded=document.createElement("section");for(const attr of[
+...section.attributes])expanded.setAttribute(attr.name,attr.value);expanded.dataset.printExpanded="true";expanded.append(...section.childNodes);const summary=expanded.
+querySelector(":scope > summary");if(summary){const heading=document.createElement("header");for(const attr of[...summary.attributes])heading.setAttribute(attr.
+name,attr.value);heading.append(...summary.childNodes);summary.replaceWith(heading)}section.replaceWith(expanded)});copy.querySelectorAll("button,.no-print,form\
+,script,select").forEach(x=>x.remove());copy.querySelectorAll("input,textarea").forEach(input=>{const span=document.createElement("span");span.textContent=input.
+type==="checkbox"?input.checked?"بله":"خیر":input.value;input.replaceWith(span)});copy.querySelectorAll("*").forEach(el=>{for(const attr of[...el.attributes])
+if(attr.name.startsWith("on")||attr.name==="id")el.removeAttribute(attr.name);el.style.removeProperty("overflow");el.style.removeProperty("overflow-x");el.style.
+removeProperty("overflow-y");el.style.removeProperty("max-height");el.style.removeProperty("height")});const root=document.createElement("div");root.id="printRo\
+ot";if(karnameh)root.className="karnameh-print-root";root.innerHTML=periodic||karnameh?"":"<header><h1>گزارش مدرسه</h1><p>"+esc(workspace.year+" / "+workspace.
+term)+" · "+esc(new Date().toLocaleString("fa-IR"))+"</p></header>";root.append(copy);document.body.append(root);const columns=Math.max(0,...[...copy.querySelectorAll(
+"tr")].map(tr=>[...tr.children].reduce((sum,cell)=>sum+(Number(cell.colSpan)||1),0)));document.getElementById("printPageStyle")?.remove();const style=document.createElement(
+"style");style.id="printPageStyle";style.textContent="@page { size: A4 "+(columns>8?"landscape":"portrait")+"; margin: 12mm; }";document.head.append(style);return root}
+async function printReport(button,{context,validate}={}){try{const expected=context||captureWorkspaceContext();const scope=!context&&typeof reportCopyScope==="f\
+unction"?reportCopyScope():null;const sourceConnection=typeof connection==="undefined"?null:connection;await document.fonts?.ready;await flushDrafts({strict:true});
+await writer.catch(()=>{});if(!fileMode)await assertReportSnapshot(expected);if(button?.isConnected===false||sourceConnection&&connection!==sourceConnection||scope!==
+null&&reportCopyScope()!==scope)throw Error("صفحه یا محدودهٔ گزارش تغییر کرد؛ گزارش را دوباره برای چاپ انتخاب کنید.");
+if(validate&&!validate())throw Error("محدوده یا متن گزارش تغییر کرده است؛ گزارش را دوباره تهیه کنید.");preparePrint(
+button);printAuthorization=expected;if(!globalThis.__EDU_PRINT_TEST__)window.print();return true}catch(error){if(context)throw error;handleError(error);return false}}
+function reportCopyScope(){return JSON.stringify({navigation:state,student:karnamehFilter,session:currentSessionId})}async function copyReportV24(buildText,button,formatHTML){
+const origin=workspace?.id,sourceConnection=connection,scope=reportCopyScope();const ensureCurrent=()=>{if(!fileMode)assertWorkspaceReadable();else if(!ready||blocked||
+periodLoading||resetBusy||connectionRetired||db.settings.password&&!isAuthenticated)throw Error("اطلاعات برای تهیهٔ گزارش آماده نیست.");
+if(workspace?.id!==origin||connection!==sourceConnection||reportCopyScope()!==scope||button?.isConnected===false)throw Error("صفحه یا محدودهٔ گزارش تغییر کرد؛ گ\
+زارش را دوباره تهیه کنید.")};try{ensureCurrent();const snapshot=fileMode?null:await prepareReportSnapshot();ensureCurrent();const text=buildText(
+snapshot?.data||db);if(typeof text!=="string"||!text.length)return false;const html=formatHTML?formatHTML(text):void 0;if(snapshot)await assertReportSnapshot(snapshot.
+context);ensureCurrent();copyToClipboard(text,button,html);return true}catch(error){handleError(error);return false}}const STUDENT_CSV_MAX_ROWS=500;function studentCSVLimitError(){
+return Error("هر فایل ورود هنرجویان می‌تواند حداکثر ۵۰۰ ردیف داشته باشد؛ فایل را به بخش‌های کوچک‌تر تقسیم و هر بخش را در کلاس مربوط وارد کنید.")}
+function assertStudentCSVRows(rows){if(!Array.isArray(rows)||rows.length>STUDENT_CSV_MAX_ROWS)throw studentCSVLimitError()}function csvPlan(text,c){let rows;try{
+rows=parseCSV(text,{maxRows:STUDENT_CSV_MAX_ROWS+1})}catch(error){if(error.code==="CSV_ROW_LIMIT")throw studentCSVLimitError();throw error}if(rows.length<2)throw Error(
+"فایل باید سرستون و دست‌کم یک ردیف داشته باشد.");const headers=rows[0].map(normalizedName),nameColumns=headers.flatMap((x,index)=>x.
+includes("نام")?[index]:[]),codeColumns=headers.flatMap((x,index)=>x==="کد"||x.includes("کد")&&(x.includes("دانش")||x.includes("هنرجو"))?[index]:
+[]);if(!nameColumns.length)throw Error("ستون نام یافت نشد.");if(nameColumns.length>1||codeColumns.length>1)throw Error("ستون نام یا کد مبهم است؛ ب\
+رای هرکدام فقط یک ستون در فایل نگه دارید.");const nameIndex=nameColumns[0],codeIndex=codeColumns[0]??-1,known=knownStudents(c),existingCodes=new Map,
+existingNames=new Set(known.map(st=>normalizedName(st.name))),activeIds=new Set(c.students.map(st=>st.id));for(const student of known)if(student.code&&!existingCodes.
+has(student.code))existingCodes.set(student.code,student);const codes=new Set,names=new Set,plan=[];for(let i=1;i<rows.length;i++){const row=rows[i];if(row.length!==
+headers.length)throw Error("تعداد ستون ردیف "+(i+1)+" معتبر نیست.");const name=normalizedName(row[nameIndex]),code=codeIndex<0?"":asciiDigits(
+row[codeIndex]);if(row.every(cell=>!String(cell).trim()))continue;if(name.startsWith("مثال:"))continue;try{studentIdentity(name,code)}catch(error){throw Error(
+"ردیف "+(i+1)+": "+error.message,{cause:error})}if(code&&codes.has(code))throw Error("کد "+code+" در فایل تکراری است.");if(code)codes.add(code);
+const exact=code?existingCodes.get(code):null,sameName=existingNames.has(name)||names.has(name);plan.push({row:i+1,name,code,existingId:exact?.id||null,archived:exact?
+!activeIds.has(exact.id):false,duplicate:!exact&&sameName,choice:exact?"skip":sameName?"skip":"add"});names.add(name)}return plan}function csvPreviewHtml(plan,c,filename){
+assertStudentCSVRows(plan);const fresh=plan.filter(row=>row.choice==="add").length;return'<form id="studentCSVEditor" class="record-editor csv-preview-editor" d\
+ata-review-mode="none" data-workspace-submit="commit-csv" data-mutating="1"><div class="csv-preview-context"><strong><bdi>'+esc(c.name)+"</bdi></strong><span><b\
+di>"+esc(filename||"فایل CSV")+'</bdi></span></div><div class="csv-preview-summary"><span><strong>'+plan.length.toLocaleString("fa-IR")+"</strong> ردیف</spa\
+n><span><strong>"+fresh.toLocaleString("fa-IR")+"</strong> آمادهٔ افزودن</span><span><strong>"+(plan.length-fresh).toLocaleString("fa-IR")+'</strong\
+> نیازمند بررسی</span></div><p class="csv-preview-help">کدهای موجود و افراد هم‌نام خودکار اضافه یا ادغام نمی‌شوند؛ تصمیم هر ردیف را بررسی کنید.</p><ol class="cs\
+v-preview-list">'+plan.map((row,index)=>'<li class="csv-preview-row"><div class="csv-row-identity"><span class="csv-row-number">'+row.row.toLocaleString("fa-IR")+
+"</span><div><strong><bdi>"+esc(row.name)+"</bdi></strong><small>کد: <bdi>"+esc(row.code||"ثبت نشده")+'</bdi></small></div></div><span class="csv-row-s\
+tatus '+(row.choice==="add"?"is-new":"needs-review")+'">'+(row.existingId?row.archived?"کد موجود در بایگانی":"کد موجود در کلاس":row.
+duplicate?"هم‌نام؛ بررسی شود":"هنرجوی جدید")+'</span><label class="csv-row-decision" for="csvDecision'+index+'"><span>تصمیم برای این ر\
+دیف</span><select id="csvDecision'+index+'" data-csv-row="'+index+'"><option value="skip" '+(row.choice==="skip"?"selected":"")+">ثبت نشود</option>"+(!row.
+existingId?'<option value="add" '+(row.choice==="add"?"selected":"")+">"+(row.duplicate?"افزودن به‌عنوان فرد مستقل":"افزودن هنرجو")+
+"</option>":!row.archived?'<option value="update">اصلاح نام صاحب این کد</option>':"")+"</select></label></li>").join("")+'</ol><p id="operation\
+Error" role="alert"></p><div class="record-editor-actions"><button type="submit">ثبت موارد انتخاب‌شده</button><button type="button" class="ghost" data-workspace\
+-action="close">انصراف</button></div></form>'}let csvReading=false;async function csvImportV24(e){if(csvReading)return;const file=e.target.files[0];if(!file)
+return;csvReading=true;const panel=document.querySelector(".student-import");const button=panel?.querySelector('[data-legacy-click="ui-school-class:18"]');const status2=panel?.
+querySelector(".csv-import-status");const errorBox=panel?.querySelector(".csv-import-error");if(button)setControlLock(button,"csv-reading",true);if(panel)panel.
+setAttribute("aria-busy","true");if(status2)status2.textContent="در حال بررسی فایل…";if(errorBox)errorBox.textContent="";const origin={workspace:workspace?.
+id,connection,schoolId:state.schoolId,classId:state.classId,revision:workspace?.revision};try{assertEntityWritable();await flushDrafts({strict:true});await writer.
+catch(()=>{});assertEntityWritable();if(origin.workspace!==workspace.id||origin.connection!==connection||origin.schoolId!==state.schoolId||origin.classId!==state.
+classId)throw Error("کلاس یا ترم تغییر کرده است؛ فایل را دوباره انتخاب کنید.");origin.revision=workspace.revision;if(file.
+size>5*1024*1024)throw Error("حداکثر حجم CSV پنج مگابایت است.");const c=getClassObj(state.schoolId,state.classId);if(!c)throw Error("کلاس \
+انتخاب نشده است.");const text=await file.text();await writer.catch(()=>{});assertEntityWritable();if(origin.workspace!==workspace.id||origin.connection!==
+connection||origin.schoolId!==state.schoolId||origin.classId!==state.classId||origin.revision!==workspace.revision)throw Error("کلاس، ترم یا اطلاعات تغییر کرده \
+است؛ فایل را دوباره انتخاب کنید.");const plan=csvPlan(text,getClassObj(origin.schoolId,origin.classId));if(!plan.length)throw Error("ف\
+ایل ردیف قابل ثبت ندارد.");const opened=showModal("پیش‌نمایش ورود دانش‌آموزان",csvPreviewHtml(plan,c,file.name));if(opened!==
+false){pendingCSV={...origin,plan};rememberRecordEditor()}}catch(error){if(errorBox?.isConnected&&origin.workspace===workspace?.id&&origin.classId===state.classId){
+panel.open=true;errorBox.textContent=error.message||String(error)}else handleError(error)}finally{csvReading=false;if(button)setControlLock(button,"csv-reading",
+false);if(panel)panel.removeAttribute("aria-busy");if(status2)status2.textContent="";e.target.value=""}}let csvSaving=false;async function commitCSV(){if(csvSaving)
+return false;const form=document.querySelector("#modal:not(.hidden) #studentCSVEditor");if(!form)return false;csvSaving=true;const context=pendingCSV;const sourceConnection=connection;
+const choices=[...form.querySelectorAll("[data-csv-row]")].map(el=>el.value);const finish=beginRecordEditorSave(form);try{const check=()=>{assertEntityWritable();
+if(!context||pendingCSV!==context||connection!==sourceConnection||context.connection&&context.connection!==connection||context.workspace!==workspace.id||context.
+revision!==workspace.revision||context.schoolId!==state.schoolId||context.classId!==state.classId)throw Error("کلاس، ترم یا اطلاعات تغییر کرده است؛ پیش‌نمایش را\
+ دوباره بسازید.");const c2=getClassObj(context.schoolId,context.classId);if(!c2)throw Error("کلاس دیگر وجود ندارد.");return c2};check();
+assertStudentCSVRows(context.plan);await flushDrafts({strict:true});await writer.catch(()=>{});const c=check(),additions=[],updates=[];const codes=new Set(knownStudents(
+c).map(st=>st.code).filter(Boolean));const activeById=new Map(c.students.map(student=>[student.id,student]));context.plan.forEach((row,i)=>{const choice=choices[i];
+if(choice==="skip")return;const identity=studentIdentity(row.name,row.code);if(choice==="add"&&!row.existingId){if(identity.code&&codes.has(identity.code))throw Error(
+"کد هنرجو در کلاس تکراری است: "+identity.code);if(identity.code)codes.add(identity.code);additions.push({id:uid(),...identity})}else if(choice===
+"update"&&row.existingId&&!row.archived){const student=activeById.get(row.existingId);if(!student||student.code!==identity.code)throw Error("هویت هنرجوی مقصد تغ\
+ییر کرده است؛ فایل را دوباره بررسی کنید.");if(student.name!==identity.name||student.recovered)updates.push({student,identity})}else
+throw Error("تصمیم ردیف "+row.row+" معتبر نیست.")});if(!additions.length&&!updates.length)throw Error("تغییری برای ثبت انتخاب نشده است.");
 freezeClassRosters(c);for(const{student,identity}of updates)applyStudentIdentity(c,student,identity);for(const student of additions)c.students.push(student);await saveDBV24(
 {action:"ورود CSV: "+additions.length+" افزوده، "+updates.length+" اصلاح"});if(pendingCSV!==context||connection!==sourceConnection||workspace.id!==
 context.workspace||state.schoolId!==context.schoolId||state.classId!==context.classId||periodLoading||resetBusy||connectionRetired)return true;finish();rememberRecordEditor();

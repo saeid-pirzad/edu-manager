@@ -61,24 +61,26 @@ merged.poudmans.find(p=>p.id===m.id)?.podScores,st.id);return{id:m.id,name:m.nam
 c??null,final:m.final??null,threshold:m.threshold??null,complete:m.complete,passed:m.passed,reason:m.reason||""}})})}}}return rows}return Object.freeze({calcV24,
 assessmentWeights,assessmentResult,assertCompatibleTermLessons,assertAnnualLessonCompatibility,annualGradeRows,annualModularLesson,annualModularUnitRows,annualTechnicalRows})}})(
 globalThis);"use strict";globalThis.EduKarnamehExcel=function({grades:EduReportGrades,annualGradeRows,annualModularLesson,annualTechnicalRows,assertAnnualLessonCompatibility,
-assessmentWeights,finalText,lessons:karnamehLessons,students:karnamehReportStudents,ownScoreRecord}){function sheets({parts=[],schoolId,classroom,studentId="",year,
-generatedAt}={}){if(!year||!schoolId||!classroom?.id)throw Error("برای دریافت اکسل، سال تحصیلی، مدرسه و کلاس را انتخاب کنید.");
+assessmentWeights,finalText,lessons:karnamehLessons,students:karnamehReportStudents,ownScoreRecord}){function sheets({parts=[],schoolId,classroom,studentId="",lessonId="",
+year,generatedAt}={}){if(!year||!schoolId||!classroom?.id)throw Error("برای دریافت اکسل، سال تحصیلی، مدرسه و کلاس را انتخاب کنید.");
 const scoped=parts.filter(part=>part.period?.year===year&&["اول","دوم"].includes(part.period.term));if(new Set(scoped.map(part=>part.period.term)).size!==
 scoped.length)throw Error("اطلاعات نوبت‌های سال تکراری است؛ کارنامه را دوباره باز کنید.");const locate=part=>part.
 data.schools.find(school2=>school2.id===schoolId),school=scoped.map(locate).find(item=>item?.classes.some(c=>c.id===classroom.id));if(!school)throw Error("کلاس \
 در مدرسه و سال تحصیلی انتخاب‌شده موجود نیست.");const prepared=new Date(generatedAt);if(!Number.isFinite(prepared.getTime()))
 throw Error("زمان تهیهٔ اکسل معتبر نیست.");const students=karnamehReportStudents(classroom).filter(student=>!studentId||student.id===studentId);
 if(studentId&&!students.length)throw Error("هنرجو در کلاس انتخاب‌شده موجود نیست.");assertAnnualLessonCompatibility(scoped,schoolId,
-classroom.id);const lessons=karnamehLessons(scoped,schoolId,classroom),teachers=[...new Set(lessons.map(lesson=>String(lesson.teacher||"").trim()).filter(Boolean))],
-active=new Set(classroom.students.map(student=>student.id)),member=student=>active.has(student.id)?"فعال":"بایگانی",finite=value=>typeof value==="num\
-ber"&&Number.isFinite(value)?value:null,result=value=>{if(value?.complete!==true||finite(value.final)===null)return null;const display=finalText(value);return display===
-value.final.toFixed(2)?value.final:display},status=value=>value?.complete!==true?"ناقص":value.passed===false?"نیازمند جبران":value.passed===true?
-"قبول":"تکمیل",identity=(student,lesson)=>[String(student.code??""),student.name,member(student),lesson.name,String(lesson.teacher||"")],preparedAt=new Intl.
-DateTimeFormat("fa-IR",{calendar:"persian",dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(prepared),scope=studentId?"هنرجو: "+students[0].
-name+" · کد "+String(students[0].code??""):"تمام هنرجویان کلاس؛ فعال و بایگانی",banner=["کارنامهٔ نمرات · "+classroom.
-name,"مدرسه: "+school.name+" | سال تحصیلی: "+year,"محدوده: "+scope,"تهیه‌شده در "+preparedAt+" | دبیر: "+(teachers.join("، ")||
-"ثبت‌نشده")],sheets2=[],sheet=(name,headers2,rows,widths2)=>{sheets2.push({name,rows:[headers2,...rows],widths:widths2,banner:[...banner]})};sheet("مشخ\
-صات و راهنما",["عنوان","مقدار"],[["نوع گزارش","کارنامهٔ نمرات سال تحصیلی؛ مراحل امتحان، نمرات پودمان و واحدهای کار مستقل"],
+classroom.id);const annualLessons=karnamehLessons(scoped,schoolId,classroom);if(lessonId&&!annualLessons.some(lesson=>lesson.id===lessonId))throw Error("درس انت\
+خاب‌شده در اطلاعات سال تحصیلی این کلاس موجود نیست.");const lessons=lessonId?annualLessons.filter(lesson=>lesson.id===lessonId):
+annualLessons,teachers=[...new Set(lessons.map(lesson=>String(lesson.teacher||"").trim()).filter(Boolean))],active=new Set(classroom.students.map(student=>student.
+id)),member=student=>active.has(student.id)?"فعال":"بایگانی",finite=value=>typeof value==="number"&&Number.isFinite(value)?value:null,result=value=>{
+if(value?.complete!==true||finite(value.final)===null)return null;const display=finalText(value);return display===value.final.toFixed(2)?value.final:display},status=value=>value?.
+complete!==true?"ناقص":value.passed===false?"نیازمند جبران":value.passed===true?"قبول":"تکمیل",identity=(student,lesson)=>[String(student.
+code??""),student.name,member(student),lesson.name,String(lesson.teacher||"")],preparedAt=new Intl.DateTimeFormat("fa-IR",{calendar:"persian",dateStyle:"medium",
+timeStyle:"short",timeZone:"Asia/Tehran"}).format(prepared),scope=(studentId?"هنرجو: "+students[0].name+" · کد "+String(students[0].code??""):"تمام هنرج\
+ویان کلاس؛ فعال و بایگانی")+(lessonId?" · درس: "+lessons[0].name:""),banner=["کارنامهٔ نمرات · "+classroom.name,"مدرسه: "+
+school.name+" | سال تحصیلی: "+year,"محدوده: "+scope,"تهیه‌شده در "+preparedAt+" | دبیر: "+(teachers.join("، ")||"ثبت‌نشده")],
+sheets2=[],sheet=(name,headers2,rows,widths2)=>{sheets2.push({name,rows:[headers2,...rows],widths:widths2,banner:[...banner]})};sheet("مشخصات و راهنما",
+["عنوان","مقدار"],[["نوع گزارش","کارنامهٔ نمرات سال تحصیلی؛ مراحل امتحان، نمرات پودمان و واحدهای کار مستقل"],
 ["مدرسه",school.name],["کلاس",classroom.name],["سال تحصیلی",String(year)],["محدوده",scope],["تعداد هنرجویان انتخاب‌شده",
 students.length],["نوبت اول",scoped.some(part=>part.period.term==="اول")?"موجود":"موجود نیست؛ نمرات این نوبت خالی‌اند"],
 ["نوبت دوم",scoped.some(part=>part.period.term==="دوم")?"موجود":"موجود نیست؛ نمرات این نوبت خالی‌اند"],["دبیر",

@@ -30,6 +30,8 @@ function waitForStage(entered, operation) {
 function fixture({
   pause = "",
   selectedStudent = "a",
+  reportTab = "karnameh",
+  lessonId = "",
   rejectModal = false,
 } = {}) {
   const gates = { snapshot: deferred(), validation: deferred() },
@@ -142,11 +144,12 @@ function fixture({
       },
     },
     installationToken: "installation-a",
-    state: { view: "reports", reportTab: "karnameh" },
+    state: { view: "reports", reportTab },
     karnamehFilter: {
       schoolId: "school",
       classId: "class",
       studentId: selectedStudent,
+      lessonId,
     },
     assertWorkspaceReadable() {
       if (!readable) throw Error("workspace unreadable");
@@ -226,11 +229,13 @@ function fixture({
         };
       };
       const status = element(),
-        nodes = ["student", "class"].map((scope) => {
-          const button = element({ scope });
-          button.disabled = scope === "student" && !selectedStudent;
-          return button;
-        }),
+        nodes = ["student", "class"]
+          .filter((scope) => html.includes('data-scope="' + scope + '"'))
+          .map((scope) => {
+            const button = element({ scope });
+            button.disabled = scope === "student" && !selectedStudent;
+            return button;
+          }),
         modes = ["download", "share"].map((delivery) => element({ delivery })),
         send = element({ workspaceAction: "karnameh-excel-send" }),
         save = element({ workspaceAction: "karnameh-excel-save" }),
@@ -384,6 +389,110 @@ test("Karnameh Excel opens synchronously without reading grades or creating any 
   assert.equal(f.button().disabled, false);
   assert.equal(f.button("class").disabled, false);
   assert.deepEqual(f.writes, []);
+});
+
+test("class report Excel exposes only a whole-class choice and ignores stale pupil selection", async () => {
+  const f = fixture({
+    reportTab: "class-karnameh",
+    selectedStudent: "missing",
+  });
+  assert.equal(f.open(), true);
+  assert.doesNotMatch(
+    f.modalCalls[0].html,
+    /data-scope="student"|اکسل هنرجوی انتخاب‌شده/,
+  );
+  assert.match(f.modalCalls[0].html, /data-scope="class"/);
+  assert.match(f.modalCalls[0].html, /همهٔ دروس/);
+  assert.equal(await f.c.downloadKarnamehExcel(f.button("class")), true);
+  assert.equal(f.builders[0].studentId, "");
+  assert.equal(f.builders[0].classroom.students.length, 2);
+  assert.equal(f.builders[0].classroom.archivedStudents.length, 1);
+  assert.deepEqual(
+    plain(f.builders[0].classroom.lessons.map((lesson) => lesson.id)),
+    ["shared", "second-only"],
+  );
+  assert.deepEqual(f.writes, []);
+});
+
+test("class report rejects a forged individual export rather than leaking one-pupil controls", async () => {
+  const f = fixture({ reportTab: "class-karnameh" });
+  f.open();
+  const forged = {
+    isConnected: true,
+    disabled: false,
+    dataset: { scope: "student" },
+    closest: () => f.panel(),
+  };
+  assert.equal(await f.c.downloadKarnamehExcel(forged), false);
+  assert.equal(f.preparations.length, 0);
+  assert.equal(f.downloads.length, 0);
+});
+
+for (const lessonId of ["shared", "second-only"])
+  test(
+    "whole-class Excel limits the annual lesson union to selected lesson " +
+      lessonId,
+    async () => {
+      const f = fixture({ reportTab: "class-karnameh", lessonId }),
+        before = JSON.stringify(f.snapshot);
+      f.open();
+      assert.match(f.modalCalls[0].html, /درس انتخاب‌شده/);
+      assert.equal(await f.c.downloadKarnamehExcel(f.button("class")), true);
+      assert.equal(f.builders[0].studentId, "");
+      assert.deepEqual(
+        plain(f.builders[0].classroom.lessons.map((lesson) => lesson.id)),
+        [lessonId],
+      );
+      assert.match(
+        f.downloads[0].name,
+        lessonId === "shared" ? /درس مشترک/ : /درس نوبت دوم/,
+      );
+      assert.equal(JSON.stringify(f.snapshot), before);
+    },
+  );
+
+test("a missing selected annual lesson fails closed instead of exporting all lessons", async () => {
+  const f = fixture({ reportTab: "class-karnameh", lessonId: "missing" });
+  f.open();
+  assert.equal(await f.c.downloadKarnamehExcel(f.button("class")), false);
+  assert.match(f.status().textContent, /درس انتخاب‌شده/);
+  assert.equal(f.builders.length + f.downloads.length, 0);
+});
+
+test("individual report keeps its full annual lessons independent of the class lesson selection", async () => {
+  const f = fixture({ lessonId: "shared" });
+  f.open();
+  assert.equal(await f.c.downloadKarnamehExcel(f.button()), true);
+  assert.equal(f.builders[0].studentId, "a");
+  assert.deepEqual(
+    plain(f.builders[0].classroom.lessons.map((lesson) => lesson.id)),
+    ["shared", "second-only"],
+  );
+});
+
+test("changing the selected lesson while its annual snapshot is preparing cancels the workbook", async () => {
+  const f = fixture({
+    reportTab: "class-karnameh",
+    lessonId: "shared",
+    pause: "snapshot",
+  });
+  f.open();
+  const operation = f.c.downloadKarnamehExcel(f.button("class"));
+  await f.entered("snapshot", operation);
+  f.c.karnamehFilter.lessonId = "second-only";
+  f.resume("snapshot");
+  assert.equal(await operation, false);
+  assert.equal(f.builders.length + f.downloads.length, 0);
+});
+
+test("class-only share instructions and cached output are invalidated when lesson selection changes", async () => {
+  const f = fixture({ reportTab: "class-karnameh", lessonId: "shared" });
+  await prepareShare(f, "class");
+  assert.doesNotMatch(f.status().textContent, /هنرجو یا/);
+  f.c.karnamehFilter.lessonId = "";
+  assert.equal(await f.c.shareKarnamehExcel(f.send()), false);
+  assert.equal(await f.c.downloadPreparedKarnamehExcel(f.save()), false);
+  assert.equal(f.downloads.length + f.shares.length, 0);
 });
 
 for (const scope of ["student", "class"])

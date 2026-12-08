@@ -1,4 +1,188 @@
 @media screen {
+  .karnameh-class-sheets .karnameh-class-lesson {
+    margin-top: 20px;
+    padding: 12px;
+    border: 1px solid var(--theme-secondary-line);
+    border-radius: 10px;
+    background: var(--theme-surface);
+  }
+  .karnameh-class-lesson .karnameh-subject-header {
+    margin-bottom: 10px;
+  }
+  .karnameh-class-lesson h4 {
+    margin: 0;
+    color: var(--theme-secondary);
+    font-size: 15px;
+    line-height: 1.8;
+  }
+  .karnameh-class-teacher {
+    margin: 4px 0;
+    color: var(--theme-muted);
+    font-size: 11px;
+  }
+  .karnameh-class-lesson .karnameh-sheet-scroll {
+    margin-top: 10px;
+    max-width: 100%;
+    overflow: auto;
+  }
+  #app .karnameh-class-lesson .karnameh-sheet-table {
+    width: 100%;
+    min-width: calc(145px + var(--karnameh-score-columns) * 58px) !important;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  #app .karnameh-class-lesson .karnameh-sheet-table :is(th, td) {
+    min-width: 58px;
+    padding: 9px 5px;
+    border: 1px solid var(--theme-line);
+    text-align: center;
+    vertical-align: middle;
+    font-size: 11px;
+    line-height: 1.8;
+  }
+  #app .karnameh-class-lesson .karnameh-sheet-table thead th {
+    background: var(--theme-nav);
+    color: var(--theme-nav-ink);
+  }
+  #app .karnameh-class-lesson .karnameh-sheet-table tbody th {
+    background: var(--theme-secondary-soft);
+    color: var(--theme-ink);
+  }
+  #app .karnameh-class-lesson .karnameh-sheet-table thead [data-identity] {
+    background: var(--theme-nav) !important;
+    color: var(--theme-nav-ink) !important;
+  }
+  #app .karnameh-class-lesson .karnameh-sheet-table tbody [data-identity] {
+    background: var(--theme-secondary-soft) !important;
+    color: var(--theme-ink) !important;
+  }
+  #app .karnameh-class-lesson .karnameh-lesson-name {
+    min-width: 145px;
+    width: 145px;
+    text-align: start;
+    white-space: normal;
+  }
+  .karnameh-class-lesson .karnameh-lesson-name small {
+    display: block;
+    color: var(--theme-muted);
+    font-size: 10px;
+  }
+  .karnameh-class-lesson tbody tr:nth-child(even) td {
+    background: var(--theme-surface-subtle);
+  }
+}
+@media screen and (max-width: 1024px) {
+  .karnameh-class-sheets .karnameh-class-lesson {
+    padding: 8px;
+  }
+  .karnameh-class-lesson .karnameh-subject-header {
+    display: grid;
+    gap: 5px;
+  }
+  #app .karnameh-class-lesson .karnameh-stage-options button {
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 4px 2px;
+    min-height: 34px;
+    margin: 0;
+    font-size: 10px;
+    white-space: normal;
+    border: 1px solid var(--theme-secondary-line);
+    border-radius: 6px;
+  }
+  #app
+    .karnameh-class-lesson
+    .karnameh-unit-stage-switcher
+    .karnameh-stage-options
+    button {
+    flex: 1 0 34px;
+  }
+  #app
+    .karnameh-class-lesson
+    .karnameh-sheet-table
+    [data-karnameh-group]:not([data-karnameh-group-active]) {
+    display: none !important;
+  }
+  #app .karnameh-class-lesson .karnameh-sheet-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed;
+  }
+  #app .karnameh-class-lesson .karnameh-sheet-table :is(th, td) {
+    min-width: 0 !important;
+    padding: 8px 3px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #app .karnameh-class-lesson .karnameh-lesson-name {
+    position: static !important;
+    width: 38% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    font-size: 11px;
+  }
+  #app .karnameh-class-lesson .karnameh-sheet-value {
+    min-width: 0;
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}
+@media print {
+  html:has(#printRoot .karnameh-class-sheets),
+  body:has(#printRoot .karnameh-class-sheets) {
+    background: white !important;
+  }
+  #printRoot .karnameh-class-sheets {
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  #printRoot .karnameh-class-sheets,
+  #printRoot .karnameh-class-lesson,
+  #printRoot .karnameh-class-lesson .karnameh-sheet-scroll {
+    min-height: 0 !important;
+    height: auto !important;
+    background: white !important;
+  }
+  #printRoot .karnameh-class-lesson {
+    margin-top: 5mm;
+    break-inside: auto;
+  }
+  #printRoot .karnameh-class-lesson .karnameh-subject-header {
+    break-after: avoid;
+    border-inline-start: 0 !important;
+  }
+  #printRoot .karnameh-class-lesson h4 {
+    margin: 0 0 2mm;
+    font-size: 12pt;
+  }
+  #printRoot .karnameh-class-lesson .karnameh-sheet-scroll {
+    overflow: visible !important;
+  }
+  #printRoot .karnameh-class-teacher {
+    margin: 1mm 0 3mm;
+    font-size: 9pt;
+  }
+  #printRoot
+    .karnameh-class-sheets
+    .karnameh-class-lesson
+    .karnameh-lesson-name
+    small {
+    display: block !important;
+    font-size: 8pt !important;
+  }
+  #printRoot .karnameh-class-lesson .karnameh-stage-switcher {
+    display: none !important;
+  }
+  #printRoot
+    .karnameh-class-lesson
+    .karnameh-sheet-table
+    [data-karnameh-group] {
+    display: table-cell !important;
+  }
+}
+@media screen {
   .karnameh-year-document .report-assessment-stages {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

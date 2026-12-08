@@ -802,6 +802,8 @@ async function renderAcademicKarnameh(out, filter) {
     workspace.id === origin.id &&
     karnamehFilter.classId === filter.classId &&
     karnamehFilter.schoolId === filter.schoolId &&
+    (!classReport ||
+      (karnamehFilter.lessonId || "") === (filter.lessonId || "")) &&
     (classReport || karnamehFilter.studentId === filter.studentId);
   out.innerHTML =
     '<div class="card" role="status">در حال خواندن نمرات نوبت اول و دوم…</div>';
@@ -852,34 +854,46 @@ async function renderAcademicKarnameh(out, filter) {
     };
     options.schoolName = school.name;
     if (classReport) {
-      const view = createPeriodicKarnamehView(snapshot.parts, {
-        schoolId: school.id,
-        classId: classroom.id,
+      const body = classKarnamehLessons(merged, {
+        ...options,
+        lessonId: filter.lessonId || "",
       });
+      const picker = document.getElementById("karnamehLesson");
+      if (picker)
+        picker.innerHTML =
+          '<option value="">همهٔ دروس</option>' +
+          merged.lessons
+            .map(
+              (lesson) =>
+                '<option value="' +
+                esc(lesson.id) +
+                '"' +
+                (lesson.id === filter.lessonId ? " selected" : "") +
+                ">" +
+                esc(lesson.name) +
+                "</option>",
+            )
+            .join("");
       out.innerHTML =
         '<div class="card report-document periodic-document karnameh-class-sheets"><header class="karnameh-report-heading"><div><h3>' +
         esc(classroom.name) +
         "</h3><p>" +
-        esc(workspace.year) +
-        '</p></div><div class="karnameh-class-exports no-print"><button type="button" data-workspace-action="print" aria-label="چاپ / PDF همهٔ کارنامه‌های کلاس">چاپ / PDF کل کلاس</button><button type="button" data-workspace-action="karnameh-excel"' +
-        (view.count ? "" : " disabled") +
-        '>اکسل نمرات کل کلاس</button></div></header><details class="periodic-karnameh" open><summary class="periodic-karnameh-toggle"><strong>کارنامهٔ نمرات</strong></summary><div class="periodic-karnameh-body">' +
-        view.html() +
-        "</div></details></div>";
-      initPeriodicKarnameh(out, snapshot.context, current, view, {
-        schoolId: school.id,
-        classId: classroom.id,
-      });
+        esc(school.name + " · " + workspace.year) +
+        '</p></div><div class="karnameh-class-exports no-print"><button type="button" data-workspace-action="print" aria-label="چاپ / PDF کارنامهٔ دروس کلاس">چاپ / PDF کلاس</button><button type="button" data-workspace-action="karnameh-excel"' +
+        (merged.students.length && merged.lessons.length ? "" : " disabled") +
+        ">اکسل نمرات کلاس</button></div></header>" +
+        body +
+        "</div>";
     } else out.innerHTML = individualKarnameh(merged, options);
     const report = out.querySelector(".report-document");
     if (report) {
       report.classList.add("karnameh-year-document");
       karnamehSnapshots.set(report, snapshot.context);
-      if (!classReport)
-        initKarnamehStageControls(report, {
-          schoolId: school.id,
-          classId: classroom.id,
-        });
+      initKarnamehStageControls(report, {
+        schoolId: school.id,
+        classId: classroom.id,
+        ...(classReport ? { validate: current, preserveSelection: true } : {}),
+      });
     }
   } catch (error) {
     if (current())

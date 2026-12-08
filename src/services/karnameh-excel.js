@@ -19,6 +19,7 @@ globalThis.EduKarnamehExcel = function ({
     schoolId,
     classroom,
     studentId = "",
+    lessonId = "",
     year,
     generatedAt,
   } = {}) {
@@ -48,7 +49,12 @@ globalThis.EduKarnamehExcel = function ({
     if (studentId && !students.length)
       throw Error("هنرجو در کلاس انتخاب‌شده موجود نیست.");
     assertAnnualLessonCompatibility(scoped, schoolId, classroom.id);
-    const lessons = karnamehLessons(scoped, schoolId, classroom),
+    const annualLessons = karnamehLessons(scoped, schoolId, classroom);
+    if (lessonId && !annualLessons.some((lesson) => lesson.id === lessonId))
+      throw Error("درس انتخاب‌شده در اطلاعات سال تحصیلی این کلاس موجود نیست.");
+    const lessons = lessonId
+        ? annualLessons.filter((lesson) => lesson.id === lessonId)
+        : annualLessons,
       teachers = [
         ...new Set(
           lessons
@@ -89,12 +95,14 @@ globalThis.EduKarnamehExcel = function ({
         timeStyle: "short",
         timeZone: "Asia/Tehran",
       }).format(prepared),
-      scope = studentId
-        ? "هنرجو: " +
-          students[0].name +
-          " · کد " +
-          String(students[0].code ?? "")
-        : "تمام هنرجویان کلاس؛ فعال و بایگانی",
+      scope =
+        (studentId
+          ? "هنرجو: " +
+            students[0].name +
+            " · کد " +
+            String(students[0].code ?? "")
+          : "تمام هنرجویان کلاس؛ فعال و بایگانی") +
+        (lessonId ? " · درس: " + lessons[0].name : ""),
       banner = [
         "کارنامهٔ نمرات · " + classroom.name,
         "مدرسه: " + school.name + " | سال تحصیلی: " + year,

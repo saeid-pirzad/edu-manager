@@ -655,6 +655,263 @@ test("nonformal partial units preserve raw zero without inventing a complete ter
   assert.match(text(row.html), /مستمر 10 · پایانی 10 · نتیجه 10/);
 });
 
+test("class report renders every lesson in registration order and every annual pupil without individual controls", () => {
+  const f = fixture({ count: 23 }),
+    html = f.c.classKarnamehLessons(f.classroom, f.options),
+    roster = plain(f.c.karnamehReportStudents(f.classroom)),
+    tables = [...html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/g)];
+  assert.deepEqual(
+    [...html.matchAll(/data-class-lesson-id="([^"]*)"/g)].map(
+      (match) => match[1],
+    ),
+    f.classroom.lessons.map((lesson) => lesson.id),
+  );
+  assert.equal(tables.length, f.classroom.lessons.length);
+  for (const match of tables) {
+    const rows = tableRows(match[1]);
+    assert.deepEqual(
+      rows.map(
+        (row) => row.attributes.match(/data-class-student-id="([^"]*)"/)?.[1],
+      ),
+      roster.map((student) => student.id),
+    );
+    assert.ok(rows.at(-1).html.includes("ARCHIVED_PRIVATE"));
+    assert.ok(
+      rows[0].html.includes("020"),
+      "literal pupil code retains its leading zero",
+    );
+    const head = match[1].match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/)?.[1] || "";
+    assert.equal((head.match(/<tr\b/g) || []).length, 2);
+    assert.match(head, /rowspan="2"[^>]*>هنرجو<\/th>/);
+  }
+  assert.doesNotMatch(
+    html,
+    /karnameh-student-sheet|karnameh-student-pagination|data-karnameh-page|data-periodic-page|data-workspace-action|<button\b|<nav\b/,
+  );
+});
+
+test("class lesson selection renders only the requested lesson and rejects an unknown lesson", () => {
+  const f = fixture();
+  for (const lesson of f.classroom.lessons) {
+    const html = f.c.classKarnamehLessons(f.classroom, {
+      ...f.options,
+      lessonId: lesson.id,
+    });
+    assert.deepEqual(
+      [...html.matchAll(/data-class-lesson-id="([^"]*)"/g)].map(
+        (match) => match[1],
+      ),
+      [lesson.id],
+    );
+    assert.equal((html.match(/<table\b/g) || []).length, 1);
+    assert.equal(tableRows(html).length, 4);
+  }
+  assert.equal(
+    f.c.classKarnamehLessons(f.classroom, { ...f.options, lessonId: "" }),
+    f.c.classKarnamehLessons(f.classroom, f.options),
+  );
+  assert.throws(
+    () =>
+      f.c.classKarnamehLessons(f.classroom, {
+        ...f.options,
+        lessonId: "other-class-lesson",
+      }),
+    /درس انتخاب‌شده در این کلاس موجود نیست/,
+  );
+});
+
+test("class dual, general and modular cells exactly match each pupil's existing individual annual sheet", () => {
+  const f = fixture(),
+    html = f.c.classKarnamehLessons(f.classroom, f.options),
+    roster = plain(f.c.karnamehReportStudents(f.classroom));
+  for (const [className, lessonIndex] of [
+    ["karnameh-assessment-table", 0],
+    ["karnameh-general-table", 1],
+    ["karnameh-modular-table", 2],
+  ]) {
+    const rows = tableRows(table(html, className));
+    for (const [index, student] of roster.entries()) {
+      const individual = f.c.individualKarnameh(f.classroom, {
+        ...f.options,
+        student,
+      });
+      assert.deepEqual(
+        cells(rows[index]),
+        cells(
+          lessonRow(
+            individual,
+            className,
+            f.classroom.lessons[lessonIndex].name,
+          ),
+        ),
+        className + " pupil " + student.id,
+      );
+    }
+  }
+  assert.deepEqual(
+    cells(tableRows(table(html, "karnameh-assessment-table"))[0]).slice(0, 3),
+    ["0", "0", "0"],
+  );
+  assert.deepEqual(
+    cells(tableRows(table(html, "karnameh-assessment-table"))[1]).slice(0, 3),
+    ["0", "—", "—"],
+  );
+  assert.deepEqual(cells(tableRows(table(html, "karnameh-general-table"))[1]), [
+    "0",
+    "10",
+    "20",
+    "—",
+  ]);
+  assert.deepEqual(cells(tableRows(table(html, "karnameh-modular-table"))[1]), [
+    "5",
+    "—",
+    "—",
+  ]);
+});
+
+test("class report preserves first-term zero and does not fabricate missing second-term marks", () => {
+  const f = fixture(),
+    html = f.c.classKarnamehLessons(f.classroom, {
+      ...f.options,
+      parts: [f.parts[0]],
+    }),
+    row = tableRows(table(html, "karnameh-assessment-table"))[0];
+  assert.deepEqual(cells(row), [
+    "0",
+    "0",
+    "0",
+    "18",
+    "12",
+    "16.2",
+    "—",
+    "—",
+    "—",
+    "—",
+    "—",
+    "—",
+  ]);
+  assert.deepEqual(cells(tableRows(table(html, "karnameh-general-table"))[0]), [
+    "0",
+    "10",
+    "—",
+    "—",
+  ]);
+});
+
+test("class annual work-unit tables retain independent units, zero, incomplete scores and printable header positions", () => {
+  const f = fixture();
+  for (const cls of classes(f)) {
+    const lesson = cls.lessons[2];
+    lesson.gradingPolicy = {
+      ...lesson.gradingPolicy,
+      version: 2,
+      modularScope: "unit",
+    };
+    lesson.poudmans = [
+      {
+        id: "pod",
+        name: "پودمان یک",
+        podScores: {},
+        units: [
+          { id: "unit", name: "واحد اول", competencyScores: {} },
+          { id: "unit_second", name: "واحد دوم", competencyScores: {} },
+        ],
+      },
+      {
+        id: "pod_second",
+        name: "پودمان دو",
+        podScores: {},
+        units: [{ id: "unit_third", name: "واحد سوم", competencyScores: {} }],
+      },
+    ];
+    for (const student of [...cls.students, ...cls.archivedStudents]) {
+      lesson.poudmans[0].units[0].competencyScores[student.id] =
+        student.id === "student_1" ? { m: 0 } : { m: 0, c: 3 };
+      lesson.poudmans[0].units[1].competencyScores[student.id] = { m: 4, c: 2 };
+      lesson.poudmans[1].units[0].competencyScores[student.id] = { m: 3, c: 1 };
+    }
+  }
+  const html = f.c.classKarnamehLessons(f.classroom, {
+      ...f.options,
+      lessonId: "modular",
+    }),
+    content = table(html, "karnameh-unit-competency-table"),
+    rows = tableRows(content),
+    head = content.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/)?.[1] || "";
+  assert.deepEqual(
+    [
+      ...head.matchAll(
+        /data-karnameh-module-position="(\d+)" data-karnameh-unit-index="(\d+)"/g,
+      ),
+    ].map((match) => [Number(match[1]), Number(match[2])]),
+    [
+      [0, 0],
+      [0, 1],
+      [1, 0],
+    ],
+  );
+  assert.deepEqual(cells(rows[0]), [
+    "0",
+    "3",
+    "15",
+    "4",
+    "2",
+    "14",
+    "3",
+    "1",
+    "8",
+  ]);
+  assert.deepEqual(cells(rows[1]).slice(0, 3), ["0", "—", "—"]);
+  for (const [index, student] of plain(
+    f.c.karnamehReportStudents(f.classroom),
+  ).entries()) {
+    const individual = f.c.individualKarnameh(f.classroom, {
+      ...f.options,
+      student,
+    });
+    assert.deepEqual(
+      cells(rows[index]),
+      cells(lessonRow(individual, "karnameh-unit-competency-table", "پودمانی")),
+    );
+  }
+  assert.equal(
+    (rows[0].html.match(/data-karnameh-field="unit-result"/g) || []).length,
+    3,
+  );
+  assert.doesNotMatch(
+    content,
+    /میان‌ترم|پایان‌ترم|نوبت اول|نوبت دوم|نتیجهٔ سالانه/,
+  );
+});
+
+test("class report is read-only, escapes identifiers and names, and reports empty lessons or roster honestly", () => {
+  const f = fixture(),
+    payload = '<img src=x onerror="unsafe">';
+  for (const cls of classes(f)) {
+    cls.students[0].name = payload;
+    cls.students[0].code = '<code attr="unsafe">';
+    cls.lessons[0].teacher = payload;
+  }
+  const before = JSON.stringify(f.parts),
+    html = f.c.classKarnamehLessons(f.classroom, f.options);
+  assert.equal(JSON.stringify(f.parts), before);
+  assert.ok(html.includes("&lt;img"));
+  assert.ok(html.includes("&lt;code"));
+  assert.ok(html.includes("&lt;ایمن&gt;"));
+  assert.doesNotMatch(html, /<img\b|<code\b|<ایمن>|NaN|undefined/);
+  for (const [classroom, message] of [
+    [{ ...f.classroom, lessons: [] }, "درسی برای نمایش ثبت نشده است"],
+    [
+      { ...f.classroom, students: [], archivedStudents: [] },
+      "هنرجویی برای نمایش ثبت نشده است",
+    ],
+  ]) {
+    const empty = f.c.classKarnamehLessons(classroom, f.options);
+    assert.ok(text(empty).includes(message));
+    assert.doesNotMatch(empty, /<table\b|NaN|undefined/);
+  }
+});
+
 function stageTableFixture(html, className) {
   const content = table(html, className),
     head = content.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/)?.[1] || "";
@@ -897,7 +1154,7 @@ function stageControllerFixture() {
         ].map((match) => {
           const button = element({ attributes: match[1], html: match[2] });
           button.closest = (selector) =>
-            selector === ".karnameh-student-sheet"
+            selector.split(",").includes(".karnameh-student-sheet")
               ? report
               : selector === ".karnameh-subject-section"
                 ? section

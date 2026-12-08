@@ -65,4 +65,4 @@ let state = {
 let currentSessionId = null;
 let isAuthenticated = false;
 
-let karnamehFilter = { schoolId: "", classId: "", studentId: "" };
+let karnamehFilter = { schoolId: "", classId: "", studentId: "", lessonId: "" };

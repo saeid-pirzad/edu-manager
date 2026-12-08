@@ -208,6 +208,7 @@ async function resetFixture(options = {}) {
   await EduV24.restoreFullBackup();
   await EduV24.test.settle();
   EduV24.openKarnamehStudent(audit.ids.classroom, audit.students[1].id);
+  karnamehFilter.lessonId = "";
   setReportTab("class-karnameh");
 }
 
@@ -251,7 +252,7 @@ async function uiState() {
     entryCount: document.querySelectorAll(
       '[data-workspace-action="karnameh-excel"]',
     ).length,
-    sheetCount: report?.querySelectorAll(".karnameh-student-sheet").length,
+    lessonCount: report?.querySelectorAll(".karnameh-class-lesson").length,
     entryBesideClassPrint:
       !!entry &&
       !!entry
@@ -510,9 +511,9 @@ async function shareFlow({ cdp, evaluate, cases, delay, directory, fixture }) {
   });
   try {
     const reportBefore = await page(uiState);
-    for (const scope of ["student", "class"]) {
+    for (const scope of ["class"]) {
       await prepare(scope);
-      if (scope === "student") {
+      {
         for (const width of [320, 390, 768]) {
           await cdp("Emulation.setDeviceMetricsOverride", {
             width,
@@ -605,11 +606,7 @@ async function shareFlow({ cdp, evaluate, cases, delay, directory, fixture }) {
             () => globalThis.__karnamehExcelAudit.share.calls.length,
           )) ===
             count + 1 &&
-          (scope === "student"
-            ? includes(fixture.students[1].name) &&
-              !includes(fixture.students[0].name) &&
-              !includes(fixture.students[2].name)
-            : fixture.students.every((student) => includes(student.name))) &&
+          fixture.students.every((student) => includes(student.name)) &&
           JSON.stringify(
             files().filter((name) => !name.startsWith("captured-shared-")),
           ) === JSON.stringify(before),
@@ -636,7 +633,7 @@ async function shareFlow({ cdp, evaluate, cases, delay, directory, fixture }) {
       );
     }
     for (const mode of ["abort", "denied"]) {
-      await prepare("student", { mode });
+      await prepare("class", { mode });
       const before = files(),
         count = await page(
           () => globalThis.__karnamehExcelAudit.share.calls.length,
@@ -692,14 +689,14 @@ async function shareFlow({ cdp, evaluate, cases, delay, directory, fixture }) {
     const reportAfter = await page(uiState);
     check(
       "PRESERVE_REPORT",
-      "All sharing and fallback flows leave report HTML, student and stage selection unchanged",
+      "All sharing and fallback flows leave report HTML, lesson and stage selection unchanged",
       reportBefore.html === reportAfter.html &&
         reportBefore.selection === reportAfter.selection &&
         JSON.stringify(reportBefore.stage) ===
           JSON.stringify(reportAfter.stage),
     );
     for (const reason of ["selection", "local-revision"]) {
-      await prepare("student");
+      await prepare("class");
       const before = files(),
         calls = await page(
           () => globalThis.__karnamehExcelAudit.share.calls.length,
@@ -707,9 +704,8 @@ async function shareFlow({ cdp, evaluate, cases, delay, directory, fixture }) {
       await page((reason) => {
         const share = globalThis.__karnamehExcelAudit.share;
         if (reason === "selection") {
-          share.previousStudent = karnamehFilter.studentId;
-          karnamehFilter.studentId =
-            globalThis.__karnamehExcelAudit.students[0].id;
+          share.previousLesson = karnamehFilter.lessonId || "";
+          karnamehFilter.lessonId = "karnameh_excel_general";
         } else {
           share.owner = EduV24.test.getState().workspace;
           share.previousRevision = share.owner.revision;
@@ -730,9 +726,9 @@ async function shareFlow({ cdp, evaluate, cases, delay, directory, fixture }) {
       );
       await page(() => {
         const share = globalThis.__karnamehExcelAudit.share;
-        if (share.previousStudent) {
-          karnamehFilter.studentId = share.previousStudent;
-          delete share.previousStudent;
+        if (Object.hasOwn(share, "previousLesson")) {
+          karnamehFilter.lessonId = share.previousLesson;
+          delete share.previousLesson;
         }
         if (share.owner) {
           share.owner.revision = share.previousRevision;
@@ -826,8 +822,8 @@ async function shareFlow({ cdp, evaluate, cases, delay, directory, fixture }) {
     await page(() => {
       const share = globalThis.__karnamehExcelAudit?.share;
       if (!share) return;
-      if (share.previousStudent)
-        karnamehFilter.studentId = share.previousStudent;
+      if (Object.hasOwn(share, "previousLesson"))
+        karnamehFilter.lessonId = share.previousLesson;
       if (share.owner) share.owner.revision = share.previousRevision;
       document.removeEventListener("click", share.capture, true);
       for (const [key, descriptor] of share.descriptors) {
@@ -969,7 +965,7 @@ async function run(env) {
         baseline.printCount === 1 &&
         !baseline.next &&
         !baseline.previous &&
-        baseline.sheetCount === 1 &&
+        baseline.lessonCount === 3 &&
         baseline.tables.length > 0,
       { ...baseline, html: undefined, tables: baseline.tables.length },
     );
@@ -980,6 +976,9 @@ async function run(env) {
         deviceScaleFactor: 1,
         mobile: width < 1000,
       });
+      // Let the responsive report annotation finish before comparing its exact
+      // HTML across a modal open/close; resizing itself is not an export action.
+      await delay(200);
       const before = await page(uiState);
       await open();
       await delay(80);
@@ -1001,9 +1000,7 @@ async function run(env) {
           touch: buttons.every(
             (button) => button.getBoundingClientRect().height >= 44,
           ),
-          student: panel.textContent.includes(
-            globalThis.__karnamehExcelAudit.students[1].name,
-          ),
+          individual: !!panel.querySelector('[data-scope="student"]'),
           status: !!panel.querySelector(
             '[data-karnameh-excel-status][role="status"][aria-live]',
           ),
@@ -1011,12 +1008,13 @@ async function run(env) {
       });
       check(
         "MODAL_" + width,
-        "Export modal has both scopes and usable controls at " + width,
+        "Export modal has only whole-class scope and usable controls at " +
+          width,
         geometry.fits &&
           geometry.touch &&
-          geometry.student &&
+          !geometry.individual &&
           geometry.status &&
-          geometry.scopes.join(",") === "class,student",
+          geometry.scopes.join(",") === "class",
         geometry,
       );
       const shot = await cdp("Page.captureScreenshot", { format: "png" });
@@ -1026,6 +1024,13 @@ async function run(env) {
       );
       await close();
       const after = await page(uiState);
+      let difference = 0;
+      while (
+        difference < Math.min(before.html.length, after.html.length) &&
+        before.html[difference] === after.html[difference]
+      )
+        difference++;
+      if (before.html === after.html) difference = -1;
       check(
         "PRESERVE_" + width,
         "Opening export preserves all report HTML, stages, pagination and print controls",
@@ -1034,6 +1039,23 @@ async function run(env) {
           JSON.stringify(before.stage) === JSON.stringify(after.stage),
         {
           stages: after.stage,
+          beforeStages: before.stage,
+          sameSelection: before.selection === after.selection,
+          difference,
+          before:
+            difference < 0
+              ? ""
+              : before.html.slice(
+                  Math.max(0, difference - 80),
+                  difference + 200,
+                ),
+          after:
+            difference < 0
+              ? ""
+              : after.html.slice(
+                  Math.max(0, difference - 80),
+                  difference + 200,
+                ),
           position: after.position,
           tables: after.tables.length,
         },
@@ -1048,31 +1070,12 @@ async function run(env) {
     });
     const beforeExport = await page(uiState);
     await open();
-    const student = await download("student"),
-      wholeClass = await download("class");
+    const wholeClass = await download("class");
     const validZip = (file) =>
       file.bytes.readUInt32LE(0) === 0x04034b50 &&
       file.workbook.sheets.length > 0;
     const contains = (file, value) =>
       file.cells.some((cell) => String(cell).includes(value));
-    check(
-      "STUDENT_FILE",
-      "Actual offline individual XLSX contains only the selected student's complete lesson data",
-      validZip(student) &&
-        contains(student, fixture.students[1].name) &&
-        !contains(student, fixture.students[0].name) &&
-        !contains(student, fixture.students[2].name) &&
-        [
-          "کاربر گرافیک عملی و نظری",
-          "درس عمومی آزمایشی",
-          "درس فنی پودمانی آزمایشی",
-        ].every((name) => contains(student, name)),
-      {
-        filename: student.name,
-        sheets: student.workbook.sheets.map((sheet) => sheet.name),
-        bytes: student.bytes.length,
-      },
-    );
     check(
       "CLASS_FILE",
       "Actual offline class XLSX includes active and archived students, weighted/zero grades and no other class",
@@ -1081,7 +1084,30 @@ async function run(env) {
         !contains(wholeClass, "هنرجوی خارج از کلاس") &&
         wholeClass.cells.includes("0") &&
         wholeClass.cells.includes("6") &&
-        contains(wholeClass, "پودمان اول آزمایشی"),
+        contains(wholeClass, "پودمان اول آزمایشی") &&
+        [
+          ["کاردانش", 1],
+          ["عمومی", 1],
+          ["پودمانی", 2],
+        ].every(([sheetName, rowsPerPupil]) => {
+          const sheet = wholeClass.workbook.sheets.find(
+            (item) => item.name === sheetName,
+          );
+          return (
+            !!sheet &&
+            fixture.students.every(
+              (student) =>
+                sheet.rows.filter((row) =>
+                  Object.values(row.cells).includes(student.name),
+                ).length === rowsPerPupil,
+            )
+          );
+        }) &&
+        [
+          "کاربر گرافیک عملی و نظری",
+          "درس عمومی آزمایشی",
+          "درس فنی پودمانی آزمایشی",
+        ].every((name) => contains(wholeClass, name)),
       {
         filename: wholeClass.name,
         sheets: wholeClass.workbook.sheets.map((sheet) => sheet.name),
@@ -1091,7 +1117,7 @@ async function run(env) {
     check(
       "FILENAMES",
       "Downloaded filenames include teacher and Persian date",
-      [student, wholeClass].every(
+      [wholeClass].every(
         (file) =>
           file.name.includes(fixture.teacher) &&
           /_1[34][0-9]{2}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}_/.test(
@@ -1099,17 +1125,78 @@ async function run(env) {
           ) &&
           !/[<>:"/\\|?*]/.test(file.name),
       ),
-      { student: student.name, classroom: wholeClass.name },
+      { classroom: wholeClass.name },
     );
     await close();
     const afterExport = await page(uiState);
     check(
       "EXPORT_PRESERVES_REPORT",
-      "Both downloads preserve exact report document, selected student and stage preferences",
+      "Whole-class download preserves exact report document and stage preferences",
       beforeExport.html === afterExport.html &&
         beforeExport.selection === afterExport.selection &&
         JSON.stringify(beforeExport.stage) ===
           JSON.stringify(afterExport.stage),
+    );
+    for (const [lessonId, lessonName] of [
+      ["karnameh_excel_dual", "کاربر گرافیک عملی و نظری"],
+      ["karnameh_excel_general", "درس عمومی آزمایشی"],
+      ["karnameh_excel_modular", "درس فنی پودمانی آزمایشی"],
+    ]) {
+      await page((lessonId) => {
+        const select = document.getElementById("karnamehLesson");
+        select.value = lessonId;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }, lessonId);
+      await wait(
+        () =>
+          page((lessonId) => {
+            const lessons = document.querySelectorAll(
+              "#karnamehTabOutput .karnameh-class-lesson[data-class-lesson-id]",
+            );
+            return (
+              lessons.length === 1 &&
+              lessons[0].dataset.classLessonId === lessonId
+            );
+          }, lessonId),
+        "Selected annual lesson did not replace the class report: " + lessonId,
+      );
+      await open();
+      const selected = await download("class"),
+        rows = selected.workbook.sheets
+          .filter((sheet) => sheet.name !== "مشخصات و راهنما")
+          .flatMap((sheet) => sheet.rows.slice(1));
+      check(
+        "LESSON_" + lessonId,
+        "Selected-lesson XLSX retains every class pupil and excludes other lessons",
+        validZip(selected) &&
+          selected.name.includes(lessonName) &&
+          fixture.students.every((person) => contains(selected, person.name)) &&
+          [
+            "کاربر گرافیک عملی و نظری",
+            "درس عمومی آزمایشی",
+            "درس فنی پودمانی آزمایشی",
+          ]
+            .filter((name) => name !== lessonName)
+            .every((name) => !contains(selected, name)) &&
+          rows.length > 0,
+        { name: selected.name, lessonId },
+      );
+      await close();
+    }
+    await page(() => {
+      const select = document.getElementById("karnamehLesson");
+      select.value = "";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await wait(
+      () =>
+        page(
+          () =>
+            document.querySelectorAll(
+              "#karnamehTabOutput .karnameh-class-lesson[data-class-lesson-id]",
+            ).length === 3,
+        ),
+      "All-lessons selection did not restore the full class report",
     );
     await shareFlow({ cdp, evaluate, cases, delay, directory, fixture });
     await page(() =>
@@ -1120,13 +1207,13 @@ async function run(env) {
     );
     await waitSheet();
     await open();
-    const archived = await download("student");
+    const archived = await download("class");
     check(
       "ARCHIVED",
-      "An individually selected archived student can be exported without leaking another student",
+      "An old individual selection cannot narrow whole-class export or omit archived pupils",
       contains(archived, fixture.students[2].name) &&
-        !contains(archived, fixture.students[0].name) &&
-        !contains(archived, fixture.students[1].name) &&
+        contains(archived, fixture.students[0].name) &&
+        contains(archived, fixture.students[1].name) &&
         archived.cells.includes("0"),
     );
     await close();
@@ -1140,7 +1227,7 @@ async function run(env) {
     const protectedBefore = files().length;
     await page(() =>
       document
-        .querySelector('#karnamehExcelPanel [data-scope="student"]')
+        .querySelector('#karnamehExcelPanel [data-scope="class"]')
         .click(),
     );
     await wait(
@@ -1179,7 +1266,7 @@ async function run(env) {
     const staleBefore = files().length;
     await page(() =>
       document
-        .querySelector('#karnamehExcelPanel [data-scope="student"]')
+        .querySelector('#karnamehExcelPanel [data-scope="class"]')
         .click(),
     );
     await wait(
@@ -1187,7 +1274,7 @@ async function run(env) {
       "Expected peer-authentication checkpoint was not reached",
     );
     await page(() => {
-      karnamehFilter.studentId = globalThis.__karnamehExcelAudit.students[0].id;
+      karnamehFilter.lessonId = "karnameh_excel_general";
       globalThis.__karnamehExcelAudit.release();
     });
     await wait(
@@ -1197,7 +1284,7 @@ async function run(env) {
     await delay(300);
     check(
       "STALE_SELECTION",
-      "Changing the selected student while authentication waits prevents any download",
+      "Changing the selected lesson while authentication waits prevents any download",
       files().length === staleBefore,
     );
     await page(resetFixture);
@@ -1260,7 +1347,7 @@ async function run(env) {
     await page(resetFixture, { partial: true });
     await waitSheet();
     await open();
-    const partial = await download("student"),
+    const partial = await download("class"),
       partialText = partial.cells.join(" ");
     check(
       "PARTIAL_YEAR",

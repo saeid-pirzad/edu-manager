@@ -236,6 +236,85 @@ test("class export preserves registration order, leading-zero codes and explicit
   assert.ok(rows.every((row) => typeof row[0] === "string"));
 });
 
+for (const lessonId of ["dual", "general", "modular", "legacy"])
+  test(
+    "lesson-filtered workbook includes every class pupil and only annual lesson " +
+      lessonId,
+    () => {
+      const f = fixture(),
+        before = JSON.stringify(f.parts),
+        selected = courses(f.parts[1]).find((lesson) => lesson.id === lessonId),
+        sheets = f.build({ lessonId }),
+        values = cells(sheets),
+        gradeRows = sheets
+          .filter((item) => item.name !== "مشخصات و راهنما")
+          .flatMap((item) => item.rows.slice(1));
+      assert.ok(gradeRows.length > 0);
+      assert.ok(gradeRows.every((row) => row[3] === selected.name));
+      for (const student of [...f.students, f.archived])
+        assert.ok(gradeRows.some((row) => row[1] === student.name));
+      assert.ok(
+        sheets.every((item) =>
+          item.banner.some((value) => value.includes("درس: " + selected.name)),
+        ),
+      );
+      for (const other of courses(f.parts[1]).filter(
+        (lesson) => lesson.id !== lessonId,
+      ))
+        assert.ok(!values.some((value) => value === other.name));
+      assert.equal(JSON.stringify(f.parts), before);
+    },
+  );
+
+test("lesson filtering keeps a historical first-term-only lesson and never widens an unknown selection", () => {
+  const f = fixture();
+  courses(f.parts[1]).splice(1, 1);
+  const rows = data(f.build({ lessonId: "general" }), "عمومی");
+  assert.equal(rows.length, 4);
+  assert.ok(rows.every((row) => row[3] === "عمومی"));
+  assert.throws(() => f.build({ lessonId: "missing" }), /درس انتخاب‌شده/);
+});
+
+test("an all-lessons selection keeps the original complete workbook", () => {
+  const f = fixture();
+  assert.deepEqual(plain(f.build({ lessonId: "" })), plain(f.build()));
+});
+
+test("selected annual modular work-unit lesson retains zero, incomplete inputs and all pupils without other lesson sheets", () => {
+  const f = fixture();
+  for (const part of f.parts) {
+    const lesson = courses(part)[2];
+    lesson.gradingPolicy = {
+      ...lesson.gradingPolicy,
+      version: 2,
+      modularScope: "unit",
+    };
+    for (const pod of lesson.poudmans) {
+      pod.podScores = {};
+      for (const unit of pod.units) {
+        unit.unitScores = {};
+        unit.competencyScores = Object.fromEntries(
+          [...f.students, f.archived].map((student, index) => [
+            student.id,
+            index === 1 ? { m: 2 } : { m: 0, c: 2 },
+          ]),
+        );
+      }
+    }
+  }
+  const sheets = f.build({ lessonId: "modular" }),
+    rows = data(sheets, "واحدهای کار پودمانی");
+  assert.equal(rows.length, 8);
+  assert.ok(rows.every((row) => row[3] === "درس فنی"));
+  assert.ok(rows.some((row) => row.includes(0)));
+  assert.ok(rows.some((row) => row.includes(null) && row.includes("ناقص")));
+  assert.ok(
+    !sheets.some((item) =>
+      ["کاردانش", "عمومی", "سوابق واحدی", "پودمان‌ها"].includes(item.name),
+    ),
+  );
+});
+
 test("four independent Kardanesh stages reuse exact raw inputs and domain results without an annual column", () => {
   const f = fixture(),
     sheets = f.build(),

@@ -15,6 +15,7 @@ function renderKarnamehTabHtml({ classReport = false } = {}) {
   if (!selected) {
     karnamehFilter.classId = "";
     karnamehFilter.studentId = "";
+    karnamehFilter.lessonId = "";
   }
   const people = new Map();
   const annualStudents = selected
@@ -40,6 +41,20 @@ function renderKarnamehTabHtml({ classReport = false } = {}) {
       if (!people.has(student.id)) people.set(student.id, student);
   }
   const students = getSortedStudents({ students: [...people.values()] });
+  const lessons = selected?.class.lessons || [];
+  const selectedLesson = lessons.find(
+    (lesson) => lesson.id === karnamehFilter.lessonId,
+  );
+  if (
+    classReport &&
+    !selectedLesson &&
+    allClasses.some((item) =>
+      item.class.lessons?.some(
+        (lesson) => lesson.id === karnamehFilter.lessonId,
+      ),
+    )
+  )
+    karnamehFilter.lessonId = "";
   const pendingStudent =
     selected &&
     karnamehFilter.studentId &&
@@ -72,6 +87,7 @@ function renderKarnamehTabHtml({ classReport = false } = {}) {
   return `<section class="card karnameh-controls ${classReport ? "class-karnameh-controls" : "student-report-controls"} no-print"><header><h3>${classReport ? "کارنامهٔ کلاس" : "دانش‌آموز"}</h3><p>${classReport ? "مدرسه و کلاس را انتخاب کنید؛ نمرات همهٔ درس‌ها و هنرجویان در سال تحصیلی نمایش داده می‌شود." : "مدرسه، کلاس و دانش‌آموز را انتخاب کنید؛ عملکرد و سوابق او در بازهٔ انتخابی نمایش داده می‌شود."}</p></header><div class="karnameh-filter-grid">
     <label for="karnamehSchool">مدرسه<select id="karnamehSchool" data-legacy-change="reports-student:0"><option value="">همه مدارس</option>${db.schools.map((school) => `<option value="${esc(school.id)}" ${karnamehFilter.schoolId === school.id ? "selected" : ""}>${esc(school.name)}</option>`).join("")}</select></label>
     <label for="karnamehClass">کلاس<select id="karnamehClass" data-legacy-change="reports-student:1" ${classes.length ? "" : "disabled"}><option value="">${classes.length ? "کلاس را انتخاب کنید" : "هنوز کلاسی ثبت نشده"}</option>${groups}</select></label>
+    ${classReport ? `<label for="karnamehLesson">درس<select id="karnamehLesson" data-legacy-change="reports-student:15" ${selected ? "" : "disabled"}><option value="">همهٔ دروس</option>${!selectedLesson && karnamehFilter.lessonId ? `<option value="${esc(karnamehFilter.lessonId)}" selected>در حال دریافت فهرست درس‌ها…</option>` : ""}${lessons.map((lesson) => `<option value="${esc(lesson.id)}" ${lesson.id === karnamehFilter.lessonId ? "selected" : ""}>${esc(lesson.name)}</option>`).join("")}</select></label>` : ""}
     ${classReport ? "" : `<label for="karnamehStudent">دانش‌آموز<select id="karnamehStudent" data-legacy-change="reports-student:2" ${selected ? "" : "disabled"}><option value="">${selected ? "دانش‌آموز را انتخاب کنید" : "ابتدا کلاس را انتخاب کنید"}</option>${pendingStudent ? `<option value="${esc(karnamehFilter.studentId)}" selected>در حال دریافت سوابق دانش‌آموز</option>` : ""}${students.map((student) => `<option value="${esc(student.id)}" ${karnamehFilter.studentId === student.id ? "selected" : ""}>${esc(student.name)}${selected.class.students.some((item) => item.id === student.id) ? "" : (selected.class.archivedStudents || []).some((item) => item.id === student.id) ? " — بایگانی" : " — سوابق تحصیلی"}</option>`).join("")}</select></label>`}
     </div>${classReport ? "" : `<div class="student-report-range-controls">${window.EduStudentReports.controlsHtml()}</div>${navigation}`}</section><div id="karnamehTabOutput" aria-live="polite"></div>`;
 }
@@ -81,9 +97,11 @@ function updateKarnamehFilter(key, val) {
   if (key === "schoolId") {
     karnamehFilter.classId = "";
     karnamehFilter.studentId = "";
+    karnamehFilter.lessonId = "";
   }
   if (key === "classId") {
     karnamehFilter.studentId = "";
+    karnamehFilter.lessonId = "";
   }
   render();
 }

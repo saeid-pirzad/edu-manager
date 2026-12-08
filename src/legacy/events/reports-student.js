@@ -3,6 +3,10 @@ EduLegacyEvents.register("reports-student:0", function (event) {
   return updateKarnamehFilter("schoolId", this.value);
 });
 
+EduLegacyEvents.register("reports-student:15", function (event) {
+  return updateKarnamehFilter("lessonId", this.value);
+});
+
 EduLegacyEvents.register("reports-student:1", function (event) {
   return updateKarnamehFilter("classId", this.value);
 });
