@@ -21,27 +21,18 @@
   }
   #app .brand-mark {
     background: var(--brand-charcoal);
-    box-shadow: 0 3px 0 var(--brand-orange);
+    box-shadow: 0 3px 0 var(--theme-heading-surface);
   }
   #app .header-brand > .header-home.is-active {
     background: var(--theme-primary);
     border-color: var(--theme-primary);
     color: var(--theme-nav-ink);
   }
-  #app .tabs {
-    background: var(--theme-nav);
-  }
   #app button.ghost,
   :is(#modalBody, .qb-body) button.ghost {
     background: var(--theme-surface-muted);
     color: var(--theme-ink);
     border-color: var(--workflow-line);
-  }
-  #app .tabs > button.active,
-  #app .tabs > button[aria-current="page"] {
-    background: var(--theme-primary);
-    color: var(--theme-nav-ink);
-    box-shadow: inset 0 -3px var(--theme-highlight);
   }
   #app :is(input, select, textarea):focus,
   :is(#modalBody, .qb-body) :is(input, select, textarea):focus {
@@ -94,13 +85,9 @@
     background: var(--theme-primary-soft);
     color: var(--theme-primary-hover);
   }
-  #app .session-mode-picker [aria-pressed="false"] {
-    background: var(--theme-surface-muted);
-    color: var(--theme-ink);
-  }
   #mobileBar {
     background: var(--theme-primary-soft);
-    border-color: var(--brand-orange);
+    border-color: var(--theme-secondary-line);
     color: var(--theme-primary-hover);
   }
   #mobileBar button:not(.ghost) {
@@ -243,7 +230,7 @@
     flex: 0 0 42px;
     border-radius: 12px;
     color: var(--theme-primary-hover);
-    background: var(--status-warning-soft);
+    background: var(--theme-secondary-soft);
   }
   .create-panel-title {
     display: grid;
@@ -714,8 +701,8 @@
     color: var(--touch-teal);
   }
   .dashboard-entity:nth-child(3n) .dashboard-entity-symbol {
-    background: var(--theme-primary-soft);
-    color: var(--touch-amber);
+    background: var(--theme-secondary-soft);
+    color: var(--theme-secondary);
   }
   #app button.success,
   #modal button.success {

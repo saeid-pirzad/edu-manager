@@ -80,15 +80,12 @@
     min-height: 34px;
     margin: 0;
     padding: 4px 7px;
-    border: 1px solid var(--theme-line);
+    border: 1px solid;
     border-radius: 6px;
-    background: var(--theme-surface);
-    color: var(--theme-muted);
     font-size: 10.5px;
     font-weight: 500;
     line-height: 1.6;
     white-space: nowrap;
-    box-shadow: none;
   }
   .karnameh-subject-section[data-karnameh-group-set="assessment"]
     .karnameh-stage-options {
@@ -179,22 +176,7 @@
     .karnameh-student-sheet
     .karnameh-stage-options
     button[aria-pressed="true"] {
-    border-color: var(--theme-primary);
-    background: var(--theme-primary);
-    color: #fff;
     font-weight: 600;
-  }
-  #app
-    .karnameh-student-sheet
-    .karnameh-unit-stage-switcher
-    button[data-karnameh-stage][aria-pressed="true"] {
-    border-color: var(--theme-primary-line);
-    background: var(--theme-primary-soft);
-    color: var(--theme-primary-hover);
-  }
-  #app .karnameh-student-sheet .karnameh-stage-options button:focus-visible {
-    outline: 2px solid var(--theme-focus);
-    outline-offset: 2px;
   }
   #app
     .karnameh-student-sheet

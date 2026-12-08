@@ -22,6 +22,7 @@
     "test:data-contract": "node audit/data-store-contract.cjs",
     "test:integrity": "node audit/data-integrity.cjs",
     "test:theme": "node audit/theme-browser.cjs",
+    "test:tabs": "npm run build:check && node audit/tab-interaction-browser.cjs",
     "test:logo": "node audit/logo-browser.cjs",
     "test:navbar": "node audit/navbar-browser.cjs",
     "test:school-create": "node audit/school-create-browser.cjs",

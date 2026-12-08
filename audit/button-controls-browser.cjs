@@ -23,7 +23,7 @@ function approvedButtonColors(button) {
     neutral: { solid: ["#fff", "#58595b"], soft: ["#2d3440", "#f4f4f5"] },
     excel: { solid: ["#fff", "#19775c"], soft: ["#16664e", "#eaf6f0"] },
     info: { solid: ["#fff", "#1d5fb8"], soft: ["#1d4f91", "#edf4ff"] },
-    secondary: { solid: ["#fff", "#7c5105"], soft: ["#7c5105", "#fffaed"] },
+    secondary: { solid: ["#fff", "#5f5548"], soft: ["#5f5548", "#faf7f2"] },
     danger: { solid: ["#fff", "#b42335"], soft: ["#9f2635", "#fff0f2"] },
   };
   if (!["solid", "soft"].includes(button.variant)) return false;
@@ -797,7 +797,13 @@ async function run(env) {
   );
   console.log("Button audit artifacts: " + output);
 }
-module.exports = { run, approvedButtonColors, isClippedAccessibleLabel };
+module.exports = {
+  run,
+  setup,
+  show,
+  approvedButtonColors,
+  isClippedAccessibleLabel,
+};
 if (require.main === module)
   require("./data-integrity.cjs").main({
     stage: "button-controls",

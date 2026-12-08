@@ -21,9 +21,9 @@
     width: 46px;
     height: 46px;
     border-radius: 14px;
-    background: var(--status-warning-soft);
-    color: var(--status-warning);
-    border: 1px solid var(--status-warning-line);
+    background: var(--theme-secondary-soft);
+    color: var(--theme-secondary);
+    border: 1px solid var(--theme-secondary-line);
     box-shadow: inset 0 1px 0 var(--theme-surface);
     font-size: 18px;
     font-weight: 600;

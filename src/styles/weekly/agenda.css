@@ -101,8 +101,8 @@
     white-space: nowrap;
   }
   .week-day-stat.is-scheduled {
-    background: var(--theme-teal-soft, #fffaed);
-    color: var(--theme-teal, #7c5105);
+    background: var(--theme-teal-soft, #faf7f2);
+    color: var(--theme-teal, #5f5548);
   }
   .week-day-stat dt {
     font-size: 11px;

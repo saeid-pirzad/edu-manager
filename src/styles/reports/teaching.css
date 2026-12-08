@@ -385,8 +385,8 @@ details.teaching-report-day:not([open]) > .teaching-report-day-body {
   --teaching-period-ink: var(--status-success);
 }
 .teaching-report .teaching-report-period[data-tone="2"] {
-  --teaching-period-soft: var(--status-warning-soft);
-  --teaching-period-ink: var(--status-warning);
+  --teaching-period-soft: var(--theme-secondary-soft);
+  --teaching-period-ink: var(--theme-secondary);
 }
 .teaching-report .teaching-report-period[data-tone="3"] {
   --teaching-period-soft: var(--status-leave-soft);
@@ -415,12 +415,12 @@ details.teaching-report-day:not([open]) > .teaching-report-day-body {
 .teaching-report .teaching-report-period[data-tone="7"] {
   --teaching-period-soft: color-mix(
     in srgb,
-    var(--status-warning-soft),
+    var(--theme-secondary-soft),
     var(--status-leave-soft)
   );
   --teaching-period-ink: color-mix(
     in srgb,
-    var(--status-warning),
+    var(--theme-secondary),
     var(--status-leave)
   );
 }
@@ -428,12 +428,12 @@ details.teaching-report-day:not([open]) > .teaching-report-day-body {
   --teaching-period-soft: color-mix(
     in srgb,
     var(--theme-primary-soft),
-    var(--status-warning-soft)
+    var(--theme-secondary-soft)
   );
   --teaching-period-ink: color-mix(
     in srgb,
     var(--theme-primary),
-    var(--status-warning)
+    var(--theme-secondary)
   );
 }
 .teaching-report .teaching-report-period[data-tone="9"] {
@@ -452,12 +452,12 @@ details.teaching-report-day:not([open]) > .teaching-report-day-body {
   --teaching-period-soft: color-mix(
     in srgb,
     var(--status-success-soft),
-    var(--status-warning-soft)
+    var(--theme-secondary-soft)
   );
   --teaching-period-ink: color-mix(
     in srgb,
     var(--status-success),
-    var(--status-warning)
+    var(--theme-secondary)
   );
 }
 .teaching-report .teaching-report-period[data-tone="11"] {

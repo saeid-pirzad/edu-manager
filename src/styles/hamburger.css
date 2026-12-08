@@ -71,7 +71,7 @@
   .topbar .navigation-menu[open] > summary {
     background: var(--theme-nav-hover, #6a6b6e);
     border-color: var(--theme-nav-line, #ffffff26);
-    color: var(--theme-highlight, #fcaf17);
+    color: var(--theme-heading-surface, #e9e3da);
     box-shadow: none;
   }
   .navigation-menu[open] .menu-line-top {

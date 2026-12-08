@@ -56,8 +56,8 @@
     white-space: nowrap;
   }
   #app .student-field-optional {
-    color: var(--status-warning, #7c5105);
-    background: var(--status-warning-soft, #fffaed);
+    color: var(--theme-secondary, #5f5548);
+    background: var(--theme-secondary-soft, #faf7f2);
     padding: 0 6px;
     border-radius: 6px;
     font-size: 12px;
@@ -522,11 +522,11 @@
 #app .student-avatar-icon[data-tone="3"] {
   background: linear-gradient(
     145deg,
-    var(--status-warning-soft, #fffaed),
-    var(--status-warning-line, #f2d39a)
+    var(--theme-secondary-soft, #faf7f2),
+    var(--theme-secondary-line, #cfc3b3)
   );
-  color: var(--status-warning, #7c5105);
-  border-color: var(--status-warning-line, #f2d39a);
+  color: var(--theme-secondary, #5f5548);
+  border-color: var(--theme-secondary-line, #cfc3b3);
 }
 #app .student-avatar-icon[data-tone="4"] {
   background: linear-gradient(

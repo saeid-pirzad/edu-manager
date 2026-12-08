@@ -5,9 +5,8 @@
     flex-wrap: nowrap;
     gap: 3px;
     padding: 3px;
-    border: 1px solid var(--theme-secondary-line);
+    border: 1px solid;
     border-radius: 12px;
-    background: var(--theme-secondary-soft);
     overflow: visible;
   }
   #app .week-day-picker > button,
@@ -21,19 +20,10 @@
     padding: 6px 0;
     border: 0;
     border-radius: 8px;
-    background: transparent;
-    color: var(--theme-ink);
     font-size: clamp(10px, 2.8vw, 12px);
     font-weight: 500;
     line-height: 1.5;
     white-space: nowrap;
-    box-shadow: none;
-  }
-  #app .week-day-picker > button[aria-pressed="true"],
-  #app .week-day-picker > button.ui-button-flat[aria-pressed="true"] {
-    background: var(--theme-primary);
-    color: var(--theme-surface);
-    box-shadow: none;
   }
   #app .week-day-picker > button small {
     color: inherit;
@@ -90,18 +80,5 @@
     min-height: 44px;
     gap: 4px;
     padding: 6px 4px;
-  }
-}
-@media screen and (hover: hover) {
-  #app .week-day-picker > button:not([aria-pressed="true"]):hover,
-  #app
-    .week-day-picker
-    > button.ui-button-flat:not([aria-pressed="true"]):hover {
-    background: var(--theme-surface);
-    color: var(--theme-primary-hover);
-  }
-  #app .week-day-picker > button[aria-pressed="true"]:hover,
-  #app .week-day-picker > button.ui-button-flat[aria-pressed="true"]:hover {
-    background: var(--theme-primary-hover);
   }
 }

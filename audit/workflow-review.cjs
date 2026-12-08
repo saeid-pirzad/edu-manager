@@ -296,6 +296,12 @@ if (process.argv.includes("--help")) {
         cases,
         delay,
       });
+      await require("./tab-interaction-browser.cjs").run({
+        cdp,
+        evaluate,
+        cases,
+        delay,
+      });
       cases.push(
         ...(await require("./pwa-upgrade.cjs")({
           cdp,

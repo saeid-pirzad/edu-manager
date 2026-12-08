@@ -22,7 +22,7 @@
   }
   :is(#modalBody, .qb-body) .draft-review-heading {
     padding: 16px;
-    border: 1px solid var(--status-warning-line);
+    border: 1px solid var(--theme-secondary-line);
     border-radius: 12px;
     background: var(--theme-surface-subtle);
   }
@@ -30,7 +30,7 @@
     display: inline-block;
     padding: 4px 9px;
     border-radius: 20px;
-    background: var(--status-warning-line);
+    background: var(--theme-secondary-line);
     color: var(--theme-primary);
     font-size: 11px;
     font-weight: 600;

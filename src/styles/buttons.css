@@ -63,7 +63,7 @@
       #mobileBar,
       #pwaWelcome
     )
-    button.ui-button-flat[data-ui-tone] {
+    button.ui-button-flat[data-ui-tone]:not(.ui-tab) {
     min-height: 44px !important;
     padding: 8px 12px;
     border: 1px solid var(--button-line, var(--theme-line));
@@ -142,7 +142,7 @@
       #mobileBar,
       #pwaWelcome
     )
-    button.ui-button-flat[data-ui-variant="solid"] {
+    button.ui-button-flat[data-ui-variant="solid"]:not(.ui-tab) {
     background: var(--button-fill) !important;
     border-color: var(--button-fill) !important;
     color: #fff !important;
@@ -269,7 +269,7 @@
       #mobileBar,
       #pwaWelcome
     )
-    button.ui-button-flat:focus-visible {
+    button.ui-button-flat:not(.ui-tab):focus-visible {
     outline: 2px solid var(--button-ink, var(--theme-focus));
     outline-offset: 3px;
   }
@@ -360,7 +360,9 @@
       #mobileBar,
       #pwaWelcome
     )
-    button.ui-button-flat[data-ui-tone]:not(.grade-clear):not(:disabled):hover {
+    button.ui-button-flat[data-ui-tone]:not(.ui-tab):not(.grade-clear):not(
+      :disabled
+    ):hover {
     background: color-mix(
       in srgb,
       var(--button-soft) 86%,
@@ -375,7 +377,9 @@
       #mobileBar,
       #pwaWelcome
     )
-    button.ui-button-flat[data-ui-variant="solid"]:not(:disabled):hover {
+    button.ui-button-flat[data-ui-variant="solid"]:not(.ui-tab):not(
+      :disabled
+    ):hover {
     background: var(--button-hover) !important;
     border-color: var(--button-hover) !important;
   }

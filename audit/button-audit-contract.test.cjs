@@ -66,17 +66,20 @@ test("backup color roles use exact approved product colors without weakening ord
     }),
     true,
   );
-  const amber = {
+  const secondary = {
     tone: "share",
     variant: "soft",
     colorRole: "backup-secondary",
-    color: "rgb(124, 81, 5)",
-    background: "rgb(255, 250, 237)",
+    color: "rgb(95, 85, 72)",
+    background: "rgb(250, 247, 242)",
   };
-  assert.equal(approvedButtonColors(amber), true);
-  assert.equal(approvedButtonColors({ ...amber, colorRole: "action" }), false);
+  assert.equal(approvedButtonColors(secondary), true);
   assert.equal(
-    approvedButtonColors({ ...amber, background: "rgb(255, 255, 255)" }),
+    approvedButtonColors({ ...secondary, colorRole: "action" }),
+    false,
+  );
+  assert.equal(
+    approvedButtonColors({ ...secondary, background: "rgb(255, 255, 255)" }),
     false,
   );
   assert.equal(

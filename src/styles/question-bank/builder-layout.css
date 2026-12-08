@@ -161,8 +161,8 @@
     --qb-count-soft: var(--status-info-soft);
   }
   .qb-count-field[data-question-type="blank"] {
-    --qb-count-ink: var(--status-warning);
-    --qb-count-soft: var(--status-warning-soft);
+    --qb-count-ink: var(--theme-secondary);
+    --qb-count-soft: var(--theme-secondary-soft);
   }
   .qb-count-field[data-question-type="essay"] {
     --qb-count-ink: var(--status-leave);

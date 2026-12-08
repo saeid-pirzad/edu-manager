@@ -120,9 +120,9 @@
   color: var(--theme-primary, #c0141b);
 }
 #calPopup .cal-days button.today {
-  background: var(--theme-secondary-soft, #fffaed);
-  color: var(--theme-secondary, #7c5105);
-  box-shadow: inset 0 0 0 1px var(--theme-secondary-line, #f2d39a);
+  background: var(--theme-secondary-soft, #faf7f2);
+  color: var(--theme-secondary, #5f5548);
+  box-shadow: inset 0 0 0 1px var(--theme-secondary-line, #cfc3b3);
   font-weight: 700;
 }
 #calPopup .cal-days button.selected {

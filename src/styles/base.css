@@ -134,11 +134,11 @@ button.master-btn:hover {
   background: var(--theme-primary-hover);
 }
 button.report-btn {
-  background: var(--status-warning-fill);
+  background: var(--theme-header-surface);
   color: var(--theme-ink);
 }
 button.report-btn:hover {
-  background: var(--status-warning-hover);
+  background: var(--theme-secondary-line);
 }
 button.data-btn {
   background: var(--theme-nav);
@@ -192,8 +192,8 @@ button.data-btn:hover {
   color: var(--theme-primary-hover);
 }
 .badge.mostamar {
-  background: var(--status-warning-soft);
-  color: var(--status-warning);
+  background: var(--theme-secondary-soft);
+  color: var(--theme-secondary);
 }
 .badge.payani {
   background: var(--status-success-soft);

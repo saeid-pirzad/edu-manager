@@ -148,7 +148,7 @@
     line-height: 1;
   }
   .navigation-menu[open] > summary {
-    color: var(--theme-highlight, #fcaf17);
+    color: var(--theme-heading-surface, #e9e3da);
     border-color: var(--theme-nav-line, #ffffff26);
     background: var(--theme-nav-surface, #4f5053);
   }

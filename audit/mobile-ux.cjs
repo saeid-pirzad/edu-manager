@@ -504,8 +504,8 @@ async function inspectMobileUx(settlePaint) {
     dayButtons = [...dayPicker.querySelectorAll("button")];
   add(
     "weekday tabs stay in one row without scrolling or clipped labels",
-    getComputedStyle(dayPicker).backgroundColor === "rgb(255, 250, 237)" &&
-      getComputedStyle(dayPicker).borderTopColor === "rgb(242, 211, 154)" &&
+    getComputedStyle(dayPicker).backgroundColor === "rgb(250, 247, 242)" &&
+      getComputedStyle(dayPicker).borderTopColor === "rgb(207, 195, 179)" &&
       dayPicker.scrollWidth <= dayPicker.clientWidth + 1 &&
       fits() &&
       dayButtons.every(
@@ -629,6 +629,7 @@ async function inspectMobileUx(settlePaint) {
       "rgba(0, 0, 0, 0)" && fits(),
   );
   goReports();
+  await settlePaint();
   const reportHeading = document.querySelector(".report-page-heading");
   add(
     "report page keeps only a compact title without redundant scope and statistics",
@@ -660,9 +661,9 @@ async function inspectMobileUx(settlePaint) {
   add(
     "report navigation has a warm light frame distinct from canvas and header",
     getComputedStyle(reportNavigation).backgroundColor ===
-      "rgb(255, 250, 237)" &&
+      "rgb(250, 247, 242)" &&
       getComputedStyle(reportNavigation).borderTopColor ===
-        "rgb(242, 211, 154)" &&
+        "rgb(207, 195, 179)" &&
       getComputedStyle(reportNavigation).borderTopWidth === "1px" &&
       [
         ...reportNavigation.querySelectorAll(
@@ -672,7 +673,7 @@ async function inspectMobileUx(settlePaint) {
         (button) =>
           getComputedStyle(button).color === "rgb(45, 52, 64)" &&
           getComputedStyle(button.querySelector(".report-tab-icon")).color ===
-            "rgb(124, 81, 5)",
+            "rgb(95, 85, 72)",
       ),
   );
   add(
@@ -865,12 +866,12 @@ async function inspectMobileUx(settlePaint) {
       }),
     );
   add(
-    "manual backup actions use distinct green, amber and blue colors",
+    "manual backup actions use distinct green, warm neutral and blue colors",
     backupPalette["export-full"].background === "rgb(234, 246, 240)" &&
       backupPalette["single-file-choose"].background === "rgb(237, 244, 255)" &&
       backupPalette["choose-import"].color === "rgb(29, 79, 145)" &&
       backupPalette["prepare-share-backup"].background ===
-        "rgb(255, 250, 237)" &&
+        "rgb(250, 247, 242)" &&
       backupPalette["single-file-save"].color === "rgb(22, 102, 78)",
     backupPalette,
   );

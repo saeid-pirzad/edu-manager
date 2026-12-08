@@ -71,13 +71,13 @@
   box-shadow: 0 2px 8px #ed1c2412;
 }
 #app .student-avatar {
-  background: var(--theme-teal-soft, #fffaed);
-  color: var(--theme-teal, #7c5105);
+  background: var(--theme-secondary-soft, #faf7f2);
+  color: var(--theme-secondary, #5f5548);
 }
 #app .assessment-stage > summary {
-  background: var(--theme-teal-soft, #fffaed);
+  background: var(--theme-secondary-soft, #faf7f2);
   border-radius: 13px;
-  color: var(--theme-teal, #7c5105);
+  color: var(--theme-secondary, #5f5548);
 }
 #uiBottomNav button[aria-current="page"] {
   background: var(--theme-primary, #c0141b);
@@ -110,7 +110,7 @@
   }
   :is(#app, #deputyApp) .topbar .header-action > svg,
   :is(#app, #deputyApp) .topbar .navigation-menu > summary > svg {
-    color: var(--theme-highlight, #fcaf17);
+    color: var(--theme-heading-surface, #e9e3da);
   }
   :is(#app, #deputyApp) .topbar .header-action:hover,
   :is(#app, #deputyApp) .topbar .navigation-menu > summary:hover,
@@ -130,7 +130,7 @@
   }
   :is(#app, #deputyApp) .topbar .header-action:focus-visible,
   :is(#app, #deputyApp) .topbar .navigation-menu > summary:focus-visible {
-    outline-color: var(--theme-highlight, #fcaf17);
+    outline-color: var(--theme-heading-surface, #e9e3da);
   }
   :is(#app, #deputyApp) .topbar .header-dropdown .data-menu {
     background: var(--theme-nav-surface, #4f5053);
@@ -141,7 +141,7 @@
     color: var(--theme-nav-ink, #fff);
   }
   :is(#app, #deputyApp) .topbar .header-dropdown .data-menu button svg {
-    color: var(--theme-highlight, #fcaf17);
+    color: var(--theme-heading-surface, #e9e3da);
   }
   :is(#app, #deputyApp) .topbar .header-dropdown .data-menu button:hover {
     background: var(--theme-nav-hover, #6a6b6e);
@@ -181,7 +181,7 @@
     background: var(--theme-nav-hover, #6a6b6e);
   }
   #uiBottomNav button svg {
-    color: var(--theme-highlight, #fcaf17);
+    color: var(--theme-heading-surface, #e9e3da);
   }
   #uiBottomNav button[aria-current="page"] {
     background: var(--theme-primary, #c0141b);
@@ -190,9 +190,8 @@
   #uiBottomNav button[aria-current="page"] svg {
     color: var(--theme-nav-ink, #fff);
   }
-  #uiBottomNav button:focus-visible,
-  #app > .tabs.classroom-tabs > .classroom-tab:focus-visible {
-    outline-color: var(--theme-highlight, #fcaf17);
+  #uiBottomNav button:focus-visible {
+    outline-color: var(--theme-heading-surface, #e9e3da);
   }
 }
 @media (hover: hover) {

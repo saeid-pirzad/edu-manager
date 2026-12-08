@@ -136,9 +136,8 @@
     min-width: 0;
     margin-bottom: 14px;
     padding: 4px;
-    border: 1px solid var(--theme-secondary-line);
+    border: 1px solid;
     border-radius: 11px;
-    background: var(--theme-secondary-soft);
   }
   #app .attendance-followup-tabs > button {
     display: inline-flex;
@@ -151,21 +150,14 @@
     min-height: 44px;
     margin: 0;
     padding: 7px 8px;
-    border: 1px solid transparent;
+    border: 1px solid;
     border-radius: 8px;
-    background: transparent;
-    color: var(--theme-muted);
     font-family: inherit;
     font-size: 12px;
     font-weight: 500;
     line-height: 1.8;
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-  #app .attendance-followup-tabs > button[aria-pressed="true"] {
-    border-color: var(--theme-primary);
-    background: var(--theme-primary);
-    color: var(--theme-surface);
   }
   #app .attendance-followup-tabs bdi {
     flex: 0 0 auto;
@@ -560,10 +552,6 @@
   }
   #app .attendance-followup-back:hover {
     background: var(--theme-surface-subtle);
-  }
-  #app .attendance-followup-tabs > button:not([aria-pressed="true"]):hover {
-    background: var(--theme-surface);
-    color: var(--theme-primary);
   }
   #app
     .attendance-followup-page

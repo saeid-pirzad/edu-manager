@@ -13,15 +13,12 @@
     padding: 32px;
     border: 1px solid var(--theme-primary-line);
     border-radius: 22px;
-    background:
-      radial-gradient(ellipse at 12% 0%, #fcaf1720, transparent 50%),
-      linear-gradient(
-        110deg,
-        var(--theme-primary-soft),
-        var(--theme-teal-soft) 55%,
-        var(--theme-canvas)
-      );
-    box-shadow: 0 8px 24px #2d344010;
+    background-color: #fff1e5;
+    background-image:
+      radial-gradient(ellipse at 4% 0%, #f6c56a66, #f6c56a00 58%),
+      radial-gradient(ellipse at 100% 100%, #ed1c2410, #ed1c2400 60%),
+      linear-gradient(110deg, #fff4d8, #fff0e8 52%, #fce5de);
+    box-shadow: 0 8px 24px #9b433814;
   }
   :is(#app, #deputyApp) .workflow-welcome.schools-welcome::before {
     content: "";
@@ -31,7 +28,7 @@
     top: -90px;
     width: 250px;
     height: 250px;
-    border: 34px solid #ffffff50;
+    border: 34px solid #ffffff70;
     border-radius: 50%;
     pointer-events: none;
   }
@@ -43,9 +40,9 @@
     bottom: -115px;
     width: 190px;
     height: 190px;
-    border: 1px solid #58595b33;
+    border: 1px solid #c0141b1a;
     border-radius: 38px;
-    background: #ffffff25;
+    background: #fff7dc66;
     transform: rotate(32deg);
     pointer-events: none;
   }

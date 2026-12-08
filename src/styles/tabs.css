@@ -1,0 +1,153 @@
+/* Navigation choices share paint states while their feature owns geometry. */
+@media screen {
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody) .ui-tabs {
+    --tab-selected-bg: var(--theme-primary);
+    --tab-selected-ink: var(--theme-nav-ink);
+    --tab-selected-hover-bg: var(--theme-primary-hover);
+    --tab-selected-hover-ink: var(--theme-nav-ink);
+    --tab-selected-down-bg: var(--tab-selected-pressed);
+    --tab-selected-focus: var(--theme-nav-ink);
+    background: var(--theme-secondary-soft) !important;
+    border-color: var(--theme-secondary-line) !important;
+    box-shadow: none !important;
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .karnameh-unit-stage-switcher
+    > .karnameh-unit-stage-row
+    + .karnameh-unit-stage-row
+    > .ui-tabs {
+    --tab-selected-bg: var(--theme-primary-soft);
+    --tab-selected-ink: var(--theme-primary);
+    --tab-selected-hover-bg: var(--theme-primary-line);
+    --tab-selected-hover-ink: var(--theme-primary-hover);
+    --tab-selected-down-bg: var(--theme-primary-line);
+    --tab-selected-focus: var(--theme-focus);
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody) .ui-tabs > .ui-tab {
+    --tab-face: transparent;
+    --tab-label: var(--theme-ink);
+    --tab-glyph: var(--theme-secondary);
+    --tab-ring: var(--theme-focus);
+    background: var(--tab-face) !important;
+    color: var(--tab-label) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transform: none;
+    transition:
+      background-color 140ms ease,
+      color 140ms ease;
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tabs
+    > .ui-tab:is(
+      .active,
+      [aria-selected="true"],
+      [aria-pressed="true"],
+      [aria-current="page"]
+    ) {
+    --tab-face: var(--tab-selected-bg);
+    --tab-label: var(--tab-selected-ink);
+    --tab-glyph: var(--tab-selected-ink);
+    --tab-ring: var(--tab-selected-focus);
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tab
+    :is(svg, .classroom-tab-icon, .report-tab-icon, .control-icon) {
+    color: var(--tab-glyph) !important;
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tab
+    .classroom-tab-icon {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none;
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tabs
+    > .ui-tab:focus-visible {
+    outline: 2px solid var(--tab-ring) !important;
+    outline-offset: -3px !important;
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tabs
+    > .ui-tab:is(:disabled, [aria-disabled="true"]) {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+@media screen and (hover: hover) and (pointer: fine),
+  screen and (any-hover: hover) and (any-pointer: fine) {
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tabs
+    > .ui-tab:not(:disabled):not([aria-disabled="true"]):hover {
+    --tab-face: var(--tab-hover);
+    --tab-label: var(--theme-primary-hover);
+    --tab-glyph: var(--theme-primary-hover);
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tabs
+    > .ui-tab:is(
+      .active,
+      [aria-selected="true"],
+      [aria-pressed="true"],
+      [aria-current="page"]
+    ):not(:disabled):not([aria-disabled="true"]):hover {
+    --tab-face: var(--tab-selected-hover-bg);
+    --tab-label: var(--tab-selected-hover-ink);
+    --tab-glyph: var(--tab-selected-hover-ink);
+  }
+}
+@media screen {
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tabs
+    > .ui-tab:not(:disabled):not([aria-disabled="true"]):active {
+    --tab-face: var(--tab-pressed);
+    --tab-label: var(--theme-primary-hover);
+    --tab-glyph: var(--theme-primary-hover);
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tabs
+    > .ui-tab:is(
+      .active,
+      [aria-selected="true"],
+      [aria-pressed="true"],
+      [aria-current="page"]
+    ):not(:disabled):not([aria-disabled="true"]):active {
+    --tab-face: var(--tab-selected-down-bg);
+    --tab-label: var(--tab-selected-hover-ink);
+    --tab-glyph: var(--tab-selected-hover-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-tabs > .ui-tab {
+    transition: none !important;
+  }
+}
+@media screen and (forced-colors: active) {
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody) .ui-tabs > .ui-tab {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border-color: ButtonText !important;
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tabs
+    > .ui-tab:is(
+      .active,
+      [aria-selected="true"],
+      [aria-pressed="true"],
+      [aria-current="page"]
+    ) {
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tab
+    :is(svg, .classroom-tab-icon, .report-tab-icon, .control-icon) {
+    color: currentColor !important;
+  }
+  :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
+    .ui-tabs
+    > .ui-tab:focus-visible {
+    outline-color: currentColor !important;
+  }
+}

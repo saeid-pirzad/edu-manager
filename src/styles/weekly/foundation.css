@@ -3,7 +3,7 @@
 @media screen {
   :root {
     --week-class-color-0: var(--theme-primary, #c0141b);
-    --week-class-color-1: var(--theme-secondary, #7c5105);
+    --week-class-color-1: var(--theme-secondary, #5f5548);
     --week-class-color-2: var(--status-info-fill, #1d5fb8);
     --week-class-color-3: var(--status-success-fill, #19775c);
     --week-class-color-4: var(--status-leave-fill, #7546a8);
@@ -83,9 +83,9 @@
     white-space: nowrap;
   }
   .week-parity.even {
-    border-color: var(--theme-teal-line, #f2d39a);
-    background: var(--theme-teal-soft, #fffaed);
-    color: var(--theme-teal, #7c5105);
+    border-color: var(--theme-teal-line, #cfc3b3);
+    background: var(--theme-teal-soft, #faf7f2);
+    color: var(--theme-teal, #5f5548);
   }
   .week-overview-details {
     display: flex;

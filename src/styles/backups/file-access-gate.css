@@ -223,7 +223,7 @@
   #fileAccessDialog .file-access-footer .file-access-settings:enabled {
     border-color: var(--theme-ink);
     background: var(--theme-ink);
-    color: var(--theme-highlight);
+    color: var(--theme-heading-surface);
   }
   #fileAccessDialog
     :is(.file-access-permission, .file-access-settings):is(
@@ -271,7 +271,7 @@
   #fileAccessDialog .file-access-footer .file-access-settings:enabled:hover {
     border-color: var(--theme-nav-surface);
     background: var(--theme-ink);
-    color: var(--theme-highlight);
+    color: var(--theme-heading-surface);
   }
 }
 @media screen and (max-width: 420px) {

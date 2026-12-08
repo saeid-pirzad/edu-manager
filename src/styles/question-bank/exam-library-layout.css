@@ -89,8 +89,8 @@
     background: var(--status-success-soft);
   }
   .qb-exam-library .qb-exam-meta > span:nth-child(3) {
-    color: var(--status-warning);
-    background: var(--status-warning-soft);
+    color: var(--theme-secondary);
+    background: var(--theme-secondary-soft);
   }
   .qb-exam-library > .qb-pager {
     flex-shrink: 0;

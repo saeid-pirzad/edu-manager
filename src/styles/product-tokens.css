@@ -1,4 +1,4 @@
-/* Reactium light palette: graphite navigation, red actions and amber accents.
+/* Reactium light palette: graphite navigation, red actions and warm greige accents.
    Reference: global.css, AntdProvider.tsx and form-theme.ts in Reactium.
    The reference hover red is used for small white labels (6.26:1 contrast);
    its exact brand red remains available for decoration and selection strokes. */
@@ -11,11 +11,15 @@
   --theme-primary-soft: #fef0f0;
   --theme-primary-line: #fbd0d1;
   --theme-primary-shadow: #ed1c2418;
-  --theme-secondary: #7c5105;
-  --theme-secondary-hover: #694200;
-  --theme-secondary-soft: #fffaed;
-  --theme-secondary-line: #f2d39a;
-  --theme-highlight: #fcaf17;
+  --theme-secondary: #5f5548;
+  --theme-secondary-hover: #4e453b;
+  --theme-secondary-soft: #faf7f2;
+  --theme-secondary-line: #cfc3b3;
+  --theme-heading-surface: #e9e3da;
+  --theme-highlight: var(--theme-heading-surface);
+  --tab-hover: #e5ddd2;
+  --tab-pressed: #d9cebe;
+  --tab-selected-pressed: #7f1118;
   --theme-canvas: #f7f6f4;
   --theme-surface: #fff;
   --theme-surface-subtle: #fafafa;

@@ -5,27 +5,16 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 3px;
     padding: 3px;
-    border: 1px solid var(--theme-secondary-line);
+    border: 1px solid;
     border-radius: 12px;
-    background: var(--theme-secondary-soft);
   }
   :is(#modalBody, #app) #backupHub .backup-hub-tabs > button {
     min-height: 44px;
-    border: 1px solid transparent;
+    border: 1px solid;
     border-radius: 8px;
-    background: transparent;
-    color: var(--theme-ink);
     font-size: 12px;
     font-weight: 600;
     line-height: 1.6;
-  }
-  :is(#modalBody, #app)
-    #backupHub
-    .backup-hub-tabs
-    > button[aria-selected="true"] {
-    border-color: var(--theme-primary);
-    background: var(--theme-primary);
-    color: var(--theme-surface);
   }
   :is(#modalBody, #app) #backupHub > .backup-hub-panel {
     display: grid;

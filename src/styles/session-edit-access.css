@@ -385,21 +385,9 @@
     gap: 6px;
     border: 0 !important;
     border-radius: 8px;
-    background: transparent !important;
-    color: var(--theme-nav-ink, #fff) !important;
     font-size: 12px;
     font-weight: 500;
     line-height: 1.5;
-    box-shadow: none;
-  }
-  #modalBody
-    .session-workspace
-    .session-mode-picker
-    > button[aria-pressed="true"] {
-    background: var(--theme-primary) !important;
-    color: var(--theme-surface) !important;
-    border-color: var(--theme-primary) !important;
-    box-shadow: none;
   }
   #modal #modalBody .session-workspace .session-mode-picker {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -407,38 +395,17 @@
     padding: 3px;
     border: 0;
     border-radius: 12px;
-    background: var(--theme-nav);
-    box-shadow: none;
   }
   #modalBody .session-workspace .session-mode-picker > button svg {
     width: 18px;
     height: 18px;
     flex: 0 0 20px;
-    color: var(--theme-highlight);
-  }
-  #modalBody
-    .session-workspace
-    .session-mode-picker
-    > button[aria-pressed="true"]
-    svg {
-    color: var(--theme-surface);
   }
   #modalBody .session-workspace .session-mode-picker > button span {
     line-height: 1.5;
     white-space: nowrap;
   }
-  #modalBody .session-workspace .session-mode-picker > button:focus-visible {
-    outline: 2px solid var(--theme-highlight);
-    outline-offset: 2px;
-  }
-  @media (hover: hover) {
-    #modalBody
-      .session-workspace
-      .session-mode-picker
-      > button[aria-pressed="false"]:hover {
-      background: var(--theme-nav-hover) !important;
-    }
-  }
+
   #modalBody .session-workspace .session-entry-actions > button {
     --button-fill: var(--status-success-fill, #16664e);
     --button-hover: var(--status-success-hover, #11523e);

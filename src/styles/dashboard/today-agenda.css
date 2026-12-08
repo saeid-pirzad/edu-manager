@@ -21,7 +21,7 @@
     padding: 12px var(--agenda-inset);
     border-bottom: 1px solid var(--theme-secondary-line);
     border-radius: 15px 15px 0 0;
-    background: var(--theme-highlight);
+    background: var(--theme-heading-surface);
   }
   .today-agenda-icon {
     display: grid;
@@ -30,7 +30,7 @@
     height: 32px;
     border-radius: 9px;
     background: var(--theme-secondary-soft);
-    color: var(--theme-secondary);
+    color: var(--theme-primary);
   }
   .today-agenda-icon > svg {
     display: block;
@@ -164,7 +164,7 @@
     width: 16px;
     height: 16px;
     flex-basis: 16px;
-    color: var(--theme-highlight);
+    color: var(--theme-heading-surface);
   }
   #app .card.today-agenda .today-agenda-action.ghost > svg {
     color: var(--theme-secondary);

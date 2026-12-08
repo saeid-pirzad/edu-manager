@@ -165,10 +165,9 @@ function inspectNavbar() {
     logoBackground: getComputedStyle(brand.querySelector(".brand-mark"))
       .backgroundColor,
     tokens: Object.fromEntries(
-      ["primary", "highlight", "canvas", "nav"].map((name) => [
-        name,
-        rootStyle.getPropertyValue("--theme-" + name).trim(),
-      ]),
+      ["primary", "heading-surface", "highlight", "canvas", "nav"].map(
+        (name) => [name, rootStyle.getPropertyValue("--theme-" + name).trim()],
+      ),
     ),
     noOverflow: document.documentElement.scrollWidth <= innerWidth + 1,
     bottom: bottom
@@ -410,7 +409,8 @@ async function run({ cdp, evaluate, cases, delay }) {
           result.brandColor === "rgb(255, 255, 255)" &&
           result.logoBackground === "rgba(0, 0, 0, 0)" &&
           result.tokens.primary === "#c0141b" &&
-          result.tokens.highlight === "#fcaf17" &&
+          result.tokens["heading-surface"] === "#e9e3da" &&
+          result.tokens.highlight === "#e9e3da" &&
           result.tokens.canvas === "#f7f6f4" &&
           result.tokens.nav === "#58595b",
         {

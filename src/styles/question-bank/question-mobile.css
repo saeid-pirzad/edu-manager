@@ -23,8 +23,8 @@
     --qb-kind-soft: var(--status-info-soft);
   }
   .qb-question-row[data-question-type="blank"] {
-    --qb-kind-ink: var(--status-warning);
-    --qb-kind-soft: var(--status-warning-soft);
+    --qb-kind-ink: var(--theme-secondary);
+    --qb-kind-soft: var(--theme-secondary-soft);
   }
   .qb-question-row[data-question-type="essay"] {
     --qb-kind-ink: var(--status-leave);

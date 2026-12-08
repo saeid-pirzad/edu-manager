@@ -460,7 +460,8 @@
         "src/styles/buttons.css",
         "src/styles/pagination.css",
         "src/styles/surfaces.css",
-        "src/styles/lesson-sessions.css"
+        "src/styles/lesson-sessions.css",
+        "src/styles/tabs.css"
       ]
     },
     {

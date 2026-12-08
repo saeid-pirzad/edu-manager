@@ -16,6 +16,8 @@ const tokens = Object.fromEntries(
   ]),
 );
 const luminance = (hex) => {
+  const reference = /^var\(--([\w-]+)\)$/.exec(hex);
+  if (reference) return luminance(tokens[reference[1]]);
   let value = hex.replace(/^#/, "");
   if (value.length === 3)
     value = [...value].map((part) => part + part).join("");
@@ -42,7 +44,12 @@ test("Reactium brand is distinct from its accessible interactive red", () => {
     "theme-primary": "#c0141b",
     "theme-primary-hover": "#921019",
     "theme-primary-soft": "#fef0f0",
-    "theme-highlight": "#fcaf17",
+    "theme-heading-surface": "#e9e3da",
+    "theme-highlight": "var(--theme-heading-surface)",
+    "theme-secondary": "#5f5548",
+    "theme-secondary-hover": "#4e453b",
+    "theme-secondary-soft": "#faf7f2",
+    "theme-secondary-line": "#cfc3b3",
     "theme-canvas": "#f7f6f4",
     "theme-surface": "#fff",
     "theme-surface-muted": "#f4f4f5",
@@ -63,6 +70,7 @@ test("normal text and solid buttons meet 4.5:1 across the real theme roles", () 
     ["theme-muted", "theme-canvas"],
     ["theme-muted", "theme-field"],
     ["theme-primary", "theme-primary-soft"],
+    ["theme-secondary", "theme-secondary-soft"],
     ["theme-ink", "theme-highlight"],
   ])
     assert.ok(
@@ -75,8 +83,12 @@ test("normal text and solid buttons meet 4.5:1 across the real theme roles", () 
   );
   assert.ok(contrast("#fff", "#58595b") >= 4.5, "white on charcoal navigation");
   assert.ok(
+    contrast("#fff", tokens["theme-secondary"]) >= 4.5,
+    "white on secondary actions",
+  );
+  assert.ok(
     contrast(tokens["theme-ink"], tokens["theme-highlight"]) >= 4.5,
-    "amber requires dark text",
+    "warm greige headings preserve dark text contrast",
   );
 });
 

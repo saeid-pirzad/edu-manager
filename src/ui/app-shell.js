@@ -4,6 +4,28 @@
   function queryRoots(roots, selector) {
     return roots.flatMap((root) => [...root.querySelectorAll(selector)]);
   }
+  function decorateTabs(roots) {
+    const selector =
+      ".tabs,.report-navigation,.assessment-navigation,.qb-tabs,.backup-hub-tabs,.week-day-picker,.session-mode-picker,.karnameh-stage-options,.attendance-followup-tabs";
+    for (const root of roots) {
+      const groups = [
+        ...(root.matches?.(selector) ? [root] : []),
+        ...root.querySelectorAll(selector),
+      ];
+      for (const group of groups) {
+        if (group.closest("#printRoot")) continue;
+        if (!group.classList.contains("ui-tabs"))
+          group.classList.add("ui-tabs");
+        for (const control of group.children) {
+          if (
+            control.tagName === "BUTTON" &&
+            !control.classList.contains("ui-tab")
+          )
+            control.classList.add("ui-tab");
+        }
+      }
+    }
+  }
   function decorateIcons(roots) {
     const actions = {
       periods: "calendar",
@@ -107,7 +129,7 @@
     const rich =
       "#uiBottomNav,.report-navigation,.workspace-tool-button,.entity-menu-panel,.lesson-more-menu,.student-more-menu,.data-menu,.dashboard-report-links,.attendance-followup-page .attendance-reminder-history-actions";
     const choices =
-      ".tabs,.report-navigation,.assessment-navigation,.session-mode-picker,.week-day-picker,.karnameh-stage-options,.competency-choices,.att-btns,.cal-days,.attendance-followup-tabs";
+      ".ui-tabs,.tabs,.qb-tabs,.backup-hub-tabs,.report-navigation,.assessment-navigation,.session-mode-picker,.week-day-picker,.karnameh-stage-options,.competency-choices,.att-btns,.cal-days,.attendance-followup-tabs";
     const prefix = /^(?:📚|👥|📝|📅|💾|📥|📤|➕|✅|❌)\s*/u;
     const glyphs = {
       "+": ["add", "افزودن"],
@@ -679,6 +701,7 @@
       }
       labelPlaceholderInputs(appChanged, modalChanged);
       updateDesign(appChanged);
+      decorateTabs(roots);
       decorateIcons(roots);
       // The same nodes are sized, wrapped and labelled. Collect them once,
       // rather than traversing both surfaces independently for every phase.

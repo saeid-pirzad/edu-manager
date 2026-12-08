@@ -25,7 +25,7 @@
     font-weight: 600;
   }
   .report-session-toggle:hover {
-    border-color: var(--theme-highlight);
+    border-color: var(--theme-secondary);
   }
 }
 .report-session-disclosure[open]

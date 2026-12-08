@@ -1,7 +1,6 @@
 @media screen {
   .gradebook .assessment-term-navigation {
     margin-bottom: 8px;
-    background: var(--theme-primary-soft);
   }
   .gradebook .assessment-stage-navigation {
     margin-bottom: 18px;

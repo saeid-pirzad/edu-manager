@@ -89,9 +89,9 @@
   border-color: var(--status-leave-line);
 }
 .report-performance-metric[data-performance-metric="homework"] {
-  color: var(--status-warning);
-  background: var(--status-warning-soft);
-  border-color: var(--status-warning-line);
+  color: var(--theme-secondary);
+  background: var(--theme-secondary-soft);
+  border-color: var(--theme-secondary-line);
 }
 .report-performance-metric[data-performance-metric="positive"] {
   color: var(--status-success);

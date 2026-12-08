@@ -1,5 +1,5 @@
 @media screen {
-  /* Backup actions share the red/amber product palette, not generic upload blue. */
+  /* Backup actions share the red and warm neutral product palette. */
   #modal:has(.backup-hub) .modal-header {
     --form-cream: var(--theme-secondary-soft);
   }

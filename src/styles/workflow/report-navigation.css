@@ -15,9 +15,8 @@
     min-width: 0;
     margin: 0 0 18px;
     padding: 3px;
-    border: 1px solid var(--theme-secondary-line);
+    border: 1px solid;
     border-radius: 12px;
-    background: var(--theme-secondary-soft);
     overflow: visible;
   }
   #app .report-navigation > button {
@@ -32,12 +31,9 @@
     padding: 6px 2px;
     border: 0;
     border-radius: 8px;
-    background: transparent;
-    color: var(--theme-ink);
     font-size: 12px;
     font-weight: 500;
     line-height: 1.5;
-    box-shadow: none;
     white-space: nowrap;
     transition:
       background-color 160ms ease,
@@ -48,7 +44,6 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
   #app .report-tab-icon {
-    color: var(--theme-secondary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -66,20 +61,6 @@
   #app .report-tab-label {
     min-width: 0;
     pointer-events: none;
-  }
-  #app .report-navigation > button.active,
-  #app .report-navigation > button[aria-current="page"] {
-    border-color: var(--theme-primary);
-    background: var(--theme-primary);
-    color: var(--theme-surface);
-    box-shadow: none;
-  }
-  #app .report-navigation > button[aria-current="page"] .report-tab-icon {
-    color: inherit;
-  }
-  #app .report-navigation > button:focus-visible {
-    outline: 2px solid var(--theme-focus);
-    outline-offset: 2px;
   }
   #app :is(.periodic-controls, .report-filter-card) {
     padding: 20px;
@@ -236,16 +217,7 @@
     padding: 6px 10px;
   }
 }
-@media screen and (hover: hover) {
-  #app .report-navigation > button:not([aria-current="page"]):hover {
-    background: var(--theme-surface);
-    color: var(--theme-primary-hover);
-  }
-  #app .report-navigation > button[aria-current="page"]:hover {
-    background: var(--theme-primary-hover);
-    color: var(--theme-surface);
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   #app .report-navigation > button {
     transition: none;

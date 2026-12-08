@@ -85,7 +85,7 @@
     border-bottom: 1px solid var(--theme-secondary-line);
     border-start-start-radius: inherit;
     border-start-end-radius: inherit;
-    background: var(--theme-highlight);
+    background: var(--theme-heading-surface);
     color: var(--theme-ink);
   }
   :is(#app, #modalBody)
