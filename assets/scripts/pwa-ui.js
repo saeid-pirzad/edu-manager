@@ -17,8 +17,8 @@ help();return}const event=installEvent;installEvent=null;try{await event.prompt(
 closeInstallNotice()}}catch{closeInstallNotice();help()}paint();paintInstallNotice()}function firstVisitInstall(){if(location.protocol==="file:"||!isSecureContext||
 isInstalled())return;try{if(localStorage.getItem(installNoticeKey)==="seen")return}catch{}const d=document.createElement("dialog");d.id="pwaWelcome";d.setAttribute(
 "aria-labelledby","pwaWelcomeTitle");d.style.cssText="box-sizing:border-box;direction:rtl;font-family:IRANSans,Tahoma,sans-serif;width:min(440px,calc(100% - 24p\
-x));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:20px;padding:24px;color:var(--theme-ink, #2d3440);background:var(--theme-surface, #fff);\
-box-shadow:var(--theme-shadow-lg, 0 16px 64px #2d344047);line-height:1.9";d.innerHTML='<div class="pwa-install-brand"><span class="app-brand-mark" aria-hidden="\
+x));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:20px;padding:24px;color:var(--theme-ink, #302c37);background:var(--theme-surface, #fff);\
+box-shadow:var(--theme-shadow-lg, 0 16px 64px #302c3747);line-height:1.9";d.innerHTML='<div class="pwa-install-brand"><span class="app-brand-mark" aria-hidden="\
 true"><img class="app-logo" src="./assets/logo3.png" width="500" height="500" alt="" decoding="async"></span><strong>کلاس‌یار</strong></div><h2 id="pwaWelcomeTi\
 tle" style="font-size:1.2rem;margin:0 0 12px">برنامه را روی دستگاهت نصب کن</h2><p>برای دسترسی از صفحه اصلی و استفاده بدون اینترنت، کلاس‌یار را نصب کن.</p><p id=\
 "pwaWelcomeStatus" role="status" aria-live="polite"></p><p style="font-size:.9rem">در آیفون و آیپد: منوی اشتراک‌گذاری (Share) ← افزودن به صفحه اصلی (Add to Home\

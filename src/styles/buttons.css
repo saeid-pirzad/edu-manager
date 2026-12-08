@@ -106,11 +106,11 @@
   [data-ui-tone="upload"],
   [data-ui-tone="share"],
   [data-ui-tone="copy"] {
-    --button-ink: var(--status-info);
-    --button-fill: var(--status-info-fill);
-    --button-hover: var(--status-info-hover);
-    --button-soft: var(--status-info-soft);
-    --button-line: var(--status-info-line);
+    --button-ink: var(--action-share-ink);
+    --button-fill: var(--action-share-fill);
+    --button-hover: var(--action-share-hover);
+    --button-soft: var(--action-share-soft);
+    --button-line: var(--action-share-line);
   }
   [data-ui-tone="edit"],
   [data-ui-tone="settings"],
@@ -269,7 +269,7 @@
       #mobileBar,
       #pwaWelcome
     )
-    button.ui-button-flat:not(.ui-tab):focus-visible {
+    button.ui-button-flat:not(.ui-tab):not(.header-action):focus-visible {
     outline: 2px solid var(--button-ink, var(--theme-focus));
     outline-offset: 3px;
   }

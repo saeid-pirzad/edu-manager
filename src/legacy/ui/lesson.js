@@ -173,16 +173,16 @@ function legacy_renderLessonStudents(c, lesson) {
       <th rowspan="2">#</th><th rowspan="2">نام</th>`;
     lesson.poudmans.forEach((p) => {
       p.units.forEach((u) => {
-        h += `<th colspan="5" style="text-align:center;border-right:2px solid var(--theme-line, #e4e4e7)">${esc(p.name)} / ${esc(u.name)}</th>`;
+        h += `<th colspan="5" style="text-align:center;border-right:2px solid var(--theme-line, #dedce5)">${esc(p.name)} / ${esc(u.name)}</th>`;
       });
     });
-    h += `<th colspan="2" style="background:var(--theme-primary-soft, #fef0f0);color:var(--theme-primary-hover, #921019);text-align:center">کل درس</th></tr><tr>`;
+    h += `<th colspan="2" style="background:var(--theme-primary-soft, #fff5f3);color:var(--theme-primary-hover, #9e3038);text-align:center">کل درس</th></tr><tr>`;
     lesson.poudmans.forEach((p) => {
       p.units.forEach((u) => {
-        h += `<th style="font-size:.75em;color:var(--status-success, #16664e)">➕ مثبت</th><th style="font-size:.75em;color:var(--status-danger, #9f2635)">➖ منفی</th><th style="font-size:.75em">📝 تکلیف</th><th style="font-size:.75em;color:var(--status-success, #16664e)">✅ حاضر</th><th style="font-size:.75em;color:var(--status-warning, #7c5105)">⏰ تأخیر</th>`;
+        h += `<th style="font-size:.75em;color:var(--status-success, #166534)">➕ مثبت</th><th style="font-size:.75em;color:var(--status-danger, #9f2635)">➖ منفی</th><th style="font-size:.75em">📝 تکلیف</th><th style="font-size:.75em;color:var(--status-success, #166534)">✅ حاضر</th><th style="font-size:.75em;color:var(--status-warning, #85570c)">⏰ تأخیر</th>`;
       });
     });
-    h += `<th style="font-size:.75em;color:var(--status-success, #16664e);background:var(--theme-primary-soft, #fef0f0)">➕ مثبت</th><th style="font-size:.75em;color:var(--status-danger, #9f2635);background:var(--theme-primary-soft, #fef0f0)">➖ منفی</th>`;
+    h += `<th style="font-size:.75em;color:var(--status-success, #166534);background:var(--theme-primary-soft, #fff5f3)">➕ مثبت</th><th style="font-size:.75em;color:var(--status-danger, #9f2635);background:var(--theme-primary-soft, #fff5f3)">➖ منفی</th>`;
     h += `</tr></thead><tbody>`;
 
     sortedStudents.forEach((s, i) => {
@@ -191,10 +191,10 @@ function legacy_renderLessonStudents(c, lesson) {
       lesson.poudmans.forEach((p) => {
         p.units.forEach((u) => {
           const d = stats.details[p.id][u.id];
-          h += `<td style="color:var(--status-success, #16664e);text-align:center">${d.pos || 0}</td><td style="color:var(--status-danger, #9f2635);text-align:center">${d.neg || 0}</td><td style="text-align:center">${d.hw || 0}</td><td style="color:var(--status-success, #16664e);text-align:center">${d.att.present || 0}</td><td style="color:var(--status-warning, #7c5105);text-align:center">${d.att.late || 0}</td>`;
+          h += `<td style="color:var(--status-success, #166534);text-align:center">${d.pos || 0}</td><td style="color:var(--status-danger, #9f2635);text-align:center">${d.neg || 0}</td><td style="text-align:center">${d.hw || 0}</td><td style="color:var(--status-success, #166534);text-align:center">${d.att.present || 0}</td><td style="color:var(--status-warning, #85570c);text-align:center">${d.att.late || 0}</td>`;
         });
       });
-      h += `<td style="color:var(--status-success, #16664e);text-align:center;background:var(--theme-primary-soft, #fef0f0);font-weight:bold">${stats.posCount}</td><td style="color:var(--status-danger, #9f2635);text-align:center;background:var(--theme-primary-soft, #fef0f0);font-weight:bold">${stats.negCount}</td>`;
+      h += `<td style="color:var(--status-success, #166534);text-align:center;background:var(--theme-primary-soft, #fff5f3);font-weight:bold">${stats.posCount}</td><td style="color:var(--status-danger, #9f2635);text-align:center;background:var(--theme-primary-soft, #fff5f3);font-weight:bold">${stats.negCount}</td>`;
       h += `</tr>`;
     });
     h += `</tbody></table>`;

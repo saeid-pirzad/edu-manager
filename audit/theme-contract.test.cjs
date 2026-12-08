@@ -38,26 +38,72 @@ const contrast = (first, second) => {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 };
 
-test("Reactium brand is distinct from its accessible interactive red", () => {
+test("the approved product palette separates coral actions, plum details and neutral surfaces", () => {
   const expected = {
-    "theme-brand": "#ed1c24",
-    "theme-primary": "#c0141b",
-    "theme-primary-hover": "#921019",
-    "theme-primary-soft": "#fef0f0",
-    "theme-heading-surface": "#e9e3da",
+    "theme-brand": "#c34443",
+    "theme-primary": "#c34443",
+    "theme-primary-hover": "#9e3038",
+    "theme-primary-soft": "#fff5f3",
+    "theme-primary-line": "#edc3c0",
+    "theme-primary-shadow": "#c344431a",
+    "theme-accent": "#e7b45b",
+    "theme-accent-soft": "#fff5dc",
+    "theme-heading-surface": "#fff5de",
     "theme-highlight": "var(--theme-heading-surface)",
-    "theme-secondary": "#5f5548",
-    "theme-secondary-hover": "#4e453b",
-    "theme-secondary-soft": "#faf7f2",
-    "theme-secondary-line": "#cfc3b3",
-    "theme-canvas": "#f7f6f4",
+    "theme-secondary": "#70579b",
+    "theme-secondary-hover": "#574279",
+    "theme-secondary-soft": "#f3effa",
+    "theme-secondary-line": "#d8cbea",
+    "theme-canvas": "#f7f7f9",
     "theme-surface": "#fff",
-    "theme-surface-muted": "#f4f4f5",
-    "theme-ink": "#2d3440",
-    "theme-muted": "#5a6179",
-    "theme-line": "#e4e4e7",
-    "theme-field": "#f4f4f5",
-    "theme-focus": "#c0141b",
+    "theme-surface-subtle": "#fafafd",
+    "theme-surface-muted": "#f0eff4",
+    "theme-ink": "#302c37",
+    "theme-muted": "#6b6675",
+    "theme-line": "#dedce5",
+    "theme-line-soft": "#eeecf2",
+    "theme-field": "#fff",
+    "theme-field-line": "#8b8695",
+    "theme-placeholder": "#6b6675",
+    "theme-disabled": "#e9e7ee",
+    "theme-disabled-ink": "#807a8b",
+    "theme-focus": "#c34443",
+    "theme-focus-soft": "#c3444324",
+    "theme-nav": "#33303d",
+    "theme-nav-hover": "#4b4658",
+    "theme-nav-surface": "#292632",
+    "theme-nav-ink": "#fff",
+    "theme-nav-muted": "#e7e2ee",
+    "theme-nav-line": "#ffffff26",
+    "icon-school-ink": "#926211",
+    "icon-school-soft": "#fff3d4",
+    "icon-school-line": "#ead4a6",
+    "icon-class-ink": "#3f62a5",
+    "icon-class-soft": "#eef3fc",
+    "icon-class-line": "#c8d6ed",
+    "icon-lesson-ink": "#70579b",
+    "icon-lesson-soft": "#f3effa",
+    "icon-lesson-line": "#d8cbea",
+    "modal-heading-surface": "#f4f2f8",
+    "modal-heading-ink": "#514266",
+    "tab-hover": "#e9e5f1",
+    "tab-pressed": "#ddd5e9",
+    "tab-selected-pressed": "#832835",
+    "action-share-fill": "#3f62a5",
+    "action-share-ink": "#3f62a5",
+    "action-share-hover": "#304d84",
+    "action-share-soft": "#eef3fc",
+    "action-share-line": "#c8d6ed",
+    "status-success": "#166534",
+    "status-success-fill": "#15803d",
+    "status-success-hover": "#166534",
+    "status-success-soft": "#edf7ef",
+    "status-success-line": "#bedbc7",
+    "status-warning": "#85570c",
+    "status-warning-fill": "#e5b66e",
+    "status-warning-hover": "#c99a55",
+    "status-warning-soft": "#fff5df",
+    "status-warning-line": "#e8d0a5",
   };
   for (const [name, value] of Object.entries(expected))
     assert.equal(tokens[name], value, name);
@@ -71,6 +117,11 @@ test("normal text and solid buttons meet 4.5:1 across the real theme roles", () 
     ["theme-muted", "theme-field"],
     ["theme-primary", "theme-primary-soft"],
     ["theme-secondary", "theme-secondary-soft"],
+    ["action-share-ink", "action-share-soft"],
+    ["icon-school-ink", "icon-school-soft"],
+    ["icon-class-ink", "icon-class-soft"],
+    ["icon-lesson-ink", "icon-lesson-soft"],
+    ["modal-heading-ink", "modal-heading-surface"],
     ["theme-ink", "theme-highlight"],
   ])
     assert.ok(
@@ -79,16 +130,23 @@ test("normal text and solid buttons meet 4.5:1 across the real theme roles", () 
     );
   assert.ok(
     contrast("#fff", tokens["theme-primary"]) >= 4.5,
-    "white on interactive red",
+    "white on coral primary actions",
   );
-  assert.ok(contrast("#fff", "#58595b") >= 4.5, "white on charcoal navigation");
+  assert.ok(
+    contrast("#fff", "#33303d") >= 4.5,
+    "white on dark neutral navigation",
+  );
+  assert.ok(
+    contrast("#fff", tokens["action-share-fill"]) >= 4.5,
+    "white on sharing actions",
+  );
   assert.ok(
     contrast("#fff", tokens["theme-secondary"]) >= 4.5,
     "white on secondary actions",
   );
   assert.ok(
     contrast(tokens["theme-ink"], tokens["theme-highlight"]) >= 4.5,
-    "warm greige headings preserve dark text contrast",
+    "soft gold headings preserve dark text contrast",
   );
 });
 
@@ -98,7 +156,7 @@ test("focus and form boundaries meet non-text contrast without darkening card di
   assert.ok(contrast(tokens["theme-field-line"], tokens["theme-field"]) >= 3);
   assert.equal(
     tokens["theme-line"],
-    "#e4e4e7",
+    "#dedce5",
     "card separators keep their subtle role",
   );
 });
@@ -124,7 +182,7 @@ test("placeholders and all attendance states preserve readable semantic colors",
     assert.ok(contrast("#fff", tokens[`status-${state}-fill`]) >= 4.5, state);
   assert.ok(
     contrast(tokens["theme-ink"], tokens["status-warning-fill"]) >= 4.5,
-    "bright amber has dark text instead of white",
+    "the warm warning fill keeps contrasting dark text",
   );
 });
 
@@ -141,4 +199,5 @@ test("compatibility color roles resolve without cycles or missing dependencies",
   for (const name of Object.keys(tokens)) visit(name);
   assert.equal(tokens["surface-paper"], "var(--theme-surface)");
   assert.equal(tokens["form-milk"], "var(--theme-field)");
+  assert.equal(tokens["brand-orange"], "var(--theme-accent)");
 });

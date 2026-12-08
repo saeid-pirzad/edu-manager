@@ -223,7 +223,7 @@
     color: var(--status-danger);
   }
   :is(#modalBody, .qb-body) .session-workspace .att-btns .late {
-    color: var(--theme-secondary);
+    color: var(--status-warning);
   }
   :is(#modalBody, .qb-body) .session-workspace .att-btns .leave {
     color: var(--status-leave);
@@ -233,9 +233,6 @@
   }
   :is(#modalBody, .qb-body) .session-workspace .att-btns .absent.active {
     background: var(--status-danger-fill);
-  }
-  :is(#modalBody, .qb-body) .session-workspace .att-btns .late.active {
-    background: var(--theme-secondary);
   }
   :is(#modalBody, .qb-body) .session-workspace .att-btns .leave.active {
     background: var(--status-leave-fill);
@@ -247,6 +244,10 @@
     color: var(--theme-surface);
     border-color: transparent;
     box-shadow: none;
+  }
+  :is(#modalBody, .qb-body) .session-workspace .att-btns .late.active {
+    background: var(--status-warning-fill);
+    color: var(--theme-ink);
   }
   :is(#modalBody, .qb-body) .session-workspace .session-entry-form {
     margin-block: 12px 20px;

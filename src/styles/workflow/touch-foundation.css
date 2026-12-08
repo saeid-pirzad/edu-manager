@@ -160,7 +160,7 @@
     font-size: 11px;
   }
   .workspace-tool-actions {
-    box-shadow: 0 8px 24px #2d34400a;
+    box-shadow: 0 8px 24px #302c370a;
   }
   .entity-quick-create > summary {
     cursor: pointer;
@@ -199,8 +199,8 @@
     box-shadow: none;
   }
   #app .create-panel[open] {
-    border-color: var(--theme-primary-line);
-    box-shadow: 0 4px 18px #2d344007;
+    border-color: var(--theme-line);
+    box-shadow: 0 4px 18px #302c3707;
   }
   #app .create-panel > summary {
     display: flex;
@@ -323,7 +323,7 @@
     border-inline-start: 1px solid var(--workflow-line);
     border-radius: 16px;
     padding: 16px;
-    box-shadow: 0 3px 12px #2d344005;
+    box-shadow: 0 3px 12px #302c3705;
   }
   #app .dashboard-entity-symbol,
   #app .lesson-symbol,
@@ -451,7 +451,7 @@
     border-radius: 12px;
     border-color: var(--workflow-line);
     background: var(--theme-surface);
-    box-shadow: 0 8px 28px #2d344024;
+    box-shadow: 0 8px 28px #302c3724;
   }
   #app .entity-menu-panel > button {
     display: flex;
@@ -675,8 +675,8 @@
     border-radius: 20px;
     background: linear-gradient(
       120deg,
-      var(--theme-primary-soft),
-      var(--theme-primary-soft)
+      var(--theme-surface),
+      var(--theme-surface)
     );
     padding: 22px;
     margin-block: 10px 20px;
@@ -697,8 +697,8 @@
     gap: 10px;
   }
   .dashboard-entity:nth-child(3n + 2) .dashboard-entity-symbol {
-    background: var(--status-success-soft);
-    color: var(--touch-teal);
+    background: var(--action-share-soft);
+    color: var(--action-share-ink);
   }
   .dashboard-entity:nth-child(3n) .dashboard-entity-symbol {
     background: var(--theme-secondary-soft);
@@ -706,7 +706,7 @@
   }
   #app button.success,
   #modal button.success {
-    background: var(--touch-teal);
+    background: var(--theme-primary);
     color: var(--theme-surface);
   }
   #app button.danger,
@@ -745,7 +745,7 @@
     scroll-padding-block: 16px 100px;
   }
   :is(#modalBody, .qb-body) .record-editor-context {
-    background: var(--theme-primary-soft);
+    background: var(--theme-surface-subtle);
     border-radius: 12px;
     padding: 14px;
   }
@@ -763,7 +763,7 @@
     border-top: 1px solid var(--workflow-line);
     padding: 12px 0 max(12px, env(safe-area-inset-bottom));
     margin-bottom: 0;
-    box-shadow: 0 -8px 14px #2d344005;
+    box-shadow: 0 -8px 14px #302c3705;
   }
   :is(#modalBody, .qb-body) :is(input, select, textarea)[aria-invalid="true"] {
     border: 2px solid var(--status-danger-fill);

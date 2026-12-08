@@ -34,9 +34,9 @@
     border-color: var(--theme-secondary-line) !important;
   }
   #app #backupHub .backup-manual .backup-action-grid > button:nth-child(3) {
-    background: var(--status-info-soft) !important;
-    color: var(--status-info) !important;
-    border-color: var(--status-info-line) !important;
+    background: var(--action-share-soft) !important;
+    color: var(--action-share-ink) !important;
+    border-color: var(--action-share-line) !important;
   }
   #app #backupHub .backup-manual .backup-action-grid > button > svg {
     color: inherit;
@@ -66,14 +66,14 @@
     white-space: normal;
   }
   #app #backupHub .backup-automatic [data-backup-file-action="choose"] {
-    background: var(--status-info-soft) !important;
-    color: var(--status-info) !important;
-    border-color: var(--status-info-line) !important;
+    background: var(--action-share-soft) !important;
+    color: var(--action-share-ink) !important;
+    border-color: var(--action-share-line) !important;
   }
   #app #backupHub .backup-automatic [data-backup-file-action="save"] {
-    background: var(--status-success-soft) !important;
-    color: var(--status-success) !important;
-    border-color: var(--status-success-line) !important;
+    background: var(--theme-primary-soft) !important;
+    color: var(--theme-primary) !important;
+    border-color: var(--theme-primary-line) !important;
   }
   #app #backupHub .backup-automatic [data-backup-file-action="stop"] {
     background: var(--theme-secondary-soft) !important;

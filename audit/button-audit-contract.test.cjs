@@ -46,7 +46,7 @@ test("backup color roles use exact approved product colors without weakening ord
     variant: "solid",
     colorRole: "backup-primary",
     color: "rgb(255, 255, 255)",
-    background: "rgb(192, 20, 27)",
+    background: "rgb(195, 68, 67)",
   };
   assert.equal(approvedButtonColors(button), true);
   assert.equal(approvedButtonColors({ ...button, colorRole: "action" }), false);
@@ -62,7 +62,7 @@ test("backup color roles use exact approved product colors without weakening ord
     approvedButtonColors({
       ...button,
       colorRole: "action",
-      background: "rgb(88, 89, 91)",
+      background: "rgb(51, 48, 61)",
     }),
     true,
   );
@@ -70,8 +70,8 @@ test("backup color roles use exact approved product colors without weakening ord
     tone: "share",
     variant: "soft",
     colorRole: "backup-secondary",
-    color: "rgb(95, 85, 72)",
-    background: "rgb(250, 247, 242)",
+    color: "rgb(112, 87, 155)",
+    background: "rgb(243, 239, 250)",
   };
   assert.equal(approvedButtonColors(secondary), true);
   assert.equal(
@@ -87,8 +87,8 @@ test("backup color roles use exact approved product colors without weakening ord
       tone: "upload",
       variant: "soft",
       colorRole: "backup-primary",
-      color: "rgb(192, 20, 27)",
-      background: "rgb(254, 240, 240)",
+      color: "rgb(195, 68, 67)",
+      background: "rgb(255, 245, 243)",
     }),
     true,
   );

@@ -1,7 +1,7 @@
 @media screen {
-  /* Backup actions share the red and warm neutral product palette. */
+  /* Backup actions use distinct product roles on neutral surfaces. */
   #modal:has(.backup-hub) .modal-header {
-    --form-cream: var(--theme-secondary-soft);
+    --form-cream: var(--theme-heading-surface);
   }
   :is(#modalBody, #app)
     .backup-hub
@@ -29,8 +29,8 @@
     --button-hover: var(--theme-secondary-hover);
   }
   :is(#modalBody, #app) .backup-hub > details {
-    --form-cream: var(--theme-secondary-soft);
-    border-color: var(--theme-secondary-line);
+    --form-cream: var(--theme-surface);
+    border-color: var(--theme-line);
   }
   :is(#modalBody, #app) .backup-hub > .backup-reset {
     --form-cream: var(--status-danger-soft);
@@ -114,9 +114,9 @@
     .backup-action-grid
     > button:first-child {
     min-height: 46px;
-    background: var(--theme-primary);
-    color: var(--theme-surface);
-    border: 1px solid var(--theme-primary);
+    background: var(--theme-surface-muted);
+    color: var(--theme-ink);
+    border: 1px solid var(--theme-line);
   }
   :is(:is(#modalBody, #app), #deputyBackupBody) .backup-hub button.ghost {
     border: 1px solid var(--theme-line);
@@ -138,9 +138,9 @@
     .backup-automatic
     > .row
     > button:first-child {
-    background: var(--theme-primary-soft);
-    color: var(--theme-primary);
-    border: 1px solid var(--theme-primary-line);
+    background: var(--action-share-soft);
+    color: var(--action-share-ink);
+    border: 1px solid var(--action-share-line);
   }
   :is(:is(#modalBody, #app), #deputyBackupBody)
     .backup-automatic

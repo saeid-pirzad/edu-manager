@@ -6,6 +6,49 @@ const os = require("node:os");
 const path = require("node:path");
 const { main } = require("./data-integrity.cjs");
 
+function inspectHeaderFocus() {
+  const element = document.activeElement,
+    style = getComputedStyle(element),
+    channels = (color) => color.match(/[\d.]+/g).map(Number),
+    luminance = (color) =>
+      color
+        .slice(0, 3)
+        .map((channel) => {
+          channel /= 255;
+          return channel <= 0.04045
+            ? channel / 12.92
+            : ((channel + 0.055) / 1.055) ** 2.4;
+        })
+        .reduce(
+          (sum, channel, index) =>
+            sum + channel * [0.2126, 0.7152, 0.0722][index],
+          0,
+        );
+  const ancestors = [];
+  for (let ancestor = element; ancestor; ancestor = ancestor.parentElement)
+    ancestors.unshift(ancestor);
+  let background = [255, 255, 255];
+  for (const ancestor of ancestors) {
+    const color = channels(getComputedStyle(ancestor).backgroundColor),
+      alpha = color[3] ?? 1;
+    background = background.map(
+      (channel, index) => channel * (1 - alpha) + color[index] * alpha,
+    );
+  }
+  const first = luminance(channels(style.outlineColor)),
+    second = luminance(background);
+  return {
+    focused: !!element.closest(".topbar"),
+    focusVisible: element.matches(":focus-visible"),
+    outlineWidth: style.outlineWidth,
+    outlineStyle: style.outlineStyle,
+    outlineColor: style.outlineColor,
+    background,
+    contrast:
+      (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05),
+  };
+}
+
 function inspectNavbar() {
   const visible = (element) => {
     if (
@@ -405,14 +448,14 @@ async function run({ cdp, evaluate, cases, delay }) {
       add(
         "PALETTE_" + id,
         "Header colors and the transparent logo remain unchanged at " + id,
-        result.background === "rgb(88, 89, 91)" &&
+        result.background === "rgb(51, 48, 61)" &&
           result.brandColor === "rgb(255, 255, 255)" &&
           result.logoBackground === "rgba(0, 0, 0, 0)" &&
-          result.tokens.primary === "#c0141b" &&
-          result.tokens["heading-surface"] === "#e9e3da" &&
-          result.tokens.highlight === "#e9e3da" &&
-          result.tokens.canvas === "#f7f6f4" &&
-          result.tokens.nav === "#58595b",
+          result.tokens.primary === "#c34443" &&
+          result.tokens["heading-surface"] === "#fff5de" &&
+          result.tokens.highlight === "#fff5de" &&
+          result.tokens.canvas === "#f7f7f9" &&
+          result.tokens.nav === "#33303d",
         {
           background: result.background,
           brandColor: result.brandColor,
@@ -490,6 +533,7 @@ async function run({ cdp, evaluate, cases, delay }) {
       const parent=trigger.parentElement, style=getComputedStyle(trigger);
       return {closed:!parent.open,focused:document.activeElement===trigger,outlineWidth:style.outlineWidth,outlineStyle:style.outlineStyle,compact};
     })()`);
+    const escapedFocus = await call(inspectHeaderFocus);
     add(
       "ESCAPE_" + suffix,
       "Escape closes the active menu and preserves its keyboard focus indicator at " +
@@ -497,14 +541,33 @@ async function run({ cdp, evaluate, cases, delay }) {
       keyboard.closed &&
         keyboard.focused &&
         parseFloat(keyboard.outlineWidth) >= 2 &&
-        keyboard.outlineStyle !== "none",
-      keyboard,
+        keyboard.outlineStyle !== "none" &&
+        (!escapedFocus.focusVisible ||
+          (escapedFocus.contrast >= 3 &&
+            escapedFocus.outlineColor === "rgb(255, 245, 222)")),
+      { ...keyboard, ring: escapedFocus },
     );
     if (!touch && [390, 1280].includes(width)) {
       await evaluate("globalThis.__navbarAuditTrigger.click()");
       await pause();
       await evaluate(
-        "(()=>{const target=document.querySelector('.topbar [data-header-action=\"settings\"]');target.focus();target.click()})()",
+        "document.querySelector('.topbar [data-header-action=\"settings\"]').focus()",
+      );
+      const settingsFocus = await call(inspectHeaderFocus);
+      add(
+        "SETTINGS_FOCUS_" + suffix,
+        "The focused header settings action has a visible contrasting ring at " +
+          suffix,
+        settingsFocus.focused &&
+          settingsFocus.focusVisible &&
+          parseFloat(settingsFocus.outlineWidth) >= 2 &&
+          settingsFocus.outlineStyle !== "none" &&
+          settingsFocus.outlineColor === "rgb(255, 245, 222)" &&
+          settingsFocus.contrast >= 3,
+        settingsFocus,
+      );
+      await evaluate(
+        "document.querySelector('.topbar [data-header-action=\"settings\"]').click()",
       );
       for (let attempt = 0; attempt < 100; attempt++) {
         if (
@@ -521,6 +584,7 @@ async function run({ cdp, evaluate, cases, delay }) {
         const active=document.activeElement, box=active.getBoundingClientRect();
         return {closed:document.getElementById('modal').classList.contains('hidden'),inHeader:!!active.closest('.topbar'),visible:box.width>0&&box.height>0,notInert:!active.closest('[inert]'),label:active.textContent.trim()};
       })()`);
+      const returnedFocus = await call(inspectHeaderFocus);
       add(
         "MODAL_FOCUS_" + suffix,
         "Closing actual settings returns focus to a reachable header control at " +
@@ -528,8 +592,13 @@ async function run({ cdp, evaluate, cases, delay }) {
         restored.closed &&
           restored.inHeader &&
           restored.visible &&
-          restored.notInert,
-        restored,
+          restored.notInert &&
+          (!returnedFocus.focusVisible ||
+            (parseFloat(returnedFocus.outlineWidth) >= 2 &&
+              returnedFocus.outlineStyle !== "none" &&
+              returnedFocus.outlineColor === "rgb(255, 245, 222)" &&
+              returnedFocus.contrast >= 3)),
+        { ...restored, ring: returnedFocus },
       );
     }
   }

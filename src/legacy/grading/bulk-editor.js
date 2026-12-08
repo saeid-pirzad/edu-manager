@@ -18,7 +18,7 @@ function legacy_openBulkScoreModal(lessonId) {
           <span>📚 ${esc(p.name)} — ${esc(u.name)}</span>
         </div>
         <div class="unit-options">
-          <span style="font-weight:600;color:#475569">اعمال در نمره نهایی این واحد:</span>
+          <span style="font-weight:600;color:var(--theme-muted, #6b6675)">اعمال در نمره نهایی این واحد:</span>
           <label><input type="checkbox" ${ao.pos ? "checked" : ""} data-legacy-change="grading-bulk-editor:0" data-legacy-change-arg3="${esc(lesson.id)}" data-legacy-change-arg4="${esc(p.id)}" data-legacy-change-arg5="${esc(u.id)}"> ➕ مثبت</label>
           <label><input type="checkbox" ${ao.neg ? "checked" : ""} data-legacy-change="grading-bulk-editor:1" data-legacy-change-arg7="${esc(lesson.id)}" data-legacy-change-arg8="${esc(p.id)}" data-legacy-change-arg9="${esc(u.id)}"> ➖ منفی</label>
           <label><input type="checkbox" ${ao.hw ? "checked" : ""} data-legacy-change="grading-bulk-editor:2" data-legacy-change-arg11="${esc(lesson.id)}" data-legacy-change-arg12="${esc(p.id)}" data-legacy-change-arg13="${esc(u.id)}"> 📝 تکلیف</label>

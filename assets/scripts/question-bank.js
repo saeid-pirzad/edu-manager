@@ -562,9 +562,9 @@ const chars=Array.from(value.replace(/\s+/g," ").trim());return chars.length>lim
 "'+Array.from(value,char=>{const code=char.codePointAt(0);return code<32||code===127||char==='"'||char==="\\"?"\\"+code.toString(16)+" ":char}).join("")+'"';const runningTitle=cssString(
 `${compact(exam.courseTitle,35)}  |  ${compact(exam.title,50)}`);const pages=el("style");pages.media="print";pages.textContent=`@page ${pageName}{size:A4 portra\
 it;margin:23mm 15mm 18mm;
-      @top-center{content:${runningTitle};font-family:IRANSans,sans-serif;font-size:9pt;font-weight:500;color:#374151;direction:rtl;text-align:right;vertical-al\
-ign:bottom;padding-bottom:3mm;margin-bottom:4mm;border-bottom:0.3mm solid #aab4c0;width:180mm}
-      @bottom-center{content:"صفحهٔ " counter(page) " از " counter(pages);font-family:IRANSans,sans-serif;font-size:9pt;color:#4b5563;direction:rtl}}
+      @top-center{content:${runningTitle};font-family:IRANSans,sans-serif;font-size:9pt;font-weight:500;color:#302c37;direction:rtl;text-align:right;vertical-al\
+ign:bottom;padding-bottom:3mm;margin-bottom:4mm;border-bottom:0.3mm solid #dedce5;width:180mm}
+      @bottom-center{content:"صفحهٔ " counter(page) " از " counter(pages);font-family:IRANSans,sans-serif;font-size:9pt;color:#6b6675;direction:rtl}}
       @page ${pageName}:first{margin-top:15mm;@top-center{content:none;border:0}}`;s.append(pages);const header=el("header",void 0,"qb-sheet-header");header.append(
 el("p","به نام خدا","qb-sheet-invocation"));const motivation=el("p",void 0,"qb-sheet-motivation");motivation.textContent="با آرامش بیندیشید و با اطمینان\
  پاسخ دهید.";header.append(motivation);const meta=el("div",void 0,"qb-sheet-meta");for(const[label,value]of[["مدرسه",exam.school],["درس",exam.courseTitle],

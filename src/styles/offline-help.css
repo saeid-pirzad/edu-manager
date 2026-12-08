@@ -138,7 +138,7 @@
     flex-direction: column;
   }
   #deputyInstallDialog::backdrop {
-    background: var(--theme-overlay, #2d344080);
+    background: var(--theme-overlay, #302c3780);
   }
   :is(#modal:has(.offline-help), #deputyInstallDialog) .modal-header {
     display: flex;
@@ -242,7 +242,7 @@
 
 @media screen {
   #deputyInstallDialog::backdrop {
-    background: var(--theme-overlay, rgba(45, 52, 64, 0.5));
+    background: var(--theme-overlay, rgba(48, 44, 55, 0.5));
   }
   :is(#modal:has(.offline-help), #deputyInstallDialog)
     .modal-header

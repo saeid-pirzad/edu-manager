@@ -28,22 +28,22 @@
   gap: 8px;
 }
 .dashboard-directory .dashboard-section-heading {
-  border-bottom: 1px solid var(--theme-line-soft, #ededf0);
+  border-bottom: 1px solid var(--theme-line-soft, #eeecf2);
   padding-bottom: 14px;
   margin-bottom: 16px;
 }
 .dashboard-entity {
-  box-shadow: 0 4px 16px #2d344008;
+  box-shadow: 0 4px 16px #302c3708;
 }
 .dashboard-entity-info p {
   line-height: 1.9;
   color: var(--workflow-muted);
 }
 #app .dashboard-entity-actions > button:first-child {
-  box-shadow: 0 4px 10px #ed1c2415;
+  box-shadow: 0 4px 10px #c3444315;
 }
 #app .dashboard-entity-actions > button.ghost {
-  background: var(--theme-surface-subtle, #fafafa);
+  background: var(--theme-surface-subtle, #fafafd);
 }
 #app .lesson-count {
   background: var(--workflow-soft);
@@ -53,34 +53,34 @@
 }
 #app .topbar {
   border-bottom: 1px solid var(--workflow-line);
-  background: var(--theme-nav, #58595b);
+  background: var(--theme-nav, #33303d);
   color: var(--theme-nav-ink, #fff);
-  box-shadow: var(--theme-shadow-sm, 0 2px 8px #2d34400d);
+  box-shadow: var(--theme-shadow-sm, 0 2px 8px #302c370d);
 }
 #app .header-brand h1 {
   color: var(--theme-nav-ink, #fff);
 }
 #app .header-action.is-active {
-  background: var(--theme-primary, #c0141b);
+  background: var(--theme-primary, #c34443);
   color: var(--theme-nav-ink, #fff);
-  border-color: var(--theme-primary, #c0141b);
+  border-color: var(--theme-primary, #c34443);
 }
 #app .tabs > button.active,
 #app .tabs > button[aria-current="page"] {
   color: var(--workflow-accent);
-  box-shadow: 0 2px 8px #ed1c2412;
+  box-shadow: 0 2px 8px #c3444312;
 }
 #app .student-avatar {
-  background: var(--theme-secondary-soft, #faf7f2);
-  color: var(--theme-secondary, #5f5548);
+  background: var(--theme-secondary-soft, #f3effa);
+  color: var(--theme-secondary, #70579b);
 }
 #app .assessment-stage > summary {
-  background: var(--theme-secondary-soft, #faf7f2);
+  background: var(--theme-secondary-soft, #f3effa);
   border-radius: 13px;
-  color: var(--theme-secondary, #5f5548);
+  color: var(--theme-secondary, #70579b);
 }
 #uiBottomNav button[aria-current="page"] {
-  background: var(--theme-primary, #c0141b);
+  background: var(--theme-primary, #c34443);
   color: var(--theme-nav-ink, #fff);
   border-radius: 14px;
 }
@@ -90,7 +90,7 @@
 /* Charcoal navigation chrome is independent of white content cards. */
 @media screen {
   :is(#app, #deputyApp) .topbar {
-    background: var(--theme-nav, #58595b);
+    background: var(--theme-nav, #33303d);
     color: var(--theme-nav-ink, #fff);
   }
   :is(#app, #deputyApp) .topbar .header-brand h1,
@@ -98,7 +98,7 @@
     color: var(--theme-nav-ink, #fff);
   }
   :is(#app, #deputyApp) .topbar .header-actions {
-    background: var(--theme-nav, #58595b);
+    background: var(--theme-nav, #33303d);
     border-color: var(--theme-nav-line, #ffffff26);
   }
   :is(#app, #deputyApp) .topbar .header-action,
@@ -110,18 +110,18 @@
   }
   :is(#app, #deputyApp) .topbar .header-action > svg,
   :is(#app, #deputyApp) .topbar .navigation-menu > summary > svg {
-    color: var(--theme-heading-surface, #e9e3da);
+    color: var(--theme-heading-surface, #fff5de);
   }
   :is(#app, #deputyApp) .topbar .header-action:hover,
   :is(#app, #deputyApp) .topbar .navigation-menu > summary:hover,
   :is(#app, #deputyApp) .topbar .navigation-menu[open] > summary {
-    background: var(--theme-nav-hover, #6a6b6e);
+    background: var(--theme-nav-hover, #4b4658);
     color: var(--theme-nav-ink, #fff);
   }
   :is(#app, #deputyApp) .topbar .header-action.is-active,
   :is(#app, #deputyApp) .topbar .header-action[aria-expanded="true"] {
-    background: var(--theme-primary, #c0141b);
-    border-color: var(--theme-primary, #c0141b);
+    background: var(--theme-primary, #c34443);
+    border-color: var(--theme-primary, #c34443);
     color: var(--theme-nav-ink, #fff);
   }
   :is(#app, #deputyApp) .topbar .header-action.is-active > svg,
@@ -130,10 +130,10 @@
   }
   :is(#app, #deputyApp) .topbar .header-action:focus-visible,
   :is(#app, #deputyApp) .topbar .navigation-menu > summary:focus-visible {
-    outline-color: var(--theme-heading-surface, #e9e3da);
+    outline-color: var(--theme-heading-surface, #fff5de);
   }
   :is(#app, #deputyApp) .topbar .header-dropdown .data-menu {
-    background: var(--theme-nav-surface, #4f5053);
+    background: var(--theme-nav-surface, #292632);
     border-color: var(--theme-nav-line, #ffffff26);
   }
   :is(#app, #deputyApp) .topbar .header-dropdown .data-menu button {
@@ -141,10 +141,10 @@
     color: var(--theme-nav-ink, #fff);
   }
   :is(#app, #deputyApp) .topbar .header-dropdown .data-menu button svg {
-    color: var(--theme-heading-surface, #e9e3da);
+    color: var(--theme-heading-surface, #fff5de);
   }
   :is(#app, #deputyApp) .topbar .header-dropdown .data-menu button:hover {
-    background: var(--theme-nav-hover, #6a6b6e);
+    background: var(--theme-nav-hover, #4b4658);
     color: var(--theme-nav-ink, #fff);
   }
   :is(#app, #deputyApp) .topbar .header-dropdown .data-menu button.danger-item,
@@ -164,9 +164,9 @@
     background: #75444a;
   }
   #uiBottomNav {
-    background: var(--theme-nav, #58595b);
+    background: var(--theme-nav, #33303d);
     border-color: var(--theme-nav-line, #ffffff26);
-    box-shadow: 0 -4px 20px #2d344018;
+    box-shadow: 0 -4px 20px #302c3718;
   }
   /* Use the app press state instead of the browser touch overlay. */
   #uiBottomNav,
@@ -178,20 +178,20 @@
     color: var(--theme-nav-ink, #fff);
   }
   #uiBottomNav button:not(:disabled):not([aria-current="page"]):active {
-    background: var(--theme-nav-hover, #6a6b6e);
+    background: var(--theme-nav-hover, #4b4658);
   }
   #uiBottomNav button svg {
-    color: var(--theme-heading-surface, #e9e3da);
+    color: var(--theme-heading-surface, #fff5de);
   }
   #uiBottomNav button[aria-current="page"] {
-    background: var(--theme-primary, #c0141b);
+    background: var(--theme-primary, #c34443);
     color: var(--theme-nav-ink, #fff);
   }
   #uiBottomNav button[aria-current="page"] svg {
     color: var(--theme-nav-ink, #fff);
   }
   #uiBottomNav button:focus-visible {
-    outline-color: var(--theme-heading-surface, #e9e3da);
+    outline-color: var(--theme-heading-surface, #fff5de);
   }
 }
 @media (hover: hover) {

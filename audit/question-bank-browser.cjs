@@ -1362,7 +1362,7 @@ main({
               const selected=getComputedStyle(pager.querySelector('[aria-current="page"]'));
               const pass=rows.length===1&&rows[0].querySelector('.qb-question-number').textContent==='۲۱'&&
                 pager.querySelector('[aria-current="page"]').getAttribute('aria-label')==='صفحه ۳'&&
-                selected.backgroundColor==='rgb(192, 20, 27)'&&selected.color==='rgb(255, 255, 255)'&&selected.borderRadius==='10px'&&
+                selected.backgroundColor==='rgb(195, 68, 67)'&&selected.color==='rgb(255, 255, 255)'&&selected.borderRadius==='10px'&&
                 [...pager.children].find(b=>b.textContent==='بعدی').disabled&&pager.scrollWidth<=pager.clientWidth+1;
               pager.querySelector('[aria-label="صفحه ۲"]').click();
               return pass;
@@ -1847,7 +1847,7 @@ main({
         const results=document.querySelector('.qb-exam-results');
         const selected=getComputedStyle(pager.querySelector('[aria-current="page"]'));
         return document.querySelectorAll('.qb-exam-card').length===4&&pager.querySelector('[aria-current="page"]').getAttribute('aria-label')==='صفحه ۲'&&
-          selected.backgroundColor==='rgb(192, 20, 27)'&&selected.color==='rgb(255, 255, 255)'&&selected.borderRadius==='10px'&&
+          selected.backgroundColor==='rgb(195, 68, 67)'&&selected.color==='rgb(255, 255, 255)'&&selected.borderRadius==='10px'&&
           getComputedStyle(results).overflowY==='visible'&&results.scrollHeight<=results.clientHeight+1&&pager.scrollWidth<=pager.clientWidth+1&&document.querySelector('.qb-body').scrollWidth<=document.querySelector('.qb-body').clientWidth+1;
       })()`),
       );

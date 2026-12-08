@@ -125,9 +125,9 @@ test("browser focus acceptance requires actual system colors, outline geometry, 
     { outlineStyle: "none" },
     { outlineWidth: "0px" },
     { outlineOffset: "0px" },
-    { outlineColor: "rgb(192, 20, 27)" },
-    { borders: ["rgb(192, 20, 27)", ...observed.borders.slice(1)] },
-    { boxShadow: "rgb(192, 20, 27) 0px 0px 0px 3px" },
+    { outlineColor: "rgb(195, 68, 67)" },
+    { borders: ["rgb(195, 68, 67)", ...observed.borders.slice(1)] },
+    { boxShadow: "rgb(195, 68, 67) 0px 0px 0px 3px" },
   ])
     assert.equal(hasSystemFocus({ ...observed, ...change }), false);
 });

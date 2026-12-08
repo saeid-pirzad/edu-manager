@@ -383,8 +383,8 @@ function xlsxWorkbook(sheets) {
     "xl/styles.xml",
     '<styleSheet xmlns="' +
       ns +
-      '"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.###############"/></numFmts><fonts count="4"><font><sz val="11"/><color rgb="FF25344A"/><name val="Tahoma"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Tahoma"/></font><font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Tahoma"/></font><font><sz val="11"/><color rgb="FF475569"/><name val="Tahoma"/></font></fonts><fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
-      ["FF244B73", "FFF0F5FA", "FFE4F4EA", "FFFFF3D6", "FFFCE8E6", "FFEAF0F8"]
+      '"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.###############"/></numFmts><fonts count="4"><font><sz val="11"/><color rgb="FF302C37"/><name val="Tahoma"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Tahoma"/></font><font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Tahoma"/></font><font><sz val="11"/><color rgb="FF6B6675"/><name val="Tahoma"/></font></fonts><fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+      ["FFC34443", "FFFFF5DE", "FFEDF7EF", "FFFFF5DF", "FFFFF0F2", "FFF7F7F9"]
         .map(
           (color) =>
             '<fill><patternFill patternType="solid"><fgColor rgb="' +
@@ -392,7 +392,7 @@ function xlsxWorkbook(sheets) {
             '"/><bgColor indexed="64"/></patternFill></fill>',
         )
         .join("") +
-      '</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFDCE4EE"/></left><right style="thin"><color rgb="FFDCE4EE"/></right><top style="thin"><color rgb="FFDCE4EE"/></top><bottom style="thin"><color rgb="FFDCE4EE"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="' +
+      '</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFDEDCE5"/></left><right style="thin"><color rgb="FFDEDCE5"/></right><top style="thin"><color rgb="FFDEDCE5"/></top><bottom style="thin"><color rgb="FFDEDCE5"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="' +
       (12 + extraStyles.length) +
       '">' +
       [...Array.from({ length: 12 }, (_, base) => ({ base })), ...extraStyles]

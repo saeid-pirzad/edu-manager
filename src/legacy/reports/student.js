@@ -91,7 +91,7 @@ function legacy_buildOverviewKarnamehHtml(c) {
   lessons.forEach((l) => {
     h += `<th>${esc(l.name)}</th>`;
   });
-  h += `<th style="background:#eef2ff;color:#4338ca">میانگین کل</th></tr></thead><tbody>`;
+  h += `<th style="background:var(--theme-primary-soft, #fff5f3);color:var(--theme-primary-hover, #9e3038)">میانگین کل</th></tr></thead><tbody>`;
   const sortedStudents = getSortedStudents(c);
   sortedStudents.forEach((st, i) => {
     let sum = 0,
@@ -106,7 +106,7 @@ function legacy_buildOverviewKarnamehHtml(c) {
       }
     });
     const avg = count > 0 ? (sum / count).toFixed(2) : "—";
-    h += `<td style="background:#eef2ff;font-weight:700;color:#4338ca">${avg}</td></tr>`;
+    h += `<td style="background:var(--theme-primary-soft, #fff5f3);font-weight:700;color:var(--theme-primary-hover, #9e3038)">${avg}</td></tr>`;
   });
   h += `</tbody></table></div></div>`;
   return h;
@@ -145,14 +145,14 @@ function legacy_buildDetailedKarnamehHtml(c, stId) {
       <td>${s.avgM !== null ? s.avgM.toFixed(2) : "—"}</td>
       <td>${s.avgP !== null ? s.avgP.toFixed(2) : "—"}</td>
       <td><b>${s.final !== null ? s.final.toFixed(2) : "—"}</b></td>
-      <td style="color:#059669">${s.posCount}</td><td style="color:#dc2626">${s.negCount}</td><td>${s.hwCount}</td>
+      <td style="color:var(--status-success, #166534)">${s.posCount}</td><td style="color:var(--status-danger, #9f2635)">${s.negCount}</td><td>${s.hwCount}</td>
       <td>${(s.att.present || 0) + (s.att.late || 0)}</td><td>${s.att.absent}</td><td>${s.att.leave || 0}</td>
-      <td style="background:#eef2ff;font-weight:700;color:#4338ca">${s.final !== null ? s.final.toFixed(2) : "—"}</td></tr>`;
+      <td style="background:var(--theme-primary-soft, #fff5f3);font-weight:700;color:var(--theme-primary-hover, #9e3038)">${s.final !== null ? s.final.toFixed(2) : "—"}</td></tr>`;
   });
   const overallAvg = countFinal > 0 ? (sumFinal / countFinal).toFixed(2) : "—";
   h += `</tbody></table></div>`;
-  h += `<p style="text-align:left;font-size:1em;margin-top:8px;background:#eef2ff;padding:10px;border-radius:8px">
-    <b style="color:#4338ca">📊 میانگین کل نمرات این دانش‌آموز: ${overallAvg}</b></p>`;
+  h += `<p style="text-align:left;font-size:1em;margin-top:8px;background:var(--theme-primary-soft, #fff5f3);padding:10px;border-radius:8px">
+    <b style="color:var(--theme-primary-hover, #9e3038)">📊 میانگین کل نمرات این دانش‌آموز: ${overallAvg}</b></p>`;
 
   lessons.forEach((l) => {
     const s = stats[l.id];
@@ -163,7 +163,7 @@ function legacy_buildDetailedKarnamehHtml(c, stId) {
     h += `<h4 style="margin-top:24px">📚 ${esc(l.name)}</h4>
       <p class="muted" style="font-size:.85em">نمره واحد = میانگین وزنی مستمر و پایانی به همراه امتیازات انتخاب‌شده. نهایی درس نیازمند تکمیل همه واحدهاست.</p>
       <div class="filter-units-box no-print">
-        <div style="font-weight:700;color:#3730a3;font-size:.9em">⚙️ اعمال در نمره هر واحد (با کلیک روی هر واحد به‌صورت خودکار ذخیره می‌شود):</div>
+        <div style="font-weight:700;color:var(--theme-muted, #6b6675);font-size:.9em">⚙️ اعمال در نمره هر واحد (با کلیک روی هر واحد به‌صورت خودکار ذخیره می‌شود):</div>
         <div class="chips">
           <label><input type="checkbox" data-legacy-change="reports-student:5" data-legacy-change-arg1="${esc(l.id)}"> ➕ مثبت‌ها</label>
           <label><input type="checkbox" data-legacy-change="reports-student:6" data-legacy-change-arg2="${esc(l.id)}"> ➖ منفی‌ها</label>
@@ -194,7 +194,7 @@ function legacy_buildDetailedKarnamehHtml(c, stId) {
           h += `<td rowspan="${p.units.length}">${esc(p.name)}</td>`;
         h += `<td>${esc(u.name)}</td>
           <td>${d.m !== null ? d.m : "—"}</td><td>${d.p !== null ? d.p : "—"}</td>
-          <td style="color:#059669">${d.pos || 0}</td><td style="color:#dc2626">${d.neg || 0}</td><td>${d.hw || 0}</td>
+          <td style="color:var(--status-success, #166534)">${d.pos || 0}</td><td style="color:var(--status-danger, #9f2635)">${d.neg || 0}</td><td>${d.hw || 0}</td>
           <td>${(d.att?.present || 0) + (d.att?.late || 0)}</td><td>${d.att ? d.att.absent : 0}</td><td>${d.att?.leave || 0}</td>
           <td class="no-print"><div style="display:flex;gap:4px;flex-wrap:wrap">
             <label title="مثبت" style="cursor:pointer"><input type="checkbox" ${ao.pos ? "checked" : ""} data-legacy-change="reports-student:10" data-legacy-change-arg9="${esc(l.id)}" data-legacy-change-arg10="${esc(p.id)}" data-legacy-change-arg11="${esc(u.id)}"></label>
@@ -203,11 +203,11 @@ function legacy_buildDetailedKarnamehHtml(c, stId) {
             <label title="حضور" style="cursor:pointer"><input type="checkbox" ${ao.present ? "checked" : ""} data-legacy-change="reports-student:13" data-legacy-change-arg21="${esc(l.id)}" data-legacy-change-arg22="${esc(p.id)}" data-legacy-change-arg23="${esc(u.id)}"></label>
             <label title="تأخیر" style="cursor:pointer"><input type="checkbox" ${ao.late ? "checked" : ""} data-legacy-change="reports-student:14" data-legacy-change-arg25="${esc(l.id)}" data-legacy-change-arg26="${esc(p.id)}" data-legacy-change-arg27="${esc(u.id)}"></label>
           </div></td>
-          <td style="background:#f0fdf4;font-weight:600;color:#166534">${d.final !== null ? d.final.toFixed(2) : "—"}</td></tr>`;
+          <td style="background:var(--theme-primary-soft, #fff5f3);font-weight:600;color:var(--theme-primary-hover, #9e3038)">${d.final !== null ? d.final.toFixed(2) : "—"}</td></tr>`;
       });
     });
     h += `</tbody></table></div>
-      <p style="text-align:left;font-size:.9em;background:#fef3c7;padding:8px;border-radius:8px;margin-top:6px">
+      <p style="text-align:left;font-size:.9em;background:var(--theme-secondary-soft, #f3effa);padding:8px;border-radius:8px;margin-top:6px">
         <b>📊 نمره نهایی این درس: ${s.final !== null ? s.final.toFixed(2) : "—"}</b>
         <span class="muted" style="font-size:.85em"> (میانگین نمرات نهایی واحدها)</span>
       </p>`;

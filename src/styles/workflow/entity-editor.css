@@ -9,7 +9,7 @@
     max-width: 460px;
     max-height: calc(var(--app-viewport, 100dvh) - 40px);
     border-radius: 20px;
-    box-shadow: 0 24px 80px #2d34402b;
+    box-shadow: 0 24px 80px #302c372b;
   }
   #modal:has(:is([data-workspace-submit="save-entity"], #studentEditor))
     .modal-header {

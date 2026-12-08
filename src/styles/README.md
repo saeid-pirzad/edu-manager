@@ -39,6 +39,26 @@ appears there too.
 
 ## Editing rules
 
+The product palette uses neutral work surfaces, coral primary actions, plum
+secondary tools and blue sharing actions. Small school/class/lesson symbols
+carry gold, blue and plum identities; they do not tint the entire card. Modal
+headings have a separate lavender role, while section headings use pale gold.
+`product-tokens.css` owns the color values;
+shared controls and feature files consume their roles. Keep the primary hover,
+pressed, soft, border, shadow and focus roles together when changing a theme.
+Gold is a limited decorative accent, while warning text uses its darker status
+role. Forest green is reserved for success and the Excel identity. Danger,
+information, leave and unknown states retain their separate labels and colors.
+The welcome banner has its own surface roles, so its gradient does not recolor
+forms, document tables or status notices.
+
+Excel workbooks use corresponding literal document colors in
+`src/reports/periodic/xlsx-workbook.js`; printed exam sheets retain their quiet
+paper palette. PWA chrome uses the navigation/canvas values in `app.webmanifest`
+and the HTML theme metadata. The supplied raster logo and its versioned launcher
+derivatives remain separate identity assets; CSS theme changes do not recolor
+those original images.
+
 - Place feature changes in the relevant existing feature file and media block.
   Read later declarations of the same selector before changing specificity.
 - Extend theme roles in `product-tokens.css` when a new shared color role is

@@ -201,7 +201,7 @@
     flex-direction: column;
   }
   #deputyAboutDialog::backdrop {
-    background: var(--theme-overlay, #2d344080);
+    background: var(--theme-overlay, #302c3780);
   }
   :is(#modal:has(.about-app), #deputyAboutDialog) .modal-header {
     display: flex;

@@ -49,11 +49,11 @@
     padding: 9px 12px;
     font-size: 0.7rem;
     color: var(--theme-muted);
-    background: var(--theme-surface-subtle, #f8faff);
-    border-bottom: 1px solid var(--theme-line, #e5eaf3);
+    background: var(--theme-surface-subtle, #fafafd);
+    border-bottom: 1px solid var(--theme-line, #dedce5);
   }
   .att-row {
-    border: 1px solid var(--theme-line, #e5eaf3);
+    border: 1px solid var(--theme-line, #dedce5);
     border-radius: 14px;
     background: var(--theme-surface);
     padding: 14px;
@@ -132,11 +132,11 @@
       grid-column: 1/-1;
       font-size: 0.93rem;
       padding-bottom: 10px !important;
-      border-bottom: 1px solid var(--theme-line-soft, #edf1f7) !important;
+      border-bottom: 1px solid var(--theme-line-soft, #eeecf2) !important;
     }
     table[data-ui-layout="cards"] tbody td[data-actions] {
       grid-column: 1/-1;
-      border-top: 1px solid var(--theme-line-soft, #edf1f7) !important;
+      border-top: 1px solid var(--theme-line-soft, #eeecf2) !important;
       padding-top: 10px !important;
       display: flex;
       flex-wrap: wrap;
@@ -177,8 +177,8 @@
       min-width: 128px !important;
       max-width: 180px !important;
       z-index: 2;
-      background: var(--theme-surface-subtle, #f8faff) !important;
-      box-shadow: -3px 0 5px #2d344008;
+      background: var(--theme-surface-subtle, #fafafd) !important;
+      box-shadow: -3px 0 5px #302c3708;
     }
     table[data-ui-layout="matrix"] thead [data-identity] {
       z-index: 3;

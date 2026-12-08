@@ -1005,7 +1005,7 @@ async function measure(panel) {
       getComputedStyle(root.querySelector(".session-entry-form"))
         .backgroundColor === "rgb(255, 255, 255)" &&
       getComputedStyle(root.querySelector(".session-entry-form"))
-        .borderTopColor === "rgb(228, 228, 231)",
+        .borderTopColor === "rgb(222, 220, 229)",
     activeStatusesReadable: [
       ...root.querySelectorAll(".att-btns button.active"),
     ].every(

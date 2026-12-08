@@ -77,10 +77,10 @@
   .qb-builder .qb-builder-units .course-field .qb-unit-count {
     flex-shrink: 0;
     padding: 1px 7px;
-    border: 1px solid var(--status-info-line);
+    border: 1px solid var(--theme-secondary-line);
     border-radius: 20px;
-    background: var(--status-info-soft);
-    color: var(--status-info);
+    background: var(--theme-secondary-soft);
+    color: var(--theme-secondary);
     font-size: 10px;
     font-weight: 600;
     line-height: 1.8;
@@ -109,8 +109,8 @@
     .qb-body
     .qb-selection-actions
     > button.ui-button:first-child {
-    background: var(--status-info-soft) !important;
-    color: var(--status-info) !important;
+    background: var(--theme-primary-soft) !important;
+    color: var(--theme-primary) !important;
   }
   :is(#app, .qb-page)
     .qb-body
@@ -135,10 +135,10 @@
     gap: 10px;
     margin-bottom: 12px;
     padding: 8px 10px;
-    border: 1px solid var(--status-info-line);
+    border: 1px solid var(--theme-secondary-line);
     border-radius: 9px;
-    color: var(--status-info);
-    background: var(--status-info-soft);
+    color: var(--theme-secondary);
+    background: var(--theme-secondary-soft);
     font-size: 12px;
   }
   .qb-target-score input {
@@ -198,8 +198,8 @@
     gap: 6px;
     margin-top: 10px;
     padding: 8px 10px;
-    background: var(--status-info-soft);
-    color: var(--status-info);
+    background: var(--theme-primary-soft);
+    color: var(--theme-primary);
     font-size: 11px;
   }
 }

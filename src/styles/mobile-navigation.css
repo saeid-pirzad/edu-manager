@@ -17,7 +17,7 @@
     justify-content: center;
     border: 1px solid var(--theme-nav-line, #ffffff26);
     border-radius: 12px;
-    background: var(--theme-nav, #58595b);
+    background: var(--theme-nav, #33303d);
     color: var(--theme-nav-ink, #fff);
     box-shadow: none;
   }

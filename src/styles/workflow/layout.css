@@ -9,7 +9,7 @@
   margin: 0;
 }
 .workflow-welcome p {
-  color: var(--muted, #5a6179);
+  color: var(--muted, #6b6675);
   line-height: 1.9;
 }
 .workflow-welcome button {
@@ -35,7 +35,7 @@
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--theme-line, #e4e4e7);
+  border: 1px solid var(--theme-line, #dedce5);
   border-radius: 14px;
   background: var(--card, #fff);
 }
@@ -142,9 +142,9 @@
   min-height: 46px;
 }
 .session-mode-picker [aria-pressed="false"] {
-  background: var(--theme-surface-muted, #f4f4f5);
-  color: var(--theme-ink, #2d3440);
-  border: 1px solid var(--theme-line, #e4e4e7);
+  background: var(--theme-surface-muted, #f0eff4);
+  color: var(--theme-ink, #302c37);
+  border: 1px solid var(--theme-line, #dedce5);
 }
 .session-workspace [hidden] {
   display: none !important;
@@ -202,7 +202,7 @@
 }
 .assessment-stage {
   margin-block: 12px;
-  border: 1px solid var(--theme-line, #e4e4e7);
+  border: 1px solid var(--theme-line, #dedce5);
   border-radius: 14px;
 }
 .assessment-stage > summary {
@@ -220,7 +220,7 @@
 .assessment-student {
   min-width: 0;
   padding: 14px;
-  border: 1px solid var(--theme-line, #e4e4e7);
+  border: 1px solid var(--theme-line, #dedce5);
   border-radius: 12px;
 }
 .assessment-student h4 {
@@ -250,7 +250,7 @@
 }
 .annual-grade-components span {
   padding: 8px;
-  background: var(--theme-surface-subtle, #fafafa);
+  background: var(--theme-surface-subtle, #fafafd);
   border-radius: 8px;
   font-size: 12px;
 }

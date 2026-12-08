@@ -40,7 +40,7 @@
     box-shadow: var(--surface-inner-shadow);
   }
   #app .week-slot.is-empty {
-    border-color: var(--theme-line, #ded5c7);
+    border-color: var(--theme-line, #dedce5);
   }
   #app .week-slot-list {
     border-color: transparent;
@@ -85,7 +85,7 @@
   }
 
   #modal .modal-dialog {
-    border-color: var(--theme-line, #d9d3c9);
+    border-color: var(--theme-line, #dedce5);
     box-shadow: var(--theme-shadow-lg);
   }
   #modal .modal-header {
@@ -277,7 +277,8 @@
     background: var(--surface-paper) !important;
   }
   #modal .modal-header {
-    background: var(--form-cream) !important;
+    background: var(--modal-heading-surface) !important;
+    color: var(--modal-heading-ink);
   }
   #app .create-panel {
     background: var(--theme-surface);
@@ -332,6 +333,66 @@
     background-color: var(--theme-surface-subtle);
     border-color: var(--theme-line);
     color: var(--theme-muted);
+  }
+}
+
+/* Feature identity belongs to small symbols and counts, not every surface. */
+@media screen and (forced-colors: none) {
+  #app .dashboard-directory {
+    --directory-icon-ink: var(--icon-school-ink);
+    --directory-icon-soft: var(--icon-school-soft);
+    --directory-icon-line: var(--icon-school-line);
+  }
+  #app .class-directory {
+    --directory-icon-ink: var(--icon-class-ink);
+    --directory-icon-soft: var(--icon-class-soft);
+    --directory-icon-line: var(--icon-class-line);
+  }
+  #app :is(.class-lessons, .session-directory) {
+    --directory-icon-ink: var(--icon-lesson-ink);
+    --directory-icon-soft: var(--icon-lesson-soft);
+    --directory-icon-line: var(--icon-lesson-line);
+  }
+  #app .student-directory {
+    --directory-icon-ink: var(--theme-primary);
+    --directory-icon-soft: var(--theme-primary-soft);
+    --directory-icon-line: var(--theme-primary-line);
+  }
+  #app .card > header.directory-overview-heading .directory-symbol,
+  #app .card > header.directory-overview-heading .lesson-count,
+  #app .dashboard-directory .dashboard-entity .dashboard-entity-symbol {
+    background: var(--directory-icon-soft, var(--icon-school-soft));
+    color: var(--directory-icon-ink, var(--icon-school-ink));
+    border-color: var(--directory-icon-line, var(--icon-school-line));
+  }
+  #app .class-lessons .lesson-item .lesson-symbol {
+    color: var(--icon-lesson-ink);
+    background: var(--icon-lesson-soft);
+    border-color: var(--icon-lesson-line);
+  }
+  #app .today-agenda .today-agenda-icon {
+    background: var(--theme-primary-soft);
+    color: var(--theme-primary);
+  }
+  #app .card > header.directory-overview-heading,
+  #app .today-agenda .today-agenda-heading {
+    border-bottom-color: var(--theme-line);
+  }
+  #modal .modal-dialog .modal-header {
+    background: var(--modal-heading-surface) !important;
+    color: var(--modal-heading-ink);
+    border-bottom-color: var(--theme-line);
+  }
+  #modal .modal-dialog .modal-header h3 {
+    color: var(--modal-heading-ink);
+  }
+  #modal .modal-dialog .modal-header button {
+    color: var(--theme-muted);
+    background: transparent;
+  }
+  #modal .modal-dialog .modal-header button:hover {
+    color: var(--status-danger);
+    background: var(--status-danger-soft);
   }
 }
 

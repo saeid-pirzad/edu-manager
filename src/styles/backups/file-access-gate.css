@@ -50,9 +50,9 @@
     min-width: 0;
     margin: 0;
     padding: 14px;
-    border: 1px solid var(--backup-card-line);
+    border: 1px solid var(--theme-line);
     border-radius: 12px;
-    background: var(--backup-card-surface);
+    background: var(--theme-surface);
   }
   #fileAccessDialog .file-access-file[data-scope="bank"] {
     --backup-card-ink: var(--theme-secondary);
@@ -216,9 +216,9 @@
     cursor: pointer;
   }
   #fileAccessDialog .file-access-settings {
-    border-color: var(--status-info-line);
-    background: var(--status-info-soft);
-    color: var(--status-info);
+    border-color: var(--action-share-line);
+    background: var(--action-share-soft);
+    color: var(--action-share-ink);
   }
   #fileAccessDialog .file-access-footer .file-access-settings:enabled {
     border-color: var(--theme-ink);
@@ -264,9 +264,9 @@
     background: var(--theme-primary-hover);
   }
   #fileAccessDialog .file-access-settings:enabled:hover {
-    border-color: var(--status-info);
-    background: var(--status-info-soft);
-    color: var(--status-info-hover);
+    border-color: var(--action-share-ink);
+    background: var(--action-share-soft);
+    color: var(--action-share-hover);
   }
   #fileAccessDialog .file-access-footer .file-access-settings:enabled:hover {
     border-color: var(--theme-nav-surface);

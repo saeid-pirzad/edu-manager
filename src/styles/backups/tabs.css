@@ -66,25 +66,29 @@
     border-top: 1px solid var(--theme-line-soft);
     font-size: 11px;
   }
-  :is(#modalBody, #app)
-    #backupHub
-    .qb-backup
-    :is(.qb-backup-download, .qb-backup-restore) {
-    --button-ink: var(--theme-primary);
-    --button-soft: var(--theme-primary-soft);
-    --button-line: var(--theme-primary-line);
-    --button-fill: var(--theme-primary);
-    --button-hover: var(--theme-primary-hover);
+  :is(#modalBody, #app) #backupHub .qb-backup .qb-backup-download {
+    --button-ink: var(--theme-ink);
+    --button-soft: var(--theme-surface-muted);
+    --button-line: var(--theme-line);
+    --button-fill: var(--theme-nav);
+    --button-hover: var(--theme-nav-surface);
+  }
+  :is(#modalBody, #app) #backupHub .qb-backup .qb-backup-restore {
+    --button-ink: var(--action-share-ink);
+    --button-soft: var(--action-share-soft);
+    --button-line: var(--action-share-line);
+    --button-fill: var(--action-share-fill);
+    --button-hover: var(--action-share-hover);
   }
   :is(#modalBody, #app)
     #backupHub
     .backup-automatic
     [data-backup-file-action="choose"] {
-    --button-ink: var(--theme-primary);
-    --button-soft: var(--theme-primary-soft);
-    --button-line: var(--theme-primary-line);
-    --button-fill: var(--theme-primary);
-    --button-hover: var(--theme-primary-hover);
+    --button-ink: var(--action-share-ink);
+    --button-soft: var(--action-share-soft);
+    --button-line: var(--action-share-line);
+    --button-fill: var(--action-share-fill);
+    --button-hover: var(--action-share-hover);
   }
   :is(#modalBody, #app)
     #backupHub
@@ -93,11 +97,11 @@
       [data-backup-file-action="save"],
       [data-backup-file-action="permission"]
     ) {
-    --button-ink: var(--theme-secondary);
-    --button-soft: var(--theme-secondary-soft);
-    --button-line: var(--theme-secondary-line);
-    --button-fill: var(--theme-secondary);
-    --button-hover: var(--theme-secondary-hover);
+    --button-ink: var(--theme-primary);
+    --button-soft: var(--theme-primary-soft);
+    --button-line: var(--theme-primary-line);
+    --button-fill: var(--theme-primary);
+    --button-hover: var(--theme-primary-hover);
   }
   :is(#modalBody, #app) #backupHub .qb-backup .qb-backup-share-entry {
     --button-ink: var(--theme-secondary);
@@ -124,19 +128,19 @@
     grid-column: auto;
   }
   :is(#modalBody, #app) #backupHub .qb-backup .qb-backup-download {
-    background: var(--status-success-soft) !important;
-    color: var(--status-success) !important;
-    border-color: var(--status-success-line) !important;
+    background: var(--theme-surface-muted) !important;
+    color: var(--theme-ink) !important;
+    border-color: var(--theme-line) !important;
   }
   :is(#modalBody, #app)
     #backupHub
     .backup-automatic
     [data-backup-file-action="stop"] {
-    --button-ink: var(--theme-ink);
-    --button-soft: var(--theme-surface-muted);
-    --button-line: var(--theme-line);
-    --button-fill: var(--theme-nav);
-    --button-hover: var(--theme-nav-surface);
+    --button-ink: var(--theme-secondary);
+    --button-soft: var(--theme-secondary-soft);
+    --button-line: var(--theme-secondary-line);
+    --button-fill: var(--theme-secondary);
+    --button-hover: var(--theme-secondary-hover);
   }
   :is(#modalBody, #app)
     #backupHub
@@ -197,8 +201,8 @@
     color: var(--status-danger);
   }
   :is(#modalBody, #app) #backupHub .qb-backup-confirm {
-    border-color: var(--theme-secondary-line);
-    background: var(--theme-secondary-soft);
+    border-color: var(--theme-line);
+    background: var(--theme-surface);
     color: var(--theme-ink);
   }
   :is(#modalBody, #app) #backupHub .qb-backup-confirm p {
@@ -253,9 +257,9 @@
   :is(#modalBody, #app) #backupHub .qb-backup-share {
     padding: 12px;
     margin: 0;
-    border: 1px solid var(--theme-secondary-line);
+    border: 1px solid var(--theme-line);
     border-radius: 12px;
-    background: var(--theme-secondary-soft);
+    background: var(--theme-surface);
   }
   :is(#modalBody, #app) #backupHub .qb-backup-share .backup-share-actions {
     display: grid;

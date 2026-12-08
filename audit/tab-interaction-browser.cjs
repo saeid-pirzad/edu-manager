@@ -355,10 +355,10 @@ async function run(env) {
         console.log("Tab interaction: " + name + " " + width);
         const id = name + "-" + width;
         const soft = name === "karnameh-unit";
-        const selectedInk = soft ? "rgb(192, 20, 27)" : "rgb(255, 255, 255)";
-        const selectedBg = soft ? "rgb(254, 240, 240)" : "rgb(192, 20, 27)";
-        const selectedHover = soft ? "rgb(251, 208, 209)" : "rgb(146, 16, 25)";
-        const hoverInk = soft ? "rgb(146, 16, 25)" : "rgb(255, 255, 255)";
+        const selectedInk = soft ? "rgb(195, 68, 67)" : "rgb(255, 255, 255)";
+        const selectedBg = soft ? "rgb(255, 245, 243)" : "rgb(195, 68, 67)";
+        const selectedHover = soft ? "rgb(237, 195, 192)" : "rgb(158, 48, 56)";
+        const hoverInk = soft ? "rgb(131, 40, 53)" : "rgb(255, 255, 255)";
         await open(descriptor);
         if (name.startsWith("karnameh-") && width > 1024) {
           const desktop = await evaluate(
@@ -383,13 +383,13 @@ async function run(env) {
             inactive.fits &&
             active.selectedCount === 1 &&
             active.hoverCapable &&
-            active.rail === "rgb(250, 247, 242)" &&
+            active.rail === "rgb(240, 239, 244)" &&
             palette(active, selectedBg, selectedInk) &&
             palette(
               inactive,
               "rgba(0, 0, 0, 0)",
-              "rgb(45, 52, 64)",
-              "rgb(95, 85, 72)",
+              "rgb(48, 44, 55)",
+              "rgb(112, 87, 155)",
             ),
           { active, inactive },
         );
@@ -430,8 +430,8 @@ async function run(env) {
               unchanged(before, hover) &&
               palette(
                 hover,
-                target === "active" ? selectedHover : "rgb(229, 221, 210)",
-                target === "active" ? hoverInk : "rgb(146, 16, 25)",
+                target === "active" ? selectedHover : "rgb(233, 229, 241)",
+                target === "active" ? hoverInk : "rgb(158, 48, 56)",
               ),
             hover,
           );
@@ -459,9 +459,9 @@ async function run(env) {
                 target === "active"
                   ? soft
                     ? selectedHover
-                    : "rgb(127, 17, 24)"
-                  : "rgb(217, 206, 190)",
-                target === "active" ? hoverInk : "rgb(146, 16, 25)",
+                    : "rgb(131, 40, 53)"
+                  : "rgb(221, 213, 233)",
+                target === "active" ? hoverInk : "rgb(158, 48, 56)",
               ),
             down,
           );
@@ -490,8 +490,8 @@ async function run(env) {
               palette(
                 restored,
                 target === "active" ? selectedBg : "rgba(0, 0, 0, 0)",
-                target === "active" ? selectedInk : "rgb(45, 52, 64)",
-                target === "active" ? selectedInk : "rgb(95, 85, 72)",
+                target === "active" ? selectedInk : "rgb(48, 44, 55)",
+                target === "active" ? selectedInk : "rgb(112, 87, 155)",
               ),
             restored,
           );
@@ -515,8 +515,8 @@ async function run(env) {
             palette(
               disabledHover,
               "rgba(0, 0, 0, 0)",
-              "rgb(45, 52, 64)",
-              "rgb(95, 85, 72)",
+              "rgb(48, 44, 55)",
+              "rgb(112, 87, 155)",
             ),
           disabledHover,
         );
@@ -549,14 +549,14 @@ async function run(env) {
                   "solid",
                   target === "active" && !soft
                     ? "rgb(255, 255, 255)"
-                    : "rgb(192, 20, 27)",
+                    : "rgb(195, 68, 67)",
                   "-3px",
                 ].join("|") &&
               palette(
                 focused,
                 target === "active" ? selectedBg : "rgba(0, 0, 0, 0)",
-                target === "active" ? selectedInk : "rgb(45, 52, 64)",
-                target === "active" ? selectedInk : "rgb(95, 85, 72)",
+                target === "active" ? selectedInk : "rgb(48, 44, 55)",
+                target === "active" ? selectedInk : "rgb(112, 87, 155)",
               ),
             focused,
           );
@@ -631,14 +631,14 @@ async function run(env) {
             active.selectedCount === 1 &&
             palette(
               active,
-              soft ? "rgb(254, 240, 240)" : "rgb(192, 20, 27)",
-              soft ? "rgb(192, 20, 27)" : "rgb(255, 255, 255)",
+              soft ? "rgb(255, 245, 243)" : "rgb(195, 68, 67)",
+              soft ? "rgb(195, 68, 67)" : "rgb(255, 255, 255)",
             ) &&
             palette(
               inactive,
               "rgba(0, 0, 0, 0)",
-              "rgb(45, 52, 64)",
-              "rgb(95, 85, 72)",
+              "rgb(48, 44, 55)",
+              "rgb(112, 87, 155)",
             ),
           { before, active, inactive },
         );

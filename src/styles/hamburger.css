@@ -18,9 +18,9 @@
     min-height: 44px;
     border: 0;
     border-radius: 12px;
-    background: var(--theme-nav, #58595b);
+    background: var(--theme-nav, #33303d);
     color: var(--theme-nav-ink, #fff);
-    box-shadow: 0 1px 2px #2d344004;
+    box-shadow: 0 1px 2px #302c3704;
     transition:
       background 0.18s,
       border-color 0.18s,
@@ -60,7 +60,7 @@
     transform: translateY(5px);
   }
   .topbar .navigation-menu > summary:hover {
-    background: var(--theme-nav-hover, #6a6b6e);
+    background: var(--theme-nav-hover, #4b4658);
     border-color: var(--theme-nav-line, #ffffff26);
     color: var(--theme-nav-ink, #fff);
   }
@@ -69,9 +69,9 @@
     outline-offset: 3px;
   }
   .topbar .navigation-menu[open] > summary {
-    background: var(--theme-nav-hover, #6a6b6e);
+    background: var(--theme-nav-hover, #4b4658);
     border-color: var(--theme-nav-line, #ffffff26);
-    color: var(--theme-heading-surface, #e9e3da);
+    color: var(--theme-heading-surface, #fff5de);
     box-shadow: none;
   }
   .navigation-menu[open] .menu-line-top {

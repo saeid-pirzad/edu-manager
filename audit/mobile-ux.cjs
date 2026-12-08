@@ -43,7 +43,7 @@ async function inspectMobileUx(settlePaint) {
         ) &&
           frame.borderTopWidth === "1px" &&
           frame.borderTopStyle === "solid" &&
-          frame.borderTopColor === "rgb(228, 228, 231)" &&
+          frame.borderTopColor === "rgb(222, 220, 229)" &&
           frame.borderRadius === "16px" &&
           frame.boxShadow === "none" &&
           frame.overflowX === "visible" &&
@@ -149,12 +149,12 @@ async function inspectMobileUx(settlePaint) {
       saveText: getComputedStyle(schoolSave).color,
     };
   add(
-    "Reactium palette uses accessible red for navigation and saving",
-    palette.background === "rgb(247, 246, 244)" &&
-      palette.navigation === "rgb(192, 20, 27)" &&
+    "the product palette uses accessible coral colors for navigation and saving",
+    palette.background === "rgb(247, 247, 249)" &&
+      palette.navigation === "rgb(195, 68, 67)" &&
       palette.saveRole === "save" &&
       palette.saveVariant === "solid" &&
-      palette.saveFill === "rgb(192, 20, 27)" &&
+      palette.saveFill === "rgb(195, 68, 67)" &&
       palette.saveText === "rgb(255, 255, 255)",
     palette,
   );
@@ -177,8 +177,8 @@ async function inspectMobileUx(settlePaint) {
   const enter = document.querySelector(".dashboard-entity .entity-enter");
   add(
     "school entry has one arrow, a clear destination label and a touch target",
-    getComputedStyle(enter).backgroundColor === "rgb(254, 240, 240)" &&
-      getComputedStyle(enter).color === "rgb(192, 20, 27)" &&
+    getComputedStyle(enter).backgroundColor === "rgb(255, 245, 243)" &&
+      getComputedStyle(enter).color === "rgb(195, 68, 67)" &&
       enter.textContent.trim() === "کلاس‌های مدرسه" &&
       enter.querySelectorAll("svg").length === 1 &&
       enter.getBoundingClientRect().height >= 44,
@@ -504,8 +504,8 @@ async function inspectMobileUx(settlePaint) {
     dayButtons = [...dayPicker.querySelectorAll("button")];
   add(
     "weekday tabs stay in one row without scrolling or clipped labels",
-    getComputedStyle(dayPicker).backgroundColor === "rgb(250, 247, 242)" &&
-      getComputedStyle(dayPicker).borderTopColor === "rgb(207, 195, 179)" &&
+    getComputedStyle(dayPicker).backgroundColor === "rgb(240, 239, 244)" &&
+      getComputedStyle(dayPicker).borderTopColor === "rgb(222, 220, 229)" &&
       dayPicker.scrollWidth <= dayPicker.clientWidth + 1 &&
       fits() &&
       dayButtons.every(
@@ -530,13 +530,13 @@ async function inspectMobileUx(settlePaint) {
     .click();
   await pause();
   add(
-    "weekday tab selection preserves the original action and red active state",
+    "weekday tab selection preserves the original action and coral active state",
     state.scheduleDay === Number(otherDay) &&
       document.querySelectorAll('.week-day-picker [aria-pressed="true"]')
         .length === 1 &&
       getComputedStyle(
         document.querySelector('.week-day-picker [aria-pressed="true"]'),
-      ).backgroundColor === "rgb(192, 20, 27)",
+      ).backgroundColor === "rgb(195, 68, 67)",
   );
   document
     .querySelector(
@@ -659,11 +659,11 @@ async function inspectMobileUx(settlePaint) {
       },
     );
   add(
-    "report navigation has a warm light frame distinct from canvas and header",
+    "report navigation has a neutral light frame distinct from canvas and header",
     getComputedStyle(reportNavigation).backgroundColor ===
-      "rgb(250, 247, 242)" &&
+      "rgb(240, 239, 244)" &&
       getComputedStyle(reportNavigation).borderTopColor ===
-        "rgb(207, 195, 179)" &&
+        "rgb(222, 220, 229)" &&
       getComputedStyle(reportNavigation).borderTopWidth === "1px" &&
       [
         ...reportNavigation.querySelectorAll(
@@ -671,9 +671,9 @@ async function inspectMobileUx(settlePaint) {
         ),
       ].every(
         (button) =>
-          getComputedStyle(button).color === "rgb(45, 52, 64)" &&
+          getComputedStyle(button).color === "rgb(48, 44, 55)" &&
           getComputedStyle(button.querySelector(".report-tab-icon")).color ===
-            "rgb(95, 85, 72)",
+            "rgb(112, 87, 155)",
       ),
   );
   add(
@@ -866,13 +866,13 @@ async function inspectMobileUx(settlePaint) {
       }),
     );
   add(
-    "manual backup actions use distinct green, warm neutral and blue colors",
-    backupPalette["export-full"].background === "rgb(234, 246, 240)" &&
-      backupPalette["single-file-choose"].background === "rgb(237, 244, 255)" &&
-      backupPalette["choose-import"].color === "rgb(29, 79, 145)" &&
+    "manual backup actions keep download, sharing and restore visually distinct",
+    backupPalette["export-full"].background === "rgb(240, 239, 244)" &&
+      backupPalette["single-file-choose"].background === "rgb(238, 243, 252)" &&
+      backupPalette["choose-import"].color === "rgb(63, 98, 165)" &&
       backupPalette["prepare-share-backup"].background ===
-        "rgb(250, 247, 242)" &&
-      backupPalette["single-file-save"].color === "rgb(22, 102, 78)",
+        "rgb(243, 239, 250)" &&
+      backupPalette["single-file-save"].color === "rgb(195, 68, 67)",
     backupPalette,
   );
   const full = document.querySelector(

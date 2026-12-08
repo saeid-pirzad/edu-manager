@@ -16,7 +16,7 @@
     flex-direction: column;
   }
   #deputyBackupDialog::backdrop {
-    background: var(--theme-overlay, #2d344080);
+    background: var(--theme-overlay, #302c3780);
   }
   #deputyBackupDialog .modal-header {
     display: flex;

@@ -14,7 +14,7 @@ function element(tagName, parentElement = null, options = {}) {
     open: false,
     style: {
       visibility: "visible",
-      color: "rgb(45, 52, 64)",
+      color: "rgb(48, 44, 55)",
       backgroundColor: "rgba(0, 0, 0, 0)",
       backgroundImage: "none",
       fontSize: "12px",
@@ -198,7 +198,7 @@ test("the serialized visibility observer does not open, rewrite or mutate disclo
   assert.equal(f.details.open, false);
 });
 
-function sampleDisclosure({ open, background = "rgb(254, 240, 240)" }) {
+function sampleDisclosure({ open, background = "rgb(255, 245, 243)" }) {
   const body = element("body"),
     f = disclosure(open);
   f.details.parentElement = body;
@@ -256,14 +256,14 @@ test("opening the same low-contrast content exposes a genuine failure at the unc
   assert.equal(observed.samples[0].text, "انتخاب فایل");
   assert.equal(observed.failed.length, 1);
   assert.equal(observed.failed[0].minimum, 4.5);
-  assert.equal(observed.failed[0].ratio, 1.109);
+  assert.equal(observed.failed[0].ratio, 1.071);
   assert.equal(observed.backupAutomatic.chooseVisible, true);
 });
 
 test("opened high-contrast automatic backup text is included and passes without a color exception", () => {
   const observed = sampleDisclosure({
     open: true,
-    background: "rgb(192, 20, 27)",
+    background: "rgb(195, 68, 67)",
   });
   assert.equal(observed.sampled, 1);
   assert.equal(observed.samples[0].text, "انتخاب فایل");

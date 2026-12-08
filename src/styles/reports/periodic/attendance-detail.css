@@ -94,7 +94,7 @@
 .report-session-compact .report-session-heading {
   min-height: 38px;
   padding: 6px 10px;
-  background: #e9edf2;
+  background: var(--theme-heading-surface);
   border: 0;
   border-radius: 6px;
   break-after: avoid;
@@ -165,17 +165,17 @@
   background: var(--theme-surface);
 }
 .periodic-session .report-session-table tbody tr:nth-child(even) {
-  background: #f0f1f4;
+  background: var(--theme-surface-muted);
 }
 .periodic-session .report-session-table :is(th, td) {
-  border: 1px solid #c7cbd3;
+  border: 1px solid var(--theme-line);
 }
 .periodic-session .report-session-table {
-  border: 1px solid #c7cbd3;
+  border: 1px solid var(--theme-line);
   border-spacing: 0;
 }
 .periodic-session .report-session-table thead th {
-  border-color: #8b8b95;
+  border-color: var(--theme-field-line);
 }
 .periodic-session .report-session-table tr > :nth-child(2) {
   padding-inline: 3px;
@@ -183,7 +183,7 @@
   vertical-align: top;
 }
 .periodic-session .report-session-table tbody tr:last-child > :is(th, td) {
-  border-bottom: 1px solid #c7cbd3;
+  border-bottom: 1px solid var(--theme-line);
 }
 .periodic-session .report-session-attendance {
   justify-content: center;

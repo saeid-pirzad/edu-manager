@@ -11,14 +11,22 @@
     min-height: 174px;
     margin-block: 10px 24px;
     padding: 32px;
-    border: 1px solid var(--theme-primary-line);
+    border: 1px solid var(--theme-banner-line);
     border-radius: 22px;
-    background-color: #fff1e5;
+    background-color: var(--theme-banner-mid);
     background-image:
-      radial-gradient(ellipse at 4% 0%, #f6c56a66, #f6c56a00 58%),
-      radial-gradient(ellipse at 100% 100%, #ed1c2410, #ed1c2400 60%),
-      linear-gradient(110deg, #fff4d8, #fff0e8 52%, #fce5de);
-    box-shadow: 0 8px 24px #9b433814;
+      radial-gradient(
+        ellipse at 4% 0%,
+        var(--theme-banner-glow),
+        #f5c76900 58%
+      ),
+      linear-gradient(
+        110deg,
+        var(--theme-banner-start),
+        var(--theme-banner-mid) 52%,
+        var(--theme-banner-end)
+      );
+    box-shadow: 0 8px 24px #c3444314;
   }
   :is(#app, #deputyApp) .workflow-welcome.schools-welcome::before {
     content: "";
@@ -40,9 +48,9 @@
     bottom: -115px;
     width: 190px;
     height: 190px;
-    border: 1px solid #c0141b1a;
+    border: 1px solid #c344431a;
     border-radius: 38px;
-    background: #fff7dc66;
+    background: #fff5dc66;
     transform: rotate(32deg);
     pointer-events: none;
   }
@@ -61,7 +69,7 @@
     );
     color: var(--theme-surface-subtle);
     box-shadow:
-      0 8px 18px #ed1c2426,
+      0 8px 18px #c3444326,
       inset 0 1px 0 #ffffff40;
     transform: rotate(-6deg);
   }
@@ -89,7 +97,7 @@
     border-radius: 12px;
     background: var(--theme-surface-subtle);
     color: var(--theme-primary);
-    box-shadow: 0 3px 10px #2d344010;
+    box-shadow: 0 3px 10px #302c3710;
     font-size: 13px;
     font-weight: 500;
     line-height: 1.8;
@@ -120,7 +128,7 @@
   :is(#app, #deputyApp) .workflow-welcome.schools-welcome p {
     max-width: 580px;
     margin: 0;
-    color: var(--theme-muted);
+    color: var(--theme-ink);
     font-size: 13px;
     line-height: 1.95;
   }
@@ -288,7 +296,7 @@
     font-weight: 500;
   }
   #app .schools-period-context > span > bdi {
-    color: var(--theme-primary);
+    color: var(--theme-primary-hover);
     font-size: 12px;
     font-weight: 800;
   }

@@ -24,10 +24,10 @@
     padding: 16px;
     border: 1px solid var(--status-danger-line);
     border-radius: 14px;
-    background: var(--workflow-soft);
+    background: var(--status-danger-soft);
   }
   .wipe-warning h4 {
-    color: var(--workflow-accent);
+    color: var(--status-danger);
   }
   .wipe-symbol {
     display: grid;
@@ -36,7 +36,7 @@
     height: 36px;
     border-radius: 10px;
     background: var(--theme-surface);
-    color: var(--workflow-accent);
+    color: var(--status-danger);
   }
   .wipe-symbol svg {
     width: 20px;
@@ -114,11 +114,11 @@
     white-space: normal;
   }
   :is(#modalBody, .qb-body) .wipe-actions .danger {
-    background: var(--workflow-accent);
+    background: var(--status-danger-fill);
     color: var(--theme-surface);
-    border-color: var(--workflow-accent);
+    border-color: var(--status-danger-fill);
   }
   :is(#modalBody, .qb-body) .wipe-actions .danger:hover {
-    background: var(--brand-hover);
+    background: var(--status-danger-hover);
   }
 }

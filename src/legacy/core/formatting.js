@@ -19,16 +19,16 @@ const TYPE_LABELS = {
   homework: "تکلیف",
 };
 const COLORS = [
-  "#4f46e5",
-  "#0891b2",
-  "#059669",
-  "#5f5548",
-  "#dc2626",
-  "#7c3aed",
-  "#db2777",
-  "#0284c7",
-  "#65a30d",
-  "#9333ea",
+  "#c34443",
+  "#70579b",
+  "#1d5fb8",
+  "#15803d",
+  "#7546a8",
+  "#33303d",
+  "#9e3038",
+  "#0b6974",
+  "#5d5f23",
+  "#3c4c85",
 ];
 
 // Shared data-boundary rules; grading maps only read their own records.

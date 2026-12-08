@@ -12,7 +12,7 @@ function legacy_openLessonConfig(lId) {
     <h4>پودمان‌ها و واحدها</h4>`;
   (lesson.poudmans.length ? lesson.poudmans : makeDefaultPoudmans()).forEach(
     (p, pi) => {
-      h += `<div style="margin:10px 0;padding:10px;background:#f8fafc;border-radius:8px">
+      h += `<div style="margin:10px 0;padding:10px;background:var(--theme-surface-muted, #f0eff4);border-radius:8px">
       <div class="form-row"><label>پودمان ${pi + 1}:</label><input class="cfgPname" data-pi="${pi}" value="${esc(p.name)}" style="flex:1"></div>`;
       p.units.forEach((u, ui) => {
         h += `<div class="form-row" style="margin-right:20px"><label>واحد ${ui + 1}:</label>

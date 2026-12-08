@@ -57,8 +57,8 @@
       const pages = el("style");
       pages.media = "print";
       pages.textContent = `@page ${pageName}{size:A4 portrait;margin:23mm 15mm 18mm;
-      @top-center{content:${runningTitle};font-family:IRANSans,sans-serif;font-size:9pt;font-weight:500;color:#374151;direction:rtl;text-align:right;vertical-align:bottom;padding-bottom:3mm;margin-bottom:4mm;border-bottom:0.3mm solid #aab4c0;width:180mm}
-      @bottom-center{content:"صفحهٔ " counter(page) " از " counter(pages);font-family:IRANSans,sans-serif;font-size:9pt;color:#4b5563;direction:rtl}}
+      @top-center{content:${runningTitle};font-family:IRANSans,sans-serif;font-size:9pt;font-weight:500;color:#302c37;direction:rtl;text-align:right;vertical-align:bottom;padding-bottom:3mm;margin-bottom:4mm;border-bottom:0.3mm solid #dedce5;width:180mm}
+      @bottom-center{content:"صفحهٔ " counter(page) " از " counter(pages);font-family:IRANSans,sans-serif;font-size:9pt;color:#6b6675;direction:rtl}}
       @page ${pageName}:first{margin-top:15mm;@top-center{content:none;border:0}}`;
       s.append(pages);
       const header = el("header", undefined, "qb-sheet-header");

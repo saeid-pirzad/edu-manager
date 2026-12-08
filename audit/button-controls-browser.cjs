@@ -19,19 +19,19 @@ function approvedButtonColors(button) {
     );
   };
   const roles = {
-    primary: { solid: ["#fff", "#c0141b"], soft: ["#c0141b", "#fef0f0"] },
-    neutral: { solid: ["#fff", "#58595b"], soft: ["#2d3440", "#f4f4f5"] },
-    excel: { solid: ["#fff", "#19775c"], soft: ["#16664e", "#eaf6f0"] },
-    info: { solid: ["#fff", "#1d5fb8"], soft: ["#1d4f91", "#edf4ff"] },
-    secondary: { solid: ["#fff", "#5f5548"], soft: ["#5f5548", "#faf7f2"] },
+    primary: { solid: ["#fff", "#c34443"], soft: ["#c34443", "#fff5f3"] },
+    neutral: { solid: ["#fff", "#33303d"], soft: ["#302c37", "#f0eff4"] },
+    excel: { solid: ["#fff", "#15803d"], soft: ["#166534", "#edf7ef"] },
+    share: { solid: ["#fff", "#3f62a5"], soft: ["#3f62a5", "#eef3fc"] },
+    secondary: { solid: ["#fff", "#70579b"], soft: ["#70579b", "#f3effa"] },
     danger: { solid: ["#fff", "#b42335"], soft: ["#9f2635", "#fff0f2"] },
   };
   if (!["solid", "soft"].includes(button.variant)) return false;
   const backupFamily = {
-    "backup-download": "excel",
-    "backup-save": "excel",
-    "backup-restore": "info",
-    "backup-choose": "info",
+    "backup-download": "neutral",
+    "backup-save": "primary",
+    "backup-restore": "share",
+    "backup-choose": "share",
     "backup-share": "secondary",
     "backup-disconnect": "secondary",
   }[button.colorRole];
@@ -44,11 +44,11 @@ function approvedButtonColors(button) {
   }
   if (button.colorRole === "grade-clear")
     return (
-      button.color === rgb("#5a6179") &&
+      button.color === rgb("#6b6675") &&
       button.background === "rgba(0, 0, 0, 0)"
     );
   if (button.colorRole === "attendance-present")
-    return button.color === rgb("#16664e") && button.background === rgb("#fff");
+    return button.color === rgb("#166534") && button.background === rgb("#fff");
   if (button.colorRole === "attendance-absent")
     return button.color === rgb("#9f2635") && button.background === rgb("#fff");
   const family =
@@ -63,9 +63,9 @@ function approvedButtonColors(button) {
       navigate: "neutral",
       neutral: "neutral",
       excel: "excel",
-      upload: "info",
-      share: "info",
-      copy: "info",
+      upload: "share",
+      share: "share",
+      copy: "share",
       edit: "secondary",
       settings: "secondary",
       report: "secondary",

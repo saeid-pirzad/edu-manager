@@ -17,9 +17,9 @@
     .backup-manual
     .backup-action-grid
     > button:first-child {
-    background: var(--status-success-soft) !important;
-    color: var(--status-success) !important;
-    border-color: var(--status-success-line) !important;
+    background: var(--theme-surface-muted) !important;
+    color: var(--theme-ink) !important;
+    border-color: var(--theme-line) !important;
   }
   #modal:has(#backupHub) .modal-dialog {
     max-width: 680px;

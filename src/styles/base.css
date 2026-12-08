@@ -134,7 +134,7 @@ button.master-btn:hover {
   background: var(--theme-primary-hover);
 }
 button.report-btn {
-  background: var(--theme-header-surface);
+  background: var(--theme-heading-surface);
   color: var(--theme-ink);
 }
 button.report-btn:hover {

@@ -1,6 +1,6 @@
 /* Shared visual language for the everyday workflow. */
 body {
-  background: var(--brand-canvas, #f4f7fb);
+  background: var(--brand-canvas, #f7f7f9);
   color: var(--workflow-ink);
 }
 #app {
@@ -9,7 +9,7 @@ body {
 }
 #app .card {
   border: 1px solid var(--workflow-line);
-  box-shadow: 0 3px 16px var(--theme-primary-shadow, #172b4d04);
+  box-shadow: 0 3px 16px var(--theme-primary-shadow, #c344431a);
   border-radius: 18px;
 }
 #app :is(h2, h3, h4) {
@@ -23,14 +23,14 @@ body {
 }
 #app :is(button, summary):focus-visible,
 :is(#modal, .qb-dialog, .qb-confirm) :is(button, summary):focus-visible {
-  outline: 3px solid var(--theme-focus, #b77708);
+  outline: 3px solid var(--theme-focus, #c34443);
   outline-offset: 3px;
 }
 #app button {
   border-radius: 12px;
 }
 #app button.ghost {
-  color: var(--theme-ink, #3d5274);
+  color: var(--theme-ink, #302c37);
   border: 1px solid var(--workflow-line);
   background: var(--theme-surface, #fff);
 }
@@ -124,7 +124,7 @@ body {
   font-size: 12px;
 }
 #app .tabs {
-  background: var(--theme-surface-muted, #eaf0f8);
+  background: var(--theme-surface-muted, #f0eff4);
   border: 0;
   border-radius: 14px;
   padding: 5px;
@@ -134,15 +134,15 @@ body {
   min-height: 44px;
   border-radius: 10px;
   background: transparent;
-  color: var(--theme-muted, #526580);
+  color: var(--theme-muted, #6b6675);
   border: 0;
   box-shadow: none;
 }
 #app .tabs > button.active,
 #app .tabs > button[aria-current="page"] {
   background: var(--theme-surface, #fff);
-  color: var(--theme-primary, #234bbd);
-  box-shadow: 0 2px 7px var(--theme-primary-shadow, #172b4d0b);
+  color: var(--theme-primary, #c34443);
+  box-shadow: 0 2px 7px var(--theme-primary-shadow, #c344431a);
 }
 .student-profile {
   border: 1px solid var(--workflow-line);
@@ -164,11 +164,11 @@ body {
 }
 .student-row-number {
   font-variant-numeric: tabular-nums;
-  color: var(--theme-muted, #60738c);
+  color: var(--theme-muted, #6b6675);
 }
 .roster-toolbar {
   padding: 12px;
-  background: var(--theme-surface-subtle, #f5f8fc);
+  background: var(--theme-surface-subtle, #fafafd);
   border-radius: 14px;
   gap: 12px;
 }
@@ -237,7 +237,7 @@ body {
   background: var(--theme-surface, #fff);
   border: 1px solid var(--workflow-line);
   border-radius: 12px;
-  box-shadow: 0 8px 24px var(--theme-primary-shadow, #172b4d12);
+  box-shadow: 0 8px 24px var(--theme-primary-shadow, #c344431a);
   min-width: 180px;
 }
 .session-card {
@@ -275,8 +275,8 @@ body {
   gap: 6px;
 }
 .session-counts > span {
-  background: var(--theme-surface-muted, #f0f4f9);
-  color: var(--theme-muted, #475b76);
+  background: var(--theme-surface-muted, #f0eff4);
+  color: var(--theme-muted, #6b6675);
   border-radius: 8px;
   padding: 4px 8px;
   font-size: 11px;
@@ -286,8 +286,8 @@ body {
   min-height: 44px;
   padding: 8px;
   background: transparent;
-  border: 1px solid var(--status-danger-line, #f0d9dc);
-  color: var(--status-danger, #b42335);
+  border: 1px solid var(--status-danger-line, #efc7ce);
+  color: var(--status-danger, #9f2635);
 }
 .assessment-student {
   background: var(--theme-surface, #fff);
@@ -295,7 +295,7 @@ body {
 }
 .assessment-student > p {
   padding-top: 12px;
-  border-top: 1px solid var(--theme-line-soft, #edf1f6);
+  border-top: 1px solid var(--theme-line-soft, #eeecf2);
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
@@ -319,35 +319,35 @@ body {
   border-radius: 12px;
 }
 .session-workspace .att-row {
-  border-bottom: 1px solid var(--theme-line-soft, #edf1f6);
+  border-bottom: 1px solid var(--theme-line-soft, #eeecf2);
 }
 .session-workspace .att-btns button {
   border-radius: 10px;
 }
 .session-workspace .att-btns .present.active {
-  background: var(--status-success-soft, #dcfce7);
+  background: var(--status-success-soft, #edf7ef);
   color: var(--status-success, #166534);
-  border-color: var(--status-success-line, #86efac);
+  border-color: var(--status-success-line, #bedbc7);
 }
 .session-workspace .att-btns .absent.active {
-  background: var(--status-danger-soft, #fee2e2);
-  color: var(--status-danger, #991b1b);
-  border-color: var(--status-danger-line, #fca5a5);
+  background: var(--status-danger-soft, #fff0f2);
+  color: var(--status-danger, #9f2635);
+  border-color: var(--status-danger-line, #efc7ce);
 }
 .session-workspace .att-btns .late.active {
-  background: var(--status-warning-soft, #fef3c7);
-  color: var(--status-warning, #92400e);
-  border-color: var(--status-warning-line, #fcd34d);
+  background: var(--status-warning-soft, #fff5df);
+  color: var(--status-warning, #85570c);
+  border-color: var(--status-warning-line, #e8d0a5);
 }
 @media (hover: hover) {
   .dashboard-entity:hover,
   .lesson-item:hover,
   .student-profile:hover,
   .session-card:hover {
-    border-color: var(--theme-primary-line, #b7c8e6);
+    border-color: var(--theme-primary-line, #edc3c0);
   }
   #app button.session-open:hover {
-    background: var(--theme-primary-soft, #f5f8ff);
+    background: var(--theme-primary-soft, #fff5f3);
   }
 }
 @media (max-width: 700px) {
@@ -459,7 +459,7 @@ body {
     font-size: 14px;
   }
   #uiBottomNav {
-    box-shadow: 0 -4px 20px var(--theme-primary-shadow, #172b4d09);
+    box-shadow: 0 -4px 20px var(--theme-primary-shadow, #c344431a);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -478,16 +478,16 @@ body {
   gap: 14px;
   padding: 18px;
   margin-block: 16px 6px;
-  border: 1px solid var(--status-warning-line, #f0d8cc);
+  border: 1px solid var(--status-warning-line, #e8d0a5);
   border-radius: 18px;
   background: linear-gradient(
     125deg,
     var(--theme-surface, #fff) 55%,
-    var(--status-warning-soft, #fff6ee)
+    var(--status-warning-soft, #fff5df)
   );
-  color: var(--theme-ink, #423b38);
+  color: var(--theme-ink, #302c37);
   box-shadow:
-    var(--theme-shadow-sm, 0 6px 20px #8a4b2410),
+    var(--theme-shadow-sm, 0 6px 20px #302c3710),
     inset 0 1px 0 #fff;
   text-align: start;
   overflow-wrap: anywhere;
@@ -498,8 +498,8 @@ body {
   width: 44px;
   height: 44px;
   border-radius: 15px;
-  color: var(--status-warning, #b94c23);
-  background: var(--status-warning-soft, #fff0dc);
+  color: var(--status-warning, #85570c);
+  background: var(--status-warning-soft, #fff5df);
   box-shadow: inset 0 1px 0 #ffffffb3;
 }
 .session-validation-symbol svg {
@@ -511,27 +511,27 @@ body {
 }
 .session-validation-alert .session-validation-body strong {
   display: block;
-  color: var(--status-warning, #933d20);
+  color: var(--status-warning, #85570c);
   font-size: 14px;
   font-weight: 750;
   line-height: 1.9;
 }
 .session-validation-alert .session-validation-body p {
   margin: 7px 0 12px;
-  color: var(--theme-ink, #514743);
+  color: var(--theme-ink, #302c37);
   font-size: 13px;
   line-height: 2;
 }
 .session-validation-alert .session-validation-body small {
   display: block;
-  border-top: 1px solid var(--status-warning-line, #f2e5dd);
+  border-top: 1px solid var(--status-warning-line, #e8d0a5);
   padding-top: 10px;
-  color: var(--theme-muted, #786b63);
+  color: var(--theme-muted, #6b6675);
   font-size: 12px;
   line-height: 1.9;
 }
 .session-validation-alert:focus-visible {
-  outline: 2px solid var(--theme-focus, #c7794e);
+  outline: 2px solid var(--theme-focus, #c34443);
   outline-offset: 3px;
 }
 @media (max-width: 700px) {
@@ -558,10 +558,10 @@ body {
 .session-year-warning {
   padding: 12px 16px;
   margin-block: 12px;
-  border: 1px solid var(--status-warning-line, #e8c882);
+  border: 1px solid var(--status-warning-line, #e8d0a5);
   border-radius: 14px;
-  color: var(--status-warning, #713f12);
-  background: var(--status-warning-soft, #fffbeb);
+  color: var(--status-warning, #85570c);
+  background: var(--status-warning-soft, #fff5df);
   line-height: 1.8;
   overflow-wrap: anywhere;
 }

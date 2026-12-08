@@ -7,8 +7,8 @@
     --tab-selected-hover-ink: var(--theme-nav-ink);
     --tab-selected-down-bg: var(--tab-selected-pressed);
     --tab-selected-focus: var(--theme-nav-ink);
-    background: var(--theme-secondary-soft) !important;
-    border-color: var(--theme-secondary-line) !important;
+    background: var(--theme-surface-muted) !important;
+    border-color: var(--theme-line) !important;
     box-shadow: none !important;
   }
   :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
@@ -19,7 +19,7 @@
     --tab-selected-bg: var(--theme-primary-soft);
     --tab-selected-ink: var(--theme-primary);
     --tab-selected-hover-bg: var(--theme-primary-line);
-    --tab-selected-hover-ink: var(--theme-primary-hover);
+    --tab-selected-hover-ink: var(--tab-selected-pressed);
     --tab-selected-down-bg: var(--theme-primary-line);
     --tab-selected-focus: var(--theme-focus);
   }

@@ -46,14 +46,14 @@ function legacy_buildLessonGradesHtml(c, lesson) {
 
   lesson.poudmans.forEach((p) => {
     p.units.forEach((u) => {
-      h += `<th colspan="3" style="text-align:center;border-right:2px solid var(--theme-line, #e4e4e7)">${esc(p.name)} / ${esc(u.name)}</th>`;
+      h += `<th colspan="3" style="text-align:center;border-right:2px solid var(--theme-line, #dedce5)">${esc(p.name)} / ${esc(u.name)}</th>`;
     });
   });
-  h += `<th rowspan="2" style="background:var(--theme-primary-soft, #fef0f0);color:var(--theme-primary-hover, #921019)">نهایی درس</th></tr><tr>`;
+  h += `<th rowspan="2" style="background:var(--theme-primary-soft, #fff5f3);color:var(--theme-primary-hover, #9e3038)">نهایی درس</th></tr><tr>`;
 
   lesson.poudmans.forEach((p) => {
     p.units.forEach((u) => {
-      h += `<th style="font-size:.75em;text-align:center">مستمر</th><th style="font-size:.75em;text-align:center">پایانی</th><th style="font-size:.75em;text-align:center;background:var(--status-success-soft, #eaf6f0);color:var(--status-success, #16664e)">واحد</th>`;
+      h += `<th style="font-size:.75em;text-align:center">مستمر</th><th style="font-size:.75em;text-align:center">پایانی</th><th style="font-size:.75em;text-align:center;background:var(--status-success-soft, #edf7ef);color:var(--status-success, #166534)">واحد</th>`;
     });
   });
   h += `</tr></thead><tbody>`;
@@ -67,10 +67,10 @@ function legacy_buildLessonGradesHtml(c, lesson) {
         const d = stats.details[p.id][u.id];
         h += `<td style="text-align:center">${d.m !== null ? d.m : "—"}</td>`;
         h += `<td style="text-align:center">${d.p !== null ? d.p : "—"}</td>`;
-        h += `<td style="text-align:center;background:var(--status-success-soft, #eaf6f0);font-weight:600;color:var(--status-success, #16664e)">${d.final !== null ? d.final.toFixed(2) : "—"}</td>`;
+        h += `<td style="text-align:center;background:var(--status-success-soft, #edf7ef);font-weight:600;color:var(--status-success, #166534)">${d.final !== null ? d.final.toFixed(2) : "—"}</td>`;
       });
     });
-    h += `<td style="background:var(--theme-primary-soft, #fef0f0);font-weight:700;color:var(--theme-primary-hover, #921019);text-align:center">${stats.final !== null ? stats.final.toFixed(2) : "—"}</td></tr>`;
+    h += `<td style="background:var(--theme-primary-soft, #fff5f3);font-weight:700;color:var(--theme-primary-hover, #9e3038);text-align:center">${stats.final !== null ? stats.final.toFixed(2) : "—"}</td></tr>`;
   });
   h += `</tbody></table></div></div>`;
 

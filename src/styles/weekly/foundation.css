@@ -2,13 +2,13 @@
 
 @media screen {
   :root {
-    --week-class-color-0: var(--theme-primary, #c0141b);
-    --week-class-color-1: var(--theme-secondary, #5f5548);
+    --week-class-color-0: var(--theme-primary, #c34443);
+    --week-class-color-1: var(--theme-secondary, #70579b);
     --week-class-color-2: var(--status-info-fill, #1d5fb8);
-    --week-class-color-3: var(--status-success-fill, #19775c);
+    --week-class-color-3: var(--status-success-fill, #15803d);
     --week-class-color-4: var(--status-leave-fill, #7546a8);
-    --week-class-color-5: #455568;
-    --week-class-color-6: var(--status-danger, #9f2635);
+    --week-class-color-5: var(--theme-nav, #33303d);
+    --week-class-color-6: var(--theme-primary-hover, #9e3038);
     --week-class-color-7: #0b6974;
     --week-class-color-8: #5d5f23;
     --week-class-color-9: #3c4c85;
@@ -27,11 +27,11 @@
     gap: 24px;
     margin-block: 12px 0;
     padding: 18px 20px;
-    border: 1px solid var(--theme-line, #e4e4e7);
+    border: 1px solid var(--theme-line, #dedce5);
     border-radius: 16px;
     background: linear-gradient(
       120deg,
-      var(--theme-surface-subtle, #fafafa),
+      var(--theme-surface-subtle, #fafafd),
       #fff
     );
     box-shadow: none;
@@ -49,7 +49,7 @@
   }
   #app .week-overview-title h2 {
     margin: 0;
-    color: var(--theme-ink, #2d3440);
+    color: var(--theme-ink, #302c37);
     font-size: 18px;
     line-height: 1.6;
     white-space: nowrap;
@@ -61,8 +61,8 @@
     width: 38px;
     height: 38px;
     border-radius: 11px;
-    background: var(--theme-primary-soft, #fef0f0);
-    color: var(--theme-primary, #c0141b);
+    background: var(--theme-primary-soft, #fff5f3);
+    color: var(--theme-primary, #c34443);
   }
   .week-overview-symbol .ui-icon {
     width: 20px;
@@ -74,18 +74,18 @@
     flex: 0 0 auto;
     min-height: 26px;
     padding: 4px 9px;
-    border: 1px solid var(--theme-primary-line, #fbd0d1);
+    border: 1px solid var(--theme-primary-line, #edc3c0);
     border-radius: 8px;
-    background: var(--theme-primary-soft, #fef0f0);
-    color: var(--theme-primary, #c0141b);
+    background: var(--theme-primary-soft, #fff5f3);
+    color: var(--theme-primary, #c34443);
     font-size: 11px;
     line-height: 1.5;
     white-space: nowrap;
   }
   .week-parity.even {
-    border-color: var(--theme-teal-line, #cfc3b3);
-    background: var(--theme-teal-soft, #faf7f2);
-    color: var(--theme-teal, #5f5548);
+    border-color: var(--theme-teal-line, #d8cbea);
+    background: var(--theme-teal-soft, #f3effa);
+    color: var(--theme-teal, #70579b);
   }
   .week-overview-details {
     display: flex;
@@ -93,7 +93,7 @@
     flex-wrap: wrap;
     gap: 8px 16px;
     min-width: 0;
-    color: var(--theme-muted, #5a6179);
+    color: var(--theme-muted, #6b6675);
   }
   .week-overview-date {
     display: inline-flex;
@@ -107,7 +107,7 @@
     width: 14px;
     height: 14px;
     flex: 0 0 14px;
-    color: var(--theme-muted, #5a6179);
+    color: var(--theme-muted, #6b6675);
   }
   .week-overview-date time {
     direction: ltr;
@@ -123,7 +123,7 @@
     white-space: nowrap;
   }
   .week-overview-count strong {
-    color: var(--theme-primary, #c0141b);
+    color: var(--theme-primary, #c34443);
     font-size: 16px;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
@@ -134,7 +134,7 @@
     min-width: 0;
     max-width: 100%;
     margin: 0;
-    color: var(--theme-muted, #5a6179);
+    color: var(--theme-muted, #6b6675);
     font-size: 11px;
   }
   .week-filter select {
@@ -142,7 +142,7 @@
     min-width: 0;
     min-height: 44px;
     border-radius: 10px;
-    background: var(--theme-field, #f4f4f5);
+    background: var(--theme-field, #fff);
     font-size: 13px;
   }
   .week-agenda {
@@ -156,7 +156,7 @@
   }
   .week-desktop > header p {
     font-size: 0.74rem;
-    color: var(--theme-muted, #5a6179);
+    color: var(--theme-muted, #6b6675);
     margin: 0 0 14px;
   }
   .week-table {
@@ -177,11 +177,11 @@
     font-size: 0.8rem;
     padding: 16px !important;
     white-space: nowrap;
-    background: var(--theme-surface-subtle, #fafafa) !important;
+    background: var(--theme-surface-subtle, #fafafd) !important;
   }
   .week-day-cell small {
     display: block;
-    color: var(--theme-primary, #c0141b);
+    color: var(--theme-primary, #c34443);
     font-size: 0.68rem;
     margin-top: 5px;
   }
@@ -189,17 +189,17 @@
     display: flex;
     gap: 12px;
     min-width: 0;
-    border: 1px solid var(--theme-line, #e4e4e7);
+    border: 1px solid var(--theme-line, #dedce5);
     border-radius: 16px;
     background: #fff;
     padding: 16px;
   }
   .week-slot.is-empty {
-    background: var(--theme-surface-subtle, #fafafa);
+    background: var(--theme-surface-subtle, #fafafd);
     border-style: dashed;
   }
   .week-slot.is-other {
-    background: var(--theme-surface-subtle, #fafafa);
+    background: var(--theme-surface-subtle, #fafafd);
   }
   .week-slot-content {
     flex: 1;
@@ -213,14 +213,14 @@
   }
   .week-slot p {
     font-size: 0.72rem;
-    color: var(--theme-muted, #5a6179);
+    color: var(--theme-muted, #6b6675);
     margin: 0 0 12px;
     line-height: 1.8;
   }
   .week-slot.is-empty h4,
   .week-slot.is-other h4 {
     font-size: 0.82rem;
-    color: var(--theme-muted, #5a6179);
+    color: var(--theme-muted, #6b6675);
     margin-top: 0;
   }
   .week-class-label {
@@ -229,7 +229,7 @@
     gap: 6px;
     flex-wrap: wrap;
     font-size: 0.72rem;
-    color: var(--theme-primary, #c0141b);
+    color: var(--theme-primary, #c34443);
   }
   .week-color {
     width: 7px;
@@ -239,7 +239,7 @@
   }
   .week-school {
     font-size: 0.64rem;
-    color: var(--theme-muted, #5a6179);
+    color: var(--theme-muted, #6b6675);
   }
   .week-slot-actions {
     display: flex;
@@ -273,10 +273,10 @@
     cursor: pointer;
     font-size: 0.85rem;
     font-weight: 500;
-    color: var(--theme-primary, #c0141b);
+    color: var(--theme-primary, #c34443);
   }
   .week-settings section {
-    border-top: 1px solid var(--theme-line-soft, #ededf0);
+    border-top: 1px solid var(--theme-line-soft, #eeecf2);
     padding-top: 16px;
     margin-top: 12px;
   }
@@ -286,7 +286,7 @@
   }
   .week-settings section > p {
     font-size: 0.74rem;
-    color: var(--theme-muted, #5a6179);
+    color: var(--theme-muted, #6b6675);
     line-height: 1.9;
     margin: 0 0 12px;
   }
@@ -301,18 +301,18 @@
     gap: 6px;
     min-height: 44px;
     padding: 8px 12px;
-    border: 1px solid var(--theme-line, #e4e4e7);
+    border: 1px solid var(--theme-line, #dedce5);
     border-radius: 12px;
     font-size: 0.75rem;
-    background: var(--theme-surface-subtle, #fafafa);
+    background: var(--theme-surface-subtle, #fafafd);
   }
   .week-working-days label:has(input:checked) {
-    background: var(--theme-primary-soft, #fef0f0);
-    border-color: var(--theme-primary-line, #fbd0d1);
-    color: var(--theme-primary, #c0141b);
+    background: var(--theme-primary-soft, #fff5f3);
+    border-color: var(--theme-primary-line, #edc3c0);
+    color: var(--theme-primary, #c34443);
   }
   .week-working-days input {
-    accent-color: var(--theme-primary, #c0141b);
+    accent-color: var(--theme-primary, #c34443);
   }
   .week-period-controls {
     display: flex;
@@ -366,19 +366,19 @@
       flex-shrink: 0;
       font-size: 0.74rem;
       padding: 8px 12px;
-      border: 1px solid var(--theme-line, #e4e4e7);
+      border: 1px solid var(--theme-line, #dedce5);
       border-radius: 13px;
       background: white;
-      color: var(--theme-muted, #5a6179);
+      color: var(--theme-muted, #6b6675);
     }
     .week-day-picker button small {
       font-size: 0.6rem;
     }
     .week-day-picker button[aria-pressed="true"] {
-      background: var(--theme-primary, #c0141b);
-      border-color: var(--theme-primary, #c0141b);
+      background: var(--theme-primary, #c34443);
+      border-color: var(--theme-primary, #c34443);
       color: white;
-      box-shadow: 0 3px 10px var(--theme-primary-shadow, #ed1c2418);
+      box-shadow: 0 3px 10px var(--theme-primary-shadow, #c344431a);
     }
     .week-slot-list {
       display: grid;
@@ -398,12 +398,12 @@
     }
     .week-period span {
       font-size: 0.62rem;
-      color: var(--theme-muted, #5a6179);
+      color: var(--theme-muted, #6b6675);
     }
     .week-period strong {
       font-size: 1.25rem;
       font-weight: 500;
-      color: var(--theme-primary, #c0141b);
+      color: var(--theme-primary, #c34443);
     }
     .week-slot-actions button {
       flex: 1;
@@ -414,7 +414,7 @@
       width: 100%;
       font-size: 0.73rem;
       min-height: 42px;
-      background: var(--theme-surface-muted, #f4f4f5);
+      background: var(--theme-surface-muted, #f0eff4);
     }
     .week-slot.is-empty p {
       margin-bottom: 10px;

@@ -376,7 +376,7 @@ async function run({ cdp, evaluate, cases, delay }) {
         expanded.summary.height >= 63.5 &&
         expanded.summarySmallCount === 0 &&
         expanded.panelShadow === "none" &&
-        expanded.panelBorder === "rgb(228, 228, 231)" &&
+        expanded.panelBorder === "rgb(222, 220, 229)" &&
         expanded.input.height >= 47.5 &&
         expanded.submit.height >= 47.5 &&
         parseFloat(expanded.inputFontSize) >= 16 &&

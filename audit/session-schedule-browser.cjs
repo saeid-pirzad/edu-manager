@@ -256,8 +256,8 @@ async function run(env) {
           .every(
             (item) =>
               getComputedStyle(item.button).backgroundColor ===
-                "rgb(234, 246, 240)" &&
-              getComputedStyle(item.button).color === "rgb(22, 102, 78)",
+                "rgb(255, 245, 243)" &&
+              getComputedStyle(item.button).color === "rgb(195, 68, 67)",
           ),
         scheduled: !disabled("2026-11-03"),
         wrongDay: disabled("2026-11-04"),

@@ -13,7 +13,8 @@ test("updated install icons change URLs without changing the installed app ident
   assert.equal(manifest.id, "./");
   assert.equal(manifest.start_url, "./EduManager.html");
   assert.equal(manifest.scope, "./EduManager.html");
-  assert.equal(manifest.background_color, "#fffaed");
+  assert.equal(manifest.background_color, "#f7f7f9");
+  assert.equal(manifest.theme_color, "#33303d");
   assert.equal(manifest.icons.length, 4);
   const files = applicationFiles(root);
   for (const purpose of ["any", "maskable"]) {

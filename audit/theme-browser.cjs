@@ -348,6 +348,9 @@ function inspectTheme(isVisibleThemeElement) {
       "primary",
       "primary-hover",
       "primary-soft",
+      "primary-line",
+      "accent",
+      "accent-soft",
       "heading-surface",
       "highlight",
       "secondary",
@@ -1115,30 +1118,33 @@ async function run({ cdp, evaluate, cases, delay }) {
   }
   if (!baseline) {
     const expected = {
-      brand: "#ed1c24",
-      primary: "#c0141b",
-      "primary-hover": "#921019",
-      "primary-soft": "#fef0f0",
-      "heading-surface": "#e9e3da",
-      highlight: "#e9e3da",
-      secondary: "#5f5548",
-      "secondary-hover": "#4e453b",
-      "secondary-soft": "#faf7f2",
-      "secondary-line": "#cfc3b3",
-      canvas: "#f7f6f4",
+      brand: "#c34443",
+      primary: "#c34443",
+      "primary-hover": "#9e3038",
+      "primary-soft": "#fff5f3",
+      "primary-line": "#edc3c0",
+      accent: "#e7b45b",
+      "accent-soft": "#fff5dc",
+      "heading-surface": "#fff5de",
+      highlight: "#fff5de",
+      secondary: "#70579b",
+      "secondary-hover": "#574279",
+      "secondary-soft": "#f3effa",
+      "secondary-line": "#d8cbea",
+      canvas: "#f7f7f9",
       surface: "#fff",
-      "surface-subtle": "#fafafa",
-      "surface-muted": "#f4f4f5",
-      ink: "#2d3440",
-      muted: "#5a6179",
-      line: "#e4e4e7",
-      field: "#f4f4f5",
-      focus: "#c0141b",
+      "surface-subtle": "#fafafd",
+      "surface-muted": "#f0eff4",
+      ink: "#302c37",
+      muted: "#6b6675",
+      line: "#dedce5",
+      field: "#fff",
+      focus: "#c34443",
     };
     const actual = measurements[0].tokens;
     add(
       "THEME_REACTIUM_CONTRACT",
-      "The live cascade resolves the approved Reactium color roles",
+      "The live cascade resolves the approved balanced product color roles",
       Object.entries(expected).every(([key, value]) => actual[key] === value),
       { actual, expected },
     );
@@ -1157,9 +1163,9 @@ async function run({ cdp, evaluate, cases, delay }) {
     })()`);
     add(
       "THEME_FOCUS_VISIBLE",
-      "A real focused field uses the accessible red focus indicator",
+      "A real focused field uses the accessible coral focus indicator",
       focus.active &&
-        focus.color === "rgb(192, 20, 27)" &&
+        focus.color === "rgb(195, 68, 67)" &&
         parseFloat(focus.width) >= 1 &&
         focus.shadow !== "none",
       focus,
@@ -1218,7 +1224,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     "THEME_ARTIFACTS",
     baseline
       ? "Old release comparison screenshots recorded"
-      : "Reactium theme screenshots recorded",
+      : "Product theme screenshots recorded",
     fs.readdirSync(directory).filter((name) => name.endsWith(".png")).length ===
       views.length * 3 + (baseline ? 0 : 1) + storageScreenshots,
     {

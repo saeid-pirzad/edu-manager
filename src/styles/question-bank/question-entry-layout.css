@@ -9,14 +9,14 @@
     gap: 4px;
     margin: 0;
     padding: 3px;
-    border: 1px solid var(--status-info-line);
+    border: 1px solid var(--theme-secondary-line);
     border-radius: 9px;
-    background: var(--status-info-soft);
+    background: var(--theme-secondary-soft);
   }
   :is(#app, .qb-page) .qb-body .qb-course-actions > button.qb-context-action {
-    background: var(--status-info-soft) !important;
-    color: var(--status-info) !important;
-    border-color: var(--status-info-line) !important;
+    background: var(--theme-secondary-soft) !important;
+    color: var(--theme-secondary) !important;
+    border-color: var(--theme-secondary-line) !important;
   }
   :is(#app, .qb-page)
     .qb-question-entry
@@ -30,15 +30,15 @@
     padding: 0 !important;
     border: 0;
     border-radius: 6px;
-    background: var(--status-info-soft) !important;
-    color: var(--status-info) !important;
+    background: var(--theme-secondary-soft) !important;
+    color: var(--theme-secondary) !important;
     box-shadow: none;
   }
   :is(#app, .qb-page)
     .qb-question-entry
     .qb-course-actions
     button.qb-context-action:not(:disabled):is(:hover, [aria-expanded="true"]) {
-    background: var(--status-info) !important;
+    background: var(--theme-secondary) !important;
     color: #fff !important;
   }
   :is(#app, .qb-page)

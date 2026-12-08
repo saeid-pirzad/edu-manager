@@ -8,8 +8,8 @@
   "start_url": "./EduManager.html",
   "scope": "./EduManager.html",
   "display": "standalone",
-  "background_color": "#fffaed",
-  "theme_color": "#58595b",
+  "background_color": "#f7f7f9",
+  "theme_color": "#33303d",
   "icons": [
     {
       "src": "./assets/icons/app-cream-v2-192.png",
