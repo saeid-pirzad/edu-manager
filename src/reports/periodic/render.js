@@ -4,20 +4,7 @@ function render(mode) {
   const f = filters,
     annualStatus = mode === "annual" ? annualSourceSummary() : null,
     prepared = last && last.signature === reportSignature(),
-    school = db.schools.find((s) => s.id === f.schoolId),
-    c = school?.classes.find((c) => c.id === f.classId);
-  const people = new Map(
-    [...(c?.students || []), ...(c?.archivedStudents || [])].map((st) => [
-      st.id,
-      st,
-    ]),
-  );
-  if (c)
-    for (const x of db.sessions.filter(
-      (x) => x.schoolId === school.id && x.classId === c.id,
-    ))
-      for (const st of x.roster || [])
-        if (!people.has(st.id)) people.set(st.id, st);
+    school = db.schools.find((s) => s.id === f.schoolId);
   const option = (value, label, chosen) =>
     '<option value="' +
     esc(value) +
@@ -33,10 +20,7 @@ function render(mode) {
     (mode === "annual"
       ? "گزارش سالانه از ترم اول و دوم همین سال تحصیلی تهیه می‌شود. "
       : "جلسات و فعالیت‌های گزارش فقط از ترم انتخاب‌شده، در بازهٔ انتخابی خوانده می‌شوند. ") +
-    `گزارش اولیا فقط اطلاعات هنرجوی انتخاب‌شده را در بر می‌گیرد.</span><span class="periodic-scope-compact">${mode === "annual" ? "هر دو ترم همین سال تحصیلی؛ اولیا فقط هنرجوی انتخاب‌شده." : "فقط ترم و بازهٔ انتخابی؛ اولیا فقط هنرجوی انتخاب‌شده."}</span></p><div class="periodic-control-grid${mode === "annual" ? " periodic-annual-grid" : ""}"><label>مخاطب<select data-legacy-change="reports-periodic-render:0">` +
-    option("management", "مدیریت مدرسه", f.audience) +
-    option("parent", "اولیای یک هنرجو", f.audience) +
-    "</select></label>" +
+    `گزارش فردی و ویژهٔ اولیا در تب «دانش‌آموز» قرار دارد.</span><span class="periodic-scope-compact">${mode === "annual" ? "هر دو ترم همین سال تحصیلی؛ ویژهٔ مدیریت مدرسه." : "ترم و بازهٔ انتخابی؛ ویژهٔ مدیریت مدرسه."}</span></p><div class="periodic-control-grid${mode === "annual" ? " periodic-annual-grid" : ""}">` +
     (mode === "annual"
       ? '<div class="periodic-year-field"><span>سال تحصیلی</span><strong>' +
         esc(db.settings.academicYear) +
@@ -58,30 +42,11 @@ function render(mode) {
     option("", "انتخاب مدرسه", f.schoolId) +
     db.schools.map((s) => option(s.id, s.name, f.schoolId)).join("") +
     `</select></label><label>کلاس<select data-legacy-change="reports-periodic-render:3">` +
-    option(
-      "",
-      f.audience === "parent" ? "انتخاب کلاس" : "همه کلاس‌های این مدرسه",
-      f.classId,
-    ) +
+    option("", "همه کلاس‌های این مدرسه", f.classId) +
     (school?.classes || [])
       .map((c) => option(c.id, c.name, f.classId))
       .join("") +
     "</select></label>";
-  if (f.audience === "parent")
-    h +=
-      `<label>هنرجو<select data-legacy-change="reports-periodic-render:5">` +
-      option("", "انتخاب هنرجو", f.studentId) +
-      [...people.values()]
-        .sort((a, b) => a.name.localeCompare(b.name, "fa"))
-        .map((st) =>
-          option(
-            st.id,
-            st.name + (st.code ? " — " + st.code : ""),
-            f.studentId,
-          ),
-        )
-        .join("") +
-      "</select></label>";
   if (f.audience === "management")
     h +=
       `<label>سطح جزئیات<select data-legacy-change="reports-periodic-render:6"><option value="summary" ` +
@@ -110,7 +75,7 @@ function render(mode) {
     : '<div class="card empty" role="status">' +
       (last
         ? "اطلاعات یا ترم تغییر کرده است؛ برای نمایش نتیجه معتبر، گزارش را دوباره تهیه کنید."
-        : "محدوده و مخاطب را انتخاب کنید و «تهیه گزارش» را بزنید.") +
+        : "مدرسه و محدوده را انتخاب کنید و «تهیه گزارش» را بزنید.") +
       "</div>";
   if (prepared && last.gradeHtml) {
     const preparedReport = last;

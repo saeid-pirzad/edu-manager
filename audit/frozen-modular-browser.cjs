@@ -255,6 +255,12 @@ async function frozenModularReports() {
     await wait(() =>
       document.querySelector("#karnamehTabOutput .karnameh-year-document"),
     );
+    const gradeDisclosure = document.querySelector(
+      "#karnamehTabOutput details.periodic-karnameh",
+    );
+    if (!gradeDisclosure)
+      throw Error("Archived pupil grades disclosure is missing");
+    gradeDisclosure.querySelector(":scope > summary").click();
     const archiveReport = document.getElementById("karnamehTabOutput"),
       archiveSheet = archiveReport.querySelector(".karnameh-student-sheet"),
       stageResults = [
@@ -307,16 +313,27 @@ async function frozenModularReports() {
         '.student-archive [data-workspace-action="archived-report"]',
       )
       .click();
-    await wait(() =>
-      document.querySelector('#karnamehTabOutput [role="alert"]'),
+    await wait(
+      () => document.getElementById("studentReportError")?.textContent,
     );
+    const cancellation = {
+      message: document.getElementById("studentReportError").textContent,
+      role: document.getElementById("studentReportError").getAttribute("role"),
+      gradeSheets: document.querySelectorAll(
+        "#karnamehTabOutput .karnameh-student-sheet",
+      ).length,
+      prepared: !!EduStudentReports.getLast(),
+    };
     check(
       "FROZEN09",
       "archive route respects cancellation of access to the protected other term",
       !document.querySelector("#karnamehTabOutput .karnameh-year-document") &&
-        document
-          .getElementById("karnamehTabOutput")
-          .textContent.includes("دسترسی به نوبت دیگر تأیید نشد"),
+        cancellation.gradeSheets === 0 &&
+        !cancellation.prepared &&
+        cancellation.role === "alert" &&
+        cancellation.message ===
+          "دسترسی به نوبت اول تأیید نشد؛ گزارش سالانه ساخته نشد.",
+      cancellation,
     );
     window.prompt = () => "synthetic-first-term-password";
     window.__frozenAuditStep = "authenticate protected archive report";

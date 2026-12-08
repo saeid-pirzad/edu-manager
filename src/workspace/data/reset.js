@@ -40,6 +40,7 @@ function forgetInstallation() {
   committed.clear();
   draftRecoveryFailed = false;
   window.EduPeriodicReports?.resetDrafts();
+  window.EduStudentReports?.reset?.();
   db = v24DefaultDB();
   workspace = null;
   ready = false;

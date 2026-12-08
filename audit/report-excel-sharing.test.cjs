@@ -202,6 +202,38 @@ test("preparing Excel share opens a separate ready dialog without sharing or dow
   assert.ok(f.panel().title);
 });
 
+test("owner-scoped annual invalidation revokes only the matching report's original shared file", async () => {
+  const f = fixture();
+  let ownerCurrent = true;
+  assert.equal(
+    f.c.openExcelShare(f.prepared, f.blob, f.name, {
+      validate: (prepared) => ownerCurrent && prepared === f.prepared,
+    }),
+    true,
+  );
+  const other = { model: "OTHER_REPORT" };
+  f.c.last = other;
+  f.c.invalidateExcelShare("Other annual report changed", undefined, {
+    prepared: other,
+  });
+  assert.equal(f.send().disabled, false);
+  assert.equal(f.download().disabled, false);
+  assert.equal(await f.c.downloadPreparedExcel(), true);
+  assert.equal(f.downloads.length, 1);
+  assert.equal(f.downloads[0].blob, f.blob);
+  ownerCurrent = false;
+  f.c.invalidateExcelShare("Annual catalog changed", undefined, {
+    prepared: f.prepared,
+  });
+  assert.equal(f.status(), "Annual catalog changed");
+  assert.equal(f.send().disabled, true);
+  assert.equal(f.download().disabled, true);
+  assert.equal(await f.c.sharePreparedExcel(f.send()), false);
+  assert.equal(await f.c.downloadPreparedExcel(), false);
+  assert.equal(f.shares.length, 0);
+  assert.equal(f.downloads.length, 1);
+});
+
 test("native Excel share runs in the direct second click before any await and preserves exact XLSX bytes", async () => {
   const f = fixture();
   f.open();

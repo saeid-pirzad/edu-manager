@@ -278,6 +278,7 @@
         "src/reports/periodic/model.js",
         "src/reports/periodic/text.js",
         "src/reports/periodic/parent-profile.js",
+        "src/reports/periodic/student-document.js",
         "src/reports/periodic/document.js",
         "src/reports/periodic/events-document.js",
         "src/reports/periodic/filters.js",
@@ -287,7 +288,8 @@
         "src/reports/periodic/xlsx-workbook.js",
         "src/reports/periodic/excel.js",
         "src/reports/periodic/excel-sharing.js",
-        "src/reports/periodic/output.js"
+        "src/reports/periodic/output.js",
+        "src/reports/periodic/student-report.js"
       ]
     },
     {

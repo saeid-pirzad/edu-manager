@@ -66,6 +66,32 @@ module.exports = async function annualActivityView() {
     },
     report = async (mode, audience = "management", targetDate = date) => {
       closeModal();
+      if (audience === "parent") {
+        EduV24.openKarnamehStudent(ids.a, ids.s1);
+        const selected = async (custom = false) => {
+          for (let attempt = 0; attempt < 240; attempt++) {
+            const model = EduStudentReports.getLast();
+            if (
+              model?.school.id === ids.school &&
+              model.class.id === ids.a &&
+              model.student.id === ids.s1 &&
+              (!custom ||
+                (model.start === targetDate && model.end === targetDate))
+            )
+              return model;
+            await new Promise((resolve) => setTimeout(resolve, 25));
+          }
+          throw Error(
+            document.getElementById("studentReportError")?.textContent ||
+              "Annual student activity report did not settle",
+          );
+        };
+        await selected();
+        await EduStudentReports.setRange("from", targetDate);
+        await EduStudentReports.setRange("to", targetDate);
+        await EduStudentReports.setRange("mode", "custom");
+        return selected(true);
+      }
       goReports();
       state.reportTab = mode;
       EduPeriodicReports.selectScope(ids.school, ids.a);
@@ -73,7 +99,7 @@ module.exports = async function annualActivityView() {
         mode,
         date: targetDate,
         audience,
-        studentId: audience === "parent" ? ids.s1 : "",
+        studentId: "",
         detailLevel: "full",
       });
       render();
@@ -359,23 +385,26 @@ module.exports = async function annualActivityView() {
     const parent = await report("daily", "parent", "2026-11-02");
     check(
       "08",
-      "parent attendance is current-term/student-only while its clearly labeled annual grades retain both terms",
+      "a student date range isolates that pupil's attendance while its annual sources and grades retain both terms",
       parent?.summary.sessions === 1 &&
-        parent.academicTerm === "دوم" &&
+        parent.audience === "parent" &&
+        parent.mode === "annual" &&
+        parent.start === "2026-11-02" &&
+        parent.end === "2026-11-02" &&
         parent.summary.absent === 0 &&
         parent.summary.present === 0 &&
         parent.summary.late === 1 &&
-        parent.periods.length === 1 &&
-        parent.periods[0].id === ids.second &&
+        parent.periods.length === 2 &&
+        parent.periods.some((period) => period.id === ids.first) &&
+        parent.periods.some((period) => period.id === ids.second) &&
         parent.gradePeriods.length === 2 &&
         parent.annualGrades.some(
           (grade) => grade.complete && grade.components.length === 4,
         ) &&
-        parent.definitions.some((text) =>
-          text.includes("فقط مربوط به ترم انتخاب‌شده"),
-        ) &&
-        parent.sessions.every((s) =>
-          s.participants.every((st) => st.studentId === ids.s1),
+        parent.sessions.every(
+          (s) =>
+            s.sourcePeriodId === ids.second &&
+            s.participants.every((st) => st.studentId === ids.s1),
         ) &&
         !EduPeriodicReports.textReport(parent).includes(students[1].name),
     );

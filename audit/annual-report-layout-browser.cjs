@@ -3,15 +3,12 @@ const fs = require("node:fs"),
   os = require("node:os"),
   path = require("node:path");
 
-function showAnnual(audience) {
+function showAnnual() {
   const ids = globalThis.__reportSurfaceIds;
   closeModal();
   goReports();
   EduPeriodicReports.selectScope(ids.school, ids.a);
   setReportTab("annual");
-  EduPeriodicReports.set("audience", audience);
-  if (audience === "parent")
-    EduPeriodicReports.set("studentId", ids.a + "_student_1");
   // Stress native select intrinsic sizing without changing the saved directory.
   for (const [token, text] of [
     [
@@ -94,6 +91,9 @@ function measureAnnual() {
     statusOutside: !grid.contains(
       document.getElementById("annualSourceStatus"),
     ),
+    managementOnly: !grid.querySelector(
+      '[data-legacy-change="reports-periodic-render:0"],[data-legacy-change="reports-periodic-render:5"]',
+    ),
   };
 }
 
@@ -122,7 +122,7 @@ async function run(env) {
         deviceScaleFactor: 1,
         mobile: width < 1000,
       });
-      for (const audience of ["management", "parent"]) {
+      for (const audience of ["management"]) {
         await page(showAnnual, audience);
         await delay(50);
         const observed = await page(measureAnnual);
@@ -143,7 +143,8 @@ async function run(env) {
             Math.abs(observed.yearHeight - 48) <= 1 &&
             observed.year === "1405-1406" &&
             observed.noTermOrCalendarFields &&
-            observed.statusOutside,
+            observed.statusOutside &&
+            observed.managementOnly,
           observed,
         );
         if ([320, 390, 600, 768, 820, 1024, 1440].includes(width)) {
@@ -157,10 +158,10 @@ async function run(env) {
     }
     const generated = await evaluate(`(async()=>{
       await EduPeriodicReports.generate();const model=EduPeriodicReports.getLast();
-      return {annual:model?.mode==='annual',parent:model?.audience==='parent',student:model?.student?.id===globalThis.__reportSurfaceIds.a+'_student_1',sessions:model?.sessions.length===2,output:!!document.querySelector('#periodicReportOutput .periodic-document')};
+      return {annual:model?.mode==='annual',management:model?.audience==='management',noIndividualSelection:!model?.student,sessions:model?.sessions.length===2,output:!!document.querySelector('#periodicReportOutput .periodic-document')};
     })()`);
     check(
-      "PARENT_GENERATION_UNCHANGED",
+      "MANAGEMENT_GENERATION_WITHOUT_PARENT_SELECTOR",
       Object.values(generated).every(Boolean),
       generated,
     );

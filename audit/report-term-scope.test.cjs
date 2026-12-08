@@ -513,6 +513,68 @@ test("periodic deputy copy rechecks its prepared identity after durable validati
   assert.equal(f.calls.length, 1);
 });
 
+for (const message of [
+  { workspace: "new-term", revision: 1 },
+  { workspace: "first", revision: 2 },
+  { workspace: "first", type: "period-deleted" },
+])
+  test(
+    "annual management output is revoked when its catalog may have changed: " +
+      JSON.stringify(message),
+    async () => {
+      const f = orchestrationFixture("annual");
+      assert.ok(await f.api.generate());
+      const snapshots = f.calls.length;
+      f.api.workspaceChanged(message);
+      assert.equal(f.api.getLast(), null);
+      assert.equal(f.buttons.deputy.disabled, true);
+      assert.equal(await f.api.output("deputy"), false);
+      assert.equal(f.calls.length, snapshots);
+      assert.deepEqual(f.copies, []);
+    },
+  );
+
+for (const message of [
+  { workspace: "first", revision: 1 },
+  { workspace: "second", revision: 1 },
+  { workspace: "new-term", revision: 0 },
+  { workspace: "new-term", revision: -1 },
+  { workspace: "new-term", revision: "2" },
+  { workspace: "new-term", revision: 1.5 },
+  { workspace: "new-term", revision: Number.NaN },
+  { workspace: "new-term", revision: Number.MAX_SAFE_INTEGER + 1 },
+  { revision: 3 },
+  null,
+])
+  test(
+    "annual management output survives non-advancing or invalid notifications: " +
+      JSON.stringify(message),
+    async () => {
+      const f = orchestrationFixture("annual"),
+        model = await f.api.generate();
+      assert.ok(model);
+      f.api.workspaceChanged(message);
+      assert.equal(f.api.getLast(), model);
+      assert.equal(f.buttons.deputy.disabled, false);
+      assert.equal(await f.api.output("deputy"), true);
+      assert.equal(f.copies.length, 1);
+    },
+  );
+
+test("another annual member does not broaden or invalidate selected-term management output", async () => {
+  const f = orchestrationFixture("daily"),
+    model = await f.api.generate();
+  assert.ok(model);
+  f.api.workspaceChanged({ workspace: "new-term", revision: 1 });
+  assert.equal(f.api.getLast(), model);
+  assert.equal(model.sessions.length, 1);
+  assert.match(JSON.stringify(model), /CURRENT-ACTIVITY/);
+  assert.doesNotMatch(JSON.stringify(model), /PEER-ACTIVITY/);
+  assert.equal(await f.api.output("deputy"), true);
+  assert.match(f.copies[0].text, /ترم: دوم/);
+  assert.doesNotMatch(f.copies[0].text, /PEER-ACTIVITY/);
+});
+
 test("an old pending deputy copy failure preserves a newer explicitly prepared report", async () => {
   const f = orchestrationFixture();
   assert.ok(await f.api.generate());

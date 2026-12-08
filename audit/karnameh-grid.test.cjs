@@ -1313,6 +1313,31 @@ test("stage choices survive pupil navigation but reset when academic workspace/y
   }
 });
 
+test("validated student reports preserve grade stages across pupils while embedded management sheets stay independent", async () => {
+  const f = stageControllerFixture(),
+    first = f.mount();
+  const initialize = (view, preserveSelection) =>
+    f.c.initKarnamehStageControls(view.report, {
+      schoolId: "school",
+      classId: f.classroom.id,
+      validate: () => true,
+      preserveSelection,
+    });
+  initialize(first, true);
+  await f.c.selectKarnamehStage(first.button("assessment", "second-final"));
+  await f.c.selectKarnamehStage(first.button("modular", "module-1"));
+  const next = f.mount(1);
+  initialize(next, true);
+  assert.deepEqual(next.active("assessment"), ["second-final", "second-final"]);
+  assert.deepEqual(next.active("modular"), ["module-1"]);
+  initialize(next, false);
+  assert.deepEqual(next.active("assessment"), [
+    "first-midterm",
+    "first-midterm",
+  ]);
+  assert.deepEqual(next.active("modular"), ["module-0"]);
+});
+
 test("every Karnameh table physically omits annual headers, cells, groups and options", () => {
   const f = fixture(),
     html = sheet(f),

@@ -735,16 +735,17 @@ function applyKarnamehStage(report, kind, selected) {
 }
 function initKarnamehStageControls(
   report,
-  { schoolId, classId, validate = null },
+  { schoolId, classId, validate = null, preserveSelection = false },
 ) {
-  const preference = validate
-    ? {
-        assessment: "first-midterm",
-        modular: "module-0",
-        unit: "unit-0-0",
-        legacy: "first-term",
-      }
-    : karnamehStagePreference(schoolId, classId);
+  const preference =
+    validate && !preserveSelection
+      ? {
+          assessment: "first-midterm",
+          modular: "module-0",
+          unit: "unit-0-0",
+          legacy: "first-term",
+        }
+      : karnamehStagePreference(schoolId, classId);
   for (const section of report.querySelectorAll(".karnameh-subject-section")) {
     const table = section.querySelector("table.karnameh-sheet-table");
     if (!table) continue;
@@ -852,6 +853,7 @@ function initKarnamehStageControls(
   }
   const controller = {
     validate,
+    preserveSelection,
     scope: preference.scope,
     workspaceId: workspace.id,
     workspaceYear: workspace.year,
@@ -877,6 +879,8 @@ async function selectKarnamehStage(button) {
     button.isConnected &&
     report.contains(section) &&
     workspace.year === controller.workspaceYear &&
+    (!controller.preserveSelection ||
+      karnamehStageSelection.scope === controller.scope) &&
     (controller.validate
       ? controller.validate()
       : document.getElementById("karnamehTabOutput")?.contains(report) &&
@@ -935,6 +939,7 @@ async function selectKarnamehStage(button) {
     return;
   }
   if (!current() || controller.requests[kind] !== request) return;
-  if (!controller.validate) karnamehStageSelection[kind] = selected;
+  if (!controller.validate || controller.preserveSelection)
+    karnamehStageSelection[kind] = selected;
   applyKarnamehStage(report, kind, selected);
 }

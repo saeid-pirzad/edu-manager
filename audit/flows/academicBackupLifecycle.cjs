@@ -228,6 +228,15 @@ module.exports = async function academicBackupLifecycle() {
       attempt++
     )
       await new Promise((resolve) => setTimeout(resolve, 25));
+    const gradeDisclosure = document.querySelector(
+      "#karnamehTabOutput details.periodic-karnameh",
+    );
+    if (gradeDisclosure && !gradeDisclosure.open) {
+      gradeDisclosure.querySelector(":scope > summary").click();
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+    }
     const displayed = [
       ...document.querySelectorAll(
         '.karnameh-year-document .karnameh-assessment-table [data-karnameh-field="result"] .karnameh-sheet-value',
@@ -247,6 +256,7 @@ module.exports = async function academicBackupLifecycle() {
         displayed[3] === "20.00" &&
         document.querySelector(".karnameh-student-sheet")?.dataset.studentId ===
           student.id &&
+        gradeDisclosure?.open === true &&
         !document.querySelector(".karnameh-year-document .report-average-cell"),
       { displayed },
     );

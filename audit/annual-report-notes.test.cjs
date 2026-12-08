@@ -333,7 +333,7 @@ test("unauthorized protected peer notes are never read and become available only
   f.ctx.notesWorkspaceIds.push("second");
   assert.equal(f.api.readNote(f.api.noteKey(f.api.filters)), "protected text");
 });
-test("report filters survive an internal-term change and reset on academic-year change", () => {
+test("management report filters survive an internal-term change, clear legacy parent selection and reset on academic-year change", () => {
   const f = fixture();
   f.api.initialize("daily");
   Object.assign(f.api.filters, {
@@ -345,7 +345,9 @@ test("report filters survive an internal-term change and reset on academic-year 
   f.ctx.id = "second";
   f.api.initialize("daily");
   assert.equal(f.api.filters.date, "2026-10-08");
-  assert.equal(f.api.filters.studentId, "student");
+  assert.equal(f.api.filters.classId, "class");
+  assert.equal(f.api.filters.studentId, "");
+  assert.equal(f.api.filters.audience, "management");
   f.ctx.yearScopeId = "1406-1407";
   f.api.initialize("daily");
   assert.equal(f.api.filters.classId, "");

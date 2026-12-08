@@ -243,7 +243,7 @@ function periodicReportHeadingHtml(m) {
     '</span><span class="report-detail-tag">' +
     detail +
     '</span></div><div class="report-heading-identity"><span class="report-heading-symbol" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg></span><div><h2>گزارش ' +
-    esc(modeLabel(m.mode)) +
+    esc(m.studentReport ? "دانش‌آموز" : modeLabel(m.mode)) +
     "</h2><h3>" +
     esc(m.school.name) +
     '</h3></div></div><div class="report-heading-date"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 11h16"/></svg><span><small>' +
@@ -279,11 +279,30 @@ function periodicReportHeadingHtml(m) {
   );
 }
 
-function documentHtml(m, gradeHtml = "") {
+function periodicReportActionsHtml(studentReport = false) {
+  const action = (kind, id) =>
+    studentReport
+      ? 'data-student-report-output="' + kind + '"'
+      : 'data-legacy-click="reports-periodic-document:' + id + '"';
+  return `<div class="periodic-export-actions no-print" aria-label="دریافت گزارش"><button type="button" data-periodic-print ${action("print", "0")}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 17H4V9h16v8h-2"/><path d="M6 14h12v7H6zM17 12h.01"/></svg><span>چاپ / PDF</span></button><button type="button" class="ghost" data-periodic-excel ${action("xlsx", "xlsx")} title="فایل اکسل با برگه‌های جدا؛ مطابق محدوده همین گزارش"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12l5 6m0-6-5 6M16 12h1m-1 3h1m-1 3h1"/></svg><span>دریافت اکسل</span></button><button type="button" class="ghost" data-periodic-excel-share ${action("xlsx-share", "xlsx-share")} title="ارسال فایل اکسل با پیام‌رسان‌های دستگاه"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>ارسال اکسل</span></button></div><p id="${studentReport ? "studentReportExportStatus" : "periodicExportStatus"}" class="muted no-print" role="status" aria-live="polite"></p>`;
+}
+
+function periodicKarnamehSectionHtml(gradeHtml) {
+  if (!gradeHtml) return "";
+  return (
+    '<details class="periodic-karnameh"><summary class="periodic-karnameh-toggle"><span class="periodic-karnameh-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 15h5"/></svg></span><strong>کارنامهٔ نمرات</strong><svg class="periodic-karnameh-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></summary><div class="periodic-karnameh-body">' +
+    gradeHtml +
+    "</div></details>"
+  );
+}
+
+function documentHtml(m, gradeHtml = "", { studentReport = false } = {}) {
+  if (studentReport || m.studentReport)
+    return studentReportDocumentHtml(m, gradeHtml);
   let h =
     '<article class="card report-document periodic-document">' +
     periodicReportHeadingHtml(m);
-  h += `<div class="periodic-export-actions no-print" aria-label="دریافت گزارش"><button type="button" data-periodic-print data-legacy-click="reports-periodic-document:0"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 17H4V9h16v8h-2"/><path d="M6 14h12v7H6zM17 12h.01"/></svg><span>چاپ / PDF</span></button><button type="button" class="ghost" data-periodic-excel data-legacy-click="reports-periodic-document:xlsx" title="فایل اکسل با برگه‌های جدا؛ مطابق محدوده همین گزارش"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12l5 6m0-6-5 6M16 12h1m-1 3h1m-1 3h1"/></svg><span>دریافت اکسل</span></button><button type="button" class="ghost" data-periodic-excel-share data-legacy-click="reports-periodic-document:xlsx-share" title="ارسال فایل اکسل با پیام‌رسان‌های دستگاه"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>ارسال اکسل</span></button></div><p id="periodicExportStatus" class="muted no-print" role="status" aria-live="polite"></p>`;
+  h += periodicReportActionsHtml();
   if (!m.sessions.length)
     h +=
       '<div class="empty">در این بازه و محدوده، جلسه مرتبطی ثبت نشده است.</div>';
@@ -300,11 +319,7 @@ function documentHtml(m, gradeHtml = "") {
         '<p class="periodic-method">جلسات: ترم و بازهٔ انتخابی · کارنامه: کل سال تحصیلی</p>';
   }
   h += sessionDisclosureHtml(m, m.sessions);
-  if (gradeHtml)
-    h +=
-      '<details class="periodic-karnameh"><summary class="periodic-karnameh-toggle"><span class="periodic-karnameh-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 15h5"/></svg></span><strong>کارنامهٔ نمرات</strong><svg class="periodic-karnameh-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></summary><div class="periodic-karnameh-body">' +
-      gradeHtml +
-      "</div></details>";
+  h += periodicKarnamehSectionHtml(gradeHtml);
   if (!gradeHtml && m.technicalGrades?.length) {
     h += "<section><h3>نمرات فنی و پودمانی</h3>";
     for (const grade of m.technicalGrades) {

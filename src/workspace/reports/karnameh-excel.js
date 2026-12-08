@@ -99,7 +99,23 @@ function openKarnamehExcel(button) {
     (karnamehFilter.schoolId && found.school.id !== karnamehFilter.schoolId)
   )
     throw Error("ابتدا مدرسه و کلاس کارنامه را انتخاب کنید.");
-  const students = karnamehReportStudents(found.classObj);
+  const students = karnamehReportStudents({
+    ...found.classObj,
+    archivedStudents: [
+      ...(found.classObj.archivedStudents || []),
+      ...(
+        window.EduStudentReports?.getStudents?.(
+          found.school.id,
+          found.classObj.id,
+        ) || []
+      ).filter(
+        (student) =>
+          !knownStudents(found.classObj).some(
+            (person) => person.id === student.id,
+          ),
+      ),
+    ],
+  });
   if (!students.length) throw Error("در کلاس انتخاب‌شده هنرجویی وجود ندارد.");
   const student = students.find((item) => item.id === karnamehFilter.studentId);
   if (karnamehFilter.studentId && !student)
@@ -216,8 +232,29 @@ async function downloadKarnamehExcel(button) {
     if (!classroom)
       throw Error("کلاس انتخاب‌شده در اطلاعات سال تحصیلی موجود نیست.");
     assertAnnualLessonCompatibility(snapshot.parts, school.id, classroom.id);
+    const annualPeople = new Map(
+      knownStudents(classroom).map((student) => [student.id, student]),
+    );
+    for (const part of snapshot.parts) {
+      const version = part.data.schools
+        .find((item) => item.id === school.id)
+        ?.classes.find((item) => item.id === classroom.id);
+      if (version)
+        for (const student of knownStudents(version))
+          if (!annualPeople.has(student.id))
+            annualPeople.set(student.id, student);
+      for (const session of part.data.sessions || [])
+        if (session.schoolId === school.id && session.classId === classroom.id)
+          for (const student of session.roster || [])
+            if (!annualPeople.has(student.id))
+              annualPeople.set(student.id, student);
+    }
     const merged = {
       ...classroom,
+      archivedStudents: [...annualPeople.values()].filter(
+        (student) =>
+          !classroom.students.some((person) => person.id === student.id),
+      ),
       lessons: karnamehLessons(snapshot.parts, school.id, classroom),
     };
     if (!merged.lessons.length)

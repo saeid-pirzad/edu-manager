@@ -9,7 +9,7 @@ function fixture(audience, { prepared = false } = {}) {
   const filters = {
       schoolId: "school",
       classId: "class",
-      studentId: "student",
+      studentId: audience === "parent" ? "student" : "",
       date: "2026-11-03",
       startDate: "2026-11-01",
       endDate: "2026-11-07",
@@ -41,7 +41,8 @@ function fixture(audience, { prepared = false } = {}) {
           },
         ],
       },
-      initialize() {},
+      noteYearScopeId: () => "year-1405",
+      localToday: () => "2026-11-03",
       setTimeout() {},
       loadAnnualPeriodChoices() {},
       annualSourceSummary: () => ({ text: "ترم اول و دوم", tone: "info" }),
@@ -63,6 +64,14 @@ function fixture(audience, { prepared = false } = {}) {
     });
   vm.runInContext(
     fs.readFileSync(
+      path.join(__dirname, "../src/reports/periodic/filters.js"),
+      "utf8",
+    ),
+    context,
+  );
+  context.annualSourceSummary = () => ({ text: "ترم اول و دوم", tone: "info" });
+  vm.runInContext(
+    fs.readFileSync(
       path.join(__dirname, "../src/reports/periodic/render.js"),
       "utf8",
     ),
@@ -73,9 +82,9 @@ function fixture(audience, { prepared = false } = {}) {
 
 for (const mode of ["daily", "weekly", "monthly", "annual"])
   for (const audience of ["management", "parent"])
-    test(`${mode} ${audience} controls omit redundant manual author and note fields`, () => {
+    test(`${mode} management controls normalize inherited ${audience} filters and omit audience, pupil and manual note fields`, () => {
       const { context, filters } = fixture(audience),
-        before = JSON.stringify(filters),
+        before = JSON.parse(JSON.stringify(filters)),
         html = context.render(mode);
       assert.doesNotMatch(
         html,
@@ -84,12 +93,20 @@ for (const mode of ["daily", "weekly", "monthly", "annual"])
       assert.match(html, /reports-periodic-render:9/);
       assert.match(html, /periodicNoteStatus/);
       assert.match(html, /PRESERVED NOTE RECOVERY/);
-      assert.equal(JSON.stringify(filters), before);
+      assert.doesNotMatch(html, /reports-periodic-render:(?:0|5)["']/);
+      assert.match(html, /reports-periodic-render:6/);
+      assert.match(html, /تب «دانش‌آموز»/);
+      assert.deepEqual(JSON.parse(JSON.stringify(filters)), {
+        ...before,
+        mode,
+        audience: "management",
+        studentId: "",
+      });
     });
 
 test("simpler controls preserve already prepared report metadata and genuine notes", () => {
   const { context, filters, model } = fixture("management", { prepared: true }),
-    before = JSON.stringify({ filters, model }),
+    before = JSON.parse(JSON.stringify({ filters, model })),
     html = context.render("daily");
   for (const value of [
     model.author,
@@ -98,11 +115,23 @@ test("simpler controls preserve already prepared report metadata and genuine not
     model.sessions[0].note,
   ])
     assert.ok(html.includes(value));
-  assert.equal(JSON.stringify({ filters, model }), before);
+  assert.deepEqual(JSON.parse(JSON.stringify({ filters, model })), {
+    filters: { ...before.filters, mode: "daily" },
+    model: before.model,
+  });
+});
+
+test("an inherited parent preparation is cleared before management controls can display it", () => {
+  const { context, model } = fixture("parent", { prepared: true }),
+    before = JSON.stringify(model),
+    html = context.render("daily");
+  assert.equal(context.last, null);
+  assert.doesNotMatch(html, /EXISTING REPORT NOTE|SESSION NOTE/);
+  assert.equal(JSON.stringify(model), before);
 });
 
 for (const audience of ["management", "parent"])
-  test(`annual ${audience} status occupies its own row after the complete filter grid`, () => {
+  test(`annual management status remains outside the complete filter grid with inherited ${audience} filters`, () => {
     const { context } = fixture(audience),
       html = context.render("annual"),
       beforeStatus = html.split('<div class="periodic-annual-status">')[0];
@@ -121,13 +150,76 @@ for (const audience of ["management", "parent"])
       /class="ghost periodic-year-manage" data-workspace-action="periods">سال تحصیلی و دو ترم/,
     );
     assert.equal((html.match(/class="periodic-year-field"/g) || []).length, 1);
-    assert.match(
-      beforeStatus,
-      audience === "parent"
-        ? /reports-periodic-render:5/
-        : /reports-periodic-render:6/,
-    );
+    assert.match(beforeStatus, /reports-periodic-render:6/);
+    assert.doesNotMatch(beforeStatus, /reports-periodic-render:(?:0|5)["']/);
   });
+
+test("the dedicated student route exposes school, class, pupil and whole-year or custom-date controls without a management audience selector", () => {
+  const root = {},
+    c = vm.createContext({
+      root,
+      window: root,
+      document: { addEventListener() {} },
+      context: () => ({ year: "1405-1406" }),
+      esc: String,
+      karnamehFilter: {
+        schoolId: "school",
+        classId: "class",
+        studentId: "student",
+      },
+      db: {
+        schools: [
+          {
+            id: "school",
+            name: "SCHOOL",
+            classes: [
+              {
+                id: "class",
+                name: "CLASS",
+                students: [{ id: "student", name: "STUDENT" }],
+                archivedStudents: [],
+              },
+            ],
+          },
+        ],
+        sessions: [],
+      },
+      getSortedStudents: (classroom) => classroom.students,
+      EduIcons: { html: () => "<svg></svg>" },
+    });
+  for (const file of [
+    "reports/periodic/student-report.js",
+    "legacy/reports/student.js",
+  ])
+    vm.runInContext(
+      fs.readFileSync(path.join(__dirname, "../src", file), "utf8"),
+      c,
+    );
+  const html = c.renderKarnamehTabHtml();
+  for (const id of [
+    "karnamehSchool",
+    "karnamehClass",
+    "karnamehStudent",
+    "karnamehTabOutput",
+    "studentReportRangeMode",
+    "studentReportFrom",
+    "studentReportTo",
+  ])
+    assert.match(html, new RegExp('id="' + id + '"'));
+  assert.deepEqual(
+    [...html.matchAll(/data-student-report-range="([^"]+)"/g)].map(
+      (match) => match[1],
+    ),
+    ["mode", "from", "to"],
+  );
+  assert.match(html, /<option value="year" selected>/);
+  assert.match(html, /<option value="custom">/);
+  assert.doesNotMatch(html, /reports-periodic-render:(?:0|5)["']|<textarea/);
+  assert.match(
+    html,
+    /studentReportSourceStatus[^>]*role="status" aria-live="polite"/,
+  );
+});
 
 function annualStatusFixture(rows, fail = null) {
   let scope = "year-1405";

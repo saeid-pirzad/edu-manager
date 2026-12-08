@@ -9,6 +9,11 @@ async function run(env) {
   await evaluate(
     "(" + require("./report-surface-layout.cjs").setup.toString() + ")()",
   );
+  await evaluate(
+    "globalThis.__finalOutputShowStudent=(" +
+      require("./student-report-browser.cjs").showStudentReport.toString() +
+      ")",
+  );
   const directory = fs.mkdtempSync(
     path.join(os.tmpdir(), "edu-final-output-print-"),
   );
@@ -20,24 +25,26 @@ async function run(env) {
       mobile: true,
     });
     const screen = await evaluate(`(async()=>{
-      closeModal();goReports();EduPeriodicReports.selectScope(__reportSurfaceIds.school,__reportSurfaceIds.a);
-      setReportTab('annual');EduPeriodicReports.set('audience','parent');EduPeriodicReports.set('studentId',__reportSurfaceIds.a+'_student_1');
-      if(!await EduPeriodicReports.generate())throw Error(document.querySelector('#periodicError').textContent);
-      const bar=document.querySelector('#periodicReportOutput .report-performance-presence-bar');
+      await __finalOutputShowStudent({schoolId:__reportSurfaceIds.school,classId:__reportSurfaceIds.a,studentId:__reportSurfaceIds.a+'_student_1'});
+      const performance=document.querySelector('#karnamehTabOutput details[data-student-section=performance]');
+      if(!performance)throw Error('Student performance disclosure is missing');
+      if(!performance.open)performance.querySelector(':scope > summary').click();
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const bar=document.querySelector('#karnamehTabOutput .report-performance-presence-bar');
       const geometry={height:bar.getBoundingClientRect().height,segments:[...bar.children].map(node=>node.getBoundingClientRect().height)};
       globalThis.__finalOutputStores=JSON.stringify((await EduV24.snapshotInstallation()).stores);
-      const html=document.querySelector('#periodicReportOutput').innerHTML,rejected=[];
-      for(const kind of ['txt','text','json'])rejected.push(await EduPeriodicReports.output(kind)===false);
-      const removedRoutes=rejected.every(Boolean)&&html===document.querySelector('#periodicReportOutput').innerHTML;
+      const html=document.querySelector('#karnamehTabOutput').innerHTML,rejected=[];
+      for(const kind of ['txt','text','json'])rejected.push(await EduStudentReports.output(kind)===false);
+      const removedRoutes=rejected.every(Boolean)&&html===document.querySelector('#karnamehTabOutput').innerHTML;
       globalThis.__EDU_PRINT_TEST__=true;
-      try{if(!await EduPeriodicReports.output('print'))throw Error('Print failed');}finally{delete globalThis.__EDU_PRINT_TEST__;}
+      try{if(!await EduStudentReports.output('print'))throw Error('Print failed');}finally{delete globalThis.__EDU_PRINT_TEST__;}
       addEventListener('beforeprint',()=>{const bar=document.querySelector('#printRoot .report-performance-presence-bar');globalThis.__finalOutputNativeBar=bar?.getBoundingClientRect().height;},{once:true});
       return {...geometry,removedRoutes};
     })()`);
     await cdp("Emulation.setEmulatedMedia", { media: "print" });
     const printed = await evaluate(`(()=>{
       const bar=document.querySelector('#printRoot .report-performance-presence-bar');
-      return {height:bar.getBoundingClientRect().height,segments:[...bar.children].map(node=>node.getBoundingClientRect().height),captionsVisible:[...document.querySelectorAll('#printRoot [data-performance-metric] small')].every(node=>getComputedStyle(node).display!=='none'),liveClosed:[...document.querySelectorAll('#periodicReportOutput .report-session-disclosure,#periodicReportOutput .report-session-compact')].every(node=>!node.open)};
+      return {height:bar.getBoundingClientRect().height,segments:[...bar.children].map(node=>node.getBoundingClientRect().height),captionsVisible:[...document.querySelectorAll('#printRoot [data-performance-metric] small')].every(node=>getComputedStyle(node).display!=='none'),liveClosed:[...document.querySelectorAll('#karnamehTabOutput .report-session-disclosure,#karnamehTabOutput .report-session-compact')].every(node=>!node.open)};
     })()`);
     const pdf = await cdp("Page.printToPDF", {
       printBackground: true,
@@ -79,7 +86,7 @@ async function run(env) {
     await cdp("Emulation.setEmulatedMedia", { media: "" });
     await cdp("Emulation.clearDeviceMetricsOverride");
     await evaluate(
-      "document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove();delete globalThis.__finalOutputStores;delete globalThis.__finalOutputNativeBar;globalThis.__reportSurfaceCleanup?.()",
+      "document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove();delete globalThis.__finalOutputStores;delete globalThis.__finalOutputNativeBar;delete globalThis.__finalOutputShowStudent;globalThis.__reportSurfaceCleanup?.()",
     );
   }
 }

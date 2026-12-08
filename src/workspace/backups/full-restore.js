@@ -576,6 +576,7 @@ async function restoreFullBackup() {
       rows.catalog.find((period) => period.id === source.activeWorkspace).year,
     );
     window.EduPeriodicReports?.resetDrafts();
+    window.EduStudentReports?.reset?.();
     const annual = globalThis.EduAnnualModules
       ? await synchronizeAnnualForRead(source.activeWorkspace)
       : null;

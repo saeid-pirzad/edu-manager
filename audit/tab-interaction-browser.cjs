@@ -89,6 +89,10 @@ async function openExtra(view) {
       await new Promise((resolve) => setTimeout(resolve, 20));
     if (!document.querySelector(".karnameh-student-sheet"))
       throw Error("Student grade sheet did not render");
+    const grades = document.querySelector(
+      "#karnamehTabOutput details.periodic-karnameh",
+    );
+    if (grades) grades.open = true;
   }
 }
 

@@ -50,7 +50,7 @@ function error(e) {
 function invalidate(
   message = "اطلاعات گزارش تغییر کرده است؛ دوباره گزارش را تهیه کنید.",
 ) {
-  invalidateExcelShare(message);
+  invalidateExcelShare(message, undefined, { prepared: last });
   last = null;
   const out = document.getElementById("periodicReportOutput");
   if (out)
@@ -61,8 +61,15 @@ function invalidate(
 }
 function isPreparedCurrent(prepared) {
   return (
-    !!prepared && last === prepared && prepared.signature === reportSignature()
+    !!prepared &&
+    last === prepared &&
+    prepared.signature === reportSignature() &&
+    (!prepared.route || prepared.route === periodicReportRoute())
   );
+}
+function periodicReportRoute() {
+  const selection = root.EduV24?.getStudentReportSelection?.();
+  return selection ? JSON.stringify([selection.view, selection.reportTab]) : "";
 }
 function syncReportActions() {
   document
@@ -85,6 +92,7 @@ async function generate({ preserveGradeNavigation = false } = {}) {
         }
       : null;
   busy = true;
+  const route = periodicReportRoute();
   let input, signature, preparedNoteScope, preparedNoteVersion;
   syncReportActions();
   try {
@@ -106,6 +114,7 @@ async function generate({ preserveGradeNavigation = false } = {}) {
       const current = inputSnapshot(),
         scope = noteScopeSignature();
       if (
+        (route && route !== periodicReportRoute()) ||
         signature !== inputSettings(current) ||
         preparedNoteVersion !== noteEditGeneration ||
         (scope === preparedNoteScope && current.note !== input.note)
@@ -213,6 +222,7 @@ async function generate({ preserveGradeNavigation = false } = {}) {
         : null;
     if (previousGrade?.key) gradeView?.selectKey(previousGrade.key);
     last = {
+      route,
       signature: reportSignature(),
       context: gradeSnapshot.context,
       model,

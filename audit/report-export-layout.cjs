@@ -1,14 +1,5 @@
 "use strict";
-const fs = require("node:fs");
-const path = require("node:path");
 module.exports = async ({ cdp, evaluate, cases }) => {
-  const source = fs.readFileSync(
-    path.join(__dirname, "../src/reports/periodic/document.js"),
-    "utf8",
-  );
-  const markup = source.match(
-    /`(<div class="periodic-export-actions[\s\S]*?<\/div>)/,
-  )[1];
   try {
     await cdp("Emulation.setTouchEmulationEnabled", {
       enabled: true,
@@ -21,7 +12,7 @@ module.exports = async ({ cdp, evaluate, cases }) => {
       const controls = document.createElement('div');
       controls.innerHTML = EduPeriodicReports.render('daily');
       host.append(controls.querySelector('.periodic-controls'));
-      host.insertAdjacentHTML('beforeend', ${JSON.stringify(markup)});
+      host.insertAdjacentHTML('beforeend', EduPeriodicReports.exportActionsHtml());
       document.querySelector('#app').append(host);
     })()`);
     for (const width of [320, 360, 390, 768, 1280]) {

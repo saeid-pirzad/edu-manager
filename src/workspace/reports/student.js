@@ -1,18 +1,29 @@
 function openKarnamehStudent(classId, studentId = "") {
   assertWorkspaceReadable();
   const found = findClassById(classId);
+  const people = found
+    ? [
+        ...knownStudents(found.classObj),
+        ...db.sessions
+          .filter(
+            (session) =>
+              session.schoolId === found.school.id &&
+              session.classId === classId,
+          )
+          .flatMap((session) => session.roster || []),
+        ...(window.EduStudentReports?.getStudents?.(found.school.id, classId) ||
+          []),
+      ]
+    : [];
   if (
     !found ||
-    (studentId &&
-      ![
-        ...found.classObj.students,
-        ...(found.classObj.archivedStudents || []),
-      ].some((student) => student.id === studentId))
+    (studentId && !people.some((student) => student.id === studentId))
   )
     throw Error(
       "هنرجو یا کلاس دیگر در دسترس نیست؛ کارنامه را دوباره انتخاب کنید.",
     );
   karnamehFilter = { schoolId: found.school.id, classId, studentId };
+  window.EduStudentReports?.invalidate();
   state.view = "reports";
   state.reportTab = "karnameh";
   closeModal();
@@ -658,14 +669,21 @@ function createPeriodicKarnamehView(
 function periodicKarnamehHtml(parts, filters) {
   return createPeriodicKarnamehView(parts, filters).renderAll();
 }
-function initPeriodicKarnameh(out, context, validate, view = null) {
+function initPeriodicKarnameh(
+  out,
+  context,
+  validate,
+  view = null,
+  stageScope = null,
+) {
   if (!out?.isConnected || !validate()) return;
   const initializeSheets = () => {
     for (const report of out.querySelectorAll(".karnameh-student-sheet")) {
       karnamehSnapshots.set(report, context);
       initKarnamehStageControls(report, {
-        schoolId: "",
-        classId: "",
+        schoolId: stageScope?.schoolId || "",
+        classId: stageScope?.classId || "",
+        preserveSelection: !!stageScope,
         validate,
       });
     }

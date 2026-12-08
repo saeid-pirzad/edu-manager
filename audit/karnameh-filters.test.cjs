@@ -32,6 +32,14 @@ function fixture(filter = {}) {
           ],
         },
       ],
+      sessions: [],
+    },
+    window: {
+      EduStudentReports: {
+        getStudents: () => [],
+        controlsHtml: () => "<div data-student-report-range-fixture></div>",
+        invalidate() {},
+      },
     },
     karnamehFilter: { schoolId: "", classId: "", studentId: "", ...filter },
     esc: (value) =>
@@ -96,10 +104,83 @@ test("selecting a class automatically opens its first active student", () => {
   assert.match(html, /value="active-a" selected/);
 });
 
-test("a class with only archived students does not automatically open an archived sheet", () => {
+test("a class with only archived students opens its available historical report", () => {
   const c = fixture({ classId: "class-a" });
   c.db.schools[0].classes[0].students = [];
   const html = c.renderKarnamehTabHtml();
-  assert.equal(c.karnamehFilter.studentId, "");
-  assert.match(html, /Archived A/);
+  assert.equal(c.karnamehFilter.studentId, "archived-a");
+  assert.match(html, /value="archived-a" selected>Archived A/);
+  for (const direction of ["previous", "next"])
+    assert.match(
+      html,
+      new RegExp(
+        '<button[^>]*data-student-report-nav="' + direction + '"[^>]*disabled',
+      ),
+    );
+});
+
+test("historical session rosters remain selectable only within their school and class", () => {
+  const c = fixture({
+    schoolId: "school-a",
+    classId: "class-a",
+    studentId: "roster-a",
+  });
+  c.db.sessions.push(
+    {
+      schoolId: "school-a",
+      classId: "class-a",
+      roster: [{ id: "roster-a", name: "Historical Roster A" }],
+    },
+    {
+      schoolId: "school-b",
+      classId: "class-a",
+      roster: [{ id: "foreign-school", name: "Foreign School Roster" }],
+    },
+    {
+      schoolId: "school-a",
+      classId: "class-b",
+      roster: [{ id: "foreign-class", name: "Foreign Class Roster" }],
+    },
+  );
+  const html = c.renderKarnamehTabHtml();
+  assert.equal(c.karnamehFilter.studentId, "roster-a");
+  assert.match(html, /value="roster-a" selected>Historical Roster A/);
+  assert.doesNotMatch(html, /Foreign School Roster|Foreign Class Roster/);
+});
+
+test("a first-term-only pupil stays selected while annual metadata loads and becomes a named option", () => {
+  const c = fixture({
+    schoolId: "school-a",
+    classId: "class-a",
+    studentId: "first-term-a",
+  });
+  let annualStudents;
+  c.window.EduStudentReports.getStudents = (schoolId, classId) => {
+    assert.equal(schoolId, "school-a");
+    assert.equal(classId, "class-a");
+    return annualStudents;
+  };
+  const pending = c.renderKarnamehTabHtml();
+  assert.equal(c.karnamehFilter.studentId, "first-term-a");
+  assert.match(pending, /value="first-term-a" selected>/);
+  annualStudents = [{ id: "first-term-a", name: "First Term Historical A" }];
+  const ready = c.renderKarnamehTabHtml();
+  assert.equal(c.karnamehFilter.studentId, "first-term-a");
+  assert.match(ready, /value="first-term-a" selected>First Term Historical A/);
+  assert.match(
+    ready,
+    /data-student-report-nav="previous"[^>]*data-key="archived-a"/,
+  );
+  assert.match(ready, /data-student-report-nav="next"[^>]*disabled/);
+});
+
+test("verified annual metadata rejects an unknown pupil and restores the active default", () => {
+  const c = fixture({
+    schoolId: "school-a",
+    classId: "class-a",
+    studentId: "unknown-a",
+  });
+  const html = c.renderKarnamehTabHtml();
+  assert.equal(c.karnamehFilter.studentId, "active-a");
+  assert.doesNotMatch(html, /value="unknown-a"/);
 });

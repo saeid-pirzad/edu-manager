@@ -15,9 +15,11 @@ function fixture() {
   };
   const context = vm.createContext({
     workspace: { year: "1405", term: "اول" },
+    db: { sessions: [] },
+    window: {},
     esc: (v) => String(v),
     getSortedStudents: (c) => c.students,
-    knownStudents: (c) => c.students,
+    knownStudents: (c) => [...c.students, ...(c.archivedStudents || [])],
     assessmentWeights: () => ({ practical: 70, theory: 30 }),
     getStudentObj: (c, id) => c.students.find((s) => s.id === id),
     assessmentResult: (l, sid, stage) =>
@@ -172,6 +174,65 @@ test("student report navigation validates membership and supports returning to t
   assert.equal(context.karnamehFilter.studentId, "");
   assert.equal(context.karnamehFilter.classId, c.id);
   assert.equal(renders, 2);
+});
+
+test("student navigation accepts scoped historical and annual-roster pupils without admitting foreign rosters", () => {
+  const { context, c } = fixture(),
+    school = { id: "school" },
+    historical = { id: "historical", name: "فهرست تاریخی همین کلاس" },
+    annual = { id: "annual", name: "فقط نوبت دیگر همین سال" };
+  context.db.sessions = [
+    { schoolId: school.id, classId: c.id, roster: [historical] },
+    {
+      schoolId: "foreign-school",
+      classId: c.id,
+      roster: [{ id: "foreign-school-pupil" }],
+    },
+    {
+      schoolId: school.id,
+      classId: "foreign-class",
+      roster: [{ id: "foreign-class-pupil" }],
+    },
+  ];
+  context.assertWorkspaceReadable = () => {};
+  context.findClassById = (id) =>
+    id === c.id ? { school, classObj: c } : null;
+  context.state = {};
+  context.closeModal = () => {};
+  let invalidations = 0,
+    renders = 0;
+  context.window.EduStudentReports = {
+    getStudents(schoolId, classId) {
+      assert.equal(schoolId, school.id);
+      assert.equal(classId, c.id);
+      return [annual];
+    },
+    invalidate() {
+      invalidations++;
+    },
+  };
+  context.render = () => renders++;
+  const before = JSON.stringify([c, context.db]);
+  for (const student of [historical, annual]) {
+    context.openKarnamehStudent(c.id, student.id);
+    assert.equal(context.karnamehFilter.schoolId, school.id);
+    assert.equal(context.karnamehFilter.classId, c.id);
+    assert.equal(context.karnamehFilter.studentId, student.id);
+    assert.equal(context.state.reportTab, "karnameh");
+  }
+  for (const studentId of [
+    "foreign-school-pupil",
+    "foreign-class-pupil",
+    "missing",
+  ])
+    assert.throws(
+      () => context.openKarnamehStudent(c.id, studentId),
+      /در دسترس نیست/,
+    );
+  assert.equal(context.karnamehFilter.studentId, annual.id);
+  assert.equal(invalidations, 2);
+  assert.equal(renders, 2);
+  assert.equal(JSON.stringify([c, context.db]), before);
 });
 test("print uses the clicked report and counts merged columns for page orientation", () => {
   const created = [];

@@ -140,6 +140,12 @@ function installRuntimeAPI() {
     prepareReportSnapshot,
     renderTeachingReportTabHtml,
     renderAcademicKarnameh,
+    getStudentReportSelection: () => ({
+      view: state.view,
+      reportTab: state.reportTab,
+      ...karnamehFilter,
+    }),
+    getStudentReportConnection: () => connection,
     periodicKarnamehHtml,
     createPeriodicKarnamehView,
     initPeriodicKarnameh,

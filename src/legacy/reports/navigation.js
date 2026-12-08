@@ -5,12 +5,12 @@ function renderReports() {
   const periodicContent = periodic ? EduPeriodicReports.render(tab) : "";
   let h =
     headerHtml() +
-    '<header class="report-page-heading"><h2>گزارش‌ها و کارنامه‌ها</h2></header>';
+    '<header class="report-page-heading"><h2>گزارش‌ها</h2></header>';
   h +=
     '<nav class="tabs report-navigation no-print" aria-label="نوع گزارش">' +
     [
       ["teaching", "دبیر", "book"],
-      ["karnameh", "کارنامه", "grades"],
+      ["karnameh", "دانش‌آموز", "grades"],
       ["daily", "روزانه", "calendar"],
       ["weekly", "هفتگی", "calendar-week"],
       ["monthly", "ماهانه", "calendar-month"],

@@ -213,9 +213,23 @@ async function annualChecks() {
         model.days.length === 365,
       { start: model?.start, end: model?.end, days: model?.days.length },
     );
-    EduPeriodicReports.set("audience", "parent");
-    EduPeriodicReports.set("studentId", "student_a");
-    const parent = await EduPeriodicReports.generate();
+    EduV24.openKarnamehStudent("class_a", "student_a");
+    let parent;
+    for (let attempt = 0; attempt < 240; attempt++) {
+      parent = EduStudentReports.getLast();
+      if (
+        parent?.school.id === "school_a" &&
+        parent.class.id === "class_a" &&
+        parent.student.id === "student_a"
+      )
+        break;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    if (!parent || parent.student.id !== "student_a")
+      throw Error(
+        document.getElementById("studentReportError")?.textContent ||
+          "Annual student report did not settle",
+      );
     record(
       "Y14",
       "annual presentation does not misstate all custom policies as fixed 70/30",
@@ -236,11 +250,23 @@ async function annualChecks() {
     );
     record(
       "Y09",
-      "annual report displays and exports four assessments and equal average",
+      "student report displays four original assessments while its export retains their equal annual average",
       parent?.annualGrades.length === 1 &&
         parent.annualGrades[0].final === 15.8 &&
         EduPeriodicReports.textReport(parent).includes("15.80") &&
-        EduPeriodicReports.documentHtml(parent).includes("15.80"),
+        JSON.stringify(
+          [
+            ...document.querySelectorAll(
+              '#karnamehTabOutput .karnameh-assessment-table [data-karnameh-field="result"] .karnameh-sheet-value',
+            ),
+          ].map((node) =>
+            Number(
+              node.textContent.replace(/[۰-۹]/g, (digit) =>
+                String(digit.charCodeAt(0) - 1776),
+              ),
+            ),
+          ),
+        ) === JSON.stringify([13, 14, 16.2, 20]),
     );
     record(
       "Y05",

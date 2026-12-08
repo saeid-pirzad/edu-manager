@@ -8,6 +8,10 @@ async function run(env) {
   await evaluate(
     "(" + require("./report-surface-layout.cjs").setup.toString() + ")()",
   );
+  await evaluate(
+    "globalThis.__showStudentReport=" +
+      require("./student-report-browser.cjs").showStudentReport.toString(),
+  );
   const previews = fs.mkdtempSync(
     path.join(os.tmpdir(), "edu-parent-performance-"),
   );
@@ -33,19 +37,11 @@ async function run(env) {
       document.getElementById('fullRestoreConfirmed').checked = true;
       await EduV24.restoreFullBackup();
       await EduV24.test.settle();
-      closeModal(); goReports();
-      EduPeriodicReports.selectScope(__reportSurfaceIds.school, __reportSurfaceIds.a);
-      setReportTab('daily');
-      EduPeriodicReports.set('audience', 'parent');
-      EduPeriodicReports.set('studentId', __reportSurfaceIds.a + '_student_1');
-      EduPeriodicReports.set('date', '2026-11-02');
     })()`);
     for (const mode of ["daily", "annual"]) {
       const generated = await evaluate(`(async () => {
-        setReportTab('${mode}');
-        const m = await EduPeriodicReports.generate();
-        if (!m) throw Error(document.querySelector('#periodicError').textContent);
-        const doc = document.querySelector('.periodic-document');
+        const m = await __showStudentReport({schoolId:__reportSurfaceIds.school,classId:__reportSurfaceIds.a,studentId:__reportSurfaceIds.a+'_student_1',...('${mode}'==='daily'?{from:'2026-11-02',to:'2026-11-02'}:{})});
+        const doc = document.querySelector('.student-report-document');
         const profile = doc.querySelector('.report-parent-performance');
         const records = m.sessions.flatMap(s => s.participants.flatMap(p => p.scores));
         const profileRecords = m.parentPerformance?.lessons.flatMap(l => l.records) || [];
@@ -55,7 +51,6 @@ async function run(env) {
         const disclosure = doc.querySelector('.report-session-disclosure');
         const gradeDisclosure = doc.querySelector('details.periodic-karnameh');
         const gradePager = gradeDisclosure?.querySelector('.periodic-karnameh-pagination');
-        const gradePosition = gradePager?.querySelector('.periodic-karnameh-position');
         const detailsClosed = !!disclosure && !disclosure.open;
         disclosure.querySelector(':scope > summary').click();
         const sessionsShown = disclosure.open && disclosure.querySelectorAll('.periodic-session').length === m.sessions.length && [...disclosure.querySelectorAll('.periodic-session')].every(session => session.getBoundingClientRect().height > 0);
@@ -65,7 +60,7 @@ async function run(env) {
         session.querySelector(':scope > summary').click();
         disclosure.querySelector(':scope > summary').click();
         return {
-          full: m.detailLevel === 'full',
+          full: m.detailLevel === 'full' && m.studentReport === true && m.audience === 'parent',
           overview: !!doc.querySelector('.report-parent-performance'),
           detailsClosed,
           detailsToggle: sessionsShown && sessionOpened && !disclosure.open && !session.open,
@@ -89,10 +84,10 @@ async function run(env) {
           grades: m.annualGrades.length > 0,
           gradeDisclosureClosed: !!gradeDisclosure && !gradeDisclosure.open && gradeDisclosure.querySelector(':scope > summary strong')?.textContent === 'کارنامهٔ نمرات' && gradeDisclosure.querySelector('.periodic-karnameh-body').getBoundingClientRect().height === 0,
           oneGradeSheet: gradeDisclosure?.querySelectorAll('.karnameh-student-sheet').length === 1 && gradeDisclosure.querySelector('.karnameh-student-sheet').dataset.studentId === m.student.id,
-          gradePagerEndpoints: !!gradePager && gradePager.querySelector('[data-periodic-karnameh-nav="previous"]').disabled && gradePager.querySelector('[data-periodic-karnameh-nav="next"]').disabled && gradePosition?.getAttribute('role') === 'status' && gradePosition.textContent.replace(/[۰-۹]/g, digit => '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)).trim() === '1 از 1',
+          noNestedGradePager: !gradePager && !!document.querySelector('.student-report-pagination [role="status"][aria-live="polite"]'),
           sharedKarnameh: !!doc.querySelector('.periodic-karnameh .karnameh-student-sheet .karnameh-assessment-table'),
           oldGradeCardsRemoved: !doc.querySelector('.annual-grades,.assessment-student'),
-          noNestedActions: !doc.querySelector('.periodic-karnameh .karnameh-report-actions,.periodic-karnameh .karnameh-student-pagination'),
+          onlyOfficialGradePrint: doc.querySelectorAll('.periodic-karnameh .karnameh-report-actions button').length===1 && !!doc.querySelector('.periodic-karnameh .karnameh-report-actions [data-workspace-action="print"]') && !doc.querySelector('.periodic-karnameh .karnameh-student-pagination'),
           embeddedLegendHidden: [...doc.querySelectorAll('.periodic-karnameh .karnameh-sheet-note')].every(note => getComputedStyle(note).display === 'none'),
         };
       })()`);
@@ -102,6 +97,9 @@ async function run(env) {
         pass: Object.values(generated).every(Boolean),
         observed: generated,
       });
+      await evaluate(
+        "document.querySelector('[data-student-section=performance]').open=true",
+      );
       for (const width of [320, 360, 390, 430, 700, 768, 1024, 1280]) {
         await cdp("Emulation.setDeviceMetricsOverride", {
           width,
@@ -190,14 +188,14 @@ async function run(env) {
         });
         if (mode === "annual") {
           const annualStatus = await evaluate(`(() => {
-            const status = document.getElementById('annualSourceStatus');
-            const strip = status?.closest('.periodic-annual-status');
-            return { outsideGrid: !!strip && !strip.closest('.periodic-control-grid'), compact: !!status && status.textContent.trim().length <= 50, fits: !!strip && strip.scrollWidth <= strip.clientWidth + 1, manageAction: !!strip?.querySelector('[data-workspace-action="periods"]') };
+            const status = document.getElementById('studentReportSourceStatus');
+            const strip = status?.closest('.student-report-range');
+            return { outsideGrid: !!status && !status.closest('.student-report-range-grid'), factualTerms: status?.textContent.includes('اول') && status.textContent.includes('دوم'), fits: !!strip && strip.scrollWidth <= strip.clientWidth + 1, liveStatus: status?.getAttribute('role')==='status' && status.getAttribute('aria-live')==='polite' };
           })()`);
           cases.push({
             id: "PARENT_ANNUAL_STATUS_" + width,
             name:
-              "Annual source status is compact and outside report input grid at " +
+              "Student annual source status identifies both terms outside report inputs at " +
               width,
             pass: Object.values(annualStatus).every(Boolean),
             observed: annualStatus,
@@ -233,20 +231,20 @@ async function run(env) {
             const summaryEvidence = summary(source);
             globalThis.__EDU_PRINT_TEST__ = true;
             try {
-              if (!await EduPeriodicReports.output('print')) throw Error('Parent performance print preparation failed');
+              if (!await EduStudentReports.output('print')) throw Error('Parent performance print preparation failed');
             } finally {
               delete globalThis.__EDU_PRINT_TEST__;
             }
             const copy = document.querySelector('#printRoot .report-parent-performance');
-            const unifiedEvidence = !copy.querySelector('.report-performance-grade-types') && copy.querySelectorAll('table').length === EduPeriodicReports.getLast().parentPerformance.lessons.filter(lesson=>lesson.records.length).length;
+            const unifiedEvidence = !copy.querySelector('.report-performance-grade-types') && copy.querySelectorAll('table').length === EduStudentReports.getLast().parentPerformance.lessons.filter(lesson=>lesson.records.length).length;
             const printRoot = document.getElementById('printRoot');
-            const expandedSessions = printRoot.querySelectorAll('.periodic-session[data-print-expanded="true"]').length === EduPeriodicReports.getLast().sessions.length;
+            const expandedSessions = printRoot.querySelectorAll('.periodic-session[data-print-expanded="true"]').length === EduStudentReports.getLast().sessions.length;
             const expandedDetails = !!printRoot.querySelector('.report-session-disclosure[data-print-expanded="true"]') && !printRoot.querySelector('details.report-session-disclosure, details.report-session-compact');
             window.addEventListener('beforeprint', () => {
               const printable = document.querySelector('#printRoot .report-parent-performance');
               globalThis.__parentProfilePrinted = !!printable && signature(printable) === evidence && summary(printable) === summaryEvidence;
             }, { once: true });
-            return { unifiedEvidence, sameEvidence: !!copy && signature(copy) === evidence, sameSummary: !!copy && summary(copy) === summaryEvidence, noPeer: !copy?.textContent.includes('PRIVATE_PERFORMANCE_NOTE'), sourcePreserved: signature(document.querySelector('#periodicReportOutput .report-parent-performance')) === evidence, expandedSessions, expandedDetails, liveDetailsClosed: [...document.querySelectorAll('#periodicReportOutput details.report-session-disclosure,#periodicReportOutput details.report-session-compact,#periodicReportOutput details.periodic-karnameh')].every(details => !details.open) };
+            return { unifiedEvidence, sameEvidence: !!copy && signature(copy) === evidence, sameSummary: !!copy && summary(copy) === summaryEvidence, noPeer: !copy?.textContent.includes('PRIVATE_PERFORMANCE_NOTE'), sourcePreserved: signature(document.querySelector('#karnamehTabOutput .report-parent-performance')) === evidence, expandedSessions, expandedDetails, liveDetailsClosed: [...document.querySelectorAll('#karnamehTabOutput details.report-session-disclosure,#karnamehTabOutput details.report-session-compact,#karnamehTabOutput details.periodic-karnameh')].every(details => !details.open) };
           })()`);
           await cdp("Emulation.setEmulatedMedia", { media: "print" });
           const printLayout = await evaluate(`(() => {
@@ -290,7 +288,9 @@ async function run(env) {
             },
           });
           await cdp("Emulation.setEmulatedMedia", { media: "" });
-          await evaluate("document.getElementById('printRoot')?.remove()");
+          await evaluate(
+            "document.getElementById('printRoot')?.remove();document.querySelector('[data-student-section=performance]').open=true",
+          );
         }
       }
     }
@@ -302,19 +302,26 @@ async function run(env) {
       report.querySelector('[data-karnameh-stage="second-final"]').click();
       for (let i=0; i<40 && report.querySelector('[data-karnameh-stage="second-final"]').getAttribute('aria-pressed') !== 'true'; i++) await new Promise(r=>setTimeout(r,25));
       const switched = report.querySelector('[data-karnameh-stage="second-final"]').getAttribute('aria-pressed') === 'true';
-      EduV24.preparePrint(document.querySelector('[data-periodic-print]'));
+      globalThis.__EDU_PRINT_TEST__=true;
+      try { if(!await EduStudentReports.output('print')) throw Error('Student grade print failed'); }
+      finally { delete globalThis.__EDU_PRINT_TEST__; }
       const printed = document.querySelector('#printRoot .karnameh-student-sheet');
       const printComplete = signature(printed) === embedded && [...printed.querySelectorAll('[data-karnameh-group]')].every(cell => cell.style.display !== 'none');
       document.getElementById('printRoot').remove();
-      EduV24.openKarnamehStudent(__reportSurfaceIds.a, __reportSurfaceIds.a + '_student_1');
-      for(let i=0;i<80 && !document.querySelector('#karnamehTabOutput .karnameh-student-sheet');i++) await new Promise(r=>setTimeout(r,25));
+      EduPeriodicReports.selectScope(__reportSurfaceIds.school,__reportSurfaceIds.a);
+      setReportTab('annual');
+      if(!await EduPeriodicReports.generate())throw Error('Management grade parity report failed');
+      const management=document.querySelector('#periodicReportOutput .periodic-karnameh .karnameh-student-sheet');
+      const matchesManagement=!!management&&management.dataset.studentId===__reportSurfaceIds.a+'_student_1'&&signature(management)===embedded;
+      await __showStudentReport({schoolId:__reportSurfaceIds.school,classId:__reportSurfaceIds.a,studentId:__reportSurfaceIds.a+'_student_1'});
+      document.querySelector('[data-student-section=performance]').open=true;
       const standalone = document.querySelector('#karnamehTabOutput .karnameh-student-sheet');
       const legend = standalone?.querySelector('.karnameh-sheet-note');
-      return { switched, printComplete, matchesStandalone: !!standalone && signature(standalone) === embedded, standaloneLegendVisible: !!legend && getComputedStyle(legend).display !== 'none' && legend.getBoundingClientRect().height > 0 };
+      return { switched, printComplete, matchesManagement, matchesStandalone: !!standalone && signature(standalone) === embedded, embeddedLegendHidden: !!legend && getComputedStyle(legend).display === 'none' };
     })()`);
     cases.push({
       id: "PARENT_KARNAMEH_PARITY",
-      name: "Embedded karnameh matches standalone, switches stage and prints all stages",
+      name: "Student grades match management grades, switch stage and print all stages",
       pass: Object.values(gradeChecks).every(Boolean),
       observed: gradeChecks,
     });
@@ -344,12 +351,8 @@ async function run(env) {
       document.getElementById('fullRestoreConfirmed').checked = true;
       await EduV24.restoreFullBackup();
       await EduV24.test.settle();
-      closeModal(); goReports();
-      EduPeriodicReports.selectScope(__reportSurfaceIds.school, __reportSurfaceIds.a);
-      setReportTab('annual');
-      EduPeriodicReports.set('audience', 'parent');
-      EduPeriodicReports.set('studentId', __reportSurfaceIds.a + '_student_1');
-      if (!await EduPeriodicReports.generate()) throw Error(document.querySelector('#periodicError').textContent);
+      await __showStudentReport({schoolId:__reportSurfaceIds.school,classId:__reportSurfaceIds.a,studentId:__reportSurfaceIds.a+'_student_1'});
+      document.querySelector('[data-student-section=performance]').open=true;
     })()`);
     try {
       for (const width of [320, 390, 768, 1024, 1280]) {
@@ -360,7 +363,7 @@ async function run(env) {
           mobile: width < 1000,
         });
         const separated = await evaluate(`(() => {
-          const model = EduPeriodicReports.getLast();
+          const model = EduStudentReports.getLast();
           const lessons = [...document.querySelectorAll('.report-parent-performance .report-performance-lesson')];
           const boxes = lessons.map(node => node.getBoundingClientRect());
           const gap = boxes[1]?.top - boxes[0]?.bottom;
@@ -425,26 +428,16 @@ async function run(env) {
       document.getElementById('fullRestoreConfirmed').checked = true;
       await EduV24.restoreFullBackup();
       await EduV24.test.settle();
-      goReports();
-      EduPeriodicReports.selectScope(__reportSurfaceIds.school, __reportSurfaceIds.a);
-      setReportTab('annual');
-      EduPeriodicReports.set('audience', 'parent');
-      EduPeriodicReports.set('studentId', __reportSurfaceIds.a + '_student_1');
-      for (let attempt = 0; attempt < 80 && !document.getElementById('annualSourceStatus')?.textContent.includes('دوم هنوز شروع نشده'); attempt++) await new Promise(resolve => setTimeout(resolve, 25));
-      const status = document.getElementById('annualSourceStatus');
-      const strip = status?.closest('.periodic-annual-status');
-      const sourceStatus = { conciseMissingTerm: !!status && status.textContent === 'ترم دوم هنوز شروع نشده', outsideGrid: !!strip && !strip.closest('.periodic-control-grid'), liveRegion: status?.getAttribute('role') === 'status' && status?.getAttribute('aria-live') === 'polite' };
-      const generated = await EduPeriodicReports.generate();
+      const generated=await __showStudentReport({schoolId:__reportSurfaceIds.school,classId:__reportSurfaceIds.a,studentId:__reportSurfaceIds.a+'_student_1'});
+      const status = document.getElementById('studentReportSourceStatus');
+      const strip = status?.closest('.student-report-range');
+      const sourceStatus = { honestMissingTerm: !!status && status.textContent.includes('اول') && status.textContent.includes('نوبت دیگر هنوز در دسترس نیست'), outsideGrid: !!status && !status.closest('.student-report-range-grid'), liveRegion: status?.getAttribute('role') === 'status' && status?.getAttribute('aria-live') === 'polite' };
       const honestPartialYear = !!generated && generated.gradePeriods.length === 1 && generated.gradePeriods[0].id === __reportSurfaceIds.first && generated.sessions.every(session => session.sourcePeriodId === __reportSurfaceIds.first) && generated.parentPerformance.lessons[0].records.length === 9 && generated.annualGrades.length > 0 && generated.annualGrades.every(grade => grade.complete !== true);
-      strip.querySelector('[data-workspace-action="periods"]').click();
-      for (let attempt = 0; attempt < 80 && !document.querySelector('#modal:not(.hidden) .academic-year-hub'); attempt++) await new Promise(resolve => setTimeout(resolve, 25));
-      const canManageYear = !!document.querySelector('#modal:not(.hidden) .academic-year-hub');
-      closeModal();
-      return { ...sourceStatus, honestPartialYear, canManageYear };
+      return { ...sourceStatus, honestPartialYear };
     })()`);
     cases.push({
       id: "PARENT_ANNUAL_MISSING_SECOND_TERM",
-      name: "One-term source uses compact status, opens year management and preserves honest partial-year results",
+      name: "Student report identifies the available term and preserves honest partial-year results",
       pass: Object.values(missingTerm).every(Boolean),
       observed: missingTerm,
     });
@@ -456,11 +449,11 @@ async function run(env) {
         mobile: width < 1000,
       });
       const missingStatusFits = await evaluate(`(() => {
-        const status = document.getElementById('annualSourceStatus');
-        const strip = status.closest('.periodic-annual-status');
+        const status = document.getElementById('studentReportSourceStatus');
+        const strip = status.closest('.student-report-range');
         strip.scrollIntoView({block:'start'});
         window.scrollBy(0, -(document.querySelector('.topbar')?.getBoundingClientRect().height || 64) - 12);
-        return status.textContent === 'ترم دوم هنوز شروع نشده' && !strip.closest('.periodic-control-grid') && strip.scrollWidth <= strip.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+        return status.textContent.includes('اول') && status.textContent.includes('نوبت دیگر هنوز در دسترس نیست') && !status.closest('.student-report-range-grid') && strip.scrollWidth <= strip.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
       })()`);
       cases.push({
         id: "PARENT_MISSING_TERM_STATUS_LAYOUT_" + width,
@@ -485,9 +478,8 @@ async function run(env) {
       EduV24.previewFullBackup(fixture);
       document.getElementById('fullRestoreConfirmed').checked=true;
       await EduV24.restoreFullBackup();await EduV24.test.settle();
-      closeModal();goReports();EduPeriodicReports.selectScope(__reportSurfaceIds.school,__reportSurfaceIds.a);
-      setReportTab('annual');EduPeriodicReports.set('audience','parent');EduPeriodicReports.set('studentId',selected);
-      if(!await EduPeriodicReports.generate())throw Error(document.querySelector('#periodicError').textContent);
+      await __showStudentReport({schoolId:__reportSurfaceIds.school,classId:__reportSurfaceIds.a,studentId:selected});
+      document.querySelector('[data-student-section=performance]').open=true;
     })()`);
     for (const width of [320, 360, 390, 430, 700]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
@@ -499,7 +491,7 @@ async function run(env) {
       const precision = await evaluate(`(() => {
         const profile=document.querySelector('.report-parent-performance'),cards=[...profile.querySelectorAll('[data-performance-metric]')],boxes=cards.map(card=>card.getBoundingClientRect());
         const expected={activity:'۱۹٫۱۲۳۴۵۶',homework:'۰',positive:'۰٫۰۰۰۰۰۱',negative:'۰٫۰۰۰۰۰۲','grade-total':'۰٫۰۰۰۰۰۱'};
-        return {oneEqualRow:cards.length===5&&boxes.every(box=>Math.abs(box.top-boxes[0].top)<=1&&Math.abs(box.width-boxes[0].width)<=1),exactValues:Object.entries(expected).every(([field,value])=>profile.querySelector('[data-performance-field="'+field+'"]').textContent===value),allVisible:cards.every(card=>card.scrollWidth<=card.clientWidth+1&&card.scrollHeight<=card.clientHeight+1&&getComputedStyle(card.querySelector('dd')).visibility==='visible'),documentFits:document.documentElement.scrollWidth<=innerWidth+1,sourceAmounts:EduPeriodicReports.getLast().parentPerformance.lessons[0].positive.sum===0.000001&&EduPeriodicReports.getLast().parentPerformance.lessons[0].activity.sum===19.123456};
+        return {oneEqualRow:cards.length===5&&boxes.every(box=>Math.abs(box.top-boxes[0].top)<=1&&Math.abs(box.width-boxes[0].width)<=1),exactValues:Object.entries(expected).every(([field,value])=>profile.querySelector('[data-performance-field="'+field+'"]').textContent===value),allVisible:cards.every(card=>card.scrollWidth<=card.clientWidth+1&&card.scrollHeight<=card.clientHeight+1&&getComputedStyle(card.querySelector('dd')).visibility==='visible'),documentFits:document.documentElement.scrollWidth<=innerWidth+1,sourceAmounts:EduStudentReports.getLast().parentPerformance.lessons[0].positive.sum===0.000001&&EduStudentReports.getLast().parentPerformance.lessons[0].activity.sum===19.123456};
       })()`);
       cases.push({
         id: "PARENT_ONE_ROW_PRECISE_VALUES_" + width,
@@ -534,13 +526,8 @@ async function run(env) {
       document.getElementById('fullRestoreConfirmed').checked = true;
       await EduV24.restoreFullBackup();
       await EduV24.test.settle();
-      closeModal(); goReports();
-      EduPeriodicReports.selectScope(__reportSurfaceIds.school, __reportSurfaceIds.a);
-      setReportTab('annual');
-      EduPeriodicReports.set('audience', 'parent');
-      EduPeriodicReports.set('studentId', selected);
-      const model = await EduPeriodicReports.generate();
-      if (!model) throw Error(document.querySelector('#periodicError').textContent);
+      const model=await __showStudentReport({schoolId:__reportSurfaceIds.school,classId:__reportSurfaceIds.a,studentId:selected});
+      document.querySelector('[data-student-section=performance]').open=true;
       const profile = document.querySelector('.report-parent-performance');
       const overview = profile.querySelector('.report-performance-overview');
       const metrics = [...overview.querySelectorAll('[data-performance-metric]')];
@@ -594,7 +581,9 @@ async function run(env) {
     }
   } finally {
     console.log("Parent performance previews: " + previews);
-    await evaluate("globalThis.__reportSurfaceCleanup?.()");
+    await evaluate(
+      "delete globalThis.__showStudentReport;globalThis.__reportSurfaceCleanup?.()",
+    );
     await cdp("Emulation.setEmulatedMedia", { media: "" });
     await cdp("Emulation.clearDeviceMetricsOverride");
   }

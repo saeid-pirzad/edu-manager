@@ -218,6 +218,13 @@ async function uiState() {
       "#karnamehTabOutput .karnameh-student-sheet",
     ),
     entry = document.querySelector('[data-workspace-action="karnameh-excel"]');
+  const disclosure = report?.closest("details.periodic-karnameh");
+  if (disclosure && !disclosure.open) {
+    disclosure.querySelector(":scope > summary").click();
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  }
   return {
     html: report?.outerHTML || "",
     tables: report
@@ -231,11 +238,15 @@ async function uiState() {
         ].map((button) => button.dataset.karnamehStage)
       : [],
     selection: JSON.stringify(karnamehFilter),
-    position: report?.querySelector(".karnameh-student-position")?.textContent,
+    position: document.querySelector(".student-report-position")?.textContent,
     printCount: report?.querySelectorAll('[data-workspace-action="print"]')
       .length,
-    next: !!report?.querySelector('[data-karnameh-nav="next"]'),
-    previous: !!report?.querySelector('[data-karnameh-nav="previous"]'),
+    next: !!document.querySelector(
+      '.student-report-pagination [data-student-report-nav="next"]',
+    ),
+    previous: !!document.querySelector(
+      '.student-report-pagination [data-student-report-nav="previous"]',
+    ),
     entryCount: document.querySelectorAll(
       '[data-workspace-action="karnameh-excel"]',
     ).length,
@@ -322,12 +333,17 @@ async function shareFlow({ cdp, evaluate, cases, delay, directory, fixture }) {
       await page(() => closeModal());
       await wait(
         () =>
-          page(
-            () =>
-              !!document.querySelector(
-                "#karnamehTabOutput .karnameh-student-sheet",
-              ),
-          ),
+          page(() => {
+            const report = document.querySelector(
+              "#karnamehTabOutput .karnameh-student-sheet",
+            );
+            const disclosure = report?.closest("details.periodic-karnameh");
+            if (disclosure && !disclosure.open)
+              disclosure.querySelector(":scope > summary").click();
+            return (
+              !!report && report.dataset.studentId === karnamehFilter.studentId
+            );
+          }),
         "Report did not return after sharing modal",
       );
       await delay(80);
@@ -849,12 +865,17 @@ async function run(env) {
     waitSheet = () =>
       wait(
         () =>
-          page(
-            () =>
-              !!document.querySelector(
-                "#karnamehTabOutput .karnameh-student-sheet",
-              ),
-          ),
+          page(() => {
+            const report = document.querySelector(
+              "#karnamehTabOutput .karnameh-student-sheet",
+            );
+            const disclosure = report?.closest("details.periodic-karnameh");
+            if (disclosure && !disclosure.open)
+              disclosure.querySelector(":scope > summary").click();
+            return (
+              !!report && report.dataset.studentId === karnamehFilter.studentId
+            );
+          }),
         "Student report did not render",
       ),
     open = async () => {

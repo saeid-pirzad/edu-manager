@@ -17,6 +17,16 @@ function deferred() {
   const promise = new Promise((done) => (resolve = done));
   return { promise, resolve };
 }
+function waitForStage(entered, operation) {
+  return Promise.race([
+    entered,
+    operation.then((result) => {
+      throw Error(
+        "Excel action finished before its expected async stage: " + result,
+      );
+    }),
+  ]);
+}
 function fixture({
   pause = "",
   selectedStudent = "a",
@@ -151,6 +161,12 @@ function fixture({
     },
     findClassById: (id) =>
       id === classroom.id ? { school, classObj: classroom } : null,
+    // Same active/archive concatenation as workspace/validation/database.js;
+    // unlike karnamehReportStudents, this helper does not sort or deduplicate.
+    knownStudents: (value) => [
+      ...value.students,
+      ...(value.archivedStudents || []),
+    ],
     karnamehReportStudents: (value) => [
       ...value.students,
       ...(value.archivedStudents || []),
@@ -346,7 +362,8 @@ function fixture({
       for (const observer of observers)
         if (!observer.disconnected) observer.callback();
     },
-    entered: (stage) => entered[stage].promise,
+    entered: (stage, operation) =>
+      waitForStage(entered[stage].promise, operation),
     resume: (stage) => gates[stage].resolve(),
     makeUnreadable: () => (readable = false),
     replacePanel: () => (currentPanel = { isConnected: true }),
@@ -428,6 +445,92 @@ test("each download rereads the annual snapshot instead of reusing the previous 
   assert.notEqual(f.downloads[0].blob, f.downloads[1].blob);
 });
 
+for (const selectedStudent of ["a", "first-only", "roster-only"])
+  test(
+    "annual Excel retains first-term and historical-roster pupils for " +
+      selectedStudent,
+    async () => {
+      const f = fixture({ selectedStudent }),
+        firstOnly = { id: "first-only", name: "فقط نوبت اول", code: "041" },
+        rosterOnly = {
+          id: "roster-only",
+          name: "فقط فهرست تاریخی",
+          code: "042",
+        },
+        first = f.snapshot.parts[0].data,
+        scope = selectedStudent === "a" ? "class" : "student";
+      f.c.workspace.id = "second";
+      f.c.workspace.revision = 7;
+      f.snapshot.context.id = "second";
+      f.snapshot.context.revision = 7;
+      first.schools[0].classes[0].archivedStudents.push(firstOnly);
+      first.sessions.push(
+        {
+          schoolId: "school",
+          classId: "class",
+          roster: [rosterOnly, { id: "a", name: "نام تاریخی", code: "1" }],
+        },
+        {
+          schoolId: "school",
+          classId: "other-class",
+          roster: [{ id: "foreign-class", name: "نباید صادر شود" }],
+        },
+        {
+          schoolId: "other-school",
+          classId: "class",
+          roster: [{ id: "foreign-school", name: "نباید صادر شود" }],
+        },
+      );
+      f.c.window.EduStudentReports = {
+        getStudents(schoolId, classId) {
+          assert.equal(schoolId, "school");
+          assert.equal(classId, "class");
+          return [firstOnly, rosterOnly];
+        },
+      };
+      const before = JSON.stringify([f.snapshot, f.classroom]);
+      assert.equal(f.open(), true);
+      assert.equal(await f.c.downloadKarnamehExcel(f.button(scope)), true);
+      const exported = f.builders[0].classroom;
+      assert.deepEqual(plain(exported.students.map((pupil) => pupil.id)), [
+        "a",
+        "b",
+      ]);
+      assert.deepEqual(
+        plain(exported.archivedStudents.map((pupil) => pupil.id)),
+        ["archived", "first-only", "roster-only"],
+      );
+      assert.equal(
+        f.builders[0].studentId,
+        scope === "student" ? selectedStudent : "",
+      );
+      assert.equal(exported.students[0].name, "سعید پیرزاد");
+      assert.equal(
+        new Set(f.c.knownStudents(exported).map((pupil) => pupil.id)).size,
+        5,
+      );
+      assert.equal(f.downloads.length, 1);
+      assert.equal(JSON.stringify([f.snapshot, f.classroom]), before);
+      assert.deepEqual(f.writes, []);
+    },
+  );
+
+test("a dependency failure before a validation gate reports failure instead of leaving the audit waiting", async () => {
+  const f = fixture({ pause: "validation" });
+  f.open();
+  f.c.knownStudents = () => {
+    throw Error("knownStudents fixture unavailable");
+  };
+  const operation = f.c.downloadKarnamehExcel(f.button());
+  await assert.rejects(
+    f.entered("validation", operation),
+    /finished before its expected async stage: false/,
+  );
+  assert.equal(await operation, false);
+  assert.equal(f.status().textContent, "knownStudents fixture unavailable");
+  assert.equal(f.downloads.length, 0);
+});
+
 test("a missing second term is allowed and never invents a companion snapshot", async () => {
   const f = fixture();
   f.snapshot.parts.pop();
@@ -458,7 +561,7 @@ test("a rapid duplicate click cannot prepare or download a second workbook", asy
   const f = fixture({ pause: "snapshot" });
   f.open();
   const operation = f.c.downloadKarnamehExcel(f.button());
-  await f.entered("snapshot");
+  await f.entered("snapshot", operation);
   assert.equal(f.button().disabled, true);
   assert.equal(f.button("class").disabled, true);
   assert.equal(f.panel().attributes.get("aria-busy"), "true");
@@ -499,7 +602,7 @@ for (const phase of ["snapshot", "validation"])
         const f = fixture({ pause: phase });
         f.open();
         const operation = f.c.downloadKarnamehExcel(f.button());
-        await f.entered(phase);
+        await f.entered(phase, operation);
         change(f);
         f.resume(phase);
         assert.equal(await operation, false);
@@ -976,7 +1079,7 @@ test("a cached fallback download locks sharing and cannot duplicate while durabl
     await gate.promise;
   };
   const operation = f.c.downloadPreparedKarnamehExcel(f.save());
-  await entered.promise;
+  await waitForStage(entered.promise, operation);
   assert.equal(f.send().disabled, true);
   assert.equal(f.save().disabled, true);
   assert.equal(await f.c.downloadPreparedKarnamehExcel(f.save()), false);
@@ -1015,7 +1118,7 @@ for (const [reason, change] of preparedChanges)
         await gate.promise;
       };
       const operation = f.c.downloadPreparedKarnamehExcel(f.save());
-      await entered.promise;
+      await waitForStage(entered.promise, operation);
       change(f);
       gate.resolve();
       assert.equal(await operation, false);
@@ -1069,7 +1172,7 @@ test("repreparing another scope clears the old private file before the new snaps
     return f.snapshot;
   };
   const operation = f.c.downloadKarnamehExcel(f.button("class"));
-  await entered.promise;
+  await waitForStage(entered.promise, operation);
   assert.equal(f.ready().hidden, true);
   assert.equal(await f.c.shareKarnamehExcel(f.send()), false);
   gate.resolve();

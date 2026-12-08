@@ -205,6 +205,7 @@ async function setup() {
     await new Promise((resolve) => setTimeout(resolve, 20));
   if (!document.querySelector(".karnameh-student-sheet"))
     throw Error("Individual student grade sheet did not render");
+  await globalThis.__karnamehGridOpenGrades();
   return {
     ids,
     students: students.map((student) => ({
@@ -286,11 +287,14 @@ function sheetState() {
     ).length,
     modularHeadRows: report.querySelectorAll(".karnameh-modular-table thead tr")
       .length,
-    previousDisabled: report.querySelector('[data-karnameh-nav="previous"]')
-      .disabled,
-    nextDisabled: report.querySelector('[data-karnameh-nav="next"]').disabled,
-    position: report
-      .querySelector(".karnameh-student-position")
+    previousDisabled: document.querySelector(
+      '.student-report-pagination [data-student-report-nav="previous"]',
+    ).disabled,
+    nextDisabled: document.querySelector(
+      '.student-report-pagination [data-student-report-nav="next"]',
+    ).disabled,
+    position: document
+      .querySelector(".student-report-position")
       .textContent.trim(),
     singleStudent:
       document.querySelectorAll(".karnameh-student-sheet").length === 1 &&
@@ -308,7 +312,7 @@ async function selectStudent(kind, number) {
     select.dispatchEvent(new Event("change", { bubbles: true }));
   } else {
     const control = document.querySelector(
-      '.karnameh-student-pagination [data-karnameh-nav="' + kind + '"]',
+      '.student-report-pagination [data-student-report-nav="' + kind + '"]',
     );
     if (!control || control.disabled)
       throw Error("Student navigation unavailable: " + kind);
@@ -322,6 +326,7 @@ async function selectStudent(kind, number) {
       document.getElementById("karnamehStudent").value === id &&
       report.querySelector("h2,h3").textContent.trim() === expected.name
     ) {
+      await globalThis.__karnamehGridOpenGrades();
       await new Promise((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(resolve)),
       );
@@ -333,7 +338,7 @@ async function selectStudent(kind, number) {
 }
 async function lastBoundary() {
   const button = document.querySelector(
-    '.karnameh-student-pagination [data-karnameh-nav="next"]',
+    '.student-report-pagination [data-student-report-nav="next"]',
   );
   button.click();
   await new Promise((resolve) =>
@@ -434,6 +439,7 @@ async function optionBarMetrics(options) {
 async function rerenderSheet() {
   render();
   await renderKarnamehTabReports();
+  await globalThis.__karnamehGridOpenGrades();
   await new Promise((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(resolve)),
   );
@@ -541,9 +547,8 @@ async function geometry() {
       !report.textContent.includes("نمرات پودمان‌ها سالانه‌اند"),
     tables,
     touchControls: [
-      ...report.querySelectorAll(
-        ".karnameh-student-pagination button,.karnameh-stage-options button",
-      ),
+      ...document.querySelectorAll(".student-report-pagination button"),
+      ...report.querySelectorAll(".karnameh-stage-options button"),
     ]
       .filter(
         (control) =>
@@ -691,7 +696,7 @@ async function printCheck() {
     unrelatedStillHidden:
       clone.querySelector("[data-audit-hidden-row]")?.hidden === true,
     controlsRemoved: !root.querySelector(
-      "button,select,.karnameh-student-pagination",
+      "button,select,.karnameh-student-pagination,.student-report-pagination",
     ),
     sourceSelectionUnchanged:
       karnamehFilter.studentId === "grid_student_12" &&
@@ -887,6 +892,7 @@ async function preparePdfVariant(kind) {
   )
     await new Promise((resolve) => setTimeout(resolve, 20));
   const report = document.querySelector(".karnameh-student-sheet");
+  await globalThis.__karnamehGridOpenGrades();
   globalThis.__EDU_PRINT_TEST__ = true;
   report.querySelector('[data-workspace-action="print"]').click();
   for (
@@ -992,6 +998,20 @@ async function run(env) {
   await evaluate(
     "globalThis.__karnamehOptionMetrics=(" + optionBarMetrics.toString() + ")",
   );
+  await evaluate(`globalThis.__karnamehGridOpenGrades=async()=>{
+    for(let attempt=0;attempt<150;attempt++){
+      const report=document.querySelector('#karnamehTabOutput .karnameh-student-sheet');
+      if(report&&report.dataset.studentId===karnamehFilter.studentId){
+        const disclosure=report.closest('details.periodic-karnameh');
+        if(!disclosure)throw Error('Student report grade disclosure is missing');
+        if(!disclosure.open)disclosure.querySelector(':scope > summary').click();
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        return;
+      }
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
+    throw Error('Student report grade disclosure did not settle');
+  };`);
   try {
     const fixture = await call(setup);
     let current = await call(sheetState);
@@ -1529,7 +1549,7 @@ async function run(env) {
     await cdp("Emulation.setEmulatedMedia", { media: "" });
     await cdp("Emulation.clearDeviceMetricsOverride");
     await evaluate(
-      "document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove();delete globalThis.__EDU_PRINT_TEST__;delete globalThis.__karnamehOptionMetrics;delete globalThis.__karnamehPdfBase;globalThis.__karnamehGridCleanup?.()",
+      "document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove();delete globalThis.__EDU_PRINT_TEST__;delete globalThis.__karnamehOptionMetrics;delete globalThis.__karnamehGridOpenGrades;delete globalThis.__karnamehPdfBase;globalThis.__karnamehGridCleanup?.()",
     );
   }
 }

@@ -736,6 +736,8 @@ async function run({ cdp, evaluate, cases, delay }) {
                 studentId +
                 '"]',
             );
+            const grades = report?.closest("details.periodic-karnameh");
+            if (grades) grades.open = true;
             return (
               report?.dataset.karnamehCompactReady === "true" &&
               report.querySelectorAll(".karnameh-unit-competency-table")

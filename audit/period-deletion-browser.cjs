@@ -281,7 +281,13 @@ async function deletionFlow() {
     const reportSelector = "#karnamehTabOutput .karnameh-student-sheet";
     await wait(() => document.querySelector(reportSelector));
     const firstStudentId = getSortedStudents(reportClass)[0]?.id;
-    const selectedSheet = () => document.querySelector(reportSelector);
+    const selectedSheet = () => {
+      const grades = document.querySelector(
+        "#karnamehTabOutput details.periodic-karnameh",
+      );
+      if (grades) grades.open = true;
+      return document.querySelector(reportSelector);
+    };
     check(
       "KARNAMEH_INDIVIDUAL_DEFAULT",
       firstStudentId &&
@@ -365,9 +371,7 @@ async function deletionFlow() {
       "KARNAMEH_MANY_LESSONS_NO_OVERFLOW",
       overviewOutput.scrollWidth <= overviewOutput.clientWidth + 1,
     );
-    const navigation = selectedSheet().querySelector(
-      ".karnameh-student-pagination",
-    );
+    const navigation = document.querySelector(".student-report-pagination");
     const directButton = [...navigation.querySelectorAll("button")].find(
       (button) => !button.disabled,
     );
@@ -375,7 +379,7 @@ async function deletionFlow() {
       throw Error("Student navigation fixture requires at least two students");
     const chosenId = directButton.dataset.key;
     const returnDirection =
-      directButton.dataset.karnamehNav === "next" ? "previous" : "next";
+      directButton.dataset.studentReportNav === "next" ? "previous" : "next";
     directButton.click();
     await wait(() => selectedSheet()?.dataset.studentId === chosenId);
     check(
@@ -384,8 +388,8 @@ async function deletionFlow() {
         document.getElementById("karnamehStudent").value === chosenId &&
         document.querySelectorAll(reportSelector).length === 1,
     );
-    selectedSheet()
-      .querySelector('[data-karnameh-nav="' + returnDirection + '"]')
+    document
+      .querySelector('[data-student-report-nav="' + returnDirection + '"]')
       .click();
     await wait(() => selectedSheet()?.dataset.studentId === firstStudentId);
     check(

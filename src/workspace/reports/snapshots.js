@@ -45,6 +45,7 @@ function markWorkspaceConflict() {
   setStatus(message, "error");
   lockControls();
   window.EduPeriodicReports?.invalidate(message);
+  window.EduStudentReports?.invalidate(message);
 }
 function assertLiveWorkspace(live, context) {
   assertWorkspaceContext(context);

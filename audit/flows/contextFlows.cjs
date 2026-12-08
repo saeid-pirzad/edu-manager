@@ -273,9 +273,18 @@ async function contextFlows() {
       "weekly report generated from durable snapshot",
       !!(await reports.generate()),
     );
-    reports.set("audience", "parent");
-    reports.set("studentId", "student_a");
-    const parent = await reports.generate();
+    EduV24.openKarnamehStudent("class_a", "student_a");
+    let parent;
+    for (let attempt = 0; attempt < 240; attempt++) {
+      parent = EduStudentReports.getLast();
+      if (
+        parent?.school.id === "school_a" &&
+        parent.class.id === "class_a" &&
+        parent.student.id === "student_a"
+      )
+        break;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
     record(
       "C19",
       "parent report includes the selected student annual exam stages and technical results",
@@ -289,6 +298,9 @@ async function contextFlows() {
           (grade) => grade.studentId === "student_a",
         ),
     );
+    setReportTab("weekly");
+    reports.selectScope("school_a", "class_a");
+    reports.set("date", "2026-10-24");
     const prepare = EduV24.prepareReportSnapshot;
     let release;
     EduV24.prepareReportSnapshot = async (options) => {

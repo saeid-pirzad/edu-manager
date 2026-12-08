@@ -120,14 +120,26 @@ module.exports = async function run({
         );
         closeModal();
         Object.assign(window.__excelShareAudit, options);
-        const button = document.querySelector("[data-periodic-excel-share]");
-        if (!button || button.disabled)
-          throw Error("The real report Excel-share button is unavailable");
-        button.focus({ preventScroll: true });
-        button.click();
       },
       { supported, mode },
     );
+    // Closing a dialog renders the student route and prepares a fresh annual
+    // snapshot asynchronously. Wait for its actual export control to return.
+    await wait(
+      () =>
+        page(() => {
+          const button = document.querySelector("[data-periodic-excel-share]");
+          return !!button?.isConnected && !button.disabled;
+        }),
+      "The real report Excel-share button did not become ready",
+    );
+    await page(() => {
+      const button = document.querySelector("[data-periodic-excel-share]");
+      if (!button || button.disabled)
+        throw Error("The real report Excel-share button is unavailable");
+      button.focus({ preventScroll: true });
+      button.click();
+    });
     await wait(
       () =>
         page(() => {
@@ -759,7 +771,7 @@ module.exports = async function run({
       });
     }
 
-    await page(() => {
+    const studentScope = await page(() => {
       const state = window.__excelShareAudit,
         selectedSchool = db.schools.find(
           (school) => school.id === EduPeriodicReports.filters.schoolId,
@@ -773,32 +785,48 @@ module.exports = async function run({
         throw Error("The synthetic parent-sharing fixture has no pupil");
       state.scope = { ...EduPeriodicReports.filters };
       state.parent = {
+        schoolId: selectedSchool.id,
+        classId: selectedClass.id,
+        studentId: selectedStudent.id,
         name: selectedStudent.name,
         peers: selectedClass.students
           .filter((student) => student.id !== selectedStudent.id)
           .map((student) => student.name),
       };
-      Object.assign(EduPeriodicReports.filters, {
-        audience: "parent",
+      return {
+        schoolId: selectedSchool.id,
         classId: selectedClass.id,
         studentId: selectedStudent.id,
-        detailLevel: "full",
-      });
+      };
     });
-    await page(async () => {
-      closeModal();
-      render();
-      if (!(await EduPeriodicReports.generate()))
-        throw Error(
-          document.getElementById("periodicError")?.textContent ||
-            "Cannot prepare the parent-sharing report",
-        );
-    });
+    await page(
+      require("./student-report-browser.cjs").showStudentReport,
+      studentScope,
+    );
     await open();
     const parentExpected = await page(() => {
-      const model = EduPeriodicReports.getLast();
+      const model = EduStudentReports.getLast();
       return {
         ...window.__excelShareAudit.parent,
+        studentRoute:
+          EduV24.getStudentReportSelection().reportTab === "karnameh" &&
+          model?.studentReport === true &&
+          model.audience === "parent" &&
+          model.school.id === window.__excelShareAudit.parent.schoolId &&
+          model.class.id === window.__excelShareAudit.parent.classId &&
+          model.student.id === window.__excelShareAudit.parent.studentId &&
+          model.sessions.every(
+            (session) =>
+              session.participants.every(
+                (pupil) => pupil.studentId === model.student.id,
+              ) &&
+              session.marks.every(
+                (mark) => mark.studentId === model.student.id,
+              ),
+          ),
+        managementFiltersPreserved:
+          JSON.stringify(EduPeriodicReports.filters) ===
+          JSON.stringify(window.__excelShareAudit.scope),
         participants: model.sessions.reduce(
           (total, session) => total + session.participants.length,
           0,
@@ -831,6 +859,10 @@ module.exports = async function run({
       "XLSX_SHARE_PARENT_PRIVACY",
       "A parent-shared File contains the selected pupil without classmates in its decoded workbook",
       parentCall.activation &&
+        parentExpected.studentRoute &&
+        parentExpected.managementFiltersPreserved &&
+        parentExpected.participants > 0 &&
+        parentExpected.marks > 0 &&
         parentCall.fileCount === 1 &&
         parentCells.includes(parentExpected.name) &&
         parentExpected.peers.length > 0 &&
@@ -841,6 +873,8 @@ module.exports = async function run({
         parentRows("فعالیت‌ها") === parentExpected.marks,
       {
         activation: parentCall.activation,
+        studentRoute: parentExpected.studentRoute,
+        managementFiltersPreserved: parentExpected.managementFiltersPreserved,
         classmatesExcluded: parentExpected.peers.length,
         attendanceRows: parentRows("حضور و غیاب"),
         activityRows: parentRows("فعالیت‌ها"),

@@ -16,6 +16,11 @@ function fixture() {
       termKind: "first",
     },
     getSortedStudents: (classroom) => classroom.students,
+    knownStudents: (classroom) => [
+      ...classroom.students,
+      ...(classroom.archivedStudents || []),
+    ],
+    window: {},
     esc: (value) =>
       String(value ?? "")
         .replace(/&/g, "&amp;")

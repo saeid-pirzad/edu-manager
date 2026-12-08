@@ -121,17 +121,57 @@ module.exports = async function delegatedUi() {
   );
   closeModal();
   goReports();
-  const audience = document.querySelector(
-    '[data-legacy-change="reports-periodic-render:0"]',
+  document
+    .querySelector(
+      '[data-legacy-click="reports-navigation:0"][data-legacy-click-arg2="daily"]',
+    )
+    .click();
+  const managementOnly =
+    EduPeriodicReports.filters.audience === "management" &&
+    !EduPeriodicReports.filters.studentId &&
+    !document.querySelector(
+      '[data-legacy-change="reports-periodic-render:0"],[data-legacy-change="reports-periodic-render:5"]',
+    );
+  document
+    .querySelector(
+      '[data-legacy-click="reports-navigation:0"][data-legacy-click-arg2="karnameh"]',
+    )
+    .click();
+  const originalClassControl = document.getElementById("karnamehClass"),
+    schoolControl = document.querySelector(
+      '#karnamehSchool[data-legacy-change="reports-student:0"]',
+    );
+  schoolControl.value = school.id;
+  schoolControl.dispatchEvent(new Event("change", { bubbles: true }));
+  const classControl = document.querySelector(
+    '#karnamehClass[data-legacy-change="reports-student:1"]',
   );
-  audience.value = "parent";
-  audience.dispatchEvent(new Event("change", { bubbles: true }));
+  classControl.value = classroom.id;
+  classControl.dispatchEvent(new Event("change", { bubbles: true }));
+  const pupilControl = document.querySelector(
+      '#karnamehStudent[data-legacy-change="reports-student:2"]',
+    ),
+    studentId = classroom.students.at(-1)?.id || "";
+  if (studentId) {
+    pupilControl.value = studentId;
+    pupilControl.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  const selection = EduV24.getStudentReportSelection();
   check(
     "DU07",
-    "delegated periodic audience filter renders the student selector under CSP",
-    !!document.querySelector(
-      '[data-legacy-change="reports-periodic-render:5"]',
-    ),
+    "delegated Student tab and school, class and pupil selections survive page replacement under CSP",
+    managementOnly &&
+      originalClassControl !== classControl &&
+      !classControl.isConnected &&
+      !pupilControl.isConnected &&
+      !!studentId &&
+      selection.view === "reports" &&
+      selection.reportTab === "karnameh" &&
+      selection.schoolId === school.id &&
+      selection.classId === classroom.id &&
+      selection.studentId === studentId &&
+      document.getElementById("karnamehStudent").value === studentId &&
+      !!document.getElementById("karnamehTabOutput"),
   );
   goMaster();
   const settings = document.querySelector("details.week-settings");

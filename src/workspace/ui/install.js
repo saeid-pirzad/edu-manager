@@ -118,6 +118,7 @@ function installUI() {
       if (typeof invalidateKarnamehExcelShare === "function")
         invalidateKarnamehExcelShare(message);
       window.EduPeriodicReports?.workspaceChanged?.(message);
+      window.EduStudentReports?.workspaceChanged?.(message);
       assessmentContext.workspaceChanged(message);
       invalidateYearNotesScope(message);
       void synchronizeYearNotesScope().catch(() => {});

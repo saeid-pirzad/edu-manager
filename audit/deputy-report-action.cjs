@@ -489,18 +489,67 @@ async function run(env) {
       "EduPeriodicReports.set('audience','parent');EduPeriodicReports.set('studentId',__deputyAction.ids.a+'_absent')",
     );
     await evaluate("(" + prepareReport.toString() + ")()");
-    const parent = await evaluate("(" + clickCopy.toString() + ")()"),
-      parentText = parent.delivery?.text || "";
+    const managementOnly = await evaluate(`(() => {
+      const model = EduPeriodicReports.getLast();
+      return {
+        audience: model?.audience,
+        student: model?.student,
+        classId: model?.class?.id,
+        students: model?.summary.students,
+        noParentSelector: !document.querySelector('#periodicAudience,#periodicStudent'),
+        deputyEnabled: !document.querySelector('[data-deputy-copy]').disabled,
+      };
+    })()`);
     check(
-      "deputy-action-parent",
-      "Parent-scoped deputy copy contains only the selected student's attendance",
-      parent.result &&
-        parentText.includes("deputy_class_a_PRIVATE_absent") &&
-        !["present", "late", "leave", "unknown"].some((status) =>
-          parentText.includes("_PRIVATE_" + status),
-        ) &&
-        !parentText.includes("deputy_class_b_PRIVATE_") &&
-        !parentText.includes("DEPUTY_PRIVATE_HOMEWORK"),
+      "deputy-action-management-only",
+      "Legacy parent audience requests retain the management class scope and deputy action",
+      managementOnly.audience === "management" &&
+        managementOnly.student === null &&
+        managementOnly.classId === "deputy_class_a" &&
+        managementOnly.students === 5 &&
+        managementOnly.noParentSelector &&
+        managementOnly.deputyEnabled,
+      managementOnly,
+    );
+    const studentScope = await evaluate(
+      "({schoolId:__deputyAction.ids.school,classId:__deputyAction.ids.a,studentId:__deputyAction.ids.a+'_absent'})",
+    );
+    await evaluate(
+      "(" +
+        require("./student-report-browser.cjs").showStudentReport.toString() +
+        ")(" +
+        JSON.stringify(studentScope) +
+        ")",
+    );
+    const parent = await evaluate(`(() => {
+      const model = EduStudentReports.getLast();
+      const doc = document.querySelector('#karnamehTabOutput .student-report-document');
+      const text = doc?.textContent || '';
+      const studentId = __deputyAction.ids.a + '_absent';
+      return {
+        audience: model?.audience,
+        student: model?.student?.id,
+        classId: model?.class?.id,
+        sessions: model?.sessions.length,
+        isolated: !!model && model.sessions.every(session => session.classId === __deputyAction.ids.a && [...session.participants,...session.marks].every(row => row.studentId === studentId)),
+        selectedVisible: text.includes('deputy_class_a_PRIVATE_absent'),
+        peerVisible: ['present','late','leave','unknown'].some(status => text.includes('_PRIVATE_' + status)) || text.includes('deputy_class_b_PRIVATE_') || text.includes('deputy_outside'),
+        ownEvidence: text.includes('DEPUTY_PRIVATE_HOMEWORK'),
+        noDeputyAction: !document.querySelector('[data-deputy-copy]'),
+      };
+    })()`);
+    check(
+      "deputy-action-student-boundary",
+      "The Student report preserves one pupil's attendance and own evidence without deputy copy or peer data",
+      parent.audience === "parent" &&
+        parent.student === studentScope.studentId &&
+        parent.classId === studentScope.classId &&
+        parent.sessions === 2 &&
+        parent.isolated &&
+        parent.selectedVisible &&
+        !parent.peerVisible &&
+        parent.ownEvidence &&
+        parent.noDeputyAction,
       parent,
     );
     check(

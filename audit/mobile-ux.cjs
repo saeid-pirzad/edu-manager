@@ -634,8 +634,7 @@ async function inspectMobileUx(settlePaint) {
   add(
     "report page keeps only a compact title without redundant scope and statistics",
     reportHeading.children.length === 1 &&
-      reportHeading.querySelector("h2").textContent ===
-        "گزارش‌ها و کارنامه‌ها" &&
+      reportHeading.querySelector("h2").textContent === "گزارش‌ها" &&
       getComputedStyle(reportHeading.querySelector("h2")).fontSize === "18px" &&
       !document.querySelector(".report-scope-summary") &&
       !reportHeading.textContent.includes("تصویر روشن"),

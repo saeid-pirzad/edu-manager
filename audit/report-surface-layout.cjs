@@ -157,6 +157,17 @@ async function show(view) {
     karnamehFilter = { schoolId: ids.school, classId: ids.a, studentId: "" };
     render();
     await renderKarnamehTabReports();
+    for (
+      let attempt = 0;
+      attempt < 150 &&
+      !document.querySelector("#karnamehTabOutput .karnameh-student-sheet");
+      attempt++
+    )
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    const grades = document.querySelector(
+      "#karnamehTabOutput details.periodic-karnameh",
+    );
+    if (grades) grades.open = true;
   } else {
     state.reportTab = "daily";
     EduPeriodicReports.selectScope(ids.school);

@@ -46,17 +46,24 @@ async function preparePupils() {
 }
 
 async function showAnnual(audience) {
+  if (audience === "parent") {
+    const model = await globalThis.__showStudentReport({
+      schoolId: globalThis.__reportSurfaceIds.school,
+      classId: globalThis.__reportSurfaceIds.a,
+      studentId: globalThis.__annualPupilAudit.selected,
+    });
+    scrollTo(0, 0);
+    return {
+      audience: model.audience,
+      annual: model.mode === "annual",
+      sessions: model.sessions.length,
+    };
+  }
   closeModal();
   goReports();
   const ids = globalThis.__reportSurfaceIds;
-  EduPeriodicReports.selectScope(
-    ids.school,
-    audience === "parent" ? ids.a : "",
-  );
+  EduPeriodicReports.selectScope(ids.school, "");
   setReportTab("annual");
-  EduPeriodicReports.set("audience", audience);
-  if (audience === "parent")
-    EduPeriodicReports.set("studentId", globalThis.__annualPupilAudit.selected);
   const model = await EduPeriodicReports.generate();
   if (!model || model.mode !== "annual" || model.audience !== audience)
     throw Error("The actual annual report did not generate for " + audience);
@@ -71,17 +78,21 @@ async function showAnnual(audience) {
 function inspectPupilView() {
   const section = document.querySelector("details.periodic-karnameh"),
     body = section?.querySelector(".periodic-karnameh-body"),
-    sheet = section?.querySelector(".periodic-karnameh-sheet"),
+    sheet = section?.querySelector(".periodic-karnameh-sheet") || body,
     pupil = sheet?.querySelector(".karnameh-student-sheet"),
-    nav = section?.querySelector(".periodic-karnameh-pagination"),
+    gradeNav = section?.querySelector(".periodic-karnameh-pagination"),
+    nav = gradeNav || document.querySelector(".student-report-pagination"),
     buttons = [...(nav?.querySelectorAll("button") || [])],
     box = section?.getBoundingClientRect();
   return {
     exists: !!section && !!nav && !!sheet,
+    noGradePager: !gradeNav,
     open: !!section?.open,
     sheets: sheet?.querySelectorAll(".karnameh-student-sheet").length,
     pupil: pupil?.dataset.studentId,
-    position: section?.querySelector(".periodic-karnameh-position").textContent,
+    position: nav?.querySelector(
+      ".periodic-karnameh-position,.student-report-position",
+    ).textContent,
     previousDisabled: buttons[0]?.disabled,
     nextDisabled: buttons[1]?.disabled,
     focusedNavigation: document.activeElement?.dataset.periodicKarnamehNav,
@@ -132,6 +143,10 @@ async function run(env) {
       "(" + require("./report-surface-layout.cjs").setup.toString() + ")()",
     );
     await page(preparePupils);
+    await evaluate(
+      "globalThis.__showStudentReport=" +
+        require("./student-report-browser.cjs").showStudentReport.toString(),
+    );
     const before = await evaluate(
       "EduV24.snapshotInstallation().then(file=>JSON.stringify([file.activeWorkspace,file.stores]))",
     );
@@ -164,7 +179,9 @@ async function run(env) {
             initial.sheets === 1 &&
             initial.pupil === expected[0] &&
             initial.previousDisabled &&
-            initial.nextDisabled === (expected.length === 1) &&
+            (audience === "parent"
+              ? initial.noGradePager
+              : initial.nextDisabled === (expected.length === 1)) &&
             initial.polite &&
             initial.fits &&
             (audience !== "parent" || !initial.privateText),
@@ -240,7 +257,9 @@ async function run(env) {
           );
         }
         const stage = await page(async () => {
-          const sheet = document.querySelector(".periodic-karnameh-sheet"),
+          const sheet =
+              document.querySelector(".periodic-karnameh-sheet") ||
+              document.querySelector(".periodic-karnameh-body"),
             buttons = [...sheet.querySelectorAll("[data-karnameh-stage]")],
             button = buttons.find(
               (item) => item.getAttribute("aria-pressed") === "false",
@@ -283,14 +302,14 @@ async function run(env) {
         const liveBefore = await page(inspectPupilView),
           printed = await evaluate(`(async()=>{
             globalThis.__EDU_PRINT_TEST__=true;
-            try{return await EduPeriodicReports.output('print');}
+            try{return await ${audience === "parent" ? "EduStudentReports" : "EduPeriodicReports"}.output('print');}
             finally{delete globalThis.__EDU_PRINT_TEST__;}
           })()`),
           print = await page(() => {
             const root = document.getElementById("printRoot");
             const pupils = [
               ...root.querySelectorAll(
-                ".periodic-karnameh-sheet .karnameh-student-sheet",
+                ".periodic-karnameh .karnameh-student-sheet",
               ),
             ];
             return {
@@ -378,7 +397,7 @@ async function run(env) {
     await cdp("Emulation.setEmulatedMedia", { media: "" });
     await cdp("Emulation.clearDeviceMetricsOverride");
     await evaluate(
-      "document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove();delete globalThis.__EDU_PRINT_TEST__;delete globalThis.__annualPupilAudit;globalThis.__reportSurfaceCleanup?.()",
+      "document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove();delete globalThis.__EDU_PRINT_TEST__;delete globalThis.__annualPupilAudit;delete globalThis.__showStudentReport;globalThis.__reportSurfaceCleanup?.()",
     );
   }
 }

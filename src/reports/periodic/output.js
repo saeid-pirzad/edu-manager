@@ -68,11 +68,14 @@ root.EduPeriodicReports = {
   set,
   invalidate,
   workspaceChanged(message) {
+    const members = last?.context?.members;
+    if (!members || !message?.workspace) return;
+    const member = members.find((item) => item.id === message.workspace);
     if (
-      last?.context?.members?.some(
-        (member) =>
-          member.id === message.workspace && message.revision > member.revision,
-      )
+      message.type === "period-deleted" ||
+      (Number.isSafeInteger(message.revision) &&
+        message.revision > 0 &&
+        (!member || message.revision > member.revision))
     )
       invalidate(
         "اطلاعات یکی از نوبت‌های گزارش سالانه تغییر کرد؛ گزارش را دوباره تهیه کنید.",
@@ -93,6 +96,7 @@ root.EduPeriodicReports = {
   sessionDeputyReport,
   deputyReportHTML,
   documentHtml,
+  exportActionsHtml: periodicReportActionsHtml,
   note(value) {
     const key = noteKey(filters);
     const saved = persistNote(

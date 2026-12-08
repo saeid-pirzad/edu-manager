@@ -12,8 +12,13 @@ function excelShareMessage(session, text, state = "ready") {
   status.dataset.state = state;
 }
 
-function invalidateExcelShare(message, session = excelShareSession) {
+function invalidateExcelShare(
+  message,
+  session = excelShareSession,
+  owner = null,
+) {
   if (!session || excelShareSession !== session) return;
+  if (owner && session.prepared !== owner.prepared) return;
   excelShareMessage(session, message, "error");
   session.invalid = true;
   session.file = null;
@@ -36,7 +41,7 @@ function checkExcelShare(session) {
   const current = context();
   if (
     session.invalid ||
-    !isPreparedCurrent(session.prepared) ||
+    !session.validate(session.prepared) ||
     !current.ready ||
     !current.authenticated ||
     current.blocked ||
@@ -66,8 +71,13 @@ function canShareExcel(file) {
   }
 }
 
-function openExcelShare(prepared, blob, name) {
-  if (!isPreparedCurrent(prepared))
+function openExcelShare(
+  prepared,
+  blob,
+  name,
+  { validate = isPreparedCurrent } = {},
+) {
+  if (!validate(prepared))
     throw Error("گزارش تغییر کرده است؛ فایل اکسل را دوباره آماده کنید.");
   const model = prepared.model;
   let file = null;
@@ -116,6 +126,7 @@ function openExcelShare(prepared, blob, name) {
   if (opened === false) return false;
   const session = {
     prepared,
+    validate,
     panel: document.getElementById("reportExcelSharePanel"),
     file,
     blob,

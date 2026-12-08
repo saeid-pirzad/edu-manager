@@ -26,6 +26,11 @@ function selectScope(schoolId = "", classId = "") {
   last = null;
 }
 function initialize(mode) {
+  if (filters.audience !== "management" || filters.studentId) {
+    filters.audience = "management";
+    filters.studentId = "";
+    last = null;
+  }
   filters.mode = mode;
   const workspaceId = noteYearScopeId();
   if (filterWorkspace && filterWorkspace !== workspaceId) {

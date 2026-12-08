@@ -56,12 +56,14 @@ function excelReportSheets(m) {
   const metadata = [
     [
       "نوع گزارش",
-      {
-        daily: "روزانه",
-        weekly: "هفتگی",
-        monthly: "ماهانه",
-        annual: "سال تحصیلی",
-      }[m.mode],
+      m.studentReport
+        ? "گزارش دانش‌آموز"
+        : {
+            daily: "روزانه",
+            weekly: "هفتگی",
+            monthly: "ماهانه",
+            annual: "سال تحصیلی",
+          }[m.mode],
     ],
     [
       "مخاطب",
@@ -85,6 +87,12 @@ function excelReportSheets(m) {
     ["ترم", m.academicTerm || "هر دو ترم"],
     ["از تاریخ", date(m.start)],
     ["تا تاریخ", date(m.end)],
+    ...(m.studentReport
+      ? [
+          ["بازهٔ حضور و فعالیت", date(m.start) + " تا " + date(m.end)],
+          ["بازهٔ نمرات رسمی", "کل سال تحصیلی"],
+        ]
+      : []),
     ["زمان تهیه (شمسی)", preparedAt],
     ["تنظیم‌کننده", m.author],
     ["توضیحات", m.note],
@@ -519,12 +527,14 @@ function excelReportSheets(m) {
         competencyUnits,
       );
   }
-  const reportTitle = {
-    daily: "روزانه",
-    weekly: "هفتگی",
-    monthly: "ماهانه",
-    annual: "سال تحصیلی",
-  }[m.mode];
+  const reportTitle = m.studentReport
+    ? "دانش‌آموز"
+    : {
+        daily: "روزانه",
+        weekly: "هفتگی",
+        monthly: "ماهانه",
+        annual: "سال تحصیلی",
+      }[m.mode];
   const schoolScope =
     "فیلتر محدوده — مدرسه: " +
     m.school.name +
@@ -551,7 +561,10 @@ function excelReportSheets(m) {
     item.banner = [
       "گزارش " + reportTitle + "  |  " + item.name,
       schoolScope + "  |  " + audience,
-      dateScope + "  |  دبیر: " + excelTeacherName(m),
+      dateScope +
+        (m.studentReport ? "  |  نمرات رسمی: کل سال تحصیلی" : "") +
+        "  |  دبیر: " +
+        excelTeacherName(m),
     ];
   const priority = [
     "پرونده عملکرد",
@@ -628,11 +641,13 @@ function excelReportFilename(m) {
     parts.minute +
     "-" +
     parts.second;
-  const type = {
-    daily: "روزانه",
-    weekly: "هفتگی",
-    monthly: "ماهانه",
-    annual: "سالانه",
-  }[m.mode];
+  const type = m.studentReport
+    ? "دانش‌آموز"
+    : {
+        daily: "روزانه",
+        weekly: "هفتگی",
+        monthly: "ماهانه",
+        annual: "سالانه",
+      }[m.mode];
   return teacher + "_" + stamp + "_گزارش-" + type + ".xlsx";
 }

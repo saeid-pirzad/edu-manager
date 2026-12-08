@@ -83,20 +83,38 @@ test("report export events contain only print, Excel sharing/download and prepar
   ]);
 });
 
-test("report toolbar exposes exactly the three retained file/print actions", () => {
-  const markup = read("document.js").match(
-      /`(<div class="periodic-export-actions[\s\S]*?<\/div>)/,
-    )[1],
-    actions = [...markup.matchAll(/data-legacy-click="([^"]+)"/g)].map(
-      (match) => match[1],
+for (const student of [false, true])
+  test(`${student ? "student" : "management"} report toolbar renders exactly the three retained file/print actions through its actual HTML component`, () => {
+    const c = vm.createContext({});
+    vm.runInContext(read("document.js"), c);
+    const markup = c.periodicReportActionsHtml(student),
+      attribute = student ? "data-student-report-output" : "data-legacy-click",
+      actions = [
+        ...markup.matchAll(new RegExp(attribute + '="([^"]+)"', "g")),
+      ].map((match) => match[1]);
+    assert.equal((markup.match(/<button\b/g) || []).length, 3);
+    assert.deepEqual(
+      actions,
+      student
+        ? ["print", "xlsx", "xlsx-share"]
+        : [
+            "reports-periodic-document:0",
+            "reports-periodic-document:xlsx",
+            "reports-periodic-document:xlsx-share",
+          ],
     );
-  assert.deepEqual(actions, [
-    "reports-periodic-document:0",
-    "reports-periodic-document:xlsx",
-    "reports-periodic-document:xlsx-share",
-  ]);
-  assert.doesNotMatch(markup, /فایل متن|فایل JSON|:1"|:2"/);
-  assert.match(markup, /چاپ \/ PDF/);
-  assert.match(markup, /دریافت اکسل/);
-  assert.match(markup, /ارسال اکسل/);
-});
+    assert.doesNotMatch(markup, /فایل متن|فایل JSON|:1"|:2"/);
+    assert.match(markup, /چاپ \/ PDF/);
+    assert.match(markup, /دریافت اکسل/);
+    assert.match(markup, /ارسال اکسل/);
+    assert.match(
+      markup,
+      new RegExp(
+        'id="' +
+          (student ? "studentReportExportStatus" : "periodicExportStatus") +
+          '"[^>]*role="status" aria-live="polite"',
+      ),
+    );
+    if (student) assert.doesNotMatch(markup, /data-legacy-click=/);
+    else assert.doesNotMatch(markup, /data-student-report-output=/);
+  });
