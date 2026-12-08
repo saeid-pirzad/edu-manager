@@ -48,24 +48,21 @@ async function run(env) {
         const number = node => Number((node?.textContent || '').replace(/[۰-۹]/g, digit => '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)).replace(/[٠-٩]/g, digit => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit)).replace(/٫/g, '.').replace(/−/g, '-').replace(/[^0-9.+-]/g, ''));
         const multiple = '${mode}' === 'annual' ? 2 : 1;
         const lesson = profile?.querySelector('.report-performance-lesson');
-        const disclosure = doc.querySelector('.report-session-disclosure');
+        const disclosure = doc.querySelector('details[data-student-section="attendance"]');
         const gradeDisclosure = doc.querySelector('details.periodic-karnameh');
         const gradePager = gradeDisclosure?.querySelector('.periodic-karnameh-pagination');
         const detailsClosed = !!disclosure && !disclosure.open;
         disclosure.querySelector(':scope > summary').click();
-        const sessionsShown = disclosure.open && disclosure.querySelectorAll('.periodic-session').length === m.sessions.length && [...disclosure.querySelectorAll('.periodic-session')].every(session => session.getBoundingClientRect().height > 0);
-        const session = disclosure.querySelector('.periodic-session');
-        session.querySelector(':scope > summary').click();
-        const sessionOpened = session.open && session.querySelector('.report-session-content').getBoundingClientRect().height > 0;
-        session.querySelector(':scope > summary').click();
+        const rows = [...disclosure.querySelectorAll('.student-attendance-table tbody tr')];
+        const sessionsShown = disclosure.open && disclosure.querySelectorAll('[data-attendance-record]').length === m.sessions.length && rows.every(row => row.getBoundingClientRect().height > 0);
         disclosure.querySelector(':scope > summary').click();
         return {
           full: m.detailLevel === 'full' && m.studentReport === true && m.audience === 'parent',
           overview: !!doc.querySelector('.report-parent-performance'),
           detailsClosed,
-          detailsToggle: sessionsShown && sessionOpened && !disclosure.open && !session.open,
-          allActivities: doc.querySelectorAll('.report-session-scores li').length === m.sessions.reduce((n,s) => n + s.participants.reduce((sum,p) => sum + p.scores.length, 0), 0),
-          allSessions: doc.querySelectorAll('.periodic-session').length === m.sessions.length,
+          detailsToggle: sessionsShown && !disclosure.open,
+          allActivities: profile.querySelectorAll('.report-performance-evidence tbody tr').length === records.length && !disclosure.querySelector('.report-session-scores'),
+          allSessions: disclosure.querySelectorAll('[data-attendance-record]').length === m.sessions.length && rows.length === new Set(m.sessions.map(s=>JSON.stringify([s.date,s.lessonId]))).size && !doc.querySelector('.report-session-disclosure,.periodic-session'),
           noPeer: !doc.textContent.includes('سیدمحمدحسین دانش‌آموز نمونه') && !doc.textContent.includes('علی هنرجوی آزمایشی') && !doc.textContent.includes('PRIVATE_PERFORMANCE_NOTE') && !JSON.stringify(m).includes('PRIVATE_PERFORMANCE_NOTE'),
           onlySelected: m.sessions.every(s => s.participants.every(p => p.studentId === m.student.id)),
           profileLessons: !!m.parentPerformance && profile.querySelectorAll('.report-performance-lesson').length === m.parentPerformance.lessons.length && m.parentPerformance.lessons.length === 1,
@@ -109,14 +106,34 @@ async function run(env) {
         });
         const fits = await evaluate(`(() => {
           const doc = document.querySelector('.periodic-document');
-          const toggle = doc.querySelector('.report-session-toggle');
-          return toggle.getBoundingClientRect().height >= 52 && toggle.getBoundingClientRect().height <= 84 && getComputedStyle(toggle).backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(toggle).borderTopWidth) === 1 && !!toggle.querySelector('.report-session-toggle-label small').textContent.trim() && document.documentElement.scrollWidth <= innerWidth + 1 && [doc, toggle, ...doc.querySelectorAll('.report-session-table,.report-session-table td,.report-session-table th,.report-parent-performance,.report-performance-lesson,.report-performance-overview,[data-performance-metric],.report-performance-evidence,.report-performance-evidence td,.report-performance-evidence th')].every(n => n.scrollWidth <= n.clientWidth + 1);
+          const disclosure = doc.querySelector('details[data-student-section="attendance"]');
+          const toggle = disclosure.querySelector(':scope > summary');
+          disclosure.open = true;
+          const centered = [...disclosure.querySelectorAll('.student-attendance-table th,.student-attendance-table td')].every(cell => getComputedStyle(cell).textAlign === 'center');
+          const fits = toggle.getBoundingClientRect().height >= 52 && toggle.getBoundingClientRect().height <= 84 && getComputedStyle(toggle).backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(toggle).borderTopWidth) === 1 && document.documentElement.scrollWidth <= innerWidth + 1 && [doc, toggle, ...doc.querySelectorAll('.student-attendance-table,.student-attendance-table td,.student-attendance-table th,.report-parent-performance,.report-performance-lesson,.report-performance-overview,[data-performance-metric],.report-performance-evidence,.report-performance-evidence td,.report-performance-evidence th')].every(n => n.scrollWidth <= n.clientWidth + 1);
+          disclosure.open = false;
+          return fits && centered;
         })()`);
         cases.push({
           id: "PARENT_LAYOUT_" + mode + "_" + width,
           name: "Parent performance fits " + mode + " at " + width,
           pass: fits,
         });
+        if (mode === "daily" && [320, 390, 768].includes(width)) {
+          await evaluate(
+            "(() => { const attendance = document.querySelector('[data-student-section=attendance]'); attendance.open=true; attendance.scrollIntoView({block:'start'}); window.scrollBy(0,-(document.querySelector('.topbar')?.getBoundingClientRect().height||64)-12); })()",
+          );
+          const attendanceShot = await cdp("Page.captureScreenshot", {
+            format: "png",
+          });
+          fs.writeFileSync(
+            path.join(previews, "attendance-" + width + ".png"),
+            Buffer.from(attendanceShot.data, "base64"),
+          );
+          await evaluate(
+            "document.querySelector('[data-student-section=attendance]').open=false",
+          );
+        }
         const compactTables = await evaluate(`(() => {
           const profile = document.querySelector('.report-parent-performance');
           const tables = [...profile.querySelectorAll('table')];
@@ -150,7 +167,7 @@ async function run(env) {
           observed: cardSizes,
         });
         const reportGap = await evaluate(`(() => {
-          const disclosure = document.querySelector('.periodic-document .report-session-disclosure');
+          const disclosure = document.querySelector('.periodic-document details[data-student-section="attendance"]');
           const title = document.querySelector('.periodic-karnameh > summary');
           const gap = title.getBoundingClientRect().top - disclosure.getBoundingClientRect().bottom;
           return { closed: !disclosure.open, gap, separated: gap >= 16 };
@@ -238,13 +255,13 @@ async function run(env) {
             const copy = document.querySelector('#printRoot .report-parent-performance');
             const unifiedEvidence = !copy.querySelector('.report-performance-grade-types') && copy.querySelectorAll('table').length === EduStudentReports.getLast().parentPerformance.lessons.filter(lesson=>lesson.records.length).length;
             const printRoot = document.getElementById('printRoot');
-            const expandedSessions = printRoot.querySelectorAll('.periodic-session[data-print-expanded="true"]').length === EduStudentReports.getLast().sessions.length;
-            const expandedDetails = !!printRoot.querySelector('.report-session-disclosure[data-print-expanded="true"]') && !printRoot.querySelector('details.report-session-disclosure, details.report-session-compact');
+            const expandedSessions = printRoot.querySelectorAll('.student-attendance-table [data-attendance-record]').length === EduStudentReports.getLast().sessions.length && !printRoot.querySelector('.student-attendance-months') && [...printRoot.querySelectorAll('[data-attendance-month]')].every(body => body.dataset.monthVisible === 'true');
+            const expandedDetails = !!printRoot.querySelector('[data-student-section="attendance"][data-print-expanded="true"]') && !printRoot.querySelector('details[data-student-section="attendance"], .report-session-disclosure');
             window.addEventListener('beforeprint', () => {
               const printable = document.querySelector('#printRoot .report-parent-performance');
               globalThis.__parentProfilePrinted = !!printable && signature(printable) === evidence && summary(printable) === summaryEvidence;
             }, { once: true });
-            return { unifiedEvidence, sameEvidence: !!copy && signature(copy) === evidence, sameSummary: !!copy && summary(copy) === summaryEvidence, noPeer: !copy?.textContent.includes('PRIVATE_PERFORMANCE_NOTE'), sourcePreserved: signature(document.querySelector('#karnamehTabOutput .report-parent-performance')) === evidence, expandedSessions, expandedDetails, liveDetailsClosed: [...document.querySelectorAll('#karnamehTabOutput details.report-session-disclosure,#karnamehTabOutput details.report-session-compact,#karnamehTabOutput details.periodic-karnameh')].every(details => !details.open) };
+            return { unifiedEvidence, sameEvidence: !!copy && signature(copy) === evidence, sameSummary: !!copy && summary(copy) === summaryEvidence, noPeer: !copy?.textContent.includes('PRIVATE_PERFORMANCE_NOTE'), sourcePreserved: signature(document.querySelector('#karnamehTabOutput .report-parent-performance')) === evidence, expandedSessions, expandedDetails, liveDetailsClosed: [...document.querySelectorAll('#karnamehTabOutput details[data-student-section="attendance"],#karnamehTabOutput details.periodic-karnameh')].every(details => !details.open) };
           })()`);
           await cdp("Emulation.setEmulatedMedia", { media: "print" });
           const printLayout = await evaluate(`(() => {

@@ -170,14 +170,17 @@ function inspectStudent() {
     profile: !!doc?.querySelector(".report-parent-performance"),
     nativeSections:
       !!doc?.querySelector(
-        'details[data-student-section="attendance"][open] > summary',
+        'details[data-student-section="attendance"]:not([open]) > summary',
       ) &&
       !!doc?.querySelector(
         'details[data-student-section="performance"]:not([open]) > summary',
       ),
     closed:
       !!doc?.querySelector("details.periodic-karnameh:not([open])") &&
-      !!doc?.querySelector("details.report-session-disclosure:not([open])"),
+      !!doc?.querySelector(
+        'details[data-student-section="attendance"]:not([open])',
+      ) &&
+      !doc?.querySelector(".report-session-disclosure,.periodic-session"),
     exportKinds: [
       ...(doc?.querySelectorAll("[data-student-report-output]") || []),
     ].map((button) => button.dataset.studentReportOutput),

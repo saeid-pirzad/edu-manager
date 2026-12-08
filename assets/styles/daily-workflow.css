@@ -834,34 +834,67 @@ align-items:center;gap:8px;min-height:52px;padding:8px 10px;border:1px solid var
 color:var(--theme-secondary);cursor:pointer;list-style:none}.student-report-disclosure>summary::-webkit-details-marker{display:none}.student-report-disclosure>summary::marker{
 content:""}.student-report-disclosure>summary:hover{border-color:var(--theme-secondary)}.student-report-disclosure>summary:focus-visible{outline:2px solid var(--theme-secondary);
 outline-offset:3px}.student-report-title,.student-report-disclosure>summary>strong{flex:1;min-width:0;color:var(--theme-ink);font-size:13px;font-weight:600;line-height:1.7;
-overflow-wrap:anywhere}.student-report-icon{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:8px;background:var(--theme-surface);
-color:var(--theme-secondary)}.student-report-icon svg{width:18px;height:18px}.student-report-chevron{display:inline-flex;align-items:center;justify-content:center;
-width:16px;height:16px;flex:0 0 16px;transition:transform 160ms ease}.student-report-chevron svg{width:16px;height:16px}.student-report-disclosure[open]>summary
-.student-report-chevron{transform:rotate(180deg)}.student-report-disclosure:not([open])>.student-report-body{display:none}.student-report-body{min-width:0;padding-top:12px}
-.karnameh-report-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.karnameh-report-heading>div{min-width:0}.karnameh-report-heading
-:is(h2,h3){margin:5px 0;font-size:19px;overflow-wrap:anywhere}.karnameh-report-heading p{margin:0;color:var(--theme-muted);font-size:12px;line-height:1.9}.karnameh-report-kind{
-color:var(--theme-primary);font-size:12px}.karnameh-report-heading button{flex:0 0 auto;min-height:44px;margin:0;border-radius:9px;background:var(--theme-primary);
-color:var(--theme-surface)}.karnameh-report-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.karnameh-report-meta span{padding:5px 10px;border-radius:8px;
-background:var(--theme-primary-soft);color:var(--theme-primary);font-size:12px}}@media screen and (max-width:700px){#app .student-report-controls{padding:12px}.student-report-controls
-h3{font-size:15px}.student-report-controls header p{margin-bottom:12px;font-size:11px;line-height:1.8}.karnameh-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.karnameh-filter-grid>label:last-child{grid-column:1 / -1}.student-report-range-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.student-report-range-grid>label:first-child{
-grid-column:1 / -1}}@media screen and (max-width:400px){.class-karnameh-controls .karnameh-filter-grid{grid-template-columns:minmax(0,1fr)}#app .student-report-document
-.karnameh-student-sheet.grade-report{padding-inline:0;border-inline:0;border-radius:0}.student-report-range-grid,.student-report-pagination{gap:6px}#app .student-report-controls
-.student-report-pagination>button[data-student-report-nav]{padding-inline:5px!important;font-size:11px}.student-report-position{font-size:10px}.karnameh-filter-grid{
-grid-template-columns:minmax(0,1fr)}.karnameh-report-heading{align-items:flex-start}.karnameh-report-heading :is(h2,h3){font-size:16px}}@media print{#printRoot .student-report-disclosure,
-#printRoot .student-report-body{display:block!important;overflow:visible!important;break-inside:auto!important}#printRoot .student-report-disclosure::details-content{
-display:block!important;content-visibility:visible!important}#printRoot .student-report-disclosure>summary{display:block!important;margin-bottom:10px;list-style:none;
-break-inside:avoid;break-after:avoid}#printRoot .student-report-chevron,#printRoot .student-report-pagination{display:none!important}}@media(prefers-reduced-motion:reduce){
-.student-report-chevron{transition:none}}@media screen{#app .grade-report .table-scroll{margin-block:14px;border-color:var(--theme-line);border-radius:12px}#app
-.grade-report .grade-report-table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}#app .grade-report .grade-report-table :is(th,
-td){text-align:center;vertical-align:middle;line-height:1.8}#app .grade-report .grade-report-table th{padding:12px;background:var(--theme-surface-muted);color:var(--theme-ink);
-border-bottom:1px solid var(--theme-line);font-size:12px;font-weight:700}#app .grade-report .grade-report-table td{padding:14px 12px;border-bottom:1px solid var(--theme-line-soft);
-font-size:13px}#app .grade-report .grade-report-table tbody tr:nth-child(even) td{background:var(--theme-surface-subtle)}#app .grade-report .grade-report-table tbody
-tr:hover td{background:var(--theme-primary-soft)}#app .grade-report .grade-report-table :is(th,td):first-child{text-align:start;min-width:130px;font-weight:600;
-overflow-wrap:anywhere}#app .grade-report .karnameh-overview th:not(:first-child){min-width:115px;max-width:190px}.report-grade-cell>strong,.report-average-cell>
-strong,.report-final-cell>strong{display:block;font-size:16px;color:var(--theme-ink);font-variant-numeric:tabular-nums}.report-average-cell small{display:block;
-margin-top:6px;color:var(--theme-muted);font-size:11px;line-height:1.8}.report-grade-status{display:inline-block;max-width:100%;box-sizing:border-box;margin-block:4px;
-padding:3px 9px;border-radius:7px;font-size:11px;font-weight:600;line-height:1.8;overflow-wrap:anywhere}.report-grade-status.is-passed{color:var(--status-success);
+overflow-wrap:anywhere}.student-report-icon{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:8px;background:var(--theme-secondary-soft);
+color:var(--theme-secondary)}[data-student-section=attendance]>summary .student-report-icon{background:var(--status-success-soft, #eaf7ef);color:var(--status-success,
+#228553)}[data-student-section=performance]>summary .student-report-icon{background:var(--theme-primary-soft);color:var(--theme-primary)}.student-report-document
+.periodic-karnameh-icon{background:var(--theme-secondary-soft);color:var(--theme-secondary)}.student-report-icon svg{width:18px;height:18px}.student-report-chevron{
+display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:0 0 16px;transition:transform 160ms ease}.student-report-chevron svg{width:16px;
+height:16px}.student-report-disclosure[open]>summary .student-report-chevron{transform:rotate(180deg)}.student-report-disclosure:not([open])>.student-report-body{
+display:none}.student-report-body{min-width:0;padding-top:12px}.student-attendance-table-wrap{margin-top:16px;overflow:auto}.student-attendance-table tbody[data-month-visible=false]{
+display:none}.student-attendance-months{display:flex;justify-content:center;align-items:center;gap:6px;width:fit-content;max-width:100%;margin:20px auto 0;padding:5px;
+border-radius:12px;background:var(--theme-secondary-soft)}.student-attendance-months[hidden]{display:none}.student-attendance-months :is(button,select){margin:0;
+min-height:36px;height:36px;border:1px solid transparent;border-radius:8px;background:var(--theme-surface);color:var(--theme-secondary);font-size:12px}.student-attendance-months
+select{width:140px;max-width:calc(100vw - 160px);padding:4px 10px;font-weight:600;text-align:center}.student-attendance-months button{width:36px;padding:0;font-size:22px}
+.student-attendance-months button:not(:disabled){background:var(--theme-secondary);color:var(--theme-surface);cursor:pointer}.student-attendance-months button:not(:disabled):hover{
+background:var(--theme-primary)}.student-attendance-months :is(button,select):focus-visible{outline:2px solid var(--theme-secondary);outline-offset:2px}.student-attendance-months
+button:disabled{opacity:0.35;cursor:default}}.student-attendance-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:12px}.student-attendance-table
+:is(th,td){padding:9px 7px;border:1px solid var(--theme-line, #dedce5);text-align:center;vertical-align:middle;overflow-wrap:anywhere;line-height:1.7}.periodic-document
+table.student-attendance-table thead th{background:var(--theme-secondary, #70579b);color:var(--theme-surface, #fff);font-weight:600}.periodic-document table.student-attendance-table
+tbody th{background:var(--theme-secondary, #70579b);color:var(--theme-surface, #fff);font-weight:400;font-variant-numeric:tabular-nums}.student-attendance-table
+tbody:nth-of-type(even){background:var(--theme-surface-subtle, #fafafd)}.student-attendance-table .student-attendance-lesson{text-align:center;text-wrap:pretty}
+.student-attendance-table caption.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.student-attendance-table
+.student-attendance-day{display:table;margin:4px auto 0;padding:1px 5px;border-radius:4px;background:var(--theme-secondary-soft, #f3effa);color:var(--theme-secondary,
+#70579b);font-weight:600}.student-attendance-entry{display:block}.student-attendance-entry+.student-attendance-entry{margin-top:4px}.student-attendance-symbol{display:none}
+.student-attendance-empty{color:var(--theme-muted, #6b6675)}.student-attendance-table tbody+tbody tr:first-child>:is(th,td){border-top:2px solid var(--theme-secondary-line,
+#d8cbea)}.student-attendance-table td small{display:block;margin-top:3px;color:var(--theme-muted, #6b6675);font-size:10px}.student-attendance-table .report-metric{
+display:inline-block;padding:2px 6px;border-radius:6px;font-size:inherit}@media screen and (max-width:700px){.student-attendance-wide{min-width:600px}.student-attendance-table
+thead th>span{display:block;font-size:9px;font-weight:400;line-height:1.4}.student-attendance-symbol{display:inline;font-size:12px;font-weight:600}.student-attendance-label{
+display:none}.student-attendance-table{font-size:10px}.periodic-document table.student-attendance-table :is(th,td){padding:10px 3px;text-align:center;line-height:1.65}
+.periodic-document table.student-attendance-table thead th{padding-block:8px;font-size:11px}.student-attendance-table thead th>span{white-space:nowrap;letter-spacing:-0.5px;
+font-size:8px}.student-attendance-table time{display:block;direction:ltr;white-space:nowrap;font-size:8.5px;letter-spacing:-0.3px}.student-attendance-table .student-attendance-day{
+margin-top:3px;font-size:9px}.student-attendance-table .student-attendance-lesson{font-size:10px;font-weight:500;line-height:1.9}.student-attendance-table .report-metric{
+display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:20px;min-height:23px;max-width:100%;padding-inline:1px;border-radius:5px}
+.student-attendance-table td:not(.student-attendance-lesson){padding-inline:1px}.student-attendance-table td small{font-size:9px;white-space:normal;overflow-wrap:anywhere}}
+@media print{.student-attendance-table thead{display:table-header-group}.student-attendance-table tr{break-inside:avoid}.student-attendance-table tbody{break-inside:avoid}}
+@media screen{.karnameh-report-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.karnameh-report-heading>div{min-width:0}
+.karnameh-report-heading :is(h2,h3){margin:5px 0;font-size:19px;overflow-wrap:anywhere}.karnameh-report-heading p{margin:0;color:var(--theme-muted);font-size:12px;
+line-height:1.9}.karnameh-report-kind{color:var(--theme-primary);font-size:12px}.karnameh-report-heading button{flex:0 0 auto;min-height:44px;margin:0;border-radius:9px;
+background:var(--theme-primary);color:var(--theme-surface)}.karnameh-report-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.karnameh-report-meta span{
+padding:5px 10px;border-radius:8px;background:var(--theme-primary-soft);color:var(--theme-primary);font-size:12px}}@media screen and (max-width:700px){#app .student-report-controls{
+padding:12px}.student-report-controls h3{font-size:15px}.student-report-controls header p{margin-bottom:12px;font-size:11px;line-height:1.8}.karnameh-filter-grid{
+grid-template-columns:repeat(2,minmax(0,1fr))}.karnameh-filter-grid>label:last-child{grid-column:1 / -1}.student-report-range-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.student-report-range-grid>label:first-child{grid-column:1 / -1}}@media screen and (max-width:400px){.class-karnameh-controls .karnameh-filter-grid{grid-template-columns:minmax(0,1fr)}
+#app .student-report-document .karnameh-student-sheet.grade-report{padding-inline:0;border-inline:0;border-radius:0}.student-report-range-grid,.student-report-pagination{
+gap:6px}#app .student-report-controls .student-report-pagination>button[data-student-report-nav]{padding-inline:5px!important;font-size:11px}.student-report-position{
+font-size:10px}.karnameh-filter-grid{grid-template-columns:minmax(0,1fr)}.karnameh-report-heading{align-items:flex-start}.karnameh-report-heading :is(h2,h3){font-size:16px}}
+@media print{#printRoot .student-report-toggle{display:flex!important;align-items:center;gap:8px;margin:16px 0 10px;padding:8px 0;border-bottom:1px solid var(--theme-secondary-line);
+break-after:avoid}#printRoot .student-report-icon{display:inline-flex;flex:0 0 20px;width:20px;height:20px;color:var(--theme-secondary)}#printRoot .student-report-icon
+svg{width:20px;height:20px}#printRoot .student-report-title{font-size:11pt}#printRoot .student-attendance-table-wrap{margin-top:12px;overflow:visible}#printRoot
+.student-attendance-table tbody{display:table-row-group!important}#printRoot .student-attendance-table :is(th,td){text-align:center;padding:5px 3px;font-size:8pt}
+#printRoot .student-attendance-table time{display:block;direction:ltr;white-space:nowrap}#printRoot .student-attendance-symbol{display:none}#printRoot .student-attendance-label{
+display:inline}#printRoot .student-report-disclosure,#printRoot .student-report-body{display:block!important;overflow:visible!important;break-inside:auto!important}
+#printRoot .student-report-disclosure::details-content{display:block!important;content-visibility:visible!important}#printRoot .student-report-disclosure>summary{
+display:block!important;margin-bottom:10px;list-style:none;break-inside:avoid;break-after:avoid}#printRoot .student-report-chevron,#printRoot .student-report-pagination{
+display:none!important}}@media(prefers-reduced-motion:reduce){.student-report-chevron{transition:none}}@media screen{#app .grade-report .table-scroll{margin-block:14px;
+border-color:var(--theme-line);border-radius:12px}#app .grade-report .grade-report-table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+#app .grade-report .grade-report-table :is(th,td){text-align:center;vertical-align:middle;line-height:1.8}#app .grade-report .grade-report-table th{padding:12px;
+background:var(--theme-surface-muted);color:var(--theme-ink);border-bottom:1px solid var(--theme-line);font-size:12px;font-weight:700}#app .grade-report .grade-report-table
+td{padding:14px 12px;border-bottom:1px solid var(--theme-line-soft);font-size:13px}#app .grade-report .grade-report-table tbody tr:nth-child(even) td{background:var(--theme-surface-subtle)}
+#app .grade-report .grade-report-table tbody tr:hover td{background:var(--theme-primary-soft)}#app .grade-report .grade-report-table :is(th,td):first-child{text-align:start;
+min-width:130px;font-weight:600;overflow-wrap:anywhere}#app .grade-report .karnameh-overview th:not(:first-child){min-width:115px;max-width:190px}.report-grade-cell>
+strong,.report-average-cell>strong,.report-final-cell>strong{display:block;font-size:16px;color:var(--theme-ink);font-variant-numeric:tabular-nums}.report-average-cell
+small{display:block;margin-top:6px;color:var(--theme-muted);font-size:11px;line-height:1.8}.report-grade-status{display:inline-block;max-width:100%;box-sizing:border-box;
+margin-block:4px;padding:3px 9px;border-radius:7px;font-size:11px;font-weight:600;line-height:1.8;overflow-wrap:anywhere}.report-grade-status.is-passed{color:var(--status-success);
 background:var(--status-success-soft)}.report-grade-status.is-remedial{color:var(--status-danger);background:var(--status-danger-soft)}.report-grade-status.is-pending{
 color:var(--status-warning);background:var(--status-warning-soft)}.report-grade-status.is-complete{color:var(--theme-muted);background:var(--theme-surface-muted)}
 .report-attendance-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:150px;font-size:11px}.report-attendance-counts span{display:flex;

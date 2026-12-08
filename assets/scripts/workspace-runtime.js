@@ -2536,20 +2536,21 @@ last.unit+1)}heading.textContent+=" · "+range}sections.push(part);start=end}sec
 null;document.getElementById("printRoot")?.remove();const modal=document.getElementById("modal"),isModal=button?button.closest("#modal"):!modal.classList.contains(
 "hidden");let source=isModal?document.getElementById("modalBody"):button?.closest(".report-document,#karnamehTabOutput,#periodicReportOutput")||button?.closest(
 ".card")||document.getElementById("karnamehTabOutput")||document.getElementById("periodicReportOutput")||document.getElementById("app");if(!source)throw Error("\
-گزارشی برای چاپ انتخاب نشده است.");const copy=source.cloneNode(true);const periodic=source.matches(".periodic-document")||!!source.querySelector(
-".periodic-document");const karnameh=source.matches(".karnameh-student-sheet");if(periodic){preservePeriodicAppearance(source,copy);const sections=source.querySelectorAll(
-"details.periodic-karnameh"),copies=copy.querySelectorAll("details.periodic-karnameh");sections.forEach((section,index)=>{const prepared=periodicKarnamehViews.get(
-section);if(!prepared)return;if(!prepared.validate())throw Error("محدودهٔ کارنامه تغییر کرده است؛ گزارش را دوباره تهیه کنید.");
-copies[index].querySelector(".periodic-karnameh-sheet").innerHTML=prepared.view.renderAll()})}if(karnameh)prepareKarnamehPrint(copy);prepareKarnamehUnitPrintTables(
-copy);copy.querySelectorAll("details.report-class-group, details.report-class-attendance, details.report-session-disclosure, details.report-session-compact, det\
-ails.teaching-report-lesson-group, details.teaching-report-day, details.periodic-karnameh, details.student-report-disclosure").forEach(section=>{section.open=true;
-section.querySelector(".report-class-body, .report-class-attendance-body, .report-session-body, .report-session-content, .teaching-report-lesson-body, .teaching\
--report-day-body, .periodic-karnameh-body, .student-report-body")?.style.setProperty("display","block","important");const expanded=document.createElement("secti\
-on");for(const attr of[...section.attributes])expanded.setAttribute(attr.name,attr.value);expanded.dataset.printExpanded="true";expanded.append(...section.childNodes);
-const summary=expanded.querySelector(":scope > summary");if(summary){const heading=document.createElement("header");for(const attr of[...summary.attributes])heading.
-setAttribute(attr.name,attr.value);heading.append(...summary.childNodes);summary.replaceWith(heading)}section.replaceWith(expanded)});copy.querySelectorAll("but\
-ton,.no-print,form,script,select").forEach(x=>x.remove());copy.querySelectorAll("input,textarea").forEach(input=>{const span=document.createElement("span");span.
-textContent=input.type==="checkbox"?input.checked?"بله":"خیر":input.value;input.replaceWith(span)});copy.querySelectorAll("*").forEach(el=>{for(const attr of[
+گزارشی برای چاپ انتخاب نشده است.");const copy=source.cloneNode(true);copy.querySelectorAll("[data-attendance-month]").forEach(body=>{body.
+dataset.monthVisible="true"});const periodic=source.matches(".periodic-document")||!!source.querySelector(".periodic-document");const karnameh=source.matches(".\
+karnameh-student-sheet");if(periodic){preservePeriodicAppearance(source,copy);const sections=source.querySelectorAll("details.periodic-karnameh"),copies=copy.querySelectorAll(
+"details.periodic-karnameh");sections.forEach((section,index)=>{const prepared=periodicKarnamehViews.get(section);if(!prepared)return;if(!prepared.validate())throw Error(
+"محدودهٔ کارنامه تغییر کرده است؛ گزارش را دوباره تهیه کنید.");copies[index].querySelector(".periodic-karnameh-sh\
+eet").innerHTML=prepared.view.renderAll()})}copy.querySelectorAll(".student-attendance-months").forEach(pager=>pager.remove());if(karnameh)prepareKarnamehPrint(
+copy);prepareKarnamehUnitPrintTables(copy);copy.querySelectorAll("details.report-class-group, details.report-class-attendance, details.report-session-disclosure\
+, details.report-session-compact, details.teaching-report-lesson-group, details.teaching-report-day, details.periodic-karnameh, details.student-report-disclosur\
+e").forEach(section=>{section.open=true;section.querySelector(".report-class-body, .report-class-attendance-body, .report-session-body, .report-session-content,\
+ .teaching-report-lesson-body, .teaching-report-day-body, .periodic-karnameh-body, .student-report-body")?.style.setProperty("display","block","important");const expanded=document.
+createElement("section");for(const attr of[...section.attributes])expanded.setAttribute(attr.name,attr.value);expanded.dataset.printExpanded="true";expanded.append(
+...section.childNodes);const summary=expanded.querySelector(":scope > summary");if(summary){const heading=document.createElement("header");for(const attr of[...summary.
+attributes])heading.setAttribute(attr.name,attr.value);heading.append(...summary.childNodes);summary.replaceWith(heading)}section.replaceWith(expanded)});copy.querySelectorAll(
+"button,.no-print,form,script,select").forEach(x=>x.remove());copy.querySelectorAll("input,textarea").forEach(input=>{const span=document.createElement("span");
+span.textContent=input.type==="checkbox"?input.checked?"بله":"خیر":input.value;input.replaceWith(span)});copy.querySelectorAll("*").forEach(el=>{for(const attr of[
 ...el.attributes])if(attr.name.startsWith("on")||attr.name==="id")el.removeAttribute(attr.name);el.style.removeProperty("overflow");el.style.removeProperty("ove\
 rflow-x");el.style.removeProperty("overflow-y");el.style.removeProperty("max-height");el.style.removeProperty("height")});const root=document.createElement("div");
 root.id="printRoot";if(karnameh)root.className="karnameh-print-root";root.innerHTML=periodic||karnameh?"":"<header><h1>گزارش مدرسه</h1><p>"+esc(workspace.

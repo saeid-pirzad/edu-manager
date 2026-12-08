@@ -27,6 +27,7 @@ function fixture(mode) {
     "reports/periodic/text.js",
     "reports/periodic/parent-profile.js",
     "reports/periodic/document.js",
+    "reports/periodic/student-document.js",
     "reports/periodic/excel.js",
   ])
     vm.runInContext(
@@ -104,6 +105,145 @@ function fixture(mode) {
   );
   return { c, m, data, types };
 }
+test("student attendance is a single closed disclosure with a chronological attendance-only table", () => {
+  const { c, m } = fixture("annual");
+  m.sessions.reverse();
+  const before = JSON.stringify(m);
+  const html = c.studentReportAttendanceHtml(m);
+  assert.equal((html.match(/<th scope="row">/g) || []).length, 1);
+  assert.equal((html.match(/data-attendance-record=/g) || []).length, 2);
+  assert.match(html, /student-attendance-table/);
+  assert.match(html, /تأخیر/);
+  assert.match(html, /۱۰ دقیقه/);
+  assert.match(html, /غایب/);
+  assert.doesNotMatch(html, /NOTE_|PRIVATE_|report-session-scores|تکلیف/);
+  const body = html.split("<tbody data-attendance-date=")[1];
+  assert.ok(body.indexOf("تأخیر") < body.indexOf("غایب"));
+  assert.equal(JSON.stringify(m), before);
+  const doc = c.studentReportDocumentHtml(m, "");
+  assert.match(doc, /data-student-section="attendance"><summary/);
+  assert.doesNotMatch(doc, /report-session-disclosure|periodic-session/);
+});
+
+test("student performance stays inside its disclosure without a duplicate pupil heading", () => {
+  const { c, m } = fixture("annual");
+  m.studentReport = true;
+  const doc = c.studentReportDocumentHtml(m, "");
+  assert.doesNotMatch(doc, /پروندهٔ عملکرد هنرجو|report-performance-heading/);
+  assert.match(
+    doc,
+    /data-student-section="performance"[\s\S]*class="student-report-body"><section class="report-parent-performance">/,
+  );
+  assert.match(doc, /report-performance-record/);
+});
+
+test("attendance pivots four bells into one date-and-lesson row with one status per bell", () => {
+  const { c, m } = fixture("annual");
+  const original = m.sessions[0];
+  m.sessions = [3, 1, 2, 0].map((period) => ({
+    ...original,
+    id: "saturday-" + period,
+    date: "2026-10-03",
+    period,
+  }));
+  m.sessions.unshift({
+    ...original,
+    id: "sunday",
+    date: "2026-10-04",
+    period: 0,
+  });
+  const before = JSON.stringify(m);
+  const html = c.studentReportAttendanceHtml(m);
+  assert.equal((html.match(/<tbody data-attendance-date=/g) || []).length, 2);
+  assert.doesNotMatch(html, /rowspan=/);
+  assert.equal((html.match(/data-attendance-record=/g) || []).length, 5);
+  assert.equal((html.match(/datetime="2026-10-03"/g) || []).length, 1);
+  assert.match(html, /student-attendance-day">شنبه<\/small>/);
+  assert.match(html, /student-attendance-day">یکشنبه<\/small>/);
+  assert.equal((html.match(/<th scope="row">/g) || []).length, 2);
+  assert.match(html, /aria-label="زنگ ۴"/);
+  assert.ok(
+    html.indexOf('data-attendance-date="2026-10-03"') <
+      html.indexOf('data-attendance-date="2026-10-04"'),
+  );
+  assert.equal(JSON.stringify(m), before);
+  m.sessions[1] = { ...m.sessions[1], participants: [] };
+  const filtered = c.studentReportAttendanceHtml(m);
+  assert.equal((filtered.match(/data-attendance-record=/g) || []).length, 4);
+  assert.match(filtered, /class="student-attendance-empty"/);
+});
+
+test("attendance pages by Persian month and year without removing records from outputs", () => {
+  const { c, m } = fixture("annual");
+  m.sessions[0].date = "2026-10-20";
+  m.sessions[1].date = "2026-10-24";
+  const before = JSON.stringify(m);
+  const html = c.studentReportAttendanceHtml(m);
+  assert.match(html, /data-attendance-month-picker/);
+  assert.match(html, /مهر/);
+  assert.match(html, /آبان/);
+  assert.equal((html.match(/<option/g) || []).length, 2);
+  assert.equal((html.match(/data-month-visible="true"/g) || []).length, 1);
+  assert.equal((html.match(/data-month-visible="false"/g) || []).length, 1);
+  assert.equal((html.match(/data-attendance-record=/g) || []).length, 2);
+  assert.doesNotMatch(html, /<caption/);
+  assert.equal(JSON.stringify(m), before);
+});
+
+test("attendance keeps same-name lesson identities separate and respects configured and historical bells", () => {
+  const { c, m } = fixture("annual");
+  m.attendancePeriodCount = 4;
+  m.sessions[1].lessonId = "other-lesson";
+  let html = c.studentReportAttendanceHtml(m);
+  assert.equal((html.match(/<th scope="row">/g) || []).length, 2);
+  assert.match(html, /aria-label="زنگ ۴"/);
+  assert.doesNotMatch(html, /aria-label="زنگ ۵"/);
+  m.sessions[0].period = 7;
+  html = c.studentReportAttendanceHtml(m);
+  assert.match(html, /aria-label="زنگ ۸"/);
+  assert.equal((html.match(/data-attendance-record=/g) || []).length, 2);
+});
+
+test("two records in the same lesson bell remain visible instead of silently overwriting one", () => {
+  const { c, m } = fixture("annual");
+  m.sessions[1].period = 0;
+  const html = c.studentReportAttendanceHtml(m);
+  assert.equal((html.match(/<th scope="row">/g) || []).length, 1);
+  assert.equal((html.match(/data-attendance-record=/g) || []).length, 2);
+  const body = html.split("<tbody data-attendance-date=")[1];
+  assert.match(body, /report-metric-late/);
+  assert.match(body, /report-metric-absent/);
+});
+
+test("student attendance rejects peer and foreign-class rows without inventing an absence", () => {
+  const { c, m } = fixture("annual");
+  m.sessions.push({
+    ...m.sessions[0],
+    classId: "foreign",
+    lessonName: "PRIVATE_FOREIGN_LESSON",
+  });
+  m.sessions[0].participants = [];
+  const html = c.studentReportAttendanceHtml(m);
+  assert.doesNotMatch(html, /PRIVATE_|۱۰ دقیقه/);
+  assert.equal((html.match(/<th scope="row">/g) || []).length, 1);
+});
+
+test("unknown and excused attendance stay separate and late zero minutes remain visible", () => {
+  const { c, m } = fixture("annual");
+  m.sessions[0].participants[0].attendance = { status: "late", minutes: 0 };
+  m.sessions[1].participants[0].attendance = { status: "leave", minutes: null };
+  let html = c.studentReportAttendanceHtml(m);
+  assert.match(html, /۰ دقیقه/);
+  assert.match(html, /report-metric-leave/);
+  m.sessions[1].participants[0].attendance.status = "invalid";
+  html = c.studentReportAttendanceHtml(m);
+  assert.match(html, /report-metric-unknown/);
+  assert.doesNotMatch(
+    html.split("<tbody data-attendance-date=")[1],
+    /report-metric-absent/,
+  );
+});
+
 test("performance values retain small recorded points and grade precision in every view", () => {
   const { c, m } = fixture("annual"),
     profile = m.parentPerformance,

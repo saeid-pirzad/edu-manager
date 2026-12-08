@@ -264,15 +264,17 @@ function performanceWarningsHtml(row) {
 function parentPerformanceHtml(m) {
   const profile = m.parentPerformance;
   if (!profile) return "";
-  let html =
-    '<section class="report-parent-performance"><header class="report-performance-heading"><h3>پروندهٔ عملکرد هنرجو</h3><p>' +
-    esc(m.student.name) +
-    " · " +
-    num(profile.lessons.length) +
-    " درس · " +
-    num(m.summary.sessions) +
-    " جلسه" +
-    "</p></header>";
+  let html = '<section class="report-parent-performance">';
+  if (!m.studentReport)
+    html +=
+      '<header class="report-performance-heading"><h3>پروندهٔ عملکرد هنرجو</h3><p>' +
+      esc(m.student.name) +
+      " · " +
+      num(profile.lessons.length) +
+      " درس · " +
+      num(m.summary.sessions) +
+      " جلسه" +
+      "</p></header>";
   if (!profile.lessons.length)
     html += '<p class="empty">در این بازه جلسه‌ای ثبت نشده است.</p>';
   for (const row of profile.lessons) {

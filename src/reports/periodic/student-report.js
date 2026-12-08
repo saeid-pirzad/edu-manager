@@ -321,6 +321,10 @@ async function generateStudentReport({ refreshPicker = true } = {}) {
       ...new Set(snapshot.parts.map((part) => part.period.term)),
     ].join(" و ");
     model.studentReport = true;
+    model.attendancePeriodCount = Math.max(
+      snapshot.data.periods || 1,
+      ...snapshot.parts.map((part) => part.data.periods || 1),
+    );
     model.studentReportRange = { ...studentReportState.range };
     model.start = dates.start;
     model.end = dates.end;
@@ -534,12 +538,46 @@ async function studentReportOutput(kind) {
   }
 }
 
+function syncAttendanceMonth(picker) {
+  const section = picker.closest('[data-student-section="attendance"]');
+  if (!section || !studentReportState.out?.contains(section)) return;
+  section.querySelectorAll("[data-attendance-month]").forEach((body) => {
+    body.dataset.monthVisible = String(
+      body.dataset.attendanceMonth === picker.value,
+    );
+  });
+  section.querySelector('[data-attendance-month-step="-1"]').disabled =
+    picker.selectedIndex <= 0;
+  section.querySelector('[data-attendance-month-step="1"]').disabled =
+    picker.selectedIndex >= picker.options.length - 1;
+}
 document.addEventListener("change", (event) => {
+  const monthPicker = event.target.closest?.("[data-attendance-month-picker]");
+  if (monthPicker) syncAttendanceMonth(monthPicker);
   const input = event.target.closest?.("[data-student-report-range]");
   if (input)
     setStudentReportRange(input.dataset.studentReportRange, input.value);
 });
 document.addEventListener("click", (event) => {
+  const monthButton = event.target.closest?.("[data-attendance-month-step]");
+  if (
+    monthButton &&
+    !monthButton.disabled &&
+    studentReportState.out?.contains(monthButton)
+  ) {
+    const picker = monthButton
+      .closest('[data-student-section="attendance"]')
+      .querySelector("[data-attendance-month-picker]");
+    picker.selectedIndex = Math.max(
+      0,
+      Math.min(
+        picker.options.length - 1,
+        picker.selectedIndex + Number(monthButton.dataset.attendanceMonthStep),
+      ),
+    );
+    syncAttendanceMonth(picker);
+    return;
+  }
   const button = event.target.closest?.("[data-student-report-output]");
   if (!button || button.disabled || !studentReportState.out?.contains(button))
     return;
