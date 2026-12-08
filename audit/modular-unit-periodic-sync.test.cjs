@@ -195,7 +195,7 @@ function fixture({
         assertReportSnapshot: async (value) => assertions.push(value),
         annualTechnicalRows: c.annualTechnicalRows,
         annualGradeRows: c.annualGradeRows,
-        periodicKarnamehHtml: c.periodicKarnamehHtml,
+        createPeriodicKarnamehView: c.createPeriodicKarnamehView,
         initPeriodicKarnameh() {},
         finalText: c.finalText,
       },

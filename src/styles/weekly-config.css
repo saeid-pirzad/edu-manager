@@ -142,13 +142,23 @@
     border-radius: 9px;
   }
   .week-config-actions > button:first-child {
-    background: var(--theme-primary, #c34443);
+    --button-ink: var(--theme-primary);
+    --button-fill: var(--theme-primary);
+    --button-hover: var(--theme-primary-hover);
+    --button-soft: var(--theme-primary-soft);
+    --button-line: var(--theme-primary-line);
+    background: var(--button-fill);
     color: #fff;
   }
   .week-config-actions > .danger {
-    background: var(--status-danger-soft, #fff0f2);
-    border: 1px solid var(--status-danger-line, #efc7ce);
-    color: var(--status-danger, #9f2635);
+    --button-ink: var(--status-danger);
+    --button-fill: var(--status-danger-fill);
+    --button-hover: var(--status-danger-hover);
+    --button-soft: var(--status-danger-soft);
+    --button-line: var(--status-danger-line);
+    background: var(--button-soft);
+    border: 1px solid var(--button-line);
+    color: var(--button-ink);
   }
 }
 @media screen and (max-width: 600px) {
@@ -178,11 +188,6 @@
     color: var(--theme-muted, #6b6675);
     font-size: 11px;
     line-height: 1.9;
-  }
-  #modalBody .week-config-actions > .danger {
-    background: var(--status-danger-soft, #fff0f2);
-    border: 1px solid var(--status-danger-line, #efc7ce);
-    color: var(--status-danger, #9f2635);
   }
 }
 @media screen and (max-width: 400px) {
@@ -226,8 +231,37 @@
     color: var(--theme-muted);
   }
   #modalBody .week-config-access > button {
+    --button-ink: var(--theme-secondary);
+    --button-fill: var(--theme-secondary);
+    --button-hover: var(--theme-secondary-hover);
+    --button-soft: var(--theme-secondary-soft);
+    --button-line: var(--theme-secondary-line);
     flex-shrink: 0;
     min-height: 44px;
+    background: var(--button-soft) !important;
+    color: var(--button-ink) !important;
+    border-color: var(--button-line) !important;
+  }
+  #modalBody .week-config-access > button:not(:disabled):hover {
+    --button-ink: var(--theme-secondary-hover);
+    background: color-mix(
+      in srgb,
+      var(--button-soft) 86%,
+      var(--button-ink)
+    ) !important;
+    border-color: var(--button-ink) !important;
+  }
+  #modalBody
+    :is(.week-config-access, .week-config-actions)
+    > button:focus-visible {
+    outline: 2px solid var(--button-ink, var(--theme-focus));
+    outline-offset: 3px;
+  }
+  #modalBody
+    :is(.week-config-access, .week-config-actions)
+    > button
+    :is(svg, .control-icon) {
+    color: inherit;
   }
   #modalBody
     .week-config-editor[data-config-mode="view"]

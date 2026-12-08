@@ -27,6 +27,20 @@ function approvedButtonColors(button) {
     danger: { solid: ["#fff", "#b42335"], soft: ["#9f2635", "#fff0f2"] },
   };
   if (!["solid", "soft"].includes(button.variant)) return false;
+  const weeklyRole = {
+    "weekly-open": ["share", "solid"],
+    "weekly-configure": ["secondary", "soft"],
+    "weekly-save": ["primary", "solid"],
+    "weekly-delete": ["danger", "soft"],
+    "weekly-decrease": ["neutral", "soft"],
+  }[button.colorRole];
+  if (weeklyRole) {
+    const expected = roles[weeklyRole[0]][weeklyRole[1]];
+    return (
+      button.color === rgb(expected[0]) &&
+      button.background === rgb(expected[1])
+    );
+  }
   const backupFamily = {
     "backup-download": "neutral",
     "backup-save": "primary",
@@ -468,6 +482,20 @@ function measure(isClippedAccessibleLabel) {
         tone: button.dataset.uiTone || "",
         variant: button.dataset.uiVariant || "",
         colorRole:
+          {
+            "schedule-timetable:0": "weekly-open",
+            "schedule-timetable:1": "weekly-configure",
+            "schedule-timetable:6": "weekly-decrease",
+            "schedule-timetable:7": "weekly-configure",
+            "schedule-timetable:9": "weekly-save",
+            "schedule-timetable:17": "weekly-configure",
+            "schedule-timetable:18": "weekly-save",
+            "schedule-timetable:19": "weekly-delete",
+            "week-configure": "weekly-configure",
+            "week-config-enable-edit": "weekly-configure",
+          }[button.dataset.legacyClick] ||
+          (button.matches(".week-settings-access > button") &&
+            "weekly-configure") ||
           (button.closest(".backup-hub") &&
             {
               "export-full": "backup-download",

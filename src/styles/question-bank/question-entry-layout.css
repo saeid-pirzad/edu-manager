@@ -19,6 +19,7 @@
     border-color: var(--theme-secondary-line) !important;
   }
   :is(#app, .qb-page)
+    .qb-body
     .qb-question-entry
     .qb-course-actions
     button.qb-context-action {

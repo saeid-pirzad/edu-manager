@@ -185,7 +185,7 @@ height:36px;flex-basis:36px;background:var(--theme-primary-soft);color:var(--the
 #app .school-create[open] .create-panel-toggle{background-color:var(--theme-primary-soft)}#app .school-create.create-panel>form{grid-template-columns:minmax(0,1fr);
 gap:12px;padding:16px;align-items:end;border-end-start-radius:15px;border-end-end-radius:15px}#app .school-create .entity-create-field{grid-column:auto;gap:8px;
 font-size:13px;font-weight:500}#app .school-create form input{min-height:48px;font-size:16px}#app .school-create .create-panel-footer{grid-column:auto;padding:0}
-#app .school-create.create-panel .create-panel-footer>button{width:100%;min-width:0;min-height:48px!important;white-space:nowrap}#app .school-create .entity-create-error{
+#app .school-create.create-panel>form .create-panel-footer>button{width:100%;min-width:0;min-height:48px!important;white-space:nowrap}#app .school-create .entity-create-error{
 grid-column:1 / -1;margin:0;font-size:12px;line-height:1.8}@media(min-width:640px){#app .school-create.create-panel>form{grid-template-columns:minmax(0,1fr) 144px}}
 .backup-hub{display:grid;gap:18px}.backup-hub>section,.backup-hub>details{border:1px solid var(--workflow-line);border-radius:16px;padding:16px}.backup-hub h4{margin:0;
 font-size:17px}.backup-hub p{font-size:14px;line-height:1.9}.backup-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.backup-action-grid>
@@ -695,7 +695,8 @@ background:transparent;border-color:transparent;color:var(--theme-nav-ink);box-s
 .topbar .header-action:is(.is-active,[aria-current=page],[aria-expanded=true]){background:var(--theme-primary);border-color:var(--theme-primary);color:var(--theme-nav-ink);
 box-shadow:none}#app .topbar .header-action[aria-expanded=true] .header-caret{color:currentColor}#app .topbar .header-action:active{background:var(--theme-primary-hover);
 border-color:var(--theme-primary-hover);color:var(--theme-nav-ink);box-shadow:none;transform:none}#app .topbar .header-action:focus-visible{outline:2px solid var(--theme-heading-surface);
-outline-offset:3px}}@media screen and (hover:hover){#app .topbar .header-action:hover{background:var(--theme-nav-hover);border-color:var(--theme-nav-line);color:var(--theme-nav-ink);
+outline-offset:3px}}@media screen and (min-width:701px){#app .topbar .header-actions>.workspace-tools>summary:focus-visible{outline-color:var(--theme-heading-surface)}}
+@media screen and (hover:hover){#app .topbar .header-action:hover{background:var(--theme-nav-hover);border-color:var(--theme-nav-line);color:var(--theme-nav-ink);
 box-shadow:none}#app .topbar .header-action:is(.is-active,[aria-current=page],[aria-expanded=true]):hover{background:var(--theme-primary-hover);border-color:var(--theme-primary-hover);
 color:var(--theme-nav-ink)}}@media screen and (max-width:400px){#app .dashboard-entity-actions{gap:8px;grid-template-columns:minmax(0,1fr) 68px;align-items:center}
 #app .dashboard-entity-actions>button.entity-enter,#app .dashboard-entity-more>summary{box-sizing:border-box;height:48px;min-height:48px;min-width:0;padding:0 6px;
@@ -1292,8 +1293,9 @@ border-radius:8px;color:var(--theme-primary);background-color:var(--theme-primar
 background-position:center;background-size:12px 2px,2px 12px;background-repeat:no-repeat;line-height:0;transform:none}:is(#app,:is(#modalBody,.qb-body)) :is(.quick-create:not(.create-panel),
 .week-settings,.session-date-tools,.backup-hub details)[open]>summary::after,:is(#app,:is(#modalBody,.qb-body)) .course-policy-section[open]>summary::before{background-size:12px
 2px,0 0}#app .create-panel>summary::after{content:none!important;display:none}}@media screen and (hover:hover){:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,
-#mobileBar,#pwaWelcome) button.ui-button-flat[data-ui-tone]:not(.ui-tab):not(.grade-clear):not(:disabled):hover{background:color-mix(in srgb,var(--button-soft) 86%,var(--button-ink))!important;
-border-color:var(--button-ink)!important}:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome) button.ui-button-flat[data-ui-variant=solid]:not(.ui-tab):not(:disabled):hover{
+#mobileBar,#pwaWelcome) button.ui-button-flat[data-ui-tone]:not([data-ui-variant=solid]):not(.ui-tab):not(.grade-clear):not([data-copy-state=done]):not(:disabled):hover{
+background:var( --button-soft-hover, color-mix(in srgb, var(--button-soft) 86%, var(--button-ink)) )!important;color:var( --button-soft-hover-ink, color-mix(in srgb,
+var(--button-ink) 80%, #000) )!important;border-color:var(--button-ink)!important}:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome) button.ui-button-flat[data-ui-variant=solid]:not(.ui-tab):not(.grade-clear):not([data-copy-state=done]):not(:disabled):hover{
 background:var(--button-hover)!important;border-color:var(--button-hover)!important}}@media(prefers-reduced-motion:reduce){.ui-button{transition:none!important}}
 @media screen{:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#pwaWelcome) button.ui-button-flat[data-copy-state=done],:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#pwaWelcome)
 button.ui-button-flat[data-ui-tone][data-ui-variant][data-copy-state=done]{color:var(--status-success)!important;background:var(--status-success-soft)!important;

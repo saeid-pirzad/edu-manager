@@ -9,7 +9,21 @@ const { main } = require("./data-integrity.cjs");
 function inspectHeaderFocus() {
   const element = document.activeElement,
     style = getComputedStyle(element),
-    channels = (color) => color.match(/[\d.]+/g).map(Number),
+    channels = (color) => {
+      const srgb = color.match(/^color\(srgb\s+([^)]+)\)$/),
+        match = srgb || color.match(/^rgba?\(([^)]+)\)$/);
+      if (!match) return null;
+      const parts = match[1]
+        .split(/[\s,/]+/)
+        .filter(Boolean)
+        .map(Number);
+      return parts.length >= 3 && parts.every(Number.isFinite)
+        ? [
+            ...parts.slice(0, 3).map((value) => value * (srgb ? 255 : 1)),
+            parts[3] ?? 1,
+          ]
+        : null;
+    },
     luminance = (color) =>
       color
         .slice(0, 3)
@@ -24,18 +38,39 @@ function inspectHeaderFocus() {
             sum + channel * [0.2126, 0.7152, 0.0722][index],
           0,
         );
-  const ancestors = [];
-  for (let ancestor = element; ancestor; ancestor = ancestor.parentElement)
+  const outlineOffset = parseFloat(style.outlineOffset),
+    outside = Number.isFinite(outlineOffset) && outlineOffset >= 0,
+    popup = !!element.closest(".workspace-tool-actions"),
+    ancestors = [];
+  // An outside ring is painted over the surrounding surface, not the button
+  // fill. Tools has a pale summary on dark navigation, but a white popup.
+  for (
+    let ancestor = outside ? element.parentElement : element;
+    ancestor;
+    ancestor = ancestor.parentElement
+  )
     ancestors.unshift(ancestor);
-  let background = [255, 255, 255];
+  let background = [255, 255, 255],
+    backgroundKnown = Number.isFinite(outlineOffset),
+    backgroundImage = false;
   for (const ancestor of ancestors) {
-    const color = channels(getComputedStyle(ancestor).backgroundColor),
-      alpha = color[3] ?? 1;
+    const paint = getComputedStyle(ancestor),
+      color = channels(paint.backgroundColor);
+    if (!color) {
+      backgroundKnown = false;
+      continue;
+    }
+    const alpha = color[3] ?? 1;
     background = background.map(
       (channel, index) => channel * (1 - alpha) + color[index] * alpha,
     );
+    if (alpha === 1) backgroundImage = false;
+    if (paint.backgroundImage !== "none") backgroundImage = true;
+    if (paint.opacity !== "1") backgroundKnown = false;
   }
-  const first = luminance(channels(style.outlineColor)),
+  backgroundKnown &&= !backgroundImage && style.opacity === "1";
+  const outline = channels(style.outlineColor),
+    first = outline && luminance(outline),
     second = luminance(background);
   return {
     focused: !!element.closest(".topbar"),
@@ -43,9 +78,16 @@ function inspectHeaderFocus() {
     outlineWidth: style.outlineWidth,
     outlineStyle: style.outlineStyle,
     outlineColor: style.outlineColor,
+    outlineOffset: style.outlineOffset,
+    expectedOutlineColor: popup ? "rgb(195, 68, 67)" : "rgb(255, 245, 222)",
+    surface: popup ? "tool-popup" : "navigation",
+    backgroundSource: outside ? "ancestors" : "element",
+    backgroundKnown,
     background,
     contrast:
-      (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05),
+      backgroundKnown && outline
+        ? (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
+        : null,
   };
 }
 
@@ -543,8 +585,9 @@ async function run({ cdp, evaluate, cases, delay }) {
         parseFloat(keyboard.outlineWidth) >= 2 &&
         keyboard.outlineStyle !== "none" &&
         (!escapedFocus.focusVisible ||
-          (escapedFocus.contrast >= 3 &&
-            escapedFocus.outlineColor === "rgb(255, 245, 222)")),
+          (escapedFocus.backgroundKnown &&
+            escapedFocus.contrast >= 3 &&
+            escapedFocus.outlineColor === escapedFocus.expectedOutlineColor)),
       { ...keyboard, ring: escapedFocus },
     );
     if (!touch && [390, 1280].includes(width)) {
@@ -562,7 +605,8 @@ async function run({ cdp, evaluate, cases, delay }) {
           settingsFocus.focusVisible &&
           parseFloat(settingsFocus.outlineWidth) >= 2 &&
           settingsFocus.outlineStyle !== "none" &&
-          settingsFocus.outlineColor === "rgb(255, 245, 222)" &&
+          settingsFocus.outlineColor === settingsFocus.expectedOutlineColor &&
+          settingsFocus.backgroundKnown &&
           settingsFocus.contrast >= 3,
         settingsFocus,
       );
@@ -596,7 +640,9 @@ async function run({ cdp, evaluate, cases, delay }) {
           (!returnedFocus.focusVisible ||
             (parseFloat(returnedFocus.outlineWidth) >= 2 &&
               returnedFocus.outlineStyle !== "none" &&
-              returnedFocus.outlineColor === "rgb(255, 245, 222)" &&
+              returnedFocus.outlineColor ===
+                returnedFocus.expectedOutlineColor &&
+              returnedFocus.backgroundKnown &&
               returnedFocus.contrast >= 3)),
         { ...restored, ring: returnedFocus },
       );

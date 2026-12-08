@@ -1,4 +1,4 @@
-/* Warm neutral bell-number badges. */
+/* Weekly action roles: blue opens sessions, plum edits, coral saves. */
 @media screen {
   #app .week-settings .week-working-days label:has(input:checked) {
     background: var(--theme-primary-soft);
@@ -14,30 +14,42 @@
   #app
     .week-settings
     .week-period-controls
-    button[data-legacy-click="schedule-timetable:6"],
-  #app .week-settings-access > button {
-    --button-ink: var(--theme-secondary);
-    --button-soft: var(--theme-secondary-soft);
-    --button-line: var(--theme-secondary-line);
-    background: var(--theme-secondary-soft) !important;
-    color: var(--theme-secondary) !important;
-    border-color: var(--theme-secondary-line) !important;
+    button[data-legacy-click="schedule-timetable:6"] {
+    --button-ink: var(--theme-ink);
+    --button-fill: var(--theme-nav);
+    --button-hover: var(--theme-nav-hover);
+    --button-soft: var(--theme-surface-muted);
+    --button-line: var(--theme-line);
+    background: var(--button-soft) !important;
+    color: var(--button-ink) !important;
+    border-color: var(--button-line) !important;
   }
   #app
     .week-settings
     .week-period-controls
-    button[data-legacy-click="schedule-timetable:7"] {
-    --button-ink: var(--theme-primary);
-    --button-soft: var(--theme-primary-soft);
-    --button-line: var(--theme-primary-line);
-    background: var(--theme-primary-soft) !important;
-    color: var(--theme-primary) !important;
-    border-color: var(--theme-primary-line) !important;
+    button[data-legacy-click="schedule-timetable:7"],
+  #app .week-settings-access > button {
+    --button-ink: var(--theme-secondary);
+    --button-fill: var(--theme-secondary);
+    --button-hover: var(--theme-secondary-hover);
+    --button-soft: var(--theme-secondary-soft);
+    --button-line: var(--theme-secondary-line);
+    background: var(--button-soft) !important;
+    color: var(--button-ink) !important;
+    border-color: var(--button-line) !important;
   }
-  #app .week-settings[data-edit-mode="edit"] .week-settings-access > button {
-    background: var(--theme-primary-soft) !important;
-    color: var(--theme-primary) !important;
-    border-color: var(--theme-primary-line) !important;
+  #app
+    .week-settings
+    .week-period-controls
+    button[data-legacy-click="schedule-timetable:7"]:not(:disabled):hover,
+  #app .week-settings-access > button:not(:disabled):hover {
+    --button-ink: var(--theme-secondary-hover);
+    background: color-mix(
+      in srgb,
+      var(--button-soft) 86%,
+      var(--button-ink)
+    ) !important;
+    border-color: var(--button-ink) !important;
   }
   #app .week-settings .week-start-date > button {
     --button-ink: var(--theme-primary);
@@ -51,6 +63,14 @@
   }
   #app .week-settings .week-start-date > button:not(:disabled):hover {
     background: var(--theme-primary-hover) !important;
+    border-color: var(--theme-primary-hover) !important;
+  }
+  #app .week-settings button:focus-visible {
+    outline: 2px solid var(--button-ink, var(--theme-secondary));
+    outline-offset: 3px;
+  }
+  #app .week-settings button :is(svg, .control-icon) {
+    color: inherit;
   }
   #app .week-settings .week-start-date .shamsi-display {
     color: var(--theme-muted);
@@ -60,7 +80,7 @@
     .week-settings
     :is(.week-settings-days, .week-settings-periods)
     .week-setting-icon {
-    color: var(--theme-primary);
+    color: var(--theme-secondary);
   }
   #app .week-settings .week-settings-origin .week-setting-icon {
     color: var(--action-share-ink);

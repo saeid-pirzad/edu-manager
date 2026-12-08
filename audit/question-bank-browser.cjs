@@ -2,6 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { main } = require("./data-integrity.cjs");
+const { settleThemePaint } = require("./theme-browser.cjs");
 
 function inspectReportShell() {
   const page = document.querySelector(".qb-page"),
@@ -1210,7 +1211,13 @@ main({
           await evaluate("(" + inspectReportShell.toString() + ")()"),
         );
         if (view === "questions") {
-          const parity = await evaluate(`(()=>{
+          await cdp("Input.dispatchMouseEvent", {
+            type: "mouseMoved",
+            x: 0,
+            y: 0,
+            buttons: 0,
+          });
+          const parity = await evaluate(`(async()=>{
               const host=document.createElement('div');host.className='session-workspace';host.inert=true;host.setAttribute('aria-hidden','true');host.style.cssText='position:fixed;left:-10000px;top:0;width:500px;pointer-events:none';
               host.innerHTML='<nav class="session-mode-picker"><button aria-pressed="true">حضور و غیاب</button><button aria-pressed="false">فعالیت</button></nav><div class="att-row"><span class="att-name">هنرجو</span></div><label class="session-attendance-search">جست‌وجو<input type="search"></label>';
               document.querySelector('.qb-body').append(host);
@@ -1218,13 +1225,17 @@ main({
               document.getElementById('modalBody').append(actualSession);
               try {
                 const schedule=document.createElement('nav');schedule.className='week-day-picker';schedule.innerHTML='<button aria-pressed="true">1</button><button aria-pressed="false">2</button>';host.append(schedule);
+                // Production enhances new groups in a MutationObserver/rAF
+                // pass; compare their final shared paint, not the pre-enhancement frame.
+                await (${settleThemePaint.toString()})();
+                const decorated=[document.querySelector('.qb-tabs'),schedule,host.querySelector('.session-mode-picker'),actualSession.querySelector('.session-mode-picker')].every(group=>group.classList.contains('ui-tabs')&&[...group.children].every(button=>button.classList.contains('ui-tab')));
                 const differences=[];
                 const same=(a,b,props)=>{const x=getComputedStyle(a),y=getComputedStyle(b);for(const p of props)if(x[p]!==y[p])differences.push({element:a.className,property:p,bank:x[p],attendance:y[p]});return props.every(p=>x[p]===y[p]);};
                 const palette=same(document.querySelector('.qb-tabs'),schedule,['backgroundColor','borderTopWidth','borderRadius','boxShadow',...(innerWidth>700?['paddingTop']:[])])&&same(document.querySelector('.qb-tabs [aria-pressed=true]'),schedule.querySelector('[aria-pressed=true]'),['backgroundColor','color','borderRadius','boxShadow',...(innerWidth>700?['fontSize','lineHeight']:[])])&&same(document.querySelector('.qb-tabs [aria-pressed=false]'),schedule.querySelector('[aria-pressed=false]'),['backgroundColor','color','borderRadius','boxShadow',...(innerWidth>700?['fontSize','lineHeight']:[])]);
                 const cards=same(document.querySelector('.qb-question-library'),host.querySelector('.att-row'),['backgroundColor','borderTopColor','borderRadius']);
                 // Compact mobile controls keep the palette and readable editable text.
                 const mobile=innerWidth>700||same(document.querySelector('.qb-filters input'),host.querySelector('input'),['fontSize']);
-                return {pass:palette&&cards&&mobile,differences};
+                return {pass:decorated&&palette&&cards&&mobile,decorated,differences};
               } finally {host.remove();actualSession.remove();}
             })()`);
           if (!parity.pass)
@@ -1238,13 +1249,21 @@ main({
             parity.pass,
           );
         }
-        if (view === "questions")
+        if (view === "questions") {
+          const compact = await evaluate(
+            `(()=>{if(innerWidth>700)return {pass:true};const toolbar=document.querySelector('.qb-toolbar'),picker=document.querySelector('.qb-section-picker'),buttons=[...document.querySelectorAll('.qb-context-action')],toolbarHeight=toolbar.getBoundingClientRect().height,pickerHeight=picker.getBoundingClientRect().height,rowBottom=document.querySelector('.qb-question-row').getBoundingClientRect().bottom,bodyBottom=document.querySelector('.qb-body').getBoundingClientRect().bottom,controls=buttons.map(b=>({label:b.getAttribute('aria-label'),title:b.title,icon:!!b.querySelector('svg'),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})),ordered=(document.querySelector('.qb-question-entry').compareDocumentPosition(document.querySelector('.qb-question-controls'))&Node.DOCUMENT_POSITION_FOLLOWING)!==0;return {pass:toolbarHeight<=84&&pickerHeight<=105&&buttons.length===2&&controls.every(b=>b.label===b.title&&b.icon&&b.width===36&&b.height===36)&&rowBottom<=bodyBottom&&ordered,observed:{toolbarHeight,pickerHeight,controls,rowBottom,bodyBottom,ordered}};})()`,
+          );
+          if (!compact.pass)
+            console.log(
+              "Compact context controls",
+              width,
+              JSON.stringify(compact.observed),
+            );
           check(
             `mobile context controls are compact and accessible ${width}`,
-            await evaluate(
-              `(()=>{if(innerWidth>700)return true;const toolbar=document.querySelector('.qb-toolbar'),picker=document.querySelector('.qb-section-picker'),buttons=[...document.querySelectorAll('.qb-context-action')];return toolbar.getBoundingClientRect().height<=84&&picker.getBoundingClientRect().height<=105&&buttons.length===2&&buttons.every(b=>b.getAttribute('aria-label')===b.title&&!!b.querySelector('svg')&&b.getBoundingClientRect().width===36&&b.getBoundingClientRect().height===36)&&document.querySelector('.qb-question-row').getBoundingClientRect().bottom<=document.querySelector('.qb-body').getBoundingClientRect().bottom&&(document.querySelector('.qb-question-entry').compareDocumentPosition(document.querySelector('.qb-question-controls'))&Node.DOCUMENT_POSITION_FOLLOWING)!==0;})()`,
-            ),
+            compact.pass,
           );
+        }
         if (view === "questions") {
           const alignment = await evaluate(
             `['.qb-toolbar','.qb-section-picker'].map(selector=>{const row=document.querySelector(selector),s=row.querySelector('select').getBoundingClientRect();return {selector,select:{height:s.height,bottom:s.bottom},buttons:[...row.querySelectorAll('.qb-course-actions')].map(b=>{const r=b.getBoundingClientRect();return {height:r.height,bottom:r.bottom,text:b.textContent};})};})`,
@@ -1575,11 +1594,18 @@ main({
           `(()=>{const tabs=[...document.querySelectorAll('.qb-tabs button')];return tabs.length===3&&!tabs.some(button=>button.textContent==='پشتیبان')&&!document.querySelector('.qb-page .qb-backup');})()`,
         ),
       );
+      const archiveActions = await evaluate(
+        `(()=>{const cards=[...document.querySelectorAll('.qb-exam-card')],observed=cards.map(card=>({title:card.querySelector('h3').textContent,actions:[...card.querySelectorAll('.qb-exam-actions button')].map(button=>({text:button.textContent,label:button.getAttribute('aria-label'),height:button.getBoundingClientRect().height,client:button.clientWidth,scroll:button.scrollWidth}))}));return {pass:cards.length>0&&observed.every(card=>card.actions.length===3&&card.actions[1].text==='چاپ'&&card.actions[1].label.includes('PDF')&&card.actions[2].label.includes(card.title)&&card.actions.every(button=>Math.abs(button.height-(innerWidth<=700?40:44))<0.5&&button.scroll<=button.client+1)),observed};})()`,
+      );
+      if (!archiveActions.pass)
+        console.log(
+          "Archive action geometry",
+          width,
+          JSON.stringify(archiveActions.observed),
+        );
       check(
         `archive cards expose compact view print and named delete actions ${width}`,
-        await evaluate(
-          `(()=>{const cards=[...document.querySelectorAll('.qb-exam-card')];return cards.length>0&&cards.every(card=>{const actions=[...card.querySelectorAll('.qb-exam-actions button')];return actions.length===3&&actions[1].textContent==='چاپ'&&actions[1].getAttribute('aria-label').includes('PDF')&&actions[2].getAttribute('aria-label').includes(card.querySelector('h3').textContent)&&actions.every(b=>Math.abs(b.getBoundingClientRect().height-(innerWidth<=700?40:44))<0.5&&b.scrollWidth<=b.clientWidth+1);});})()`,
-        ),
+        archiveActions.pass,
       );
       check(
         `archive course filter uses saved exam course names ${width}`,

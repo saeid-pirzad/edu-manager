@@ -81,7 +81,7 @@ function fixture(saved = new Map()) {
       },
       async assertReportSnapshot() {},
       annualGradeRows: () => [],
-      periodicKarnamehHtml: () => "",
+      createPeriodicKarnamehView: () => null,
       annualTechnicalRows: () => [],
       listAnnualReportPeriods: async () => [],
     },

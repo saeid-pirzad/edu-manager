@@ -226,6 +226,18 @@ function isVisibleThemeElement(element) {
 // contrast evidence. Actual text nodes avoid counting hidden decorative icons.
 function inspectTheme(isVisibleThemeElement) {
   const parse = (value) => {
+    // Chromium serializes color-mix() results as color(srgb ...), including
+    // the shared production hover colors. Preserve their fractional channels.
+    const srgb = value.match(/^color\(srgb\s+([^)]+)\)$/);
+    if (srgb) {
+      const parts = srgb[1]
+        .split(/[\s/]+/)
+        .filter(Boolean)
+        .map(Number);
+      return parts.length >= 3 && parts.every(Number.isFinite)
+        ? [...parts.slice(0, 3).map((channel) => channel * 255), parts[3] ?? 1]
+        : null;
+    }
     const match = value.match(/^rgba?\(([^)]+)\)$/);
     if (!match) return null;
     const parts = match[1]
@@ -851,6 +863,353 @@ async function auditWelcomeStorageStatus({
   return screenshots;
 }
 
+// Dispatch native pointer/keyboard input against the settled production cascade.
+// A forced pseudo class would miss pointer targeting, focus traversal and the
+// solid/soft hover selector regression that only appears during interaction.
+async function auditInteractiveThemeControls({
+  cdp,
+  evaluate,
+  cases,
+  directory,
+}) {
+  let screenshots = 0;
+  const paint = () => evaluate("(" + settleThemePaint.toString() + ")()");
+  const pointer = (x = 0, y = 0) =>
+    cdp("Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      x,
+      y,
+      buttons: 0,
+    });
+  const sample = async (selector) => {
+    const control = await evaluate(`((selector)=>{
+      const element=document.querySelector(selector),style=getComputedStyle(element),box=element.getBoundingClientRect(),dialog=element.closest('.modal-dialog'),body=element.closest('#modalBody');
+      const label=element.querySelector('.ui-button-label')?.textContent.trim()||[...element.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>node.textContent).join('').trim()||element.innerText.trim();
+      return {label,color:style.color,background:style.backgroundColor,tone:element.dataset.uiTone,variant:element.dataset.uiVariant,hovered:element.matches(':hover'),focused:document.activeElement===element,focusVisible:element.matches(':focus-visible'),outline:{color:style.outlineColor,width:style.outlineWidth,style:style.outlineStyle},fits:box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight&&box.height>=44&&element.scrollWidth<=element.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1&&(!body||body.scrollWidth<=body.clientWidth+1)&&(!dialog||(dialog.getBoundingClientRect().left>=0&&dialog.getBoundingClientRect().right<=innerWidth)),hoverCapable:matchMedia('(hover: hover)').matches};
+    })(${JSON.stringify(selector)})`);
+    const inspected = await evaluate(
+      "(" +
+        inspectTheme.toString() +
+        ")(" +
+        isVisibleThemeElement.toString() +
+        ")",
+    );
+    return {
+      ...control,
+      text: inspected.samples.filter((item) => item.text === control.label),
+    };
+  };
+  const readable = (control) =>
+    control.fits &&
+    control.text.length > 0 &&
+    control.text.every((item) => item.minimum === 4.5 && item.ratio >= 4.5);
+  const hover = async (selector) => {
+    const center = await evaluate(`((selector)=>{
+      const element=document.querySelector(selector);element.scrollIntoView({block:'center',inline:'nearest'});const box=element.getBoundingClientRect();return {x:box.left+box.width/2,y:box.top+box.height/2};
+    })(${JSON.stringify(selector)})`);
+    await pointer(center.x, center.y);
+    await paint();
+    return sample(selector);
+  };
+  const record = (id, name, pass, observed) =>
+    cases.push({ id, name, pass: !!pass, observed });
+  const screenshot = async (name) => {
+    const shot = await cdp("Page.captureScreenshot", {
+      format: "png",
+      captureBeyondViewport: false,
+    });
+    fs.writeFileSync(
+      path.join(directory, name + ".png"),
+      Buffer.from(shot.data, "base64"),
+    );
+    screenshots++;
+  };
+  for (const width of [390, 1280]) {
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await pointer();
+    await evaluate(
+      "closeModal();goSchools();document.querySelector('.entity-quick-create').open=true",
+    );
+    await paint();
+    const primarySelector = '.entity-quick-create button[type="submit"]';
+    await evaluate(
+      `document.querySelector(${JSON.stringify(primarySelector)}).scrollIntoView({block:'center'})`,
+    );
+    const primary = await sample(primarySelector),
+      primaryHover = await hover(primarySelector);
+    record(
+      "THEME_SOLID_PRIMARY_HOVER_" + width,
+      "A native hovered solid primary action keeps white text and AA contrast at " +
+        width +
+        "px",
+      [primary, primaryHover].every(readable) &&
+        ["create", "save"].includes(primary.tone) &&
+        primary.variant === "solid" &&
+        primaryHover.hoverCapable &&
+        primaryHover.hovered &&
+        primary.color === "rgb(255, 255, 255)" &&
+        primaryHover.color === primary.color &&
+        primaryHover.background !== primary.background,
+      { normal: primary, hover: primaryHover },
+    );
+
+    // Exercise shared selectors directly as well as the real form above.
+    // These controls use production classes/tokens and never write fixture data.
+    const matrix = [
+      ["primary", "save"],
+      ["secondary", "edit"],
+      ["share", "share"],
+    ].flatMap(([family, tone]) =>
+      ["soft", "solid"].map((variant) => ({ family, tone, variant })),
+    );
+    await evaluate(`((matrix)=>{
+      const section=document.createElement('section');section.id='themeInteractionMatrix';section.setAttribute('aria-label','Synthetic shared button acceptance');
+      for(const {family,tone,variant} of matrix){const button=document.createElement('button');button.type='button';button.className='ui-button ui-button-flat';button.dataset.uiTone=tone;button.dataset.uiVariant=variant;button.dataset.themeAudit=family+'-'+variant;button.textContent='Shared '+family+' '+variant;section.append(button);}
+      document.getElementById('app').append(section);
+    })(${JSON.stringify(matrix)})`);
+    for (const { family, variant } of matrix) {
+      const selector = `[data-theme-audit="${family}-${variant}"]`;
+      await pointer();
+      await evaluate(
+        `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center'})`,
+      );
+      await paint();
+      const normal = await sample(selector),
+        hovered = await hover(selector);
+      record(
+        `THEME_SHARED_HOVER_${family}_${variant}_${width}`,
+        `The shared ${family} ${variant} action preserves AA text during native hover at ${width}px`,
+        readable(normal) &&
+          readable(hovered) &&
+          require("./button-controls-browser.cjs").approvedButtonColors({
+            ...normal,
+            colorRole: "action",
+          }) &&
+          hovered.hoverCapable &&
+          hovered.hovered &&
+          hovered.background !== normal.background &&
+          (variant === "solid"
+            ? hovered.color === "rgb(255, 255, 255)"
+            : hovered.color !== normal.color),
+        { normal, hover: hovered },
+      );
+      if (family === "share") {
+        await pointer();
+        await evaluate(
+          `document.querySelector(${JSON.stringify(selector)}).dataset.copyState='done'`,
+        );
+        await paint();
+        const done = await sample(selector),
+          doneHover = await hover(selector);
+        record(
+          `THEME_COPY_DONE_HOVER_${variant}_${width}`,
+          `Completed copy feedback retains its readable success state during native ${variant} hover at ${width}px`,
+          readable(done) &&
+            readable(doneHover) &&
+            doneHover.hovered &&
+            done.color === "rgb(22, 101, 52)" &&
+            done.background === "rgb(237, 247, 239)" &&
+            doneHover.color === done.color &&
+            doneHover.background === done.background,
+          { done, hover: doneHover },
+        );
+      }
+    }
+    await evaluate(
+      "document.getElementById('themeInteractionMatrix').remove()",
+    );
+
+    await pointer();
+    await evaluate(
+      "(async()=>{closeModal();goSchool('theme_school');goClass('theme_class');await EduV24.openEntityEditor('class','theme_class','theme_school');document.querySelector('.record-editor[data-record-kind=class] [data-record-enable-edit]').scrollIntoView({block:'center'})})()",
+    );
+    await paint();
+    const classEditSelector =
+        '.record-editor[data-record-kind="class"] [data-record-enable-edit]',
+      classEdit = await sample(classEditSelector),
+      classEditHover = await hover(classEditSelector);
+    record(
+      "THEME_CLASS_EDIT_ACCESS_HOVER_" + width,
+      "The class edit access action retains its solid primary colors and AA text during native hover at " +
+        width +
+        "px",
+      readable(classEdit) &&
+        readable(classEditHover) &&
+        classEdit.variant === "soft" &&
+        classEdit.color === "rgb(255, 255, 255)" &&
+        classEdit.background === "rgb(195, 68, 67)" &&
+        classEditHover.hovered &&
+        classEditHover.color === classEdit.color &&
+        classEditHover.background === "rgb(158, 48, 56)",
+      { normal: classEdit, hover: classEditHover },
+    );
+
+    await pointer();
+    await evaluate(
+      "closeModal();goSchools();document.querySelector('.schools-about').click();document.querySelector('.about-project-link').scrollIntoView({block:'center'})",
+    );
+    await paint();
+    const aboutSelector = "#modalBody .about-project-link",
+      about = await sample(aboutSelector),
+      aboutHover = await hover(aboutSelector);
+    record(
+      "THEME_ABOUT_PROJECT_HOVER_" + width,
+      "The About project link remains readable and fits during native mouse hover at " +
+        width +
+        "px",
+      readable(about) &&
+        readable(aboutHover) &&
+        aboutHover.hovered &&
+        aboutHover.color === "rgb(48, 44, 55)" &&
+        aboutHover.background === "rgb(237, 195, 192)",
+      { normal: about, hover: aboutHover },
+    );
+    await screenshot("about-project-hover-" + width);
+    await pointer();
+    for (let tabs = 0; tabs < 16; tabs++) {
+      if (
+        await evaluate(
+          "document.activeElement===document.querySelector('.about-project-link')",
+        )
+      )
+        break;
+      for (const type of ["keyDown", "keyUp"])
+        await cdp("Input.dispatchKeyEvent", {
+          type,
+          key: "Tab",
+          code: "Tab",
+          windowsVirtualKeyCode: 9,
+          nativeVirtualKeyCode: 9,
+        });
+    }
+    await paint();
+    const aboutFocus = await sample(aboutSelector);
+    record(
+      "THEME_ABOUT_PROJECT_KEYBOARD_" + width,
+      "Keyboard Tab reaches the About project link with a visible focus ring and AA text at " +
+        width +
+        "px",
+      readable(aboutFocus) &&
+        aboutFocus.focused &&
+        aboutFocus.focusVisible &&
+        !aboutFocus.hovered &&
+        parseFloat(aboutFocus.outline.width) >= 2 &&
+        aboutFocus.outline.style !== "none",
+      aboutFocus,
+    );
+    await screenshot("about-project-keyboard-" + width);
+
+    await pointer();
+    await evaluate(
+      "closeModal();state.scheduleDay=db.activeDays[0];goMaster();document.querySelector('.week-slot-actions').scrollIntoView({block:'center'})",
+    );
+    await paint();
+    const openSelector =
+        '.week-slot-actions [data-legacy-click="schedule-timetable:0"]',
+      configureSelector =
+        '.week-slot-actions [data-legacy-click="schedule-timetable:17"]',
+      open = await sample(openSelector),
+      configure = await sample(configureSelector),
+      openHover = await hover(openSelector),
+      configureHover = await hover(configureSelector);
+    record(
+      "THEME_WEEKLY_ACTION_ROLES_" + width,
+      "Weekly session and configure actions have distinct blue and plum roles with AA text at " +
+        width +
+        "px",
+      [open, configure, openHover, configureHover].every(readable) &&
+        open.color === "rgb(255, 255, 255)" &&
+        open.background === "rgb(63, 98, 165)" &&
+        configure.color === "rgb(112, 87, 155)" &&
+        configure.background === "rgb(243, 239, 250)" &&
+        openHover.hovered &&
+        configureHover.hovered &&
+        openHover.background !== configureHover.background &&
+        openHover.background !== open.background &&
+        configureHover.background !== configure.background,
+      { open, configure, openHover, configureHover },
+    );
+    await screenshot("weekly-action-hover-" + width);
+  }
+  for (const width of [390, 768, 1280]) {
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      width,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await pointer();
+    await evaluate("closeModal();goMaster();window.scrollTo(0,0)");
+    await paint();
+    // The filter sits on a two-stop gradient. Bound every possible background
+    // channel instead of treating its unmeasured pixels as contrast evidence.
+    const filter = await evaluate(`(()=>{
+      const field=document.querySelector('.week-filter select'),style=getComputedStyle(field),box=field.getBoundingClientRect();let image=null,valid=true;
+      for(let node=field.parentElement;node;node=node.parentElement){const outer=getComputedStyle(node);valid&&=outer.opacity==='1'&&outer.backgroundBlendMode==='normal';if(outer.backgroundImage!=='none'){image=outer.backgroundImage;break;}valid&&=outer.backgroundColor==='rgba(0, 0, 0, 0)';}
+      return {image,valid,border:style.borderTopColor,width:style.borderTopWidth,geometry:{box:box.toJSON(),scrollWidth:field.scrollWidth,clientWidth:field.clientWidth,documentWidth:document.documentElement.scrollWidth},fits:box.left>=0&&box.right<=innerWidth&&box.height>=(innerWidth<=700?36:44)&&field.scrollWidth<=field.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1};
+    })()`);
+    const stops = filter.image?.match(/rgb\([\d.,\s]+\)/g) || [],
+      simpleGradient =
+        stops.length === 2 &&
+        /^linear-gradient\([-\d.]+deg, @, @\)$/.test(
+          filter.image.replace(/rgb\([\d.,\s]+\)/g, "@"),
+        ),
+      parseRGB = (color) => (color.match(/[\d.]+/g) || []).map(Number),
+      luminance = (color) =>
+        color
+          .map((channel) => channel / 255)
+          .map((channel) =>
+            channel <= 0.04045
+              ? channel / 12.92
+              : ((channel + 0.055) / 1.055) ** 2.4,
+          )
+          .reduce(
+            (sum, value, index) =>
+              sum + value * [0.2126, 0.7152, 0.0722][index],
+            0,
+          );
+    let outlineRatio = null;
+    if (filter.valid && simpleGradient && /^rgb\(/.test(filter.border)) {
+      const colors = stops.map(parseRGB),
+        bounds = [Math.min, Math.max].map((bound) =>
+          luminance(
+            [0, 1, 2].map((i) => bound(...colors.map((rgb) => rgb[i]))),
+          ),
+        ),
+        ink = luminance(parseRGB(filter.border));
+      outlineRatio =
+        ink >= bounds[0] && ink <= bounds[1]
+          ? 1
+          : Math.min(
+              ...bounds.map(
+                (background) =>
+                  (Math.max(ink, background) + 0.05) /
+                  (Math.min(ink, background) + 0.05),
+              ),
+            );
+    }
+    record(
+      "THEME_WEEKLY_FILTER_OUTLINE_" + width,
+      "The weekly filter outline exceeds 3:1 across its entire measured gradient at " +
+        width +
+        "px",
+      filter.fits &&
+        outlineRatio !== null &&
+        outlineRatio >= 3 &&
+        parseFloat(filter.width) >= 1,
+      { ...filter, minimumRatio: outlineRatio },
+    );
+  }
+  await pointer();
+  await evaluate("closeModal();goSchools()");
+  return screenshots;
+}
+
 async function run({ cdp, evaluate, cases, delay }) {
   const baseline = process.argv.includes("--baseline");
   const directory = fs.mkdtempSync(
@@ -881,6 +1240,14 @@ async function run({ cdp, evaluate, cases, delay }) {
         cases,
         directory,
         delay,
+      });
+  const interactiveScreenshots = baseline
+    ? 0
+    : await auditInteractiveThemeControls({
+        cdp,
+        evaluate,
+        cases,
+        directory,
       });
   const views = [
     [
@@ -1226,10 +1593,17 @@ async function run({ cdp, evaluate, cases, delay }) {
       ? "Old release comparison screenshots recorded"
       : "Product theme screenshots recorded",
     fs.readdirSync(directory).filter((name) => name.endsWith(".png")).length ===
-      views.length * 3 + (baseline ? 0 : 1) + storageScreenshots,
+      views.length * 3 +
+        (baseline ? 0 : 1) +
+        storageScreenshots +
+        interactiveScreenshots,
     {
       directory,
-      screenshots: views.length * 3 + (baseline ? 0 : 1) + storageScreenshots,
+      screenshots:
+        views.length * 3 +
+        (baseline ? 0 : 1) +
+        storageScreenshots +
+        interactiveScreenshots,
       baseline,
     },
   );

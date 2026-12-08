@@ -93,3 +93,36 @@ test("backup color roles use exact approved product colors without weakening ord
     true,
   );
 });
+
+test("weekly semantic colors are exact and do not change unrelated tone contracts", () => {
+  const configure = {
+    tone: "create",
+    variant: "soft",
+    colorRole: "weekly-configure",
+    color: "rgb(112, 87, 155)",
+    background: "rgb(243, 239, 250)",
+  };
+  assert.equal(approvedButtonColors(configure), true);
+  assert.equal(
+    approvedButtonColors({ ...configure, colorRole: "action" }),
+    false,
+  );
+  assert.equal(
+    approvedButtonColors({ ...configure, color: "rgb(195, 68, 67)" }),
+    false,
+  );
+  const open = {
+    tone: "navigate",
+    variant: "solid",
+    colorRole: "weekly-open",
+    color: "rgb(255, 255, 255)",
+    background: "rgb(63, 98, 165)",
+  };
+  assert.equal(approvedButtonColors(open), true);
+  assert.equal(approvedButtonColors({ ...open, colorRole: "action" }), false);
+  assert.equal(
+    approvedButtonColors({ ...open, background: "rgb(112, 87, 155)" }),
+    false,
+  );
+  assert.equal(approvedButtonColors({ ...open, variant: "unexpected" }), false);
+});

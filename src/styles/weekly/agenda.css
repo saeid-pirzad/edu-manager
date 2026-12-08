@@ -192,23 +192,57 @@
     font-size: 12px;
   }
   #app .week-slot-actions button[data-legacy-click="schedule-timetable:0"] {
-    --button-ink: var(--theme-secondary);
-    --button-soft: var(--theme-secondary-soft);
-    --button-line: var(--theme-secondary-line);
-    background: var(--theme-secondary-soft) !important;
-    color: var(--theme-secondary) !important;
-    border: 1px solid var(--theme-secondary-line) !important;
+    --button-ink: var(--action-share-ink);
+    --button-fill: var(--action-share-fill);
+    --button-hover: var(--action-share-hover);
+    --button-soft: var(--action-share-soft);
+    --button-line: var(--action-share-line);
+    background: var(--button-fill) !important;
+    color: #fff !important;
+    border: 1px solid var(--button-fill) !important;
+    box-shadow: none;
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      box-shadow 150ms;
   }
   #app
     .week-slot-actions
     button[data-legacy-click="schedule-timetable:0"]:not(:disabled):hover {
-    background: var(--theme-secondary-line) !important;
-    border-color: var(--theme-secondary) !important;
+    background: var(--button-hover) !important;
+    border-color: var(--button-hover) !important;
   }
-  .week-slot-actions button.ghost {
-    background: var(--theme-surface-subtle, #fafafd);
-    color: var(--theme-muted, #6b6675);
-    border: 1px solid var(--theme-line, #dedce5);
+  #app .week-slot-actions button.ghost,
+  #app .week-slot :is(.week-add, [data-legacy-click="schedule-timetable:1"]) {
+    --button-ink: var(--theme-secondary);
+    --button-fill: var(--theme-secondary);
+    --button-hover: var(--theme-secondary-hover);
+    --button-soft: var(--theme-secondary-soft);
+    --button-line: var(--theme-secondary-line);
+    background: var(--button-soft) !important;
+    color: var(--button-ink) !important;
+    border: 1px solid var(--button-line) !important;
+  }
+  #app .week-slot-actions button.ghost:not(:disabled):hover,
+  #app
+    .week-slot
+    :is(.week-add, [data-legacy-click="schedule-timetable:1"]):not(
+      :disabled
+    ):hover {
+    --button-ink: var(--theme-secondary-hover);
+    background: color-mix(
+      in srgb,
+      var(--button-soft) 86%,
+      var(--button-ink)
+    ) !important;
+    border-color: var(--button-ink) !important;
+  }
+  #app .week-slot button:focus-visible {
+    outline: 2px solid var(--button-ink, var(--theme-focus));
+    outline-offset: 3px;
+  }
+  #app .week-slot button :is(svg, .control-icon) {
+    color: inherit;
   }
   .week-slot-list .week-slot.is-empty .week-slot-content,
   .week-slot-list .week-slot.is-other .week-slot-content {

@@ -555,7 +555,9 @@ function overviewV24(c, options = {}) {
 }
 
 const karnamehSnapshots = new WeakMap();
-function periodicKarnamehHtml(
+const periodicKarnamehViews = new WeakMap();
+const periodicKarnamehControllers = new WeakMap();
+function createPeriodicKarnamehView(
   parts,
   { schoolId, classId = "", student = null },
 ) {
@@ -569,7 +571,7 @@ function periodicKarnamehHtml(
     for (const c of part.data.schools.find((s) => s.id === schoolId)?.classes ||
       [])
       if (!classId || c.id === classId) classes.set(c.id, c);
-  let html = "";
+  const entries = [];
   for (const c of classes.values()) {
     assertAnnualLessonCompatibility(parts, schoolId, c.id);
     const merged = { ...c, lessons: karnamehLessons(parts, schoolId, c) };
@@ -585,21 +587,126 @@ function periodicKarnamehHtml(
     const selected = student ? [student] : [...people.values()];
     const school = ordered.at(-1)?.data.schools.find((s) => s.id === schoolId);
     for (const person of selected)
-      html += individualKarnameh(merged, {
-        parts,
+      entries.push({
+        classroom: merged,
         student: person,
-        schoolId,
         schoolName: school?.name || "",
-        embedded: true,
       });
   }
-  return html;
+  let index = 0;
+  let currentHtml = null;
+  const entryKey = (entry) =>
+    JSON.stringify([entry.classroom.id, entry.student.id]);
+  const renderEntry = (entry) =>
+    individualKarnameh(entry.classroom, {
+      parts,
+      student: entry.student,
+      schoolId,
+      schoolName: entry.schoolName,
+      embedded: true,
+    });
+  const sheetHtml = () => {
+    if (currentHtml === null)
+      currentHtml = entries[index] ? renderEntry(entries[index]) : "";
+    return currentHtml;
+  };
+  return {
+    count: entries.length,
+    get index() {
+      return index;
+    },
+    get selectionKey() {
+      return entries[index] ? entryKey(entries[index]) : "";
+    },
+    selectKey(key) {
+      return this.select(entries.findIndex((entry) => entryKey(entry) === key));
+    },
+    select(next) {
+      if (
+        !Number.isInteger(next) ||
+        next < 0 ||
+        next >= entries.length ||
+        next === index
+      )
+        return false;
+      index = next;
+      currentHtml = null;
+      return true;
+    },
+    sheetHtml,
+    html() {
+      if (!entries.length) return "";
+      return (
+        '<nav class="periodic-karnameh-pagination no-print" aria-label="انتخاب دانش‌آموز کارنامه"><button type="button" class="ghost" data-periodic-karnameh-nav="previous"' +
+        (index === 0 ? " disabled" : "") +
+        '>دانش‌آموز قبلی</button><span class="periodic-karnameh-position" role="status" aria-live="polite" aria-atomic="true">' +
+        karnamehSheetNumber(index + 1) +
+        " از " +
+        karnamehSheetNumber(entries.length) +
+        '</span><button type="button" class="ghost" data-periodic-karnameh-nav="next"' +
+        (index === entries.length - 1 ? " disabled" : "") +
+        '>دانش‌آموز بعدی</button></nav><div class="periodic-karnameh-sheet">' +
+        sheetHtml() +
+        "</div>"
+      );
+    },
+    renderAll() {
+      return entries.map(renderEntry).join("");
+    },
+  };
 }
-function initPeriodicKarnameh(out, context, validate) {
+function periodicKarnamehHtml(parts, filters) {
+  return createPeriodicKarnamehView(parts, filters).renderAll();
+}
+function initPeriodicKarnameh(out, context, validate, view = null) {
   if (!out?.isConnected || !validate()) return;
-  for (const report of out.querySelectorAll(".karnameh-student-sheet")) {
-    karnamehSnapshots.set(report, context);
-    initKarnamehStageControls(report, { schoolId: "", classId: "", validate });
+  const initializeSheets = () => {
+    for (const report of out.querySelectorAll(".karnameh-student-sheet")) {
+      karnamehSnapshots.set(report, context);
+      initKarnamehStageControls(report, {
+        schoolId: "",
+        classId: "",
+        validate,
+      });
+    }
+  };
+  initializeSheets();
+  periodicKarnamehControllers.get(out)?.abort();
+  if (!view) return;
+  const section = out.querySelector("details.periodic-karnameh"),
+    sheet = section?.querySelector(".periodic-karnameh-sheet"),
+    position = section?.querySelector(".periodic-karnameh-position"),
+    previous = section?.querySelector(
+      '[data-periodic-karnameh-nav="previous"]',
+    ),
+    next = section?.querySelector('[data-periodic-karnameh-nav="next"]');
+  if (!sheet || !position || !previous || !next) return;
+  const controller = new AbortController();
+  periodicKarnamehControllers.set(out, controller);
+  const current = () => out.isConnected && out.contains(section) && validate();
+  periodicKarnamehViews.set(section, { view, validate: current });
+  for (const [button, step] of [
+    [previous, -1],
+    [next, 1],
+  ]) {
+    button.addEventListener(
+      "click",
+      () => {
+        if (!current() || !view.select(view.index + step)) return;
+        sheet.innerHTML = view.sheetHtml();
+        position.textContent =
+          karnamehSheetNumber(view.index + 1) +
+          " از " +
+          karnamehSheetNumber(view.count);
+        previous.disabled = view.index === 0;
+        next.disabled = view.index === view.count - 1;
+        initializeSheets();
+        // Keep keyboard focus usable when the button just pressed becomes disabled.
+        if (button.disabled && document.activeElement === button)
+          (step > 0 ? previous : next).focus();
+      },
+      { signal: controller.signal },
+    );
   }
 }
 let karnamehRenderGeneration = 0;

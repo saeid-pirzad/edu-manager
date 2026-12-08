@@ -734,6 +734,8 @@
     --button-soft: var(--theme-primary);
     --button-ink: var(--theme-surface);
     --button-line: var(--theme-primary);
+    --button-soft-hover: var(--theme-primary-hover);
+    --button-soft-hover-ink: var(--theme-surface);
     display: inline-flex;
     align-items: center;
     justify-content: center;

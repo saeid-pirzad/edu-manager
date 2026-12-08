@@ -90,6 +90,7 @@
   }
   .about-project-link:hover {
     background: var(--theme-primary-line);
+    color: var(--theme-ink);
   }
   .about-contact-list {
     display: grid;

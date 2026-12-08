@@ -73,8 +73,17 @@ function syncReportActions() {
     .querySelectorAll("[data-deputy-copy]")
     .forEach((button) => (button.disabled = copyDisabled));
 }
-async function generate() {
+async function generate({ preserveGradeNavigation = false } = {}) {
   if (busy) return null;
+  const previousGrade =
+    preserveGradeNavigation && last?.gradeView && isPreparedCurrent(last)
+      ? {
+          key: last.gradeView?.selectionKey,
+          open: !!document.querySelector(
+            "#periodicReportOutput details.periodic-karnameh",
+          )?.open,
+        }
+      : null;
   busy = true;
   let input, signature, preparedNoteScope, preparedNoteVersion;
   syncReportActions();
@@ -194,23 +203,31 @@ async function generate() {
       await root.EduV24.assertReportSnapshot(gradeSnapshot.context);
     refreshPreparedInput();
     model.note = input.note;
-    const gradeHtml =
+    const gradeView =
       annual || model.audience === "parent"
-        ? root.EduV24.periodicKarnamehHtml(gradeSnapshot.parts, {
+        ? root.EduV24.createPeriodicKarnamehView(gradeSnapshot.parts, {
             schoolId: input.schoolId,
             classId: input.classId,
             student: model.audience === "parent" ? model.student : null,
           })
-        : "";
+        : null;
+    if (previousGrade?.key) gradeView?.selectKey(previousGrade.key);
     last = {
       signature: reportSignature(),
       context: gradeSnapshot.context,
       model,
-      gradeHtml,
+      gradeView,
+      get gradeHtml() {
+        return gradeView?.html() || "";
+      },
     };
     const out = document.getElementById("periodicReportOutput");
     if (out) {
-      out.innerHTML = documentHtml(model, gradeHtml);
+      out.innerHTML = documentHtml(model, last.gradeHtml);
+      if (previousGrade?.open) {
+        const grades = out.querySelector("details.periodic-karnameh");
+        if (grades) grades.open = true;
+      }
       initializeReportKarnameh(last);
     }
     return model;
@@ -228,5 +245,6 @@ function initializeReportKarnameh(prepared) {
     document.getElementById("periodicReportOutput"),
     prepared.context,
     () => isPreparedCurrent(prepared),
+    prepared.gradeView,
   );
 }

@@ -69,7 +69,11 @@ function preservePeriodicAppearance(source, copy) {
   originals.forEach((original, index) => {
     // Embedded grade sheets use the same print rules as the standalone karnameh;
     // copying screen-hidden stage styles would omit the other exam stages.
-    if (original.closest(".karnameh-student-sheet,.report-session-disclosure"))
+    if (
+      original.closest(
+        ".karnameh-student-sheet,.report-session-disclosure,.periodic-karnameh",
+      )
+    )
       return;
     // Responsive labels and captions must follow print CSS, not stay hidden
     // because this report was prepared from a narrow phone viewport.
@@ -281,19 +285,33 @@ function preparePrint(button) {
     source.matches(".periodic-document") ||
     !!source.querySelector(".periodic-document");
   const karnameh = source.matches(".karnameh-student-sheet");
-  if (periodic) preservePeriodicAppearance(source, copy);
+  if (periodic) {
+    preservePeriodicAppearance(source, copy);
+    const sections = source.querySelectorAll("details.periodic-karnameh"),
+      copies = copy.querySelectorAll("details.periodic-karnameh");
+    sections.forEach((section, index) => {
+      const prepared = periodicKarnamehViews.get(section);
+      if (!prepared) return;
+      if (!prepared.validate())
+        throw Error(
+          "محدودهٔ کارنامه تغییر کرده است؛ گزارش را دوباره تهیه کنید.",
+        );
+      copies[index].querySelector(".periodic-karnameh-sheet").innerHTML =
+        prepared.view.renderAll();
+    });
+  }
   if (karnameh) prepareKarnamehPrint(copy);
   prepareKarnamehUnitPrintTables(copy);
   // Report disclosures organize the screen, never filter the printed content.
   copy
     .querySelectorAll(
-      "details.report-class-group, details.report-session-disclosure, details.report-session-compact, details.teaching-report-lesson-group, details.teaching-report-day",
+      "details.report-class-group, details.report-session-disclosure, details.report-session-compact, details.teaching-report-lesson-group, details.teaching-report-day, details.periodic-karnameh",
     )
     .forEach((section) => {
       section.open = true;
       section
         .querySelector(
-          ".report-class-body, .report-session-body, .report-session-content, .teaching-report-lesson-body, .teaching-report-day-body",
+          ".report-class-body, .report-session-body, .report-session-content, .teaching-report-lesson-body, .teaching-report-day-body, .periodic-karnameh-body",
         )
         ?.style.setProperty("display", "block", "important");
       // Native details content can fragment as an atomic box in PDF output.

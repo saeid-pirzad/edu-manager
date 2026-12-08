@@ -10,7 +10,7 @@ async function output(kind) {
       return false;
     }
     model = last.model;
-  } else model = await generate();
+  } else model = await generate({ preserveGradeNavigation: true });
   if (!model) return false;
   const prepared = last;
   try {

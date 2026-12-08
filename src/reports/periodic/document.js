@@ -302,9 +302,9 @@ function documentHtml(m, gradeHtml = "") {
   h += sessionDisclosureHtml(m, m.sessions);
   if (gradeHtml)
     h +=
-      '<section class="periodic-karnameh"><h3>کارنامهٔ نمرات</h3>' +
+      '<details class="periodic-karnameh"><summary class="periodic-karnameh-toggle"><span class="periodic-karnameh-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 15h5"/></svg></span><strong>کارنامهٔ نمرات</strong><svg class="periodic-karnameh-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></summary><div class="periodic-karnameh-body">' +
       gradeHtml +
-      "</section>";
+      "</div></details>";
   if (!gradeHtml && m.technicalGrades?.length) {
     h += "<section><h3>نمرات فنی و پودمانی</h3>";
     for (const grade of m.technicalGrades) {

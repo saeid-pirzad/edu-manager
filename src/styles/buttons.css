@@ -360,13 +360,16 @@
       #mobileBar,
       #pwaWelcome
     )
-    button.ui-button-flat[data-ui-tone]:not(.ui-tab):not(.grade-clear):not(
-      :disabled
-    ):hover {
-    background: color-mix(
-      in srgb,
-      var(--button-soft) 86%,
-      var(--button-ink)
+    button.ui-button-flat[data-ui-tone]:not([data-ui-variant="solid"]):not(
+      .ui-tab
+    ):not(.grade-clear):not([data-copy-state="done"]):not(:disabled):hover {
+    background: var(
+      --button-soft-hover,
+      color-mix(in srgb, var(--button-soft) 86%, var(--button-ink))
+    ) !important;
+    color: var(
+      --button-soft-hover-ink,
+      color-mix(in srgb, var(--button-ink) 80%, #000)
     ) !important;
     border-color: var(--button-ink) !important;
   }
@@ -378,8 +381,8 @@
       #pwaWelcome
     )
     button.ui-button-flat[data-ui-variant="solid"]:not(.ui-tab):not(
-      :disabled
-    ):hover {
+      .grade-clear
+    ):not([data-copy-state="done"]):not(:disabled):hover {
     background: var(--button-hover) !important;
     border-color: var(--button-hover) !important;
   }

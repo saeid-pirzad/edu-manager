@@ -298,29 +298,33 @@ r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.
 "periodicExportStatus" class="muted no-print" role="status" aria-live="polite"></p>`;if(!m.sessions.length)h+='<div class="empty">در این بازه و محدوده، جلسه مرت\
 بطی ثبت نشده است.</div>';if(m.audience==="management"&&m.sessions.length){h+=studentFollowupHtml(m)}if(m.audience==="parent"){h+=parentPerformanceHtml(
 m);if(m.mode!=="annual"&&(m.annualGrades?.length||m.technicalGrades?.length))h+='<p class="periodic-method">جلسات: ترم و بازهٔ انتخابی · کارنامه: کل سال تحصیلی<\
-/p>'}h+=sessionDisclosureHtml(m,m.sessions);if(gradeHtml)h+='<section class="periodic-karnameh"><h3>کارنامهٔ نمرات</h3>'+gradeHtml+"</section>";if(!gradeHtml&&
-m.technicalGrades?.length){h+="<section><h3>نمرات فنی و پودمانی</h3>";for(const grade of m.technicalGrades){h+="<h4>"+esc(grade.studentName+" · "+
-grade.className+" · "+grade.lessonName+(grade.method==="modular"?" · سالانه":" · نوبت "+grade.term))+"</h4>"+(grade.unitBased?"<p>ارزشیابی مستقل وا\
-حدهای کار؛ پودمان فقط دسته‌بندی است.</p>":"<p>"+(grade.method==="legacy-unit"?"روش قدیمی؛ نتیجه زیر نمره رسمی پودمان نیست: ":
-"نتیجه درس: ")+esc(root.EduV24.finalText(grade))+(grade.complete?"":" — ناقص")+"</p>");if(grade.unitBased)h+=table(["پودمان","واحد کار",
-"مستمر","شایستگی","نتیجه واحد","وضعیت"],grade.modules.flatMap(module=>module.units.map(unit=>[module.name,unit.name,unit.inputs.m??"—",
-unit.inputs.c??"—",root.EduV24.finalText(unit),unit.complete?unit.passed?"قبول":"نیازمند جبران":"ناقص"])));else if(grade.method==="legacy-\
-unit")h+=table(["پودمان / واحد","مستمر","پایانی","نمره ترکیبی"],(grade.legacyUnits||[]).map(unit=>[unit.moduleName+" / "+unit.unitName,
-unit.mostamar??"—",unit.payani??"—",root.EduV24.finalText(unit)]));else h+=table(["پودمان","نمره","وضعیت"],grade.modules.map(module=>[module.
-name,root.EduV24.finalText(module),module.complete?module.passed?"قبول":"نیازمند جبران":"ناقص"]))}h+="</section>"}if(!gradeHtml&&m.annualGrades?.
-length){h+='<section class="annual-grades"><h3>نمرات چهار مرحله سال</h3><p>هر مرحله طبق تنظیمات همان نوبت محاسبه می‌شود؛ نهایی سالانه میانگین برابر چهار مرحله ا\
-ست. نمره ثبت‌نشده، صفر نیست.</p><div class="assessment-students">';for(const grade of m.annualGrades){h+='<article class="assessment-stud\
-ent"><h4>'+esc(grade.studentName)+"</h4><p>"+esc(grade.className+" · "+grade.lessonName)+'</p><div class="annual-grade-components">';for(const item of grade.components)
-h+="<span>"+(item.stage==="midterm"?"میان‌ترم ":"پایان‌ترم ")+esc(item.term)+": <strong>"+esc(root.EduV24.finalText(item))+"</strong><br>"+(grade.
-general?"نمره "+esc(item.theory??"—"):"عملی "+esc(item.practical??"—")+" · تئوری "+esc(item.theory??"—"))+"</span>";h+="</div><p>نهایی سالان\
-ه: <strong>"+esc(root.EduV24.finalText(grade))+"</strong> · "+(grade.complete?grade.general?"تکمیل":grade.passed?"قبول":"نیازمند جبران":"\
-ناقص؛ هر چهار نمره لازم است")+"</p></article>"}h+="</div></section>"}if(m.currentGrades.some(grade=>!grade.unitBased))h+='<h3>آخرین وضعیت \
-تجمعی نمرات درس‌ها</h3><p class="periodic-method">این بخش وضعیت فعلی درس است، محدود به بازه گزارش نیست و ممکن است نمرات خارج از این بازه را شامل شود.</p>'+
-table(["درس","عملی فعلی","نظری فعلی","نهایی فعلی","وضعیت","قواعد"],m.currentGrades.filter(g=>!g.unitBased).map(g=>[g.lessonName,
-g.method==="dual"?num(g.practical):"—",g.method==="dual"?num(g.theory):"—",g.final,g.status,g.policy]));if(m.currentGrades.some(g=>!g.unitBased&&g.modules?.
-length))h+="<h3>جزئیات تجمعی پودمان‌ها</h3>"+table(["درس / پودمان","مستمر","شایستگی","نمره پودمان","وضعیت و \
-دلیل"],m.currentGrades.filter(g=>!g.unitBased).flatMap(g=>(g.modules||[]).map(p=>[g.lessonName+" / "+p.name,num(p.continuous),num(p.competency),num(p.final),
-p.reason||(p.passed?"احراز شده":"نیازمند بررسی")])));if(m.currentGrades.some(grade=>grade.unitBased))h+="<h3>نمرات مستقل واحدهای کار</h3>"+
+/p>'}h+=sessionDisclosureHtml(m,m.sessions);if(gradeHtml)h+='<details class="periodic-karnameh"><summary class="periodic-karnameh-toggle"><span class="periodic-\
+karnameh-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><\
+path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 15h5"/></svg></span><strong>کارنامهٔ نمرات</strong><svg class="periodic-karnameh-chevron no-print" aria-hidden="tr\
+ue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></sum\
+mary><div class="periodic-karnameh-body">'+gradeHtml+"</div></details>";if(!gradeHtml&&m.technicalGrades?.length){h+="<section><h3>نمرات فنی و پودمانی</h3>";
+for(const grade of m.technicalGrades){h+="<h4>"+esc(grade.studentName+" · "+grade.className+" · "+grade.lessonName+(grade.method==="modular"?" · سالانه":
+" · نوبت "+grade.term))+"</h4>"+(grade.unitBased?"<p>ارزشیابی مستقل واحدهای کار؛ پودمان فقط دسته‌بندی است.</p>":
+"<p>"+(grade.method==="legacy-unit"?"روش قدیمی؛ نتیجه زیر نمره رسمی پودمان نیست: ":"نتیجه درس: ")+esc(root.EduV24.finalText(
+grade))+(grade.complete?"":" — ناقص")+"</p>");if(grade.unitBased)h+=table(["پودمان","واحد کار","مستمر","شایستگی","نتیجه واحد",
+"وضعیت"],grade.modules.flatMap(module=>module.units.map(unit=>[module.name,unit.name,unit.inputs.m??"—",unit.inputs.c??"—",root.EduV24.finalText(unit),
+unit.complete?unit.passed?"قبول":"نیازمند جبران":"ناقص"])));else if(grade.method==="legacy-unit")h+=table(["پودمان / واحد","مستمر",
+"پایانی","نمره ترکیبی"],(grade.legacyUnits||[]).map(unit=>[unit.moduleName+" / "+unit.unitName,unit.mostamar??"—",unit.payani??"—",root.EduV24.
+finalText(unit)]));else h+=table(["پودمان","نمره","وضعیت"],grade.modules.map(module=>[module.name,root.EduV24.finalText(module),module.complete?module.
+passed?"قبول":"نیازمند جبران":"ناقص"]))}h+="</section>"}if(!gradeHtml&&m.annualGrades?.length){h+='<section class="annual-grades"><h3>نمرات \
+چهار مرحله سال</h3><p>هر مرحله طبق تنظیمات همان نوبت محاسبه می‌شود؛ نهایی سالانه میانگین برابر چهار مرحله است. نمره ثبت‌نشده، صفر نیست.</p><div class="assessmen\
+t-students">';for(const grade of m.annualGrades){h+='<article class="assessment-student"><h4>'+esc(grade.studentName)+"</h4><p>"+esc(grade.className+" · "+grade.
+lessonName)+'</p><div class="annual-grade-components">';for(const item of grade.components)h+="<span>"+(item.stage==="midterm"?"میان‌ترم ":"پایان‌ترم ")+
+esc(item.term)+": <strong>"+esc(root.EduV24.finalText(item))+"</strong><br>"+(grade.general?"نمره "+esc(item.theory??"—"):"عملی "+esc(item.practical??
+"—")+" · تئوری "+esc(item.theory??"—"))+"</span>";h+="</div><p>نهایی سالانه: <strong>"+esc(root.EduV24.finalText(grade))+"</strong> · "+(grade.
+complete?grade.general?"تکمیل":grade.passed?"قبول":"نیازمند جبران":"ناقص؛ هر چهار نمره لازم است")+"</p></article>"}h+=
+"</div></section>"}if(m.currentGrades.some(grade=>!grade.unitBased))h+='<h3>آخرین وضعیت تجمعی نمرات درس‌ها</h3><p class="periodic-method">این بخش وضعیت فعلی درس\
+ است، محدود به بازه گزارش نیست و ممکن است نمرات خارج از این بازه را شامل شود.</p>'+table(["درس","ع\
+ملی فعلی","نظری فعلی","نهایی فعلی","وضعیت","قواعد"],m.currentGrades.filter(g=>!g.unitBased).map(g=>[g.lessonName,g.method==="d\
+ual"?num(g.practical):"—",g.method==="dual"?num(g.theory):"—",g.final,g.status,g.policy]));if(m.currentGrades.some(g=>!g.unitBased&&g.modules?.length))h+="<\
+h3>جزئیات تجمعی پودمان‌ها</h3>"+table(["درس / پودمان","مستمر","شایستگی","نمره پودمان","وضعیت و دلیل"],
+m.currentGrades.filter(g=>!g.unitBased).flatMap(g=>(g.modules||[]).map(p=>[g.lessonName+" / "+p.name,num(p.continuous),num(p.competency),num(p.final),p.reason||
+(p.passed?"احراز شده":"نیازمند بررسی")])));if(m.currentGrades.some(grade=>grade.unitBased))h+="<h3>نمرات مستقل واحدهای کار</h3>"+
 table(["درس / پودمان","واحد کار","مستمر","شایستگی","نتیجه واحد","وضعیت"],m.currentGrades.filter(grade=>grade.unitBased).
 flatMap(grade=>grade.modules.flatMap(module=>module.units.map(unit=>[grade.lessonName+" / "+module.name,unit.name,num(unit.inputs.m),num(unit.inputs.c),root.EduV24.
 finalText(unit),unit.complete?unit.passed?"قبول":"نیازمند جبران":"ناقص"]))));if(m.note)h+='<h3>توضیحات تنظیم‌کننده</h3><p class="periodic-no\
@@ -396,78 +400,81 @@ getElementById("periodicError");if(el)el.textContent=e.message||String(e)}functi
 invalidateExcelShare(message);last=null;const out=document.getElementById("periodicReportOutput");if(out)out.innerHTML='<div class="card empty" role="status">'+
 esc(message)+"</div>";syncReportActions();error(Error(message))}function isPreparedCurrent(prepared){return!!prepared&&last===prepared&&prepared.signature===reportSignature()}
 function syncReportActions(){document.querySelectorAll(".periodic-build,.periodic-export-actions button").forEach(button=>button.disabled=busy);const copyDisabled=busy||
-!isPreparedCurrent(last);document.querySelectorAll("[data-deputy-copy]").forEach(button=>button.disabled=copyDisabled)}async function generate(){if(busy)return null;
-busy=true;let input,signature,preparedNoteScope,preparedNoteVersion;syncReportActions();try{input=inputSnapshot();if(noteReadErrors.has(noteWorkspaceId())&&!notes.
-has(noteKey(filters)))throw Error("توضیحات ذخیره‌شده این گزارش قابل خواندن نیست؛ پیش از تهیه گزارش آن را بررسی کنید.");
-const inputSettings=value=>JSON.stringify(Object.fromEntries(Object.entries(value).filter(([key])=>key!=="note")));signature=inputSettings(input);preparedNoteScope=
-noteScopeSignature();preparedNoteVersion=noteEditGeneration;const refreshPreparedInput=()=>{const current=inputSnapshot(),scope=noteScopeSignature();if(signature!==
-inputSettings(current)||preparedNoteVersion!==noteEditGeneration||scope===preparedNoteScope&&current.note!==input.note)throw Error("تنظیمات گزارش تغییر کرده است\
-؛ دوباره گزارش را تهیه کنید.");if(noteReadErrors.has(noteWorkspaceId())&&!notes.has(noteKey(filters)))throw Error("توضیحات ذخیره‌شده این گ\
-زارش قابل خواندن نیست؛ پیش از تهیه گزارش آن را بررسی کنید.");input.note=current.note;preparedNoteScope=scope};const alert=document.
-getElementById("periodicError");if(alert)alert.textContent="";const annual=input.mode==="annual",annualOptions={annual:true,yearWide:true,periodIds:{first:input.
-annualFirstId,second:input.annualSecondId}};const snapshot=await root.EduV24.prepareReportSnapshot(annual?annualOptions:{annual:false});refreshPreparedInput();const model=build(
-snapshot.data,input);let gradeSnapshot=snapshot;if(!annual&&model.audience==="parent"){gradeSnapshot=await root.EduV24.prepareReportSnapshot(annualOptions);if(gradeSnapshot.
-context.id!==snapshot.context.id||gradeSnapshot.context.revision!==snapshot.context.revision)throw Error("اطلاعات هنگام تهیه گزارش تغییر کرد؛ دوباره گزارش را ته\
-یه کنید.");refreshPreparedInput()}if(annual||model.audience==="parent"){model.technicalGrades=root.EduV24.annualTechnicalRows(gradeSnapshot.parts,input.schoolId,
-input.classId,input.audience==="parent"?input.studentId:"");model.annualGrades=root.EduV24.annualGradeRows(gradeSnapshot.parts,input.schoolId,input.classId,input.
-audience==="parent"?input.studentId:"");model.gradePeriods=gradeSnapshot.parts.map(part=>({id:part.period.id,term:part.period.term,label:part.period.displayTerm||
-part.period.term,revision:part.period.revision}));if(!annual)model.definitions.push("جلسات و فعالیت‌های این بازه فقط مربوط به ترم انتخاب‌شده‌اند؛ نمرات رسمی، وض\
-عیت فعلی کل سال تحصیلی در زمان تهیه گزارش‌اند.");if(model.annualGrades.length)model.definitions.push("نمره هر مرحله طبق تن\
-ظیمات همان نوبت محاسبه می‌شود؛ نهایی سالانه میانگین برابر هر چهار مرحله است و قبولی سالانه فقط با حدنصاب همین میانگین تعیین می‌شود، مستقل از وضعیت قبولی مرحله‌ه\
-ا. نمره ناقص، صفر محسوب نمی‌شود.");if(model.technicalGrades.some(grade=>grade.unitBased))model.definitions.push("در ارزشیابی واحد کار،\
- مستمر و شایستگی و نتیجهٔ هر واحد مستقل و در دو نوبت سال مشترک‌اند؛ پودمان فقط دسته‌بندی است و نمرهٔ تجمیعی پودمان یا درس محاسبه نمی‌شود. ورودی ناقص، صفر نیست.");
+!isPreparedCurrent(last);document.querySelectorAll("[data-deputy-copy]").forEach(button=>button.disabled=copyDisabled)}async function generate({preserveGradeNavigation=false}={}){
+if(busy)return null;const previousGrade=preserveGradeNavigation&&last?.gradeView&&isPreparedCurrent(last)?{key:last.gradeView?.selectionKey,open:!!document.querySelector(
+"#periodicReportOutput details.periodic-karnameh")?.open}:null;busy=true;let input,signature,preparedNoteScope,preparedNoteVersion;syncReportActions();try{input=
+inputSnapshot();if(noteReadErrors.has(noteWorkspaceId())&&!notes.has(noteKey(filters)))throw Error("توضیحات ذخیره‌شده این گزارش قابل خواندن نیست؛ پیش از تهیه گز\
+ارش آن را بررسی کنید.");const inputSettings=value=>JSON.stringify(Object.fromEntries(Object.entries(value).filter(([key])=>key!=="note")));signature=
+inputSettings(input);preparedNoteScope=noteScopeSignature();preparedNoteVersion=noteEditGeneration;const refreshPreparedInput=()=>{const current=inputSnapshot(),
+scope=noteScopeSignature();if(signature!==inputSettings(current)||preparedNoteVersion!==noteEditGeneration||scope===preparedNoteScope&&current.note!==input.note)
+throw Error("تنظیمات گزارش تغییر کرده است؛ دوباره گزارش را تهیه کنید.");if(noteReadErrors.has(noteWorkspaceId())&&
+!notes.has(noteKey(filters)))throw Error("توضیحات ذخیره‌شده این گزارش قابل خواندن نیست؛ پیش از تهیه گزارش آن را بررسی کنید.");
+input.note=current.note;preparedNoteScope=scope};const alert=document.getElementById("periodicError");if(alert)alert.textContent="";const annual=input.mode==="a\
+nnual",annualOptions={annual:true,yearWide:true,periodIds:{first:input.annualFirstId,second:input.annualSecondId}};const snapshot=await root.EduV24.prepareReportSnapshot(
+annual?annualOptions:{annual:false});refreshPreparedInput();const model=build(snapshot.data,input);let gradeSnapshot=snapshot;if(!annual&&model.audience==="pare\
+nt"){gradeSnapshot=await root.EduV24.prepareReportSnapshot(annualOptions);if(gradeSnapshot.context.id!==snapshot.context.id||gradeSnapshot.context.revision!==snapshot.
+context.revision)throw Error("اطلاعات هنگام تهیه گزارش تغییر کرد؛ دوباره گزارش را تهیه کنید.");refreshPreparedInput()}
+if(annual||model.audience==="parent"){model.technicalGrades=root.EduV24.annualTechnicalRows(gradeSnapshot.parts,input.schoolId,input.classId,input.audience==="p\
+arent"?input.studentId:"");model.annualGrades=root.EduV24.annualGradeRows(gradeSnapshot.parts,input.schoolId,input.classId,input.audience==="parent"?input.studentId:
+"");model.gradePeriods=gradeSnapshot.parts.map(part=>({id:part.period.id,term:part.period.term,label:part.period.displayTerm||part.period.term,revision:part.period.
+revision}));if(!annual)model.definitions.push("جلسات و فعالیت‌های این بازه فقط مربوط به ترم انتخاب‌شده‌اند؛ نمرات رسمی، وضعیت فعلی کل سال تحصیلی در زمان تهیه گز\
+ارش‌اند.");if(model.annualGrades.length)model.definitions.push("نمره هر مرحله طبق تنظیمات همان نوبت محاسبه می‌شود؛ نهایی سالانه میانگین برابر هر چهار مر\
+حله است و قبولی سالانه فقط با حدنصاب همین میانگین تعیین می‌شود، مستقل از وضعیت قبولی مرحله‌ها. نمره ناقص، صفر محسوب نمی‌شود.");
+if(model.technicalGrades.some(grade=>grade.unitBased))model.definitions.push("در ارزشیابی واحد کار، مستمر و شایستگی و نتیجهٔ هر واحد مستقل و در دو نوبت سال مشتر\
+ک‌اند؛ پودمان فقط دسته‌بندی است و نمرهٔ تجمیعی پودمان یا درس محاسبه نمی‌شود. ورودی ناقص، صفر نیست.");
 if(annual)model.definitions.push("گزارش سالانه از مهر تا شهریور و شامل نوبت‌های موجود همین سال تحصیلی است؛ نمرات رسمی هر درس مطابق روش ارزشیابی آن گزارش می‌شوند\
 .");model.definitions.push("کلاس و هنرجو با شناسه مشترک بین نوبت‌ها مرتبط می‌شوند؛ شباهت نام، دلیل ادغام افراد نیست.")}
 model.periods=annual?model.gradePeriods:[{id:snapshot.context.id,term:model.academicTerm,label:model.academicTerm,revision:snapshot.context.revision}];await root.
 EduV24.assertReportSnapshot(snapshot.context);if(gradeSnapshot!==snapshot)await root.EduV24.assertReportSnapshot(gradeSnapshot.context);refreshPreparedInput();model.
-note=input.note;const gradeHtml=annual||model.audience==="parent"?root.EduV24.periodicKarnamehHtml(gradeSnapshot.parts,{schoolId:input.schoolId,classId:input.classId,
-student:model.audience==="parent"?model.student:null}):"";last={signature:reportSignature(),context:gradeSnapshot.context,model,gradeHtml};const out=document.getElementById(
-"periodicReportOutput");if(out){out.innerHTML=documentHtml(model,gradeHtml);initializeReportKarnameh(last)}return model}catch(e){invalidate(e.message||String(e));
-return null}finally{busy=false;syncReportActions()}}function initializeReportKarnameh(prepared){if(!prepared?.gradeHtml)return;root.EduV24.initPeriodicKarnameh(
-document.getElementById("periodicReportOutput"),prepared.context,()=>isPreparedCurrent(prepared))}function xlsxWorkbook(sheets){const encoder=new TextEncoder;const xml=value=>String(
-value).replace(/_(?=x[0-9a-f]{4}_)/gi,"_x005F_").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,text=>"_x"+text.charCodeAt(0).toString(16).padStart(
-4,"0")+"_").replace(/[&<>"']/g,text=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"})[text]).replace(/\r/g,"&#13;");const declaration='<?xml vers\
-ion="1.0" encoding="UTF-8" standalone="yes"?>';const ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";const rel="http://schemas.openxmlformats.org\
-/officeDocument/2006/relationships";const column=index=>{let result="";for(let n=index+1;n;n=Math.floor((n-1)/26))result=String.fromCharCode(65+(n-1)%26)+result;
-return result};const entries=[];const extraStyles=[],extraStyleIds=new Map;const columnStyle=(base,options)=>{if(!options||!options.format&&!options.direction)return base;
-const key=base+":"+(options.format||"")+":"+(options.direction||"");if(!extraStyleIds.has(key)){extraStyleIds.set(key,12+extraStyles.length);extraStyles.push({base,
-format:options.format,direction:options.direction})}return extraStyleIds.get(key)};const add=(name,content)=>entries.push([encoder.encode(name),encoder.encode(declaration+
-content)]);if(!sheets.length||sheets.length>100)throw Error("تعداد برگه‌های اکسل معتبر نیست.");const names=new Set;for(const[index,sheet]of sheets.
-entries()){if(!sheet.name||sheet.name.length>31||/[\\/?*[\]:]/.test(sheet.name)||names.has(sheet.name.toLowerCase())||/^\x27|\x27$/.test(sheet.name))throw Error(
-"نام برگهٔ اکسل معتبر نیست.");names.add(sheet.name.toLowerCase());const banner=sheet.banner||[];const headerRow=banner.length?banner.length+
-1:1;const rowOffset=headerRow-1;if(!sheet.rows.length||sheet.rows.length+rowOffset>1048576)throw Error("تعداد ردیف‌ها بیش از ظرفیت اکسل است؛ محدوده گزارش را کوچ\
-ک‌تر کنید.");const width=Math.max(...sheet.rows.slice(0,1).map(row=>row.length));if(!width||width>16384)throw Error("تعداد ستون‌های اکسل معتبر نیست.");
-if(sheet.columnStyles&&(!Array.isArray(sheet.columnStyles)||sheet.columnStyles.length>width||sheet.columnStyles.some(options=>options!=null&&(typeof options!=="\
-object"||Array.isArray(options)||options.format!=null&&options.format!=="text"||options.direction!=null&&!["context","ltr","rtl"].includes(options.direction)))))
-throw Error("قالب ستون اکسل معتبر نیست.");const sheetRows=sheet.entryRows?Array.from({length:sheet.entryRows+1},(_,i)=>sheet.rows[i]||Array(
-width).fill("")):sheet.rows;const range2="A1:"+column(width-1)+(sheetRows.length+rowOffset);const rows=sheetRows.map((row,ri)=>{if(row.length>width)throw Error(
-"ستون‌های گزارش با عنوان‌ها یکسان نیستند.");return'<row r="'+(ri+1+rowOffset)+'"'+(ri===0?' ht="30" customHeight="1"':sheet.
-entryRows?' ht="42" customHeight="1"':"")+">"+row.map((value,ci)=>{if((value==null||value==="")&&!sheet.entryRows)return"";const ref=column(ci)+(ri+1+rowOffset);
-const options=ri?sheet.columnStyles?.[ci]:null;let style=ri===0?1:ri%2?0:2;if(ri&&sheet.entryRows)style=ri%2?10:11;if(ri&&typeof value==="number"&&options?.format!==
-"text")style=ri%2?3:4;if(ri&&String(sheet.rows[0][ci]).startsWith("وضعیت")){if(["قبول","تکمیل","حاضر","تدریس‌شده"].includes(value))style=
-5;else if(value==="غایب")style=7;else if(value)style=6}style=columnStyle(style,options);if(typeof value==="number"){if(!Number.isFinite(value))throw Error("\
-مقدار عددی گزارش معتبر نیست.");if(options?.format!=="text")return'<c r="'+ref+'" s="'+style+'"><v>'+value+"</v></c>"}const text=String(value);
-if(text.length>32767)throw Error("متن یک سلول بیش از ظرفیت اکسل است؛ از خروجی متن یا JSON استفاده کنید.");return'\
-<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c>"}).join("")+"</row>"}).join("");const columnWidths=sheet.rows[0].
-map((header,ci)=>{if(sheet.widths?.[ci])return sheet.widths[ci];let longest=String(header).length;for(const row of sheet.rows.slice(1,201))longest=Math.max(longest,
-String(row[ci]??"").length);return Math.min(45,Math.max(14,Math.ceil(longest*1.15)+3))});const columns=sheet.rows[0].map((_,i)=>'<col min="'+(i+1)+'" max="'+(i+
-1)+'" width="'+columnWidths[i]+'" customWidth="1"'+(sheet.columnStyles?.[i]?' style="'+columnStyle(sheet.entryRows?10:0,sheet.columnStyles[i])+'"':"")+"/>").join(
-"");const bannerRows=banner.map((text,i)=>{if(String(text).length>32767)throw Error("سربرگ گزارش بیش از ظرفیت اکسل است.");return'<row\
- r="'+(i+1)+'" ht="'+(i===0?30:Math.min(409,Math.max(26,Math.ceil(String(text).length/Math.max(18,columnWidths.reduce((sum,value)=>sum+value,0)*.8))*18+10)))+'"\
- customHeight="1"><c r="A'+(i+1)+'" s="'+(i===0?8:9)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c></row>"}).join("");add("xl/worksheet\
-s/sheet"+(index+1)+".xml",'<worksheet xmlns="'+ns+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="'+range2+'"/><sheetViews><sheetView rightToL\
-eft="1" showGridLines="0" workbookViewId="0"><pane ySplit="'+headerRow+'" topLeftCell="A'+(headerRow+1)+'" activePane="bottomLeft" state="frozen"/><selection pa\
-ne="bottomLeft" activeCell="A'+(headerRow+1)+'" sqref="A'+(headerRow+1)+'"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24"/><cols>'+columns+"</co\
-ls><sheetData>"+bannerRows+rows+"</sheetData>"+(sheet.filter===false?"":'<autoFilter ref="A'+headerRow+":"+column(width-1)+(sheetRows.length+rowOffset)+'"/>')+(banner.
-length&&width>1?'<mergeCells count="'+banner.length+'">'+banner.map((_,i)=>'<mergeCell ref="A'+(i+1)+":"+column(width-1)+(i+1)+'"/>').join("")+"</mergeCells>":"")+
-(sheet.validations?.length?'<dataValidations count="'+sheet.validations.length+'">'+sheet.validations.map(rule=>{if(!/^[A-Z]+[1-9][0-9]*:[A-Z]+[1-9][0-9]*$/.test(
-rule.ref)||rule.type&&rule.type!=="list")throw Error("اعتبارسنجی ستون اکسل معتبر نیست.");return'<dataValidation type="'+(rule.type||"\
-none")+'" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorStyle="stop" errorTitle="نوع سؤال نامعتبر" error="نوع سؤال را از فهرست انتخاب کنید." pro\
-mptTitle="'+xml(rule.title)+'" prompt="'+xml(rule.prompt)+'" sqref="'+rule.ref+'">'+(rule.formula?"<formula1>"+xml(rule.formula)+"</formula1>":"")+"</dataValida\
-tion>"}).join("")+"</dataValidations>":"")+'<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orien\
-tation="'+(width>7?"landscape":"portrait")+'" fitToWidth="1" fitToHeight="0"/><headerFooter><oddHeader>&amp;R&amp;A&amp;Lکلاس‌یار</oddHeader><oddFooter>&amp;Cصف\
-حه &amp;P از &amp;N</oddFooter></headerFooter></worksheet>')}add("xl/workbook.xml",'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView/></b\
-ookViews><sheets>'+sheets.map((sheet,i)=>'<sheet name="'+xml(sheet.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+"</sheets><definedNames>"+sheets.
+note=input.note;const gradeView=annual||model.audience==="parent"?root.EduV24.createPeriodicKarnamehView(gradeSnapshot.parts,{schoolId:input.schoolId,classId:input.
+classId,student:model.audience==="parent"?model.student:null}):null;if(previousGrade?.key)gradeView?.selectKey(previousGrade.key);last={signature:reportSignature(),
+context:gradeSnapshot.context,model,gradeView,get gradeHtml(){return gradeView?.html()||""}};const out=document.getElementById("periodicReportOutput");if(out){out.
+innerHTML=documentHtml(model,last.gradeHtml);if(previousGrade?.open){const grades=out.querySelector("details.periodic-karnameh");if(grades)grades.open=true}initializeReportKarnameh(
+last)}return model}catch(e){invalidate(e.message||String(e));return null}finally{busy=false;syncReportActions()}}function initializeReportKarnameh(prepared){if(!prepared?.
+gradeHtml)return;root.EduV24.initPeriodicKarnameh(document.getElementById("periodicReportOutput"),prepared.context,()=>isPreparedCurrent(prepared),prepared.gradeView)}
+function xlsxWorkbook(sheets){const encoder=new TextEncoder;const xml=value=>String(value).replace(/_(?=x[0-9a-f]{4}_)/gi,"_x005F_").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,
+text=>"_x"+text.charCodeAt(0).toString(16).padStart(4,"0")+"_").replace(/[&<>"']/g,text=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"})[text]).
+replace(/\r/g,"&#13;");const declaration='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';const ns="http://schemas.openxmlformats.org/spreadsheetml/200\
+6/main";const rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships";const column=index=>{let result="";for(let n=index+1;n;n=Math.floor((n-1)/
+26))result=String.fromCharCode(65+(n-1)%26)+result;return result};const entries=[];const extraStyles=[],extraStyleIds=new Map;const columnStyle=(base,options)=>{
+if(!options||!options.format&&!options.direction)return base;const key=base+":"+(options.format||"")+":"+(options.direction||"");if(!extraStyleIds.has(key)){extraStyleIds.
+set(key,12+extraStyles.length);extraStyles.push({base,format:options.format,direction:options.direction})}return extraStyleIds.get(key)};const add=(name,content)=>entries.
+push([encoder.encode(name),encoder.encode(declaration+content)]);if(!sheets.length||sheets.length>100)throw Error("تعداد برگه‌های اکسل معتبر نیست.");
+const names=new Set;for(const[index,sheet]of sheets.entries()){if(!sheet.name||sheet.name.length>31||/[\\/?*[\]:]/.test(sheet.name)||names.has(sheet.name.toLowerCase())||
+/^\x27|\x27$/.test(sheet.name))throw Error("نام برگهٔ اکسل معتبر نیست.");names.add(sheet.name.toLowerCase());const banner=sheet.banner||[];
+const headerRow=banner.length?banner.length+1:1;const rowOffset=headerRow-1;if(!sheet.rows.length||sheet.rows.length+rowOffset>1048576)throw Error("تعداد ردیف‌ه\
+ا بیش از ظرفیت اکسل است؛ محدوده گزارش را کوچک‌تر کنید.");const width=Math.max(...sheet.rows.slice(0,1).map(row=>row.
+length));if(!width||width>16384)throw Error("تعداد ستون‌های اکسل معتبر نیست.");if(sheet.columnStyles&&(!Array.isArray(sheet.columnStyles)||
+sheet.columnStyles.length>width||sheet.columnStyles.some(options=>options!=null&&(typeof options!=="object"||Array.isArray(options)||options.format!=null&&options.
+format!=="text"||options.direction!=null&&!["context","ltr","rtl"].includes(options.direction)))))throw Error("قالب ستون اکسل معتبر نیست.");
+const sheetRows=sheet.entryRows?Array.from({length:sheet.entryRows+1},(_,i)=>sheet.rows[i]||Array(width).fill("")):sheet.rows;const range2="A1:"+column(width-1)+
+(sheetRows.length+rowOffset);const rows=sheetRows.map((row,ri)=>{if(row.length>width)throw Error("ستون‌های گزارش با عنوان‌ها یکسان نیستند.");
+return'<row r="'+(ri+1+rowOffset)+'"'+(ri===0?' ht="30" customHeight="1"':sheet.entryRows?' ht="42" customHeight="1"':"")+">"+row.map((value,ci)=>{if((value==null||
+value==="")&&!sheet.entryRows)return"";const ref=column(ci)+(ri+1+rowOffset);const options=ri?sheet.columnStyles?.[ci]:null;let style=ri===0?1:ri%2?0:2;if(ri&&sheet.
+entryRows)style=ri%2?10:11;if(ri&&typeof value==="number"&&options?.format!=="text")style=ri%2?3:4;if(ri&&String(sheet.rows[0][ci]).startsWith("وضعیت")){if([
+"قبول","تکمیل","حاضر","تدریس‌شده"].includes(value))style=5;else if(value==="غایب")style=7;else if(value)style=6}style=columnStyle(style,
+options);if(typeof value==="number"){if(!Number.isFinite(value))throw Error("مقدار عددی گزارش معتبر نیست.");if(options?.format!=="text")return'\
+<c r="'+ref+'" s="'+style+'"><v>'+value+"</v></c>"}const text=String(value);if(text.length>32767)throw Error("متن یک سلول بیش از ظرفیت اکسل است؛ از خروجی متن یا\
+ JSON استفاده کنید.");return'<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c>"}).join("")+"</row>"}).
+join("");const columnWidths=sheet.rows[0].map((header,ci)=>{if(sheet.widths?.[ci])return sheet.widths[ci];let longest=String(header).length;for(const row of sheet.
+rows.slice(1,201))longest=Math.max(longest,String(row[ci]??"").length);return Math.min(45,Math.max(14,Math.ceil(longest*1.15)+3))});const columns=sheet.rows[0].
+map((_,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+columnWidths[i]+'" customWidth="1"'+(sheet.columnStyles?.[i]?' style="'+columnStyle(sheet.entryRows?10:
+0,sheet.columnStyles[i])+'"':"")+"/>").join("");const bannerRows=banner.map((text,i)=>{if(String(text).length>32767)throw Error("سربرگ گزارش بیش از ظرفیت اکسل ا\
+ست.");return'<row r="'+(i+1)+'" ht="'+(i===0?30:Math.min(409,Math.max(26,Math.ceil(String(text).length/Math.max(18,columnWidths.reduce((sum,value)=>sum+value,
+0)*.8))*18+10)))+'" customHeight="1"><c r="A'+(i+1)+'" s="'+(i===0?8:9)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c></row>"}).join("");
+add("xl/worksheets/sheet"+(index+1)+".xml",'<worksheet xmlns="'+ns+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="'+range2+'"/><sheetViews><s\
+heetView rightToLeft="1" showGridLines="0" workbookViewId="0"><pane ySplit="'+headerRow+'" topLeftCell="A'+(headerRow+1)+'" activePane="bottomLeft" state="froze\
+n"/><selection pane="bottomLeft" activeCell="A'+(headerRow+1)+'" sqref="A'+(headerRow+1)+'"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24"/><col\
+s>'+columns+"</cols><sheetData>"+bannerRows+rows+"</sheetData>"+(sheet.filter===false?"":'<autoFilter ref="A'+headerRow+":"+column(width-1)+(sheetRows.length+rowOffset)+
+'"/>')+(banner.length&&width>1?'<mergeCells count="'+banner.length+'">'+banner.map((_,i)=>'<mergeCell ref="A'+(i+1)+":"+column(width-1)+(i+1)+'"/>').join("")+"<\
+/mergeCells>":"")+(sheet.validations?.length?'<dataValidations count="'+sheet.validations.length+'">'+sheet.validations.map(rule=>{if(!/^[A-Z]+[1-9][0-9]*:[A-Z]+[1-9][0-9]*$/.
+test(rule.ref)||rule.type&&rule.type!=="list")throw Error("اعتبارسنجی ستون اکسل معتبر نیست.");return'<dataValidation type="'+(rule.type||
+"none")+'" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorStyle="stop" errorTitle="نوع سؤال نامعتبر" error="نوع سؤال را از فهرست انتخاب کنید." pr\
+omptTitle="'+xml(rule.title)+'" prompt="'+xml(rule.prompt)+'" sqref="'+rule.ref+'">'+(rule.formula?"<formula1>"+xml(rule.formula)+"</formula1>":"")+"</dataValid\
+ation>"}).join("")+"</dataValidations>":"")+'<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orie\
+ntation="'+(width>7?"landscape":"portrait")+'" fitToWidth="1" fitToHeight="0"/><headerFooter><oddHeader>&amp;R&amp;A&amp;Lکلاس‌یار</oddHeader><oddFooter>&amp;Cص\
+فحه &amp;P از &amp;N</oddFooter></headerFooter></worksheet>')}add("xl/workbook.xml",'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView/><\
+/bookViews><sheets>'+sheets.map((sheet,i)=>'<sheet name="'+xml(sheet.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+"</sheets><definedNames>"+sheets.
 map((sheet,i)=>'<definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">'+xml("'"+sheet.name.replace(/'/g,"''")+"'!$1:$"+(sheet.banner?.length?sheet.banner.
 length+1:1))+"</definedName>").join("")+"</definedNames></workbook>");add("xl/_rels/workbook.xml.rels",'<Relationships xmlns="http://schemas.openxmlformats.org/\
 package/2006/relationships">'+sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'<\
@@ -634,19 +641,20 @@ return true}catch(error2){invalidateExcelShare(error2.message,session);return fa
 "[data-report-share-send]").disabled=session.invalid;session.panel.querySelector("[data-report-share-download]").disabled=session.invalid}}}async function output(kind){
 if(!["print","deputy","xlsx","xlsx-share"].includes(kind))return false;let model;if(kind==="deputy"){if(busy||!isPreparedCurrent(last)){syncReportActions();error(
 Error("ابتدا «تهیه گزارش» را بزنید و تا آماده‌شدن گزارش منتظر بمانید."));return false}model=last.model}else model=
-await generate();if(!model)return false;const prepared=last;try{if(!isPreparedCurrent(prepared))throw Error("گزارش دیگر معتبر نیست؛ دوباره آن را تهیه کنید.");
-if(kind==="print"){return await root.EduV24.printReport(document.querySelector("[data-periodic-print]"),{context:prepared.context,validate:()=>isPreparedCurrent(
-prepared)})}await root.EduV24.assertReportSnapshot(prepared.context);if(!isPreparedCurrent(prepared))throw Error("محدوده یا متن گزارش تغییر کرده است؛ دوباره گزا\
-رش را تهیه کنید.");if(kind==="deputy"){const text=deputyReport(model);copyToClipboard(text,document.querySelector("[data-deputy-copy]"),deputyReportHTML(
-text));return true}if(kind==="xlsx"||kind==="xlsx-share"){const blob=xlsxWorkbook(excelReportSheets(model));if(!isPreparedCurrent(prepared))throw Error("محدوده \
-گزارش تغییر کرده است؛ دوباره تلاش کنید.");const name=excelReportFilename(model);if(kind==="xlsx-share")return openExcelShare(prepared,
-blob,name);downloadLocalFile(blob,name);const status=document.getElementById("periodicExportStatus");if(status)status.textContent="فایل اکسل آماده شد و برای دری\
-افت به مرورگر تحویل داده شد.";return true}return false}catch(e){if(last===prepared||!last&&kind!=="deputy")invalidate(e.message||String(e));else
-error(e);return false}}root.EduPeriodicReports={filters,selectScope,render,set,invalidate,workspaceChanged(message){if(last?.context?.members?.some(member=>member.
-id===message.workspace&&message.revision>member.revision))invalidate("اطلاعات یکی از نوبت‌های گزارش سالانه تغییر کرد؛ گزارش را دوباره تهیه کنید.")},
-generate,output,createWorkbook(sheets){return xlsxWorkbook(sheets)},sharePreparedExcel,downloadPreparedExcel,build,range,addDays,textReport,deputyReport,sessionDeputyReport,
-deputyReportHTML,documentHtml,note(value){const key=noteKey(filters);const saved=persistNote(key,String(value).slice(0,Math.max(1e4,readNote(key).length)));paintNoteState();
-last=null;syncReportActions();return saved},author(value){filters.author=String(value).slice(0,200);last=null;syncReportActions()},retryNotes,flushNotes:async()=>{
-await noteWriter;return notes.size===0},hasPendingNotes:()=>notes.size>0,getDrafts,restoreDrafts,resetDrafts,getLast:()=>last&&last.signature===reportSignature()?
-last.model:null};root.EduV24?.recoverReportNotes?.()})(globalThis);
+await generate({preserveGradeNavigation:true});if(!model)return false;const prepared=last;try{if(!isPreparedCurrent(prepared))throw Error("گزارش دیگر معتبر نیست\
+؛ دوباره آن را تهیه کنید.");if(kind==="print"){return await root.EduV24.printReport(document.querySelector("[data-periodic-print]"),{context:prepared.
+context,validate:()=>isPreparedCurrent(prepared)})}await root.EduV24.assertReportSnapshot(prepared.context);if(!isPreparedCurrent(prepared))throw Error("محدوده \
+یا متن گزارش تغییر کرده است؛ دوباره گزارش را تهیه کنید.");if(kind==="deputy"){const text=deputyReport(model);copyToClipboard(
+text,document.querySelector("[data-deputy-copy]"),deputyReportHTML(text));return true}if(kind==="xlsx"||kind==="xlsx-share"){const blob=xlsxWorkbook(excelReportSheets(
+model));if(!isPreparedCurrent(prepared))throw Error("محدوده گزارش تغییر کرده است؛ دوباره تلاش کنید.");const name=excelReportFilename(
+model);if(kind==="xlsx-share")return openExcelShare(prepared,blob,name);downloadLocalFile(blob,name);const status=document.getElementById("periodicExportStatus");
+if(status)status.textContent="فایل اکسل آماده شد و برای دریافت به مرورگر تحویل داده شد.";return true}return false}catch(e){
+if(last===prepared||!last&&kind!=="deputy")invalidate(e.message||String(e));else error(e);return false}}root.EduPeriodicReports={filters,selectScope,render,set,
+invalidate,workspaceChanged(message){if(last?.context?.members?.some(member=>member.id===message.workspace&&message.revision>member.revision))invalidate("اطلاعا\
+ت یکی از نوبت‌های گزارش سالانه تغییر کرد؛ گزارش را دوباره تهیه کنید.")},generate,output,createWorkbook(sheets){
+return xlsxWorkbook(sheets)},sharePreparedExcel,downloadPreparedExcel,build,range,addDays,textReport,deputyReport,sessionDeputyReport,deputyReportHTML,documentHtml,
+note(value){const key=noteKey(filters);const saved=persistNote(key,String(value).slice(0,Math.max(1e4,readNote(key).length)));paintNoteState();last=null;syncReportActions();
+return saved},author(value){filters.author=String(value).slice(0,200);last=null;syncReportActions()},retryNotes,flushNotes:async()=>{await noteWriter;return notes.
+size===0},hasPendingNotes:()=>notes.size>0,getDrafts,restoreDrafts,resetDrafts,getLast:()=>last&&last.signature===reportSignature()?last.model:null};root.EduV24?.
+recoverReportNotes?.()})(globalThis);
 //# sourceMappingURL=periodic-reports.js.map

@@ -141,6 +141,7 @@ function installRuntimeAPI() {
     renderTeachingReportTabHtml,
     renderAcademicKarnameh,
     periodicKarnamehHtml,
+    createPeriodicKarnamehView,
     initPeriodicKarnameh,
     openKarnamehStudent,
     listAnnualReportPeriods,

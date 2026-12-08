@@ -198,14 +198,18 @@ test("the serialized visibility observer does not open, rewrite or mutate disclo
   assert.equal(f.details.open, false);
 });
 
-function sampleDisclosure({ open, background = "rgb(255, 245, 243)" }) {
+function sampleDisclosure({
+  open,
+  background = "rgb(255, 245, 243)",
+  foreground = "rgb(255, 255, 255)",
+}) {
   const body = element("body"),
     f = disclosure(open);
   f.details.parentElement = body;
   body.children.push(f.details);
   f.label.textContent = "انتخاب فایل";
   f.button.style.backgroundColor = background;
-  f.label.style.color = "rgb(255, 255, 255)";
+  f.label.style.color = foreground;
   body.querySelector = (selector) =>
     selector === ".backup-automatic" ? f.details : null;
   body.querySelectorAll = () => [];
@@ -270,4 +274,30 @@ test("opened high-contrast automatic backup text is included and passes without 
   assert.equal(observed.samples[0].minimum, 4.5);
   assert.ok(observed.samples[0].ratio >= 4.5);
   assert.equal(observed.failed.length, 0);
+});
+
+test("native color-mix sRGB serialization is measured with the same AA threshold", () => {
+  const coral = [195, 68, 67].map((channel) => channel / 255).join(" "),
+    background = [255, 245, 243].map((channel) => channel / 255).join(" "),
+    observed = sampleDisclosure({
+      open: true,
+      foreground: `color(srgb ${coral})`,
+      background: `color(srgb ${background} / 1)`,
+    }),
+    legacy = sampleDisclosure({
+      open: true,
+      foreground: "rgb(195, 68, 67)",
+    });
+  assert.equal(observed.unsupported.length, 0);
+  assert.equal(observed.sampled, 1);
+  assert.equal(observed.samples[0].minimum, 4.5);
+  assert.equal(observed.samples[0].ratio, legacy.samples[0].ratio);
+  assert.equal(observed.failed.length, legacy.failed.length);
+  const unreadable = sampleDisclosure({
+    open: true,
+    foreground: "color(srgb 1 1 1)",
+    background: `color(srgb ${background})`,
+  });
+  assert.equal(unreadable.failed.length, 1);
+  assert.equal(unreadable.failed[0].minimum, 4.5);
 });

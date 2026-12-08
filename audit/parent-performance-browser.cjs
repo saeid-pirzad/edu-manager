@@ -53,6 +53,9 @@ async function run(env) {
         const multiple = '${mode}' === 'annual' ? 2 : 1;
         const lesson = profile?.querySelector('.report-performance-lesson');
         const disclosure = doc.querySelector('.report-session-disclosure');
+        const gradeDisclosure = doc.querySelector('details.periodic-karnameh');
+        const gradePager = gradeDisclosure?.querySelector('.periodic-karnameh-pagination');
+        const gradePosition = gradePager?.querySelector('.periodic-karnameh-position');
         const detailsClosed = !!disclosure && !disclosure.open;
         disclosure.querySelector(':scope > summary').click();
         const sessionsShown = disclosure.open && disclosure.querySelectorAll('.periodic-session').length === m.sessions.length && [...disclosure.querySelectorAll('.periodic-session')].every(session => session.getBoundingClientRect().height > 0);
@@ -84,6 +87,9 @@ async function run(env) {
           conciseProfile: !profile.querySelector('.report-performance-observations,.report-performance-metrics,.report-performance-facts,[data-performance-field="average"],[data-performance-field="net"]') && profile.querySelectorAll('.report-performance-method').length === 1 && profile.querySelector('.report-performance-method').textContent.length < 200 && [...profile.querySelectorAll('.report-performance-lesson')].every(course => !!course.querySelector('.report-performance-overview') && !!course.querySelector('.report-performance-presence') && !/کمترین|بیشترین|آخرین/.test(course.querySelector('.report-performance-overview').textContent)),
           noGuessedGrade: !profile.querySelector('[data-performance-field="suggested"],[data-performance-field="suggested-grade"],[data-performance-field="final"]') && !Object.hasOwn(m.parentPerformance, 'suggestedGrade') && !Object.hasOwn(m.parentPerformance, 'finalGrade'),
           grades: m.annualGrades.length > 0,
+          gradeDisclosureClosed: !!gradeDisclosure && !gradeDisclosure.open && gradeDisclosure.querySelector(':scope > summary strong')?.textContent === 'کارنامهٔ نمرات' && gradeDisclosure.querySelector('.periodic-karnameh-body').getBoundingClientRect().height === 0,
+          oneGradeSheet: gradeDisclosure?.querySelectorAll('.karnameh-student-sheet').length === 1 && gradeDisclosure.querySelector('.karnameh-student-sheet').dataset.studentId === m.student.id,
+          gradePagerEndpoints: !!gradePager && gradePager.querySelector('[data-periodic-karnameh-nav="previous"]').disabled && gradePager.querySelector('[data-periodic-karnameh-nav="next"]').disabled && gradePosition?.getAttribute('role') === 'status' && gradePosition.textContent.replace(/[۰-۹]/g, digit => '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)).trim() === '1 از 1',
           sharedKarnameh: !!doc.querySelector('.periodic-karnameh .karnameh-student-sheet .karnameh-assessment-table'),
           oldGradeCardsRemoved: !doc.querySelector('.annual-grades,.assessment-student'),
           noNestedActions: !doc.querySelector('.periodic-karnameh .karnameh-report-actions,.periodic-karnameh .karnameh-student-pagination'),
@@ -147,7 +153,7 @@ async function run(env) {
         });
         const reportGap = await evaluate(`(() => {
           const disclosure = document.querySelector('.periodic-document .report-session-disclosure');
-          const title = document.querySelector('.periodic-karnameh > h3');
+          const title = document.querySelector('.periodic-karnameh > summary');
           const gap = title.getBoundingClientRect().top - disclosure.getBoundingClientRect().bottom;
           return { closed: !disclosure.open, gap, separated: gap >= 16 };
         })()`);
@@ -161,11 +167,15 @@ async function run(env) {
         });
         const tableAndExports = await evaluate(`(() => {
           const doc = document.querySelector('.periodic-document');
+          const gradeDisclosure = doc.querySelector('details.periodic-karnameh');
+          gradeDisclosure.querySelector(':scope > summary').click();
           const tables = [...doc.querySelectorAll('table')].filter(table => table.getBoundingClientRect().height > 0);
           const cells = tables.flatMap(table => [...(table.tBodies[table.tBodies.length - 1]?.rows || [])].slice(-1).flatMap(row => [...row.cells]).filter(cell => cell.getBoundingClientRect().height > 0));
           const missingBorders = cells.filter(cell => { const style = getComputedStyle(cell); return parseFloat(style.borderBottomWidth) < 1 || style.borderBottomStyle === 'none' || style.borderBottomColor === 'rgba(0, 0, 0, 0)'; }).map(cell => ({ text: cell.textContent.slice(0, 60), border: getComputedStyle(cell).borderBottom }));
           const actions = [...doc.querySelectorAll('.periodic-export-actions button')];
-          return { tables: tables.length, cells: cells.length, missingBorders, bordersComplete: tables.length >= 2 && !!doc.querySelector('.periodic-karnameh .karnameh-assessment-table') && cells.length > 0 && missingBorders.length === 0, exportsMinimal: actions.length === 3 && !doc.querySelector('.periodic-export-actions [data-legacy-click="reports-periodic-document:1"],.periodic-export-actions [data-legacy-click="reports-periodic-document:2"]') && !actions.some(button => /فایل متن|JSON/.test(button.textContent)) };
+          const result = { tables: tables.length, cells: cells.length, missingBorders, bordersComplete: gradeDisclosure.open && tables.length >= 2 && !!doc.querySelector('.periodic-karnameh .karnameh-assessment-table') && cells.length > 0 && missingBorders.length === 0, exportsMinimal: actions.length === 3 && !doc.querySelector('.periodic-export-actions [data-legacy-click="reports-periodic-document:1"],.periodic-export-actions [data-legacy-click="reports-periodic-document:2"]') && !actions.some(button => /فایل متن|JSON/.test(button.textContent)) };
+          gradeDisclosure.querySelector(':scope > summary').click();
+          return { ...result, gradeDisclosureClosed: !gradeDisclosure.open };
         })()`);
         cases.push({
           id: "PARENT_TABLE_BORDERS_EXPORTS_" + mode + "_" + width,
@@ -173,7 +183,9 @@ async function run(env) {
             "Report tables retain final-row rules and only print/Excel actions at " +
             width,
           pass:
-            tableAndExports.bordersComplete && tableAndExports.exportsMinimal,
+            tableAndExports.bordersComplete &&
+            tableAndExports.exportsMinimal &&
+            tableAndExports.gradeDisclosureClosed,
           observed: tableAndExports,
         });
         if (mode === "annual") {
@@ -200,7 +212,7 @@ async function run(env) {
           Buffer.from(shot.data, "base64"),
         );
         await evaluate(
-          "document.querySelector('.periodic-karnameh').scrollIntoView({block:'start'})",
+          "document.querySelector('.periodic-karnameh > summary').click();document.querySelector('.periodic-karnameh').scrollIntoView({block:'start'})",
         );
         const gradeShot = await cdp("Page.captureScreenshot", {
           format: "png",
@@ -208,6 +220,9 @@ async function run(env) {
         fs.writeFileSync(
           path.join(previews, mode + "-grades-" + width + ".png"),
           Buffer.from(gradeShot.data, "base64"),
+        );
+        await evaluate(
+          "document.querySelector('.periodic-karnameh > summary').click()",
         );
         if (width === 390 || width === 1280) {
           const printed = await evaluate(`(async () => {
@@ -231,7 +246,7 @@ async function run(env) {
               const printable = document.querySelector('#printRoot .report-parent-performance');
               globalThis.__parentProfilePrinted = !!printable && signature(printable) === evidence && summary(printable) === summaryEvidence;
             }, { once: true });
-            return { unifiedEvidence, sameEvidence: !!copy && signature(copy) === evidence, sameSummary: !!copy && summary(copy) === summaryEvidence, noPeer: !copy?.textContent.includes('PRIVATE_PERFORMANCE_NOTE'), sourcePreserved: signature(document.querySelector('#periodicReportOutput .report-parent-performance')) === evidence, expandedSessions, expandedDetails, liveDetailsClosed: [...document.querySelectorAll('#periodicReportOutput details.report-session-disclosure,#periodicReportOutput details.report-session-compact')].every(details => !details.open) };
+            return { unifiedEvidence, sameEvidence: !!copy && signature(copy) === evidence, sameSummary: !!copy && summary(copy) === summaryEvidence, noPeer: !copy?.textContent.includes('PRIVATE_PERFORMANCE_NOTE'), sourcePreserved: signature(document.querySelector('#periodicReportOutput .report-parent-performance')) === evidence, expandedSessions, expandedDetails, liveDetailsClosed: [...document.querySelectorAll('#periodicReportOutput details.report-session-disclosure,#periodicReportOutput details.report-session-compact,#periodicReportOutput details.periodic-karnameh')].every(details => !details.open) };
           })()`);
           await cdp("Emulation.setEmulatedMedia", { media: "print" });
           const printLayout = await evaluate(`(() => {
@@ -280,6 +295,7 @@ async function run(env) {
       }
     }
     const gradeChecks = await evaluate(`(async () => {
+      document.querySelector('.periodic-karnameh > summary').click();
       const report = document.querySelector('.periodic-karnameh .karnameh-student-sheet');
       const signature = node => JSON.stringify([...node.querySelectorAll('.karnameh-sheet-score')].map(cell => [cell.dataset.karnamehField, cell.dataset.gradeComplete, cell.textContent]));
       const embedded = signature(report);

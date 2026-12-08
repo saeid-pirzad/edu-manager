@@ -211,7 +211,7 @@ function orchestrationFixture(mode = "daily", audience = "management") {
     async assertReportSnapshot(value) {
       assertions.push(value);
     },
-    periodicKarnamehHtml: () => "",
+    createPeriodicKarnamehView: () => null,
     annualGradeRows: (values) => {
       assert.equal(values, parts);
       return [];

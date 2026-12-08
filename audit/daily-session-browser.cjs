@@ -992,6 +992,96 @@ async function measure(panel) {
     width: element.getBoundingClientRect().width,
     height: element.getBoundingClientRect().height,
   }));
+  // Amber lateness uses dark text; the other selected statuses use white.
+  // Measure the actual opaque paint at AA, independently of its semantic role.
+  const statusColors = {
+    present: [
+      [255, 255, 255],
+      [21, 128, 61],
+    ],
+    absent: [
+      [255, 255, 255],
+      [180, 35, 53],
+    ],
+    late: [
+      [48, 44, 55],
+      [229, 182, 110],
+    ],
+    leave: [
+      [255, 255, 255],
+      [117, 70, 168],
+    ],
+  };
+  const parseColor = (value) => {
+    const srgb = value.match(/^color\(srgb\s+([^)]+)\)$/),
+      match = srgb || value.match(/^rgba?\(([^)]+)\)$/);
+    if (!match) return null;
+    const channels = match[1]
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .map(Number);
+    return (
+      channels.length >= 3 &&
+      channels.every(Number.isFinite) &&
+      (channels[3] ?? 1) === 1 &&
+      channels.slice(0, 3).map((channel) => channel * (srgb ? 255 : 1))
+    );
+  };
+  const luminance = (color) =>
+    color
+      .map((channel) => channel / 255)
+      .map((channel) =>
+        channel <= 0.04045
+          ? channel / 12.92
+          : ((channel + 0.055) / 1.055) ** 2.4,
+      )
+      .reduce(
+        (sum, channel, index) =>
+          sum + channel * [0.2126, 0.7152, 0.0722][index],
+        0,
+      );
+  const attendance = getSessionById(currentSessionId).attendance;
+  const activeStatuses = [...root.querySelectorAll(".att-btns")].map(
+    (group) => {
+      const expected = (attendance[group.dataset.sid] || "").split(":")[0],
+        selected = [...group.querySelectorAll("button.active")],
+        button = selected[0],
+        style = button && getComputedStyle(button),
+        color = style && parseColor(style.color),
+        background = style && parseColor(style.backgroundColor),
+        palette = statusColors[expected],
+        painted = color && background,
+        lightness = painted && [luminance(color), luminance(background)];
+      return {
+        studentId: group.dataset.sid,
+        status: expected,
+        color: style?.color,
+        background: style?.backgroundColor,
+        ratio: painted
+          ? (Math.max(...lightness) + 0.05) / (Math.min(...lightness) + 0.05)
+          : null,
+        semanticSelection:
+          !!palette &&
+          selected.length === 1 &&
+          button.classList.contains(expected) &&
+          [...group.querySelectorAll("button")].every(
+            (control) =>
+              control.getAttribute("aria-pressed") ===
+              String(control === button),
+          ),
+        semanticColors:
+          !!palette &&
+          !!painted &&
+          style.backgroundImage === "none" &&
+          style.opacity === "1" &&
+          [color, background].every((actual, index) =>
+            actual.every(
+              (channel, i) => Math.abs(channel - palette[index][i]) < 0.01,
+            ),
+          ),
+      };
+    },
+  );
   return {
     panel,
     noPageOverflow: document.documentElement.scrollWidth <= innerWidth + 1,
@@ -1006,13 +1096,15 @@ async function measure(panel) {
         .backgroundColor === "rgb(255, 255, 255)" &&
       getComputedStyle(root.querySelector(".session-entry-form"))
         .borderTopColor === "rgb(222, 220, 229)",
-    activeStatusesReadable: [
-      ...root.querySelectorAll(".att-btns button.active"),
-    ].every(
-      (button) =>
-        getComputedStyle(button).color === "rgb(255, 255, 255)" &&
-        button.getAttribute("aria-pressed") === "true",
-    ),
+    activeStatuses,
+    activeStatusesReadable:
+      activeStatuses.length > 0 &&
+      activeStatuses.every(
+        (status) =>
+          status.semanticSelection &&
+          status.semanticColors &&
+          status.ratio >= 4.5,
+      ),
   };
 }
 async function run(env) {

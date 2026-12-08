@@ -218,9 +218,21 @@ async function measureTable({ scopeSelector = "#karnamehTabOutput" } = {}) {
     };
   };
   const compact = matchMedia("screen and (max-width: 1024px)").matches;
+  const printed = matchMedia("print").matches;
+  const groupKey = (cell) => {
+    if (cell.dataset.karnamehGroup !== undefined)
+      return cell.dataset.karnamehGroup;
+    // The full print scope is rendered from the snapshot without screen stage
+    // controls. Its explicit module/unit identities remain the source of truth.
+    const module = cell.dataset.karnamehModulePosition,
+      unit = cell.dataset.karnamehUnitIndex;
+    return printed && /^\d+$/.test(module) && /^\d+$/.test(unit)
+      ? "unit-" + module + "-" + unit
+      : undefined;
+  };
   return {
     compact,
-    printed: matchMedia("print").matches,
+    printed,
     tables: tables.map((table) => {
       const report = table.closest(".karnameh-student-sheet"),
         section = table.closest(".karnameh-subject-section"),
@@ -250,7 +262,7 @@ async function measureTable({ scopeSelector = "#karnamehTabOutput" } = {}) {
           position: start + offset,
           moduleIndex: Number(head.dataset.karnamehModulePosition),
           unitIndex: Number(head.dataset.karnamehUnitIndex),
-          key: head.dataset.karnamehGroup,
+          key: groupKey(head),
         }));
       const noHorizontalOverflow = scroll.scrollWidth <= scroll.clientWidth + 1;
       let horizontalAccess = noHorizontalOverflow;
@@ -296,7 +308,7 @@ async function measureTable({ scopeSelector = "#karnamehTabOutput" } = {}) {
                 head.colSpan === 3 &&
                 Number(head.dataset.karnamehUnitPosition) ===
                   start + position &&
-                head.dataset.karnamehGroup ===
+                groupKey(head) ===
                   "unit-" +
                     slots[position].moduleIndex +
                     "-" +
@@ -374,7 +386,7 @@ async function measureTable({ scopeSelector = "#karnamehTabOutput" } = {}) {
           groups: slots.map(({ position, moduleIndex, unitIndex, key }) => {
             const cells = [...row.cells]
               .slice(1)
-              .filter((cell) => cell.dataset.karnamehGroup === key);
+              .filter((cell) => groupKey(cell) === key);
             const grades = cells.filter((cell) => cell.dataset.karnamehField);
             return {
               position,
@@ -529,7 +541,7 @@ async function measureTable({ scopeSelector = "#karnamehTabOutput" } = {}) {
     }),
     noPageOverflow: document.documentElement.scrollWidth <= innerWidth + 1,
     noPrintControls: !scope.querySelector(
-      "button,select,.karnameh-stage-switcher,.karnameh-student-pagination",
+      "button,select,.karnameh-stage-switcher,.karnameh-student-pagination,.periodic-karnameh-pagination",
     ),
   };
 }
@@ -1177,6 +1189,10 @@ async function run({ cdp, evaluate, cases, delay }) {
       check(
         embedded ? "EMBEDDED_PRINT_ALL_UNITS" : "PRINT_PREVIEW_ALL_UNITS",
         printed.tables.length === printRanges.length * (embedded ? 2 : 1) &&
+          equal(
+            [...new Set(printed.tables.map((table) => table.student))].sort(),
+            (embedded ? [...fixture.students] : [fixture.students[0]]).sort(),
+          ) &&
           printed.noPrintControls &&
           matchesGrades(printed) &&
           printed.tables.every(
@@ -1196,6 +1212,29 @@ async function run({ cdp, evaluate, cases, delay }) {
           ),
         printed,
       );
+      if (embedded) {
+        const disclosure = await page(() => {
+          const section = document.querySelector(
+            "#printRoot .periodic-karnameh",
+          );
+          return {
+            expanded: section?.dataset.printExpanded === "true",
+            noDetails: !section?.matches("details"),
+            noPager: !section?.querySelector(".periodic-karnameh-pagination"),
+            students: [
+              ...section.querySelectorAll(".karnameh-student-sheet"),
+            ].map((report) => report.dataset.studentId),
+          };
+        });
+        check(
+          "EMBEDDED_PRINT_EXPANDS_FULL_STUDENT_SCOPE",
+          disclosure.expanded &&
+            disclosure.noDetails &&
+            disclosure.noPager &&
+            equal(disclosure.students.sort(), [...fixture.students].sort()),
+          disclosure,
+        );
+      }
       await page(() =>
         document
           .querySelector("#printRoot .karnameh-unit-competency-table")
@@ -1263,14 +1302,85 @@ async function run({ cdp, evaluate, cases, delay }) {
         throw Error(document.getElementById("periodicError")?.textContent);
     });
     const embeddedScope = ".periodic-karnameh";
+    const embeddedPager = () => {
+      const section = document.querySelector("details.periodic-karnameh"),
+        reports = [...section.querySelectorAll(".karnameh-student-sheet")];
+      return {
+        open: section.open,
+        bodyHidden:
+          getComputedStyle(section.querySelector(".periodic-karnameh-body"))
+            .display === "none",
+        students: reports.map((report) => report.dataset.studentId),
+        previousDisabled: section.querySelector(
+          '[data-periodic-karnameh-nav="previous"]',
+        ).disabled,
+        nextDisabled: section.querySelector(
+          '[data-periodic-karnameh-nav="next"]',
+        ).disabled,
+      };
+    };
+    const collapsed = await page(embeddedPager);
+    check(
+      "EMBEDDED_REPORT_COLLAPSED",
+      !collapsed.open &&
+        collapsed.bodyHidden &&
+        equal(collapsed.students, [fixture.students[0]]) &&
+        collapsed.previousDisabled &&
+        !collapsed.nextDisabled,
+      collapsed,
+    );
+    await page(async () => {
+      document.querySelector("details.periodic-karnameh > summary").click();
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+    });
     observed = await page(measureTable, { scopeSelector: embeddedScope });
+    const opened = await page(embeddedPager);
     check(
       "EMBEDDED_REPORT_DEFAULTS",
-      observed.tables.length === 2 &&
+      opened.open &&
+        !opened.bodyHidden &&
+        observed.tables.length === 1 &&
+        observed.tables[0].student === fixture.students[0] &&
+        fits(observed) &&
         matchesSelection(observed, 0) &&
         matchesGrades(observed),
-      observed,
+      { pager: opened, ...observed },
     );
+    const pageEmbeddedStudent = async (direction, studentId) => {
+      await page(
+        async ({ direction, studentId }) => {
+          const section = document.querySelector("details.periodic-karnameh"),
+            button = section.querySelector(
+              '[data-periodic-karnameh-nav="' + direction + '"]',
+            );
+          if (!section.open || button.disabled)
+            throw Error(
+              "Embedded student pager is not reachable: " + direction,
+            );
+          button.click();
+          for (let attempt = 0; attempt < 150; attempt++) {
+            const reports = [
+              ...section.querySelectorAll(".karnameh-student-sheet"),
+            ];
+            if (
+              reports.length === 1 &&
+              reports[0].dataset.studentId === studentId &&
+              reports[0].dataset.karnamehCompactReady === "true"
+            ) {
+              await new Promise((resolve) =>
+                requestAnimationFrame(() => requestAnimationFrame(resolve)),
+              );
+              return;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 15));
+          }
+          throw Error("Embedded student pager did not show only " + studentId);
+        },
+        { direction, studentId },
+      );
+    };
     for (const width of [320, 390, 768, 1440]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
         width,
@@ -1280,21 +1390,75 @@ async function run({ cdp, evaluate, cases, delay }) {
       });
       await change(maxSlots - 1, {
         scopeSelector: embeddedScope,
-        label: "EMBEDDED_" + width,
+        label: "EMBEDDED_FIRST_" + width,
       });
       observed = await page(measureTable, { scopeSelector: embeddedScope });
       check(
-        "EMBEDDED_INDEPENDENT_STUDENTS_" + width,
-        observed.tables.length === 2 &&
+        "EMBEDDED_FIRST_STUDENT_" + width,
+        observed.tables.length === 1 &&
+          observed.tables[0].student === fixture.students[0] &&
           fits(observed) &&
           matchesGrades(observed) &&
-          matchesSelection(observed, {
-            [fixture.students[0]]: maxSlots - 1,
-            [fixture.students[1]]: 0,
-          }),
+          matchesSelection(observed, maxSlots - 1),
         observed,
       );
+      await pageEmbeddedStudent("next", fixture.students[1]);
+      observed = await page(measureTable, { scopeSelector: embeddedScope });
+      const secondPager = await page(embeddedPager);
+      check(
+        "EMBEDDED_INDEPENDENT_STUDENTS_" + width,
+        observed.tables.length === 1 &&
+          observed.tables[0].student === fixture.students[1] &&
+          secondPager.open &&
+          !secondPager.previousDisabled &&
+          secondPager.nextDisabled &&
+          fits(observed) &&
+          matchesGrades(observed) &&
+          matchesSelection(observed, 0),
+        { pager: secondPager, ...observed },
+      );
+      await change(maxSlots - 2, {
+        scopeSelector: embeddedScope,
+        student: fixture.students[1],
+        label: "EMBEDDED_SECOND_" + width,
+      });
+      observed = await page(measureTable, { scopeSelector: embeddedScope });
+      check(
+        "EMBEDDED_SECOND_STUDENT_STAGE_" + width,
+        observed.tables.length === 1 &&
+          observed.tables[0].student === fixture.students[1] &&
+          fits(observed) &&
+          matchesGrades(observed) &&
+          matchesSelection(observed, maxSlots - 2),
+        observed,
+      );
+      await pageEmbeddedStudent("previous", fixture.students[0]);
+      observed = await page(measureTable, { scopeSelector: embeddedScope });
+      const firstPager = await page(embeddedPager);
+      check(
+        "EMBEDDED_PREVIOUS_STUDENT_" + width,
+        observed.tables.length === 1 &&
+          observed.tables[0].student === fixture.students[0] &&
+          firstPager.open &&
+          firstPager.previousDisabled &&
+          !firstPager.nextDisabled &&
+          fits(observed) &&
+          matchesGrades(observed),
+        { pager: firstPager, ...observed },
+      );
     }
+    await pageEmbeddedStudent("next", fixture.students[1]);
+    await page(() =>
+      document.querySelector("details.periodic-karnameh > summary").click(),
+    );
+    const beforeEmbeddedPrint = await page(embeddedPager);
+    check(
+      "EMBEDDED_PRINT_STARTS_FROM_COLLAPSED_SECOND_STUDENT",
+      !beforeEmbeddedPrint.open &&
+        beforeEmbeddedPrint.bodyHidden &&
+        equal(beforeEmbeddedPrint.students, [fixture.students[1]]),
+      beforeEmbeddedPrint,
+    );
     await printAndMeasure(true);
     const recordsAfter = await evaluate(
       "EduV24.snapshotInstallation().then(backup => JSON.stringify(backup.stores.records.filter(row => row.logical === 'class:reminder-class')))",

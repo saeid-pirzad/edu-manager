@@ -46,6 +46,203 @@
 .periodic-karnameh .karnameh-sheet-note {
   display: none !important;
 }
+@media screen {
+  .periodic-karnameh > .periodic-karnameh-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 8px 10px;
+    border: 1px solid var(--theme-secondary-line);
+    border-radius: 10px;
+    background: var(--theme-secondary-soft);
+    color: var(--theme-secondary);
+    cursor: pointer;
+    list-style: none;
+  }
+  .periodic-karnameh-toggle::-webkit-details-marker {
+    display: none;
+  }
+  .periodic-karnameh-toggle::marker {
+    content: "";
+  }
+  .periodic-karnameh-toggle > strong {
+    flex: 1;
+    min-width: 0;
+    color: var(--theme-ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+  .periodic-karnameh-icon {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    border-radius: 8px;
+    background: var(--theme-surface);
+    color: var(--theme-secondary);
+  }
+  .periodic-karnameh-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .periodic-karnameh-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    transition: transform 160ms ease;
+  }
+  .periodic-karnameh-chevron svg {
+    width: 16px;
+    height: 16px;
+  }
+  .periodic-karnameh[open]
+    > .periodic-karnameh-toggle
+    .periodic-karnameh-chevron {
+    transform: rotate(180deg);
+  }
+  .periodic-karnameh > .periodic-karnameh-toggle:hover {
+    border-color: var(--theme-secondary);
+  }
+  .periodic-karnameh > .periodic-karnameh-toggle:focus-visible {
+    outline: 2px solid var(--theme-secondary);
+    outline-offset: 3px;
+  }
+  .periodic-karnameh:not([open]) > .periodic-karnameh-body {
+    display: none;
+  }
+  .periodic-karnameh-body {
+    min-width: 0;
+    padding-top: 12px;
+  }
+  .periodic-karnameh-pagination {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto 12px;
+    padding: 6px;
+    border: 1px solid var(--theme-line);
+    border-radius: 10px;
+    background: var(--theme-surface-subtle);
+  }
+  :is(#app, #modalBody)
+    .periodic-document
+    .periodic-karnameh
+    .periodic-karnameh-pagination
+    > button[data-periodic-karnameh-nav] {
+    --button-ink: var(--theme-ink);
+    --button-fill: var(--theme-nav);
+    --button-hover: var(--theme-nav-hover);
+    --button-soft: var(--theme-surface);
+    --button-line: var(--theme-line);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    min-height: 44px !important;
+    gap: 4px;
+    margin: 0;
+    padding: 6px 8px !important;
+    border: 1px solid var(--button-line);
+    border-radius: 8px;
+    background: var(--button-soft) !important;
+    color: var(--button-ink) !important;
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+    box-shadow: none;
+  }
+  .periodic-karnameh-pagination
+    > button[data-periodic-karnameh-nav="previous"] {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .periodic-karnameh-pagination > button[data-periodic-karnameh-nav="next"] {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .periodic-karnameh-pagination .ui-button-label {
+    line-height: inherit;
+    overflow-wrap: anywhere;
+  }
+  .periodic-karnameh-pagination button :is(svg, .control-icon) {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    color: inherit;
+  }
+  .periodic-karnameh-position {
+    grid-column: 2;
+    grid-row: 1;
+    color: var(--theme-muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.7;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+  }
+  :is(#app, #modalBody)
+    .periodic-document
+    .periodic-karnameh
+    .periodic-karnameh-pagination
+    > button[data-periodic-karnameh-nav]:not(:disabled):hover {
+    --button-ink: var(--theme-secondary-hover);
+    --button-soft: var(--theme-secondary-soft);
+    --button-line: var(--theme-secondary-line);
+  }
+  :is(#app, #modalBody)
+    .periodic-document
+    .periodic-karnameh
+    .periodic-karnameh-pagination
+    > button[data-periodic-karnameh-nav]:focus-visible {
+    outline: 2px solid var(--theme-secondary);
+    outline-offset: 2px;
+  }
+  :is(#app, #modalBody)
+    .periodic-document
+    .periodic-karnameh
+    .periodic-karnameh-pagination
+    > button[data-periodic-karnameh-nav]:disabled {
+    --button-ink: var(--theme-disabled-ink);
+    --button-soft: var(--theme-surface-muted);
+    --button-line: var(--theme-line-soft);
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .periodic-karnameh-sheet {
+    min-width: 0;
+  }
+}
+@media screen and (max-width: 400px) {
+  .periodic-karnameh-pagination {
+    gap: 5px;
+    padding: 5px;
+  }
+  :is(#app, #modalBody)
+    .periodic-document
+    .periodic-karnameh
+    .periodic-karnameh-pagination
+    > button[data-periodic-karnameh-nav] {
+    padding-inline: 5px !important;
+    font-size: 10px;
+  }
+  .periodic-karnameh-position {
+    font-size: 10px;
+  }
+}
 .report-session-body > .periodic-session:first-child {
   border-top: 0;
   margin-top: 0;
@@ -253,6 +450,41 @@
   color: var(--theme-ink);
 }
 @media print {
+  #printRoot .periodic-karnameh,
+  #printRoot .periodic-karnameh-body,
+  #printRoot .periodic-karnameh-sheet {
+    display: block !important;
+    break-inside: auto !important;
+    overflow: visible !important;
+  }
+  #printRoot .periodic-karnameh::details-content {
+    display: block !important;
+    content-visibility: visible !important;
+  }
+  #printRoot .periodic-karnameh > .periodic-karnameh-toggle {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+    break-inside: avoid;
+    break-after: avoid;
+  }
+  #printRoot .periodic-karnameh-toggle::-webkit-details-marker {
+    display: none;
+  }
+  #printRoot .periodic-karnameh-toggle::marker {
+    content: "";
+  }
+  #printRoot .periodic-karnameh-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  #printRoot .periodic-karnameh-pagination.no-print,
+  #printRoot .periodic-karnameh-chevron {
+    display: none !important;
+  }
   #printRoot .report-session-disclosure,
   #printRoot .report-session-day,
   #printRoot .periodic-session,
@@ -307,7 +539,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .report-session-chevron {
+  .report-session-chevron,
+  .periodic-karnameh-chevron {
     transition: none;
   }
 }

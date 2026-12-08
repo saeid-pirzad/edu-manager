@@ -5,6 +5,7 @@
 const fs = require("node:fs"),
   path = require("node:path"),
   os = require("node:os");
+const { settleThemePaint } = require("./theme-browser.cjs");
 
 async function run(env) {
   const { cdp, evaluate, cases, delay } = env,
@@ -224,13 +225,25 @@ async function run(env) {
   };
 
   let configured = false;
-  const inspectSessionCalendar = (selector) =>
-    page((selector) => {
+  const inspectSessionCalendar = async (selector) => {
+    // Measure the normal semantic date colors independently of a pointer left
+    // over the popup by an earlier browser flow, and await native transitions.
+    await cdp("Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      x: 0,
+      y: 0,
+      buttons: 0,
+    });
+    await page((selector) => {
       const field = document.querySelector(selector);
       field.nextElementSibling.click();
       calViewYear = 1405;
       calViewMonth = 8;
       renderShamsiCalendar();
+    }, selector);
+    await evaluate("(" + settleThemePaint.toString() + ")()");
+    return page((selector) => {
+      const field = document.querySelector(selector);
       const popup = document.getElementById("calPopup");
       const days = [
         ...popup.querySelectorAll('[data-calendar-action="select"]'),
@@ -246,18 +259,84 @@ async function run(env) {
       }));
       const disabled = (date) =>
         days.find((item) => item.date === date).button.disabled;
+      // Session availability is a success status, independent of the primary
+      // action color. Resolve its production tokens through the real cascade.
+      const reference = document.createElement("span");
+      reference.style.cssText =
+        "color:var(--status-success);background-color:var(--status-success-soft);border-color:var(--status-success-line)";
+      popup.append(reference);
+      const referenceStyle = getComputedStyle(reference),
+        expected = {
+          color: referenceStyle.color,
+          background: referenceStyle.backgroundColor,
+          line: referenceStyle.borderTopColor,
+        };
+      reference.remove();
+      const rgb = (color) => {
+          const match = color.match(/^rgb\(([\d.,\s]+)\)$/);
+          return match ? match[1].split(",").map(Number) : null;
+        },
+        luminance = (color) =>
+          color
+            .map((channel) => channel / 255)
+            .map((channel) =>
+              channel <= 0.04045
+                ? channel / 12.92
+                : ((channel + 0.055) / 1.055) ** 2.4,
+            )
+            .reduce(
+              (sum, value, index) =>
+                sum + value * [0.2126, 0.7152, 0.0722][index],
+              0,
+            ),
+        colors = days.map(({ button, date }) => {
+          const style = getComputedStyle(button),
+            foreground = rgb(style.color),
+            background = rgb(style.backgroundColor),
+            first = foreground && luminance(foreground),
+            second = background && luminance(background);
+          return {
+            date,
+            disabled: button.disabled,
+            selected: button.classList.contains("selected"),
+            color: style.color,
+            background: style.backgroundColor,
+            shadow: style.boxShadow,
+            opacity: Number(style.opacity),
+            hovered: button.matches(":hover"),
+            ratio:
+              foreground && background
+                ? (Math.max(first, second) + 0.05) /
+                  (Math.min(first, second) + 0.05)
+                : null,
+          };
+        }),
+        available = colors.filter((item) => !item.disabled && !item.selected),
+        unavailable = colors.filter((item) => item.disabled);
       const result = {
-        availableColored: days
-          .filter(
+        availableColored:
+          available.length > 0 &&
+          available.every(
             (item) =>
-              !item.button.disabled &&
-              !item.button.classList.contains("selected"),
-          )
-          .every(
+              item.background === expected.background &&
+              item.color === expected.color &&
+              item.shadow.includes(expected.line) &&
+              item.shadow.includes("inset"),
+          ),
+        availableReadable: available.every(
+          (item) =>
+            item.ratio !== null &&
+            item.ratio >= 4.5 &&
+            item.opacity === 1 &&
+            !item.hovered,
+        ),
+        disabledDistinct:
+          unavailable.length > 0 &&
+          unavailable.every(
             (item) =>
-              getComputedStyle(item.button).backgroundColor ===
-                "rgb(255, 245, 243)" &&
-              getComputedStyle(item.button).color === "rgb(195, 68, 67)",
+              item.opacity < 1 &&
+              (item.background !== expected.background ||
+                item.color !== expected.color),
           ),
         scheduled: !disabled("2026-11-03"),
         wrongDay: disabled("2026-11-04"),
@@ -273,8 +352,9 @@ async function run(env) {
       days.find((item) => item.date === "2026-11-03").button.click();
       result.selected =
         field.value === "2026-11-03" && !popup.classList.contains("open");
-      return result;
+      return { checks: result, colors: { expected, available, unavailable } };
     }, selector);
+  };
   try {
     await require("./browser-ready.cjs")(env);
     await evaluate(
@@ -364,7 +444,7 @@ async function run(env) {
     check(
       "SCHEDULE_CALENDAR_CREATE",
       "Session creation calendar disables wrong weekdays and parity and blocks injected selections",
-      Object.values(calendarCreation).every(Boolean),
+      Object.values(calendarCreation.checks).every(Boolean),
       calendarCreation,
     );
     await page(() =>
@@ -389,7 +469,7 @@ async function run(env) {
     check(
       "SCHEDULE_CALENDAR_EDIT",
       "Session editor calendar uses the same schedule policy",
-      Object.values(calendarEdit).every(Boolean),
+      Object.values(calendarEdit.checks).every(Boolean),
       calendarEdit,
     );
     await page(() => {
@@ -594,7 +674,7 @@ async function run(env) {
       check(
         "SCHEDULE_CALENDAR_MASTER_" + reason,
         "Timetable date calendar honors the selected class, lesson, weekday and bell",
-        Object.values(calendarMaster).every(Boolean),
+        Object.values(calendarMaster.checks).every(Boolean),
         calendarMaster,
       );
       await page((changed) => {

@@ -411,7 +411,12 @@
     height: 16px;
     flex-basis: 16px;
   }
-  :is(#app, .qb-page) .qb-body .qb-exam-actions button.ui-button {
+  :is(#app, .qb-page)
+    .qb-body
+    .qb-exam-actions
+    button.ui-button.ui-button-flat {
+    height: 40px;
+    min-height: 40px !important;
     padding-inline: 6px !important;
     gap: 4px;
   }
