@@ -251,10 +251,13 @@ async function uiState() {
     entryCount: document.querySelectorAll(
       '[data-workspace-action="karnameh-excel"]',
     ).length,
-    entryOutsideReport:
+    sheetCount: report?.querySelectorAll(".karnameh-student-sheet").length,
+    entryBesideClassPrint:
       !!entry &&
-      !!entry.closest(".karnameh-controls") &&
-      !entry.closest(".karnameh-year-document"),
+      !!entry
+        .closest(".karnameh-class-exports")
+        ?.querySelector('[data-workspace-action="print"]') &&
+      !!entry.closest(".karnameh-class-sheets"),
   };
 }
 
@@ -962,11 +965,12 @@ async function run(env) {
       "ENTRY",
       "The class report owns one export control and does not expose individual report pagination",
       baseline.entryCount === 1 &&
-        baseline.entryOutsideReport &&
+        baseline.entryBesideClassPrint &&
         baseline.printCount === 1 &&
         !baseline.next &&
         !baseline.previous &&
-        baseline.tables.length === 1,
+        baseline.sheetCount === 1 &&
+        baseline.tables.length > 0,
       { ...baseline, html: undefined, tables: baseline.tables.length },
     );
     for (const width of [320, 390, 768, 1280]) {

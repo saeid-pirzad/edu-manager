@@ -239,6 +239,31 @@ function periodicReportHeadingHtml(m) {
     hourCycle: "h23",
     timeZone: "Asia/Tehran",
   }).format(new Date(m.generatedAt));
+  if (m.studentReport && m.student) {
+    return (
+      '<header class="periodic-document-heading student-report-heading-compact" data-report-audience="parent"><div class="student-report-person"><small>گزارش عملکرد هنرجو</small><h2><bdi>' +
+      esc(m.student.name) +
+      "</bdi></h2><p><bdi>" +
+      esc(m.school.name) +
+      "</bdi> · <bdi>" +
+      esc(m.class?.name || "") +
+      '</bdi></p></div><div class="student-report-heading-meta"><span><bdi>' +
+      esc(rangeText) +
+      "</bdi></span><span>سال تحصیلی <bdi>" +
+      esc(persianDigits(m.academicYear)) +
+      "</bdi></span>" +
+      (m.student.code
+        ? "<span>کد هنرجو: <bdi>" + esc(m.student.code) + "</bdi></span>"
+        : "") +
+      '</div><p class="report-heading-prepared">تهیه: <time datetime="' +
+      esc(m.generatedAt) +
+      '">' +
+      esc(preparedDate) +
+      " · " +
+      esc(preparedTime) +
+      "</time></p></header>"
+    );
+  }
   return (
     '<header class="periodic-document-heading" data-report-audience="' +
     esc(m.audience) +

@@ -116,3 +116,116 @@
 .report-mobile-score-heading {
   display: none;
 }
+@media screen {
+  #app .karnameh-class-overview {
+    padding: 18px;
+    border: 1px solid var(--theme-secondary-line);
+    border-radius: 12px;
+    background: var(--theme-surface);
+  }
+  #app .karnameh-class-overview .karnameh-report-heading h3 {
+    margin: 4px 0;
+    font-size: 18px;
+    line-height: 1.8;
+  }
+  #app .karnameh-class-overview .karnameh-overview thead th {
+    background: var(--theme-secondary);
+    color: var(--theme-surface);
+    font-weight: 600;
+  }
+  #app .karnameh-class-overview .report-assessment-cell {
+    padding: 10px;
+  }
+  .karnameh-class-overview .report-lesson-stage {
+    padding: 7px;
+    border-radius: 6px;
+    background: var(--theme-surface-subtle);
+  }
+  .karnameh-class-overview .report-lesson-stage:nth-of-type(even) {
+    background: var(--theme-secondary-soft);
+  }
+  .karnameh-class-overview .report-stage-title {
+    display: block;
+    color: var(--theme-secondary);
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .karnameh-class-overview .report-stage-values {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 5px;
+    text-align: center;
+  }
+  .karnameh-class-overview .report-score-label {
+    display: block;
+    font-size: 9px;
+    line-height: 1.7;
+  }
+  .karnameh-class-overview .report-stage-values > span:last-child {
+    border-radius: 5px;
+    background: var(--theme-surface);
+    color: var(--theme-secondary);
+  }
+  .karnameh-class-overview .report-assessment-general .report-stage-values {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media screen and (max-width: 700px),
+  screen and (max-width: 1000px) and (pointer: coarse) {
+  #app .karnameh-class-overview {
+    padding: 10px;
+    border: 0;
+    background: transparent;
+  }
+  #app .karnameh-class-overview .karnameh-report-heading h3 {
+    font-size: 15px;
+  }
+  #app
+    .karnameh-class-overview
+    .karnameh-overview[data-ui-layout="cards"]
+    tbody
+    tr {
+    padding: 10px;
+    gap: 8px;
+    border: 1px solid var(--theme-secondary-line);
+    border-radius: 10px;
+    background: var(--theme-surface);
+  }
+  #app
+    .karnameh-class-overview
+    .karnameh-overview[data-ui-layout="cards"]
+    td[data-identity] {
+    padding: 4px 0 10px;
+    font-size: 13px;
+  }
+  #app
+    .karnameh-class-overview
+    .karnameh-overview[data-ui-layout="cards"]
+    td.report-assessment-cell {
+    padding: 8px;
+    border: 1px solid var(--theme-line);
+    border-radius: 8px;
+    background: var(--theme-surface);
+  }
+  #app
+    .karnameh-class-overview
+    .karnameh-overview[data-ui-layout="cards"]
+    td.report-assessment-cell::before {
+    color: var(--theme-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .karnameh-class-overview
+    .karnameh-overview[data-ui-layout="cards"]
+    .report-lesson-stage {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .karnameh-class-overview
+    .karnameh-overview[data-ui-layout="cards"]
+    .report-stage-values {
+    margin: 0;
+  }
+}

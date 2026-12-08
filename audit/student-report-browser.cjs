@@ -669,17 +669,41 @@ async function run(env) {
     const classReport = await page(async () => {
       setReportTab("class-karnameh");
       for (let attempt = 0; attempt < 160; attempt++) {
-        if (document.querySelector("#karnamehTabOutput .karnameh-overview"))
+        if (
+          document.querySelector("#karnamehTabOutput .karnameh-student-sheet")
+        )
           break;
         await new Promise((resolve) => setTimeout(resolve, 30));
       }
       const report = document.querySelector(
         "#karnamehTabOutput .karnameh-year-document",
       );
+      let archived = false;
+      const visited = new Set();
+      for (let index = 0; index < 20; index++) {
+        const sheet = report?.querySelector(".karnameh-student-sheet");
+        if (!sheet) break;
+        visited.add(sheet.dataset.studentId);
+        archived ||= sheet.textContent.includes("ARCHIVED_SELECTED");
+        const next = report.querySelector(
+          '[data-periodic-karnameh-nav="next"]',
+        );
+        if (!next || next.disabled) break;
+        next.click();
+      }
+      for (let index = 0; index < 20; index++) {
+        const previous = report?.querySelector(
+          '[data-periodic-karnameh-nav="previous"]',
+        );
+        if (!previous || previous.disabled) break;
+        previous.click();
+      }
       return {
-        ready: !!report?.querySelector(".karnameh-overview"),
+        ready:
+          report?.querySelectorAll(".karnameh-student-sheet").length === 1 &&
+          visited.size > 1,
         rows: report?.querySelectorAll("tbody > tr").length,
-        archived: !!report?.textContent.includes("ARCHIVED_SELECTED"),
+        archived,
         noIndividualControls: !document.querySelector(
           "#karnamehStudent,.student-report-range-controls,.student-report-pagination",
         ),
@@ -695,7 +719,7 @@ async function run(env) {
       "CLASS_REPORT_ROUTE",
       "Class report is annual, includes archived first-term pupils and owns the grades export without individual filters",
       classReport.ready &&
-        classReport.rows > 1 &&
+        classReport.rows > 0 &&
         classReport.archived &&
         classReport.noIndividualControls &&
         classReport.export &&
@@ -712,6 +736,20 @@ async function run(env) {
       });
       await paint();
       const layout = await page(() => ({
+        exportsTogether: (() => {
+          const buttons = [
+            ...document.querySelectorAll(".karnameh-class-exports > button"),
+          ];
+          const boxes = buttons.map((button) => button.getBoundingClientRect());
+          return (
+            buttons.length === 2 &&
+            Math.abs(boxes[0].top - boxes[1].top) < 1 &&
+            Math.abs(boxes[0].height - boxes[1].height) < 1 &&
+            buttons.every(
+              (button) => button.scrollWidth <= button.clientWidth + 1,
+            )
+          );
+        })(),
         fits: document.documentElement.scrollWidth <= innerWidth + 1,
         controls: [
           ...document.querySelectorAll(".class-karnameh-controls select"),
@@ -734,6 +772,16 @@ async function run(env) {
       fs.writeFileSync(
         path.join(directory, "class-report-" + width + ".png"),
         Buffer.from(image.data, "base64"),
+      );
+      await evaluate(
+        "document.querySelector('.karnameh-class-sheets .karnameh-student-sheet').scrollIntoView({block:'start'});window.scrollBy(0,-90)",
+      );
+      const gradesImage = await cdp("Page.captureScreenshot", {
+        format: "png",
+      });
+      fs.writeFileSync(
+        path.join(directory, "class-grades-" + width + ".png"),
+        Buffer.from(gradesImage.data, "base64"),
       );
     }
     const grouped = await page(() => {

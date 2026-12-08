@@ -175,17 +175,15 @@ tion value="${esc(karnamehFilter.studentId)}" selected>در حال دریافت 
 ue="${esc(student.id)}" ${karnamehFilter.studentId===student.id?"selected":""}>${esc(student.name)}${selected.class.students.some(item=>item.id===student.id)?"":
 (selected.class.archivedStudents||[]).some(item=>item.id===student.id)?" — بایگانی":" — سوابق تحصیلی"}</option>`).join("")}</select></labe\
 l>`}
-    </div>${classReport?`<div class="karnameh-export-actions"><button type="button" data-workspace-action="karnameh-excel" ${selected&&students.length?"":"disab\
-led"}>${EduIcons.html("download")}<span>خروجی اکسل نمرات</span></button></div>`:`<div class="student-report-range-controls">${window.EduStudentReports.
-controlsHtml()}</div>${navigation}`}</section><div id="karnamehTabOutput" aria-live="polite"></div>`}function updateKarnamehFilter(key,val){window.EduStudentReports.
-invalidate();karnamehFilter[key]=val;if(key==="schoolId"){karnamehFilter.classId="";karnamehFilter.studentId=""}if(key==="classId"){karnamehFilter.studentId=""}
-render()}function renderKarnamehTabReports(){const out=document.getElementById("karnamehTabOutput");if(!out)return;if(!karnamehFilter.classId){out.innerHTML=`<d\
-iv class="card"><div class="empty">لطفاً یک کلاس انتخاب کنید.</div></div>`;return}const cls=findClassById(karnamehFilter.classId);if(!cls){
-out.innerHTML=`<div class="card"><div class="empty">کلاس یافت نشد.</div></div>`;return}if(karnamehFilter.schoolId&&cls.school?.id!==karnamehFilter.schoolId){
-out.innerHTML='<div class="card report-empty" role="status"><p>کلاس انتخاب‌شده متعلق به این مدرسه نیست؛ کلاس را دوباره انتخاب کنید.</p></div>';
-return}if(state.reportTab==="class-karnameh")return EduV24.renderAcademicKarnameh(out,{...karnamehFilter,studentId:""});return window.EduStudentReports.mount(out,
-{...karnamehFilter})}function legacy_buildOverviewKarnamehHtml(c){const lessons=c.lessons||[];let h=`<div class="card"><h3>📋 نمای کلی کارنامه کلاس ${esc(
-c.name)}</h3>
+    </div>${classReport?"":`<div class="student-report-range-controls">${window.EduStudentReports.controlsHtml()}</div>${navigation}`}</section><div id="karname\
+hTabOutput" aria-live="polite"></div>`}function updateKarnamehFilter(key,val){window.EduStudentReports.invalidate();karnamehFilter[key]=val;if(key==="schoolId"){
+karnamehFilter.classId="";karnamehFilter.studentId=""}if(key==="classId"){karnamehFilter.studentId=""}render()}function renderKarnamehTabReports(){const out=document.
+getElementById("karnamehTabOutput");if(!out)return;if(!karnamehFilter.classId){out.innerHTML=`<div class="card"><div class="empty">لطفاً یک کلاس انتخاب کنید.</d\
+iv></div>`;return}const cls=findClassById(karnamehFilter.classId);if(!cls){out.innerHTML=`<div class="card"><div class="empty">کلاس یافت نشد.</div></div>`;
+return}if(karnamehFilter.schoolId&&cls.school?.id!==karnamehFilter.schoolId){out.innerHTML='<div class="card report-empty" role="status"><p>کلاس انتخاب‌شده متعل\
+ق به این مدرسه نیست؛ کلاس را دوباره انتخاب کنید.</p></div>';return}if(state.reportTab==="class-karnameh")return EduV24.renderAcademicKarnameh(
+out,{...karnamehFilter,studentId:""});return window.EduStudentReports.mount(out,{...karnamehFilter})}function legacy_buildOverviewKarnamehHtml(c){const lessons=c.
+lessons||[];let h=`<div class="card"><h3>📋 نمای کلی کارنامه کلاس ${esc(c.name)}</h3>
     <div class="row no-print" style="justify-content:flex-end;margin-bottom:14px">
       <button data-legacy-click="reports-student:3">🖨️ چاپ / PDF</button>
     </div>`;if(!lessons.length){h+=`<div class="empty">درسی تعریف نشده</div></div>`;return h}h+=`<div style="overflow-x:auto"><table class="karname\

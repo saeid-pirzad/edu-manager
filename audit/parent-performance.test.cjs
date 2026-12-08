@@ -130,6 +130,16 @@ test("student performance stays inside its disclosure without a duplicate pupil 
   m.studentReport = true;
   const doc = c.studentReportDocumentHtml(m, "");
   assert.doesNotMatch(doc, /پروندهٔ عملکرد هنرجو|report-performance-heading/);
+  assert.match(doc, /student-report-heading-compact/);
+  const heading = c.periodicReportHeadingHtml(m);
+  assert.doesNotMatch(
+    heading,
+    /report-heading-tags|report-detail-tag|<h3>|ویژه اولیا/,
+  );
+  assert.match(heading, /گزارش عملکرد هنرجو/);
+  assert.ok(heading.includes(m.student.name));
+  assert.ok(heading.includes(m.school.name));
+  assert.ok(heading.includes(m.generatedAt));
   assert.match(
     doc,
     /data-student-section="performance"[\s\S]*class="student-report-body"><section class="report-parent-performance">/,

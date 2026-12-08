@@ -492,7 +492,7 @@ function overviewV24(c, options = {}) {
       "</p></div>"
     );
   return (
-    '<div class="card report-document grade-report"><header class="karnameh-report-heading"><div><span class="karnameh-report-kind">نمای کلی کلاس</span><h3>کارنامه کلاس ' +
+    '<div class="card report-document grade-report karnameh-class-overview"><header class="karnameh-report-heading"><div><span class="karnameh-report-kind">نمای کلی کلاس</span><h3>کارنامه کلاس ' +
     esc(c.name) +
     "</h3><p>" +
     esc(
@@ -752,6 +752,7 @@ function initPeriodicKarnameh(
       "click",
       () => {
         if (!current() || !view.select(view.index + step)) return;
+        const hadFocus = document.activeElement === button;
         sheet.innerHTML = view.sheetHtml();
         position.textContent =
           karnamehSheetNumber(view.index + 1) +
@@ -761,8 +762,7 @@ function initPeriodicKarnameh(
         next.disabled = view.index === view.count - 1;
         initializeSheets();
         // Keep keyboard focus usable when the button just pressed becomes disabled.
-        if (button.disabled && document.activeElement === button)
-          (step > 0 ? previous : next).focus();
+        if (button.disabled && hadFocus) (step > 0 ? previous : next).focus();
       },
       { signal: controller.signal },
     );
@@ -848,17 +848,35 @@ async function renderAcademicKarnameh(out, filter) {
       schoolId: school.id,
     };
     options.schoolName = school.name;
-    out.innerHTML = classReport
-      ? overviewV24(merged, options)
-      : individualKarnameh(merged, options);
+    if (classReport) {
+      const view = createPeriodicKarnamehView(snapshot.parts, {
+        schoolId: school.id,
+        classId: classroom.id,
+      });
+      out.innerHTML =
+        '<div class="card report-document periodic-document karnameh-class-sheets"><header class="karnameh-report-heading"><div><h3>' +
+        esc(classroom.name) +
+        "</h3><p>" +
+        esc(workspace.year) +
+        '</p></div><div class="karnameh-class-exports no-print"><button type="button" data-workspace-action="print" aria-label="چاپ / PDF همهٔ کارنامه‌های کلاس">چاپ / PDF کل کلاس</button><button type="button" data-workspace-action="karnameh-excel"' +
+        (view.count ? "" : " disabled") +
+        '>اکسل نمرات کل کلاس</button></div></header><details class="periodic-karnameh" open><summary class="periodic-karnameh-toggle"><strong>کارنامهٔ نمرات</strong></summary><div class="periodic-karnameh-body">' +
+        view.html() +
+        "</div></details></div>";
+      initPeriodicKarnameh(out, snapshot.context, current, view, {
+        schoolId: school.id,
+        classId: classroom.id,
+      });
+    } else out.innerHTML = individualKarnameh(merged, options);
     const report = out.querySelector(".report-document");
     if (report) {
       report.classList.add("karnameh-year-document");
       karnamehSnapshots.set(report, snapshot.context);
-      initKarnamehStageControls(report, {
-        schoolId: school.id,
-        classId: classroom.id,
-      });
+      if (!classReport)
+        initKarnamehStageControls(report, {
+          schoolId: school.id,
+          classId: classroom.id,
+        });
     }
   } catch (error) {
     if (current())
