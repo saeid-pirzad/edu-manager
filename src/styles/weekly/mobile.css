@@ -1,3 +1,24 @@
+/* Keep scheduled lesson metadata together on phones. */
+@media screen and (max-width: 700px) {
+  #app .week-slot-list .week-slot.is-filled {
+    grid-template-columns: 46px minmax(0, 1fr);
+  }
+  #app .week-slot-list .week-slot.is-filled .week-class-label {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2;
+    grid-row: 2;
+    align-items: center;
+    gap: 2px 8px;
+  }
+  #app .week-slot-list .week-slot.is-filled p {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    text-align: start;
+    font-size: 10px;
+  }
+}
 /* Compact bell cards on small phones. */
 @media screen and (max-width: 420px) {
   #app .week-slot-list {
@@ -10,28 +31,16 @@
     border-radius: 12px;
   }
   #app .week-slot-list .week-slot.is-filled {
-    grid-template-columns: 46px repeat(2, minmax(0, 1fr));
     border-inline-start-width: 1px;
     background-color: var(--theme-surface);
   }
   #app .week-slot-list .week-slot.is-filled h4 {
     grid-column: 2 / -1;
   }
-  #app .week-slot-list .week-slot.is-filled .week-class-label {
-    display: contents;
-  }
   #app .week-slot-list .week-slot .week-class-name {
-    grid-column: 2 / -1;
-    grid-row: 2;
     gap: 4px;
     font-size: 10px;
     line-height: 1.65;
-  }
-  #app .week-slot-list .week-slot.is-filled p {
-    grid-column: 3;
-    align-self: center;
-    text-align: end;
-    font-size: 9px;
   }
   #app .week-slot-list .week-slot .week-period {
     grid-column: 1;

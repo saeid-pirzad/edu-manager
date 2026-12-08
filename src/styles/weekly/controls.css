@@ -217,14 +217,14 @@
     min-height: 58px;
     gap: 3px;
     padding: 6px 3px;
-    border: 1px solid var(--theme-secondary-line, #d8cbea);
+    border: 1px solid var(--icon-school-line, #ead4a6);
     border-radius: 10px;
     background: linear-gradient(
       160deg,
-      var(--theme-surface, #fff),
-      var(--theme-secondary-soft, #f3effa)
+      var(--theme-accent-soft, #fff5dc),
+      color-mix(in srgb, var(--theme-accent, #e7b45b) 30%, #fff)
     );
-    color: var(--theme-secondary, #70579b);
+    color: var(--icon-school-ink, #926211);
     box-shadow: 0 2px 5px color-mix(in srgb, currentColor 8%, transparent);
   }
   #app .week-slot-list .week-slot .week-period :is(span, strong) {
