@@ -71,13 +71,19 @@ function render(mode) {
     (busy || !prepared ? " disabled" : "") +
     ' data-legacy-click="reports-periodic-document:deputy">کپی برای معاون</button></div><p id="periodicError" role="alert"></p></section><div id="periodicReportOutput">';
   h += prepared
-    ? documentHtml(last.model, last.gradeHtml)
+    ? documentHtml(
+        last.model,
+        last.classReports?.length ? "" : last.gradeHtml,
+        {
+          classReports: last.classReports,
+        },
+      )
     : '<div class="card empty" role="status">' +
       (last
         ? "اطلاعات یا ترم تغییر کرده است؛ برای نمایش نتیجه معتبر، گزارش را دوباره تهیه کنید."
         : "مدرسه و محدوده را انتخاب کنید و «تهیه گزارش» را بزنید.") +
       "</div>";
-  if (prepared && last.gradeHtml) {
+  if (prepared && last.gradeView?.count) {
     const preparedReport = last;
     setTimeout(() => initializeReportKarnameh(preparedReport), 0);
   }

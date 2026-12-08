@@ -82,6 +82,27 @@ function syncReportActions() {
 }
 async function generate({ preserveGradeNavigation = false } = {}) {
   if (busy) return null;
+  const previousClasses = new Map();
+  if (preserveGradeNavigation && isPreparedCurrent(last)) {
+    const sections = document.querySelectorAll(
+      "#periodicReportOutput .report-class-report",
+    );
+    for (const section of sections) {
+      const classId = section.dataset.reportClassId,
+        group = last.classReports?.find((item) => item.classId === classId);
+      previousClasses.set(classId, {
+        key: group?.view?.selectionKey,
+        open: section.open,
+        gradesOpen: !!section.querySelector("details.periodic-karnameh")?.open,
+        attendanceOpen: !!section.querySelector(
+          "details.report-class-attendance",
+        )?.open,
+        sessionsOpen: !!section.querySelector(
+          "details.report-session-disclosure",
+        )?.open,
+      });
+    }
+  }
   const previousGrade =
     preserveGradeNavigation && last?.gradeView && isPreparedCurrent(last)
       ? {
@@ -221,20 +242,53 @@ async function generate({ preserveGradeNavigation = false } = {}) {
           })
         : null;
     if (previousGrade?.key) gradeView?.selectKey(previousGrade.key);
+    const classReports = managementClassReports(
+      model,
+      snapshot.data.schools
+        .find((school) => school.id === input.schoolId)
+        ?.classes.filter(
+          (classroom) => !input.classId || classroom.id === input.classId,
+        ) || [],
+      gradeView,
+    );
+    for (const group of classReports) {
+      const previous = previousClasses.get(group.classId);
+      if (previous?.key) group.view?.selectKey(previous.key);
+    }
     last = {
       route,
       signature: reportSignature(),
       context: gradeSnapshot.context,
       model,
       gradeView,
+      classReports,
       get gradeHtml() {
         return gradeView?.html() || "";
       },
     };
     const out = document.getElementById("periodicReportOutput");
     if (out) {
-      out.innerHTML = documentHtml(model, last.gradeHtml);
-      if (previousGrade?.open) {
+      out.innerHTML = documentHtml(
+        model,
+        classReports.length ? "" : last.gradeHtml,
+        {
+          classReports,
+        },
+      );
+      for (const section of out.querySelectorAll(".report-class-report")) {
+        const previous = previousClasses.get(section.dataset.reportClassId);
+        if (!previous) continue;
+        section.open = previous.open;
+        for (const [selector, open] of [
+          ["details.periodic-karnameh", previous.gradesOpen],
+          ["details.report-class-attendance", previous.attendanceOpen],
+          ["details.report-session-disclosure", previous.sessionsOpen],
+        ]) {
+          const disclosure = section.querySelector(selector);
+          if (disclosure) disclosure.open = open;
+        }
+      }
+      if (!classReports.length && previousGrade?.open) {
         const grades = out.querySelector("details.periodic-karnameh");
         if (grades) grades.open = true;
       }
@@ -250,7 +304,7 @@ async function generate({ preserveGradeNavigation = false } = {}) {
   }
 }
 function initializeReportKarnameh(prepared) {
-  if (!prepared?.gradeHtml) return;
+  if (!prepared?.gradeView?.count) return;
   root.EduV24.initPeriodicKarnameh(
     document.getElementById("periodicReportOutput"),
     prepared.context,

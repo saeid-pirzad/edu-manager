@@ -42,6 +42,10 @@ async function preparePupils() {
       archived,
       ...[1, 2, 3].map((n) => ids.b + "_student_" + n),
     ],
+    expectedByClass: {
+      [ids.a]: [...[1, 2, 3].map((n) => ids.a + "_student_" + n), archived],
+      [ids.b]: [1, 2, 3].map((n) => ids.b + "_student_" + n),
+    },
   };
 }
 
@@ -164,7 +168,7 @@ async function run(env) {
           expected = await evaluate(
             audience === "parent"
               ? "[__annualPupilAudit.selected]"
-              : "__annualPupilAudit.expected",
+              : "__annualPupilAudit.expectedByClass[document.querySelector('details.report-class-report').dataset.reportClassId]",
           );
         check(
           "COLLAPSED_" + audience + "_" + width,
@@ -199,6 +203,34 @@ async function run(env) {
           opened,
         );
         if (audience === "management") {
+          const grouping = await page(() => {
+            const groups = [
+              ...document.querySelectorAll("details.report-class-report"),
+            ];
+            return {
+              ids: groups.map((group) => group.dataset.reportClassId),
+              opened: groups.map((group) => group.open),
+              pupils: groups.map(
+                (group) =>
+                  group.querySelector(".karnameh-student-sheet")?.dataset
+                    .studentId,
+              ),
+              onePerClass: groups.every(
+                (group) =>
+                  group.querySelectorAll(".karnameh-student-sheet").length ===
+                  1,
+              ),
+            };
+          });
+          check(
+            "CLASS_GROUPS_" + width,
+            "Annual class reports start with only the first class open and one pupil per class",
+            grouping.ids.length === 2 &&
+              grouping.opened[0] &&
+              !grouping.opened[1] &&
+              grouping.onePerClass,
+            grouping,
+          );
           await evaluate(
             "__annualPupilAudit.document=document.querySelector('.periodic-document');__annualPupilAudit.oldSheet=document.querySelector('.periodic-karnameh-sheet .karnameh-student-sheet');document.querySelector('[data-periodic-karnameh-nav=next]').focus()",
           );
@@ -255,6 +287,42 @@ async function run(env) {
             previous.pupil === expected.at(-2) && previous.sheets === 1,
             previous,
           );
+          const independent = await page(() => {
+            const groups = [
+                ...document.querySelectorAll("details.report-class-report"),
+              ],
+              first = groups[0],
+              peer = groups[1],
+              before = first.querySelector(".karnameh-student-sheet").dataset
+                .studentId,
+              oldPeer = peer.querySelector(".karnameh-student-sheet");
+            peer.open = true;
+            peer.querySelector("details.periodic-karnameh").open = true;
+            peer.querySelector('[data-periodic-karnameh-nav="next"]').click();
+            return {
+              firstUnchanged:
+                first.querySelector(".karnameh-student-sheet").dataset
+                  .studentId === before,
+              peerMoved:
+                peer.querySelector(".karnameh-student-sheet").dataset
+                  .studentId ===
+                globalThis.__annualPupilAudit.expectedByClass[
+                  peer.dataset.reportClassId
+                ][1],
+              peerReplaced: !oldPeer.isConnected,
+              onePerClass: groups.every(
+                (group) =>
+                  group.querySelectorAll(".karnameh-student-sheet").length ===
+                  1,
+              ),
+            };
+          });
+          check(
+            "INDEPENDENT_PAGERS_" + width,
+            "Each class pager changes only its own pupil sheet",
+            Object.values(independent).every(Boolean),
+            independent,
+          );
         }
         const stage = await page(async () => {
           const sheet =
@@ -299,6 +367,23 @@ async function run(env) {
         await evaluate(
           "document.querySelector('.periodic-karnameh-toggle').click()",
         );
+        const classStateBefore =
+          audience === "management"
+            ? await page(() =>
+                [
+                  ...document.querySelectorAll(
+                    ".periodic-document details.report-class-report",
+                  ),
+                ].map((group) => ({
+                  classId: group.dataset.reportClassId,
+                  open: group.open,
+                  gradeOpen: group.querySelector("details.periodic-karnameh")
+                    .open,
+                  pupil: group.querySelector(".karnameh-student-sheet").dataset
+                    .studentId,
+                })),
+              )
+            : null;
         const liveBefore = await page(inspectPupilView),
           printed = await evaluate(`(async()=>{
             globalThis.__EDU_PRINT_TEST__=true;
@@ -318,21 +403,50 @@ async function run(env) {
                 ".periodic-karnameh[data-print-expanded=true]",
               ),
               noPager: !root.querySelector(".periodic-karnameh-pagination"),
+              classIds: [...root.querySelectorAll(".report-class-report")].map(
+                (node) => node.dataset.reportClassId,
+              ),
               privateText: /PRIVATE_/.test(root.textContent),
             };
           }),
           liveAfter = await page(inspectPupilView);
+        const classStateAfter =
+          audience === "management"
+            ? await page(() =>
+                [
+                  ...document.querySelectorAll(
+                    ".periodic-document details.report-class-report",
+                  ),
+                ].map((group) => ({
+                  classId: group.dataset.reportClassId,
+                  open: group.open,
+                  gradeOpen: group.querySelector("details.periodic-karnameh")
+                    .open,
+                  pupil: group.querySelector(".karnameh-student-sheet").dataset
+                    .studentId,
+                })),
+              )
+            : null;
+        const printedExpected =
+          audience === "parent"
+            ? expected
+            : await evaluate(
+                "[...document.querySelectorAll('.periodic-document details.report-class-report')].flatMap(group=>__annualPupilAudit.expectedByClass[group.dataset.reportClassId])",
+              );
         check(
           "PRINT_SCOPE_" + audience + "_" + width,
           "Printing closed annual grades restores every scoped pupil without changing the live page",
           printed &&
-            JSON.stringify(print.pupils) === JSON.stringify(expected) &&
+            JSON.stringify(print.pupils) === JSON.stringify(printedExpected) &&
+            (audience === "parent" || print.classIds.length === 2) &&
             print.expanded &&
             print.noPager &&
             liveAfter.pupil === liveBefore.pupil &&
             liveAfter.position === liveBefore.position &&
             !liveAfter.open &&
             liveAfter.sheets === 1 &&
+            JSON.stringify(classStateAfter) ===
+              JSON.stringify(classStateBefore) &&
             (audience !== "parent" || !print.privateText),
           { printed, print, liveBefore, liveAfter },
         );

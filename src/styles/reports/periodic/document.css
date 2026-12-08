@@ -206,9 +206,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
   }
-  .periodic-annual-grid > label:last-child {
-    grid-column: span 2;
-  }
   .periodic-annual-status {
     display: flex;
     flex-wrap: wrap;
@@ -580,9 +577,6 @@
   @media (max-width: 340px) {
     .periodic-control-grid {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .periodic-annual-grid > label:last-child {
-      grid-column: auto;
     }
   }
 }

@@ -239,101 +239,122 @@ studentReportAttendanceHtml(m),{open:true});html+=studentReportDisclosureHtml("p
 m));html+=sessionDisclosureHtml(m,m.sessions);html+=periodicKarnamehSectionHtml(gradeHtml);if(!m.sessions.length)html+='<p class="empty">در این بازه جلسه‌ای برا\
 ی این دانش‌آموز ثبت نشده است؛ نمرات رسمی مستقل از این بازه نمایش داده می‌شوند.</p>';if(m.warnings.
 length)html+='<aside class="periodic-warnings"><strong>موارد نیازمند بررسی</strong><ul>'+m.warnings.map(value=>"<li>"+esc(value)+"</li>").join(
-"")+"</ul></aside>";return html+"</article>"}function studentFollowupHtml(m){const groups=new Map;for(const student of m.students){const key=student.classId||student.
-className;if(!groups.has(key))groups.set(key,{name:student.className,students:[]});groups.get(key).students.push(student)}const metrics=[["sessions","جلسه"],
-["present","حاضر"],["absent","غایب"],["leave","مرخصی"],["late","تأخیر"],["unknown","تعیین‌نشده"]];let h='<section class="report-fol\
-lowup"><header class="report-followup-heading"><h3>پیگیری وضعیت هنرجویان</h3><p>'+num(m.students.length)+" هنرجو · "+num(groups.size)+"\
- کلاس · برای نمایش فهرست، نام کلاس را بزنید.</p></header>";for(const group of groups.values()){h+='<details class="report-clas\
-s-group"><summary class="report-class-heading report-class-toggle"><span class="report-class-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" strok\
-e="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zM8 21h8M12 17v4M7 8h10M7 12h6"/></svg></span><div><h4>'+
-esc(group.name)+"</h4><p>"+num(group.students.length)+' هنرجو با سابقهٔ جلسه در این بازه</p></div><svg class="report-class-chevron no-print" aria-hidden="true" \
-viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>\
-<div class="report-class-body"><ol class="report-student-list">';for(const student of group.students){h+='<li class="report-student-row"><div class="report-stud\
-ent-identity"><strong><bdi>'+esc(student.name)+"</bdi></strong>"+(student.code?"<small>کد دانش‌آموزی: <bdi>"+esc(student.code)+"</bdi></small>":"")+
-'</div><dl class="report-student-metrics">';for(const[key,label]of metrics)h+='<div class="report-metric report-metric-'+key+'"><dt>'+(key==="unknown"?'<span cl\
-ass="report-metric-long">تعیین‌نشده</span><span class="report-metric-short" title="تعیین‌نشده">نامشخص</span>':label)+"</dt><dd>"+num(
-key==="present"?(student.present||0)+(student.late||0):student[key]??0)+"</dd></div>";h+="</dl></li>"}h+="</ol></div></details>"}return h+"</section>"}function sessionDisclosureHtml(m,sessions){
-if(!sessions.length)return"";const ordered=[...sessions].sort((a,b)=>a.date.localeCompare(b.date)||a.period-b.period||String(a.id||"").localeCompare(String(b.id||
-"")));const days=new Map;for(const session of ordered){if(!days.has(session.date))days.set(session.date,[]);days.get(session.date).push(session)}let body="";for(const[
-date,items]of days){body+='<section class="report-session-day"><header class="report-session-day-heading"><h4><time datetime="'+esc(date)+'">'+esc(faDate(date))+
-"</time></h4><span>"+num(items.length)+" جلسه</span></header>"+items.map(s=>sessionDetailsHtml(m,s,{grouped:true})).join("")+"</section>"}return'<details cl\
-ass="report-session-disclosure"><summary class="report-session-toggle"><span class="report-session-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill\
-="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4\
-M16 3v4M4 11h16M8 15h3M8 18h6"/></svg></span><span class="report-session-toggle-label"><strong>جزئیات جلسات و ثبت‌ها</strong><small>'+num(sessions.
-length)+' جلسه</small></span><svg class="report-session-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=\
-"1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="report-session-body">'+body+"</div></details>"}function sessionDetailsHtml(m,s,{
-grouped=false}={}){const statuses=[["present","حاضر"],["absent","غایب"],["leave","مرخصی"],["late","تأخیر"],["unknown","تعیین‌نشده"]];
-let html=grouped?'<details class="periodic-session report-session-compact"><summary class="report-session-heading report-session-item-toggle"><span class="repor\
-t-session-period">زنگ '+num(s.period+1)+'</span><span class="report-session-item-title"><strong>'+esc(s.className)+"</strong><small>"+esc(s.lessonName)+'</sm\
-all></span><span class="report-session-item-date">'+esc(faDate(s.date))+(s.academicTerm?" · نوبت "+esc(s.academicTerm):"")+'</span><svg class="report-sessi\
-on-item-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></summary><d\
-iv class="report-session-content"><div class="report-session-identity">':'<section class="periodic-session'+(grouped?" report-session-compact":"")+'"><header cl\
-ass="report-session-heading">'+(grouped?'<span class="report-session-class">'+esc(s.className)+"</span>":'<span class="report-session-date"><svg aria-hidden="tr\
-ue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 11h16"/><\
-/svg>'+esc(faDate(s.date))+(s.academicTerm?" · نوبت "+esc(s.academicTerm):"")+"</span>")+'<span class="report-session-period">زنگ '+num(s.period+1)+'</s\
-pan></header><div class="report-session-identity"><h4>'+esc(s.className)+"</h4>";html+='<div class="report-session-lesson">'+(grouped?"":"<strong>"+esc(s.lessonName)+
-"</strong>")+(s.moduleName?"<small>"+esc(s.moduleName)+(s.unitName?" / "+esc(s.unitName):"")+"</small>":s.unitName?"<small>"+esc(s.unitName)+"</small>":"")+"</d\
-iv>"+(s.teacher?'<p class="report-session-teacher">دبیر: <b>'+esc(s.teacher)+"</b></p>":"")+"</div>";if(m.audience==="management"&&m.detailLevel==="summary"){
-html+='<dl class="report-session-counts">';for(const[key,label]of statuses)html+='<div class="report-metric report-metric-'+key+'"><dt>'+label+"</dt><dd>"+num(key===
-"present"?(s.counts.present||0)+(s.counts.late||0):s.counts[key])+"</dd></div>";html+="</dl>"}const participants=reportParticipants(m,s);if(participants.length){
-html+='<div class="report-session-table-wrap"><table class="report-session-table" data-mobile-layout="compact"><caption>حضور و فعالیت‌های ثبت‌شدهٔ هنرجویان</cap\
-tion><colgroup><col class="report-session-name-col"><col class="report-session-status-col"><col></colgroup><thead><tr><th scope="col">هنرجو</th><th scope="col">\
-حضور</th><th scope="col">نمره، امتیاز و تکلیف</th></tr></thead><tbody>';for(const p of participants){const status=statuses.some(([key])=>key===
-p.attendance.status)?p.attendance.status:"unknown";html+='<tr><th scope="row" class="report-session-student-heading"><bdi>'+esc(p.name)+'</bdi></th><td><span cl\
-ass="report-session-attendance report-metric report-metric-'+status+'">'+esc(p.attendance.label)+(p.attendance.minutes==null?"":" · "+num(p.attendance.minutes)+
-" دقیقه")+"</span></td><td>";if(p.scores.length){html+='<ul class="report-session-scores">';for(const score of p.scores)html+='<li data-score-kind="'+(["po\
-sitive","negative","homework"].includes(score.type)?score.type:"grade")+'"><span>'+esc(score.label)+"</span><strong>"+esc(score.value??"—")+"</strong>"+(score.
-note?'<span class="report-session-score-note">'+(m.audience==="parent"?"توضیح / تذکر: ":"")+esc(score.note)+"</span>":"")+"</li>";html+="</ul>"}else html+=
-'<span class="report-session-no-score">—</span>';html+="</td></tr>"}html+="</tbody></table></div>"}return html+(grouped?"</div></details>":"</section>")}function periodicReportHeadingHtml(m){
-const persianDigits=value=>String(value).replace(/[0-9]/g,digit=>"۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);const audience=m.audience==="parent"?"ویژه اولیا":
-"مدیریت مدرسه";const detail=m.audience==="parent"?"گزارش کامل عملکرد هنرجو":m.detailLevel==="summary"?"خلاصه مدیریتی":
-"جزئیات کامل";const rangeText=m.start===m.end?faDate(m.start):faDate(m.start)+" تا "+faDate(m.end);const preparedDate=new Intl.DateTimeFormat("fa-IR",
-{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Tehran"}).format(new Date(m.generatedAt));const preparedTime=new Intl.DateTimeFormat("fa-IR",{hour:"2-\
-digit",minute:"2-digit",hourCycle:"h23",timeZone:"Asia/Tehran"}).format(new Date(m.generatedAt));return'<header class="periodic-document-heading" data-report-au\
-dience="'+esc(m.audience)+'"><div class="report-heading-tags"><span class="report-audience-tag">'+audience+'</span><span class="report-detail-tag">'+detail+'</s\
-pan></div><div class="report-heading-identity"><span class="report-heading-symbol" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none\
-" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14\
- 3v6h6M8 13h8M8 17h5"/></svg></span><div><h2>گزارش '+esc(m.studentReport?"دانش‌آموز":modeLabel(m.mode))+"</h2><h3>"+esc(m.school.name)+'</h3></di\
-v></div><div class="report-heading-date"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"\
- stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 11h16"/></svg><span><small>'+(m.start===
-m.end?"تاریخ گزارش":"بازه گزارش")+"</small><strong><bdi>"+esc(rangeText)+'</bdi></strong></span></div><div class="report-heading-context"><sp\
-an aria-label="سال تحصیلی"><bdi>'+esc(persianDigits(m.academicYear))+"</bdi></span>"+(m.academicTerm?"<span>"+esc("ترم "+m.academicTerm)+"</span>":"")+
-"</div>"+(m.class?'<p class="report-heading-scope">کلاس: <bdi>'+esc(m.class.name)+"</bdi></p>":"")+(m.student?'<p class="report-heading-scope">هنرجو: <stron\
-g><bdi>'+esc(m.student.name)+"</bdi></strong> · کد: <bdi>"+esc(m.student.code||"ثبت نشده")+"</bdi></p>":"")+'<p class="report-heading-prepared">تهیه: \
-<time datetime="'+esc(m.generatedAt)+'">'+esc(preparedDate)+" · "+esc(preparedTime)+"</time></p></header>"}function periodicReportActionsHtml(studentReport=false){
-const action=(kind,id)=>studentReport?'data-student-report-output="'+kind+'"':'data-legacy-click="reports-periodic-document:'+id+'"';return`<div class="periodic\
--export-actions no-print" aria-label="دریافت گزارش"><button type="button" data-periodic-print ${action("print","0")}><svg aria-hidden="true" viewBox=\
-"0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 17H4V9h16v8h-2"/><path d=\
-"M6 14h12v7H6zM17 12h.01"/></svg><span>چاپ / PDF</span></button><button type="button" class="ghost" data-periodic-excel ${action("xlsx","xlsx")} title="فایل \
-اکسل با برگه‌های جدا؛ مطابق محدوده همین گزارش"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linec\
-ap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12l5 6m0-\
-6-5 6M16 12h1m-1 3h1m-1 3h1"/></svg><span>دریافت اکسل</span></button><button type="button" class="ghost" data-periodic-excel-share ${action("xlsx-shar\
-e","xlsx-share")} title="ارسال فایل اکسل با پیام‌رسان‌های دستگاه"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width\
-="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle c\
-x="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>ارسال اکسل</span></button></div><p id="${studentReport?"studentReportExport\
-Status":"periodicExportStatus"}" class="muted no-print" role="status" aria-live="polite"></p>`}function periodicKarnamehSectionHtml(gradeHtml){if(!gradeHtml)return"";
-return'<details class="periodic-karnameh"><summary class="periodic-karnameh-toggle"><span class="periodic-karnameh-icon" aria-hidden="true"><svg viewBox="0 0 24\
- 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 15h5"/><\
-/svg></span><strong>کارنامهٔ نمرات</strong><svg class="periodic-karnameh-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentCol\
-or" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></summary><div class="periodic-karnameh-body">'+gradeHtml+"\
-</div></details>"}function documentHtml(m,gradeHtml="",{studentReport=false}={}){if(studentReport||m.studentReport)return studentReportDocumentHtml(m,gradeHtml);
-let h='<article class="card report-document periodic-document">'+periodicReportHeadingHtml(m);h+=periodicReportActionsHtml();if(!m.sessions.length)h+='<div clas\
-s="empty">در این بازه و محدوده، جلسه مرتبطی ثبت نشده است.</div>';if(m.audience==="management"&&m.sessions.length){h+=studentFollowupHtml(
-m)}if(m.audience==="parent"){h+=parentPerformanceHtml(m);if(m.mode!=="annual"&&(m.annualGrades?.length||m.technicalGrades?.length))h+='<p class="periodic-method\
-">جلسات: ترم و بازهٔ انتخابی · کارنامه: کل سال تحصیلی</p>'}h+=sessionDisclosureHtml(m,m.sessions);h+=periodicKarnamehSectionHtml(
-gradeHtml);if(!gradeHtml&&m.technicalGrades?.length){h+="<section><h3>نمرات فنی و پودمانی</h3>";for(const grade of m.technicalGrades){h+="<h4>"+
-esc(grade.studentName+" · "+grade.className+" · "+grade.lessonName+(grade.method==="modular"?" · سالانه":" · نوبت "+grade.term))+"</h4>"+(grade.unitBased?
-"<p>ارزشیابی مستقل واحدهای کار؛ پودمان فقط دسته‌بندی است.</p>":"<p>"+(grade.method==="legacy-unit"?"روش قدیمی؛ نتی\
-جه زیر نمره رسمی پودمان نیست: ":"نتیجه درس: ")+esc(root.EduV24.finalText(grade))+(grade.complete?"":" — ناقص")+"</p>");if(grade.
-unitBased)h+=table(["پودمان","واحد کار","مستمر","شایستگی","نتیجه واحد","وضعیت"],grade.modules.flatMap(module=>module.units.
-map(unit=>[module.name,unit.name,unit.inputs.m??"—",unit.inputs.c??"—",root.EduV24.finalText(unit),unit.complete?unit.passed?"قبول":"نیازمند جبران":
-"ناقص"])));else if(grade.method==="legacy-unit")h+=table(["پودمان / واحد","مستمر","پایانی","نمره ترکیبی"],(grade.legacyUnits||
-[]).map(unit=>[unit.moduleName+" / "+unit.unitName,unit.mostamar??"—",unit.payani??"—",root.EduV24.finalText(unit)]));else h+=table(["پودمان","نمره",
-"وضعیت"],grade.modules.map(module=>[module.name,root.EduV24.finalText(module),module.complete?module.passed?"قبول":"نیازمند جبران":"ناقص"]))}
-h+="</section>"}if(!gradeHtml&&m.annualGrades?.length){h+='<section class="annual-grades"><h3>نمرات چهار مرحله سال</h3><p>هر مرحله طبق تنظیمات همان نوبت محاسبه \
-می‌شود؛ نهایی سالانه میانگین برابر چهار مرحله است. نمره ثبت‌نشده، صفر نیست.</p><div class="assessment-students">';
-for(const grade of m.annualGrades){h+='<article class="assessment-student"><h4>'+esc(grade.studentName)+"</h4><p>"+esc(grade.className+" · "+grade.lessonName)+
-'</p><div class="annual-grade-components">';for(const item of grade.components)h+="<span>"+(item.stage==="midterm"?"میان‌ترم ":"پایان‌ترم ")+
+"")+"</ul></aside>";return html+"</article>"}function managementClassReports(model,classrooms=[],gradeView=null){if(model.audience!=="management")return[];const groups=new Map,
+views=new Map((gradeView?.classViews||[]).map(item=>[item.classId,item.view])),add=(id,name)=>{if(!id||model.class&&model.class.id!==id)return;if(!groups.has(id))
+groups.set(id,{classId:id,className:name||"کلاس"})};for(const classroom of classrooms)if(!classroom.schoolId||classroom.schoolId===model.school.id)add(classroom.
+id,classroom.name);for(const item of gradeView?.classViews||[])add(item.classId,item.className);if(model.class)add(model.class.id,model.class.name);const sourceRows=[
+...model.sessions,...model.students,...model.annualGrades||[],...model.technicalGrades||[]];if(!classrooms.length&&!gradeView?.classViews)for(const row of sourceRows)
+add(row.classId,row.className);const ownRows=(rows,id)=>(rows||[]).filter(row=>row.classId===id&&(!row.schoolId||row.schoolId===model.school.id));return[...groups.
+values()].sort((a,b)=>String(a.className).localeCompare(String(b.className),"fa",{numeric:true})||String(a.classId).localeCompare(String(b.classId))).map(group=>{
+const sessions=ownRows(model.sessions,group.classId),students=ownRows(model.students,group.classId),view=views.get(group.classId)||null;return{...group,view,model:{
+...model,class:{id:group.classId,name:group.className},sessions,students,annualGrades:ownRows(model.annualGrades,group.classId),technicalGrades:ownRows(model.technicalGrades,
+group.classId),currentGrades:ownRows(model.currentGrades,group.classId),note:"",warnings:[]},get gradeHtml(){return view?.html()||""}}})}function managementClassDocumentsHtml(classReports){
+return'<section class="report-class-reports" aria-label="گزارش‌ها به تفکیک کلاس">'+classReports.map((group,index)=>'<details class="report-c\
+lass-group report-class-report" data-report-class-id="'+esc(group.classId)+'"'+(index===0?" open":"")+'><summary class="report-class-heading report-class-toggle\
+ report-class-report-heading"><span class="report-class-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" s\
+troke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zM8 21h8M12 17v4M7 8h10M7 12h6"/></svg></span><div class="report-class-report-identity"><h3>'+
+esc(group.className)+"</h3><p>"+num(group.model.sessions.length)+" جلسهٔ ثبت‌شده"+(group.view?.count?" · "+num(group.view.count)+" کارنامه":
+"")+'</p></div><svg class="report-class-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-lin\
+ecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="report-class-body report-class-report-body">'+periodicReportBodyHtml(group.
+model,group.gradeHtml,{classScoped:true})+"</div></details>").join("")+"</section>"}function studentFollowupHtml(m,{classScoped=false}={}){const groups=new Map;
+for(const student of m.students){const key=student.classId||student.className;if(!groups.has(key))groups.set(key,{name:student.className,students:[]});groups.get(
+key).students.push(student)}const metrics=[["sessions","جلسه"],["present","حاضر"],["absent","غایب"],["leave","مرخصی"],["late","تأخیر"],["u\
+nknown","تعیین‌نشده"]];let h=classScoped?'<details class="report-class-attendance"><summary class="report-session-toggle"><span class="report-session\
+-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v\
+2M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="report-session-toggle-label"><strong>ح\
+ضور‌وغیاب هنرجویان</strong><small>'+num(m.students.length)+' هنرجوی دارای ثبت</small></span><svg class="report-session-chevron no-print" aria-\
+hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></summary>':'<section class="report-followu\
+p"><header class="report-followup-heading"><h3>پیگیری وضعیت هنرجویان</h3><p>'+num(m.students.length)+" هنرجو · "+num(groups.size)+" کلا\
+س · برای نمایش فهرست، نام کلاس را بزنید.</p></header>";for(const group of groups.values()){h+=classScoped?'<div class="report-cla\
+ss-attendance-body"><ol class="report-student-list">':'<details class="report-class-group"><summary class="report-class-heading report-class-toggle"><span class\
+="report-class-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="ro\
+und"><path d="M3 4h18v13H3zM8 21h8M12 17v4M7 8h10M7 12h6"/></svg></span><div><h4>'+esc(group.name)+"</h4><p>"+num(group.students.length)+' هنرجو با سابقهٔ جلسه \
+در این بازه</p></div><svg class="report-class-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stro\
+ke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="report-class-body"><ol class="report-student-list">';for(const student of group.
+students){h+='<li class="report-student-row"><div class="report-student-identity"><strong><bdi>'+esc(student.name)+"</bdi></strong>"+(student.code?"<small>کد دا\
+نش‌آموزی: <bdi>"+esc(student.code)+"</bdi></small>":"")+'</div><dl class="report-student-metrics">';for(const[key,label]of metrics)h+='<div class="repo\
+rt-metric report-metric-'+key+'"><dt>'+(key==="unknown"?'<span class="report-metric-long">تعیین‌نشده</span><span class="report-metric-short" title="تعیین‌نشده">\
+نامشخص</span>':label)+"</dt><dd>"+num(key==="present"?(student.present||0)+(student.late||0):student[key]??0)+"</dd></div>";h+="</dl></li>"}h+=classScoped?
+"</ol></div>":"</ol></div></details>"}return h+(classScoped?"</details>":"</section>")}function sessionDisclosureHtml(m,sessions){if(!sessions.length)return"";const ordered=[
+...sessions].sort((a,b)=>a.date.localeCompare(b.date)||a.period-b.period||String(a.id||"").localeCompare(String(b.id||"")));const days=new Map;for(const session of ordered){
+if(!days.has(session.date))days.set(session.date,[]);days.get(session.date).push(session)}let body="";for(const[date,items]of days){body+='<section class="repor\
+t-session-day"><header class="report-session-day-heading"><h4><time datetime="'+esc(date)+'">'+esc(faDate(date))+"</time></h4><span>"+num(items.length)+" جلسه</\
+span></header>"+items.map(s=>sessionDetailsHtml(m,s,{grouped:true})).join("")+"</section>"}return'<details class="report-session-disclosure"><summary class="rep\
+ort-session-toggle"><span class="report-session-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" st\
+roke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 11h16M8 15h3M8 18h6"/></svg></span><span \
+class="report-session-toggle-label"><strong>جزئیات جلسات و ثبت‌ها</strong><small>'+num(sessions.length)+' جلسه</small></span><svg class="repo\
+rt-session-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin=\
+"round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="report-session-body">'+body+"</div></details>"}function sessionDetailsHtml(m,s,{grouped=false}={}){const statuses=[
+["present","حاضر"],["absent","غایب"],["leave","مرخصی"],["late","تأخیر"],["unknown","تعیین‌نشده"]];let html=grouped?'<details class=\
+"periodic-session report-session-compact"><summary class="report-session-heading report-session-item-toggle"><span class="report-session-period">زنگ '+num(s.
+period+1)+'</span><span class="report-session-item-title"><strong>'+esc(s.className)+"</strong><small>"+esc(s.lessonName)+'</small></span><span class="report-se\
+ssion-item-date">'+esc(faDate(s.date))+(s.academicTerm?" · نوبت "+esc(s.academicTerm):"")+'</span><svg class="report-session-item-chevron no-print" aria-hi\
+dden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></summary><div class="report-session-content"\
+><div class="report-session-identity">':'<section class="periodic-session'+(grouped?" report-session-compact":"")+'"><header class="report-session-heading">'+(grouped?
+'<span class="report-session-class">'+esc(s.className)+"</span>":'<span class="report-session-date"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stro\
+ke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 11h16"/></svg>'+esc(faDate(s.date))+(s.academicTerm?
+" · نوبت "+esc(s.academicTerm):"")+"</span>")+'<span class="report-session-period">زنگ '+num(s.period+1)+'</span></header><div class="report-session-ide\
+ntity"><h4>'+esc(s.className)+"</h4>";html+='<div class="report-session-lesson">'+(grouped?"":"<strong>"+esc(s.lessonName)+"</strong>")+(s.moduleName?"<small>"+
+esc(s.moduleName)+(s.unitName?" / "+esc(s.unitName):"")+"</small>":s.unitName?"<small>"+esc(s.unitName)+"</small>":"")+"</div>"+(s.teacher?'<p class="report-ses\
+sion-teacher">دبیر: <b>'+esc(s.teacher)+"</b></p>":"")+"</div>";if(m.audience==="management"&&m.detailLevel==="summary"){html+='<dl class="report-session-co\
+unts">';for(const[key,label]of statuses)html+='<div class="report-metric report-metric-'+key+'"><dt>'+label+"</dt><dd>"+num(key==="present"?(s.counts.present||0)+
+(s.counts.late||0):s.counts[key])+"</dd></div>";html+="</dl>"}const participants=reportParticipants(m,s);if(participants.length){html+='<div class="report-sessi\
+on-table-wrap"><table class="report-session-table" data-mobile-layout="compact"><caption>حضور و فعالیت‌های ثبت‌شدهٔ هنرجویان</caption><colgroup><col class="repo\
+rt-session-name-col"><col class="report-session-status-col"><col></colgroup><thead><tr><th scope="col">هنرجو</th><th scope="col">حضور</th><th scope="col">نمره، \
+امتیاز و تکلیف</th></tr></thead><tbody>';for(const p of participants){const status=statuses.some(([key])=>key===p.attendance.status)?p.attendance.status:
+"unknown";html+='<tr><th scope="row" class="report-session-student-heading"><bdi>'+esc(p.name)+'</bdi></th><td><span class="report-session-attendance report-met\
+ric report-metric-'+status+'">'+esc(p.attendance.label)+(p.attendance.minutes==null?"":" · "+num(p.attendance.minutes)+" دقیقه")+"</span></td><td>";if(p.scores.
+length){html+='<ul class="report-session-scores">';for(const score of p.scores)html+='<li data-score-kind="'+(["positive","negative","homework"].includes(score.
+type)?score.type:"grade")+'"><span>'+esc(score.label)+"</span><strong>"+esc(score.value??"—")+"</strong>"+(score.note?'<span class="report-session-score-note"\
+>'+(m.audience==="parent"?"توضیح / تذکر: ":"")+esc(score.note)+"</span>":"")+"</li>";html+="</ul>"}else html+='<span class="report-session-no-score">—<\
+/span>';html+="</td></tr>"}html+="</tbody></table></div>"}return html+(grouped?"</div></details>":"</section>")}function periodicReportHeadingHtml(m){const persianDigits=value=>String(
+value).replace(/[0-9]/g,digit=>"۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);const audience=m.audience==="parent"?"ویژه اولیا":"مدیریت مدرسه";const detail=m.
+audience==="parent"?"گزارش کامل عملکرد هنرجو":m.detailLevel==="summary"?"خلاصه مدیریتی":"جزئیات کامل";const rangeText=m.
+start===m.end?faDate(m.start):faDate(m.start)+" تا "+faDate(m.end);const preparedDate=new Intl.DateTimeFormat("fa-IR",{year:"numeric",month:"long",day:"numeri\
+c",timeZone:"Asia/Tehran"}).format(new Date(m.generatedAt));const preparedTime=new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit",hourCycle:"h23",
+timeZone:"Asia/Tehran"}).format(new Date(m.generatedAt));return'<header class="periodic-document-heading" data-report-audience="'+esc(m.audience)+'"><div class=\
+"report-heading-tags"><span class="report-audience-tag">'+audience+'</span><span class="report-detail-tag">'+detail+'</span></div><div class="report-heading-ide\
+ntity"><span class="report-heading-symbol" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.\
+7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg></span><div\
+><h2>'+esc(m.studentReport?"دانش‌آموز":"گزارش "+modeLabel(m.mode))+"</h2><h3>"+esc(m.school.name)+'</h3></div></div><div class="report-heading-da\
+te"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejo\
+in="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 11h16"/></svg><span><small>'+(m.start===m.end?"تاریخ گزارش":"بازه\
+ گزارش")+"</small><strong><bdi>"+esc(rangeText)+'</bdi></strong></span></div><div class="report-heading-context"><span aria-label="سال تحصیلی"><bdi>'+
+esc(persianDigits(m.academicYear))+"</bdi></span>"+(m.academicTerm?"<span>"+esc("ترم "+m.academicTerm)+"</span>":"")+"</div>"+(m.class?'<p class="report-head\
+ing-scope">کلاس: <bdi>'+esc(m.class.name)+"</bdi></p>":"")+(m.student?'<p class="report-heading-scope">هنرجو: <strong><bdi>'+esc(m.student.name)+"</bdi\
+></strong> · کد: <bdi>"+esc(m.student.code||"ثبت نشده")+"</bdi></p>":"")+'<p class="report-heading-prepared">تهیه: <time datetime="'+esc(m.generatedAt)+
+'">'+esc(preparedDate)+" · "+esc(preparedTime)+"</time></p></header>"}function periodicReportActionsHtml(studentReport=false){const action=(kind,id)=>studentReport?
+'data-student-report-output="'+kind+'"':'data-legacy-click="reports-periodic-document:'+id+'"';return`<div class="periodic-export-actions no-print" aria-label="\
+دریافت گزارش"><button type="button" data-periodic-print ${action("print","0")}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="curren\
+tColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 17H4V9h16v8h-2"/><path d="M6 14h12v7H6zM17 12h.01"/></svg><span\
+>چاپ / PDF</span></button><button type="button" class="ghost" data-periodic-excel ${action("xlsx","xlsx")} title="فایل اکسل با برگه‌های جدا؛ مطابق محدوده همی\
+ن گزارش"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ari\
+a-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12l5 6m0-6-5 6M16 12h1m-1 3h1m-1 3h1"/></svg><s\
+pan>دریافت اکسل</span></button><button type="button" class="ghost" data-periodic-excel-share ${action("xlsx-share","xlsx-share")} title="ارسال فایل اک\
+سل با پیام‌رسان‌های دستگاه"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-l\
+inejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10\
+.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>ارسال اکسل</span></button></div><p id="${studentReport?"studentReportExportStatus":"periodicExportStatus"}" class\
+="muted no-print" role="status" aria-live="polite"></p>`}function periodicKarnamehSectionHtml(gradeHtml){if(!gradeHtml)return"";return'<details class="periodic-\
+karnameh"><summary class="periodic-karnameh-toggle"><span class="periodic-karnameh-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="current\
+Color" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 15h5"/></svg></span><strong>کارنامهٔ نمر\
+ات</strong><svg class="periodic-karnameh-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-li\
+necap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></summary><div class="periodic-karnameh-body">'+gradeHtml+"</div></details>"}function periodicReportBodyHtml(m,gradeHtml="",{
+classScoped=false}={}){let h="";if(!m.sessions.length)h+='<div class="empty">در این بازه و محدوده، جلسه مرتبطی ثبت نشده است.</div>';
+if(m.audience==="management"&&m.sessions.length){h+=studentFollowupHtml(m,{classScoped})}if(m.audience==="parent"){h+=parentPerformanceHtml(m);if(m.mode!=="annu\
+al"&&(m.annualGrades?.length||m.technicalGrades?.length))h+='<p class="periodic-method">جلسات: ترم و بازهٔ انتخابی · کارنامه: کل سال تحصیلی</p>'}
+h+=sessionDisclosureHtml(m,m.sessions);h+=periodicKarnamehSectionHtml(gradeHtml);if(!gradeHtml&&m.technicalGrades?.length){h+="<section><h3>نمرات فنی و پودمانی<\
+/h3>";for(const grade of m.technicalGrades){h+="<h4>"+esc(grade.studentName+" · "+grade.className+" · "+grade.lessonName+(grade.method==="modular"?" · سالانه":
+" · نوبت "+grade.term))+"</h4>"+(grade.unitBased?"<p>ارزشیابی مستقل واحدهای کار؛ پودمان فقط دسته‌بندی است.</p>":
+"<p>"+(grade.method==="legacy-unit"?"روش قدیمی؛ نتیجه زیر نمره رسمی پودمان نیست: ":"نتیجه درس: ")+esc(root.EduV24.finalText(
+grade))+(grade.complete?"":" — ناقص")+"</p>");if(grade.unitBased)h+=table(["پودمان","واحد کار","مستمر","شایستگی","نتیجه واحد",
+"وضعیت"],grade.modules.flatMap(module=>module.units.map(unit=>[module.name,unit.name,unit.inputs.m??"—",unit.inputs.c??"—",root.EduV24.finalText(unit),
+unit.complete?unit.passed?"قبول":"نیازمند جبران":"ناقص"])));else if(grade.method==="legacy-unit")h+=table(["پودمان / واحد","مستمر",
+"پایانی","نمره ترکیبی"],(grade.legacyUnits||[]).map(unit=>[unit.moduleName+" / "+unit.unitName,unit.mostamar??"—",unit.payani??"—",root.EduV24.
+finalText(unit)]));else h+=table(["پودمان","نمره","وضعیت"],grade.modules.map(module=>[module.name,root.EduV24.finalText(module),module.complete?module.
+passed?"قبول":"نیازمند جبران":"ناقص"]))}h+="</section>"}if(!gradeHtml&&m.annualGrades?.length){h+='<section class="annual-grades"><h3>نمرات \
+چهار مرحله سال</h3><p>هر مرحله طبق تنظیمات همان نوبت محاسبه می‌شود؛ نهایی سالانه میانگین برابر چهار مرحله است. نمره ثبت‌نشده، صفر نیست.</p><div class="assessmen\
+t-students">';for(const grade of m.annualGrades){h+='<article class="assessment-student"><h4>'+esc(grade.studentName)+"</h4><p>"+esc(grade.className+" · "+grade.
+lessonName)+'</p><div class="annual-grade-components">';for(const item of grade.components)h+="<span>"+(item.stage==="midterm"?"میان‌ترم ":"پایان‌ترم ")+
 esc(item.term)+": <strong>"+esc(root.EduV24.finalText(item))+"</strong><br>"+(grade.general?"نمره "+esc(item.theory??"—"):"عملی "+esc(item.practical??
 "—")+" · تئوری "+esc(item.theory??"—"))+"</span>";h+="</div><p>نهایی سالانه: <strong>"+esc(root.EduV24.finalText(grade))+"</strong> · "+(grade.
 complete?grade.general?"تکمیل":grade.passed?"قبول":"نیازمند جبران":"ناقص؛ هر چهار نمره لازم است")+"</p></article>"}h+=
@@ -346,88 +367,94 @@ m.currentGrades.filter(g=>!g.unitBased).flatMap(g=>(g.modules||[]).map(p=>[g.les
 (p.passed?"احراز شده":"نیازمند بررسی")])));if(m.currentGrades.some(grade=>grade.unitBased))h+="<h3>نمرات مستقل واحدهای کار</h3>"+
 table(["درس / پودمان","واحد کار","مستمر","شایستگی","نتیجه واحد","وضعیت"],m.currentGrades.filter(grade=>grade.unitBased).
 flatMap(grade=>grade.modules.flatMap(module=>module.units.map(unit=>[grade.lessonName+" / "+module.name,unit.name,num(unit.inputs.m),num(unit.inputs.c),root.EduV24.
-finalText(unit),unit.complete?unit.passed?"قبول":"نیازمند جبران":"ناقص"]))));if(m.note)h+='<h3>توضیحات تنظیم‌کننده</h3><p class="periodic-no\
-te">'+esc(m.note)+"</p>";if(m.warnings.length)h+='<aside class="periodic-warnings"><strong>موارد نیازمند بررسی</strong><ul>'+m.warnings.map(w=>"\
-<li>"+esc(w)+"</li>").join("")+"</ul></aside>";h+="</article>";return h}EduLegacyEvents.register("reports-periodic-document:0",function(event){return EduPeriodicReports.
-output("print")});EduLegacyEvents.register("reports-periodic-document:deputy",function(){return EduPeriodicReports.output("deputy")});EduLegacyEvents.register("\
-reports-periodic-document:xlsx",function(){return EduPeriodicReports.output("xlsx")});EduLegacyEvents.register("reports-periodic-document:xlsx-share",function(){
-return EduPeriodicReports.output("xlsx-share")});EduLegacyEvents.register("reports-periodic-document:share-file",function(){return EduPeriodicReports.sharePreparedExcel(
-this)});EduLegacyEvents.register("reports-periodic-document:download-file",function(){return EduPeriodicReports.downloadPreparedExcel()});let filterWorkspace="";
-function selectScope(schoolId="",classId=""){let school=schoolId?db.schools.find(s=>s.id===schoolId):null;if(schoolId&&!school)throw Error("مدرسه این گزارش دیگر\
- وجود ندارد؛ فهرست را تازه کنید.");if(classId){school=school||db.schools.find(s=>s.classes.some(c=>c.id===classId));if(!school?.classes.
-some(c=>c.id===classId))throw Error("کلاس انتخاب‌شده متعلق به این مدرسه نیست.")}school=school||db.schools.find(s=>s.id===filters.
-schoolId)||db.schools[0];Object.assign(filters,{schoolId:school?.id||"",classId,studentId:"",audience:"management",date:localToday(),startDate:"",endDate:""});filterWorkspace=
-noteYearScopeId();last=null}function initialize(mode){if(filters.audience!=="management"||filters.studentId){filters.audience="management";filters.studentId="";
-last=null}filters.mode=mode;const workspaceId=noteYearScopeId();if(filterWorkspace&&filterWorkspace!==workspaceId){Object.assign(filters,{schoolId:"",classId:"",
-studentId:"",audience:"management",date:localToday(),startDate:"",endDate:"",annualFirstId:"",annualSecondId:""});annualPeriodList=[];last=null}filterWorkspace=
-workspaceId;if(mode==="weekly"&&(!filters.startDate||!filters.endDate)){const dates=range("weekly",filters.date);filters.startDate=dates.start;filters.endDate=dates.
-end}if(!db.schools.some(s=>s.id===filters.schoolId)){filters.schoolId=db.schools[0]?.id||"";filters.classId="";filters.studentId=""}const school=db.schools.find(
-s=>s.id===filters.schoolId);if(filters.classId&&!school?.classes.some(c=>c.id===filters.classId)){filters.classId="";filters.studentId=""}}let annualPeriodList=[],
-annualLoadingFor="",annualSourceState=null;function annualPeriodOptions(field){const kind=field==="annualFirstId"?"first":"second";return annualPeriodList.filter(
-row=>row.termKind===kind)}function annualSourceSummary(){return annualSourceState?.scope===noteYearScopeId()?annualSourceState:{text:"در حال بررسی ترم‌های سال",
-tone:"neutral"}}function refreshAnnualSourceStatus(){const status=document.getElementById("annualSourceStatus");if(!status)return;const summary=annualSourceSummary();
-status.textContent=summary.text;status.dataset.tone=summary.tone}function loadAnnualPeriodChoices(){const expected=noteYearScopeId();if(annualLoadingFor===expected)
-return;annualLoadingFor=expected;return root.EduV24.listAnnualReportPeriods().then(rows=>{if(noteYearScopeId()!==expected||filters.mode!=="annual")return;annualPeriodList=
-rows;const first=annualPeriodOptions("annualFirstId"),second=annualPeriodOptions("annualSecondId"),duplicate=first.length>1||second.length>1;annualSourceState={
-scope:expected,text:duplicate?"ثبت تکراری ترم؛ نیازمند بررسی":!first.length?"ترم اول در دسترس نیست":!second.length?"تر\
-م دوم هنوز شروع نشده":"ترم اول و دوم",tone:duplicate||!first.length?"warning":"info"};refreshAnnualSourceStatus()}).catch(e=>{if(noteYearScopeId()===
-expected&&filters.mode==="annual"){annualSourceState={scope:expected,text:"وضعیت ترم‌ها خوانده نشد",tone:"warning"};refreshAnnualSourceStatus()}
-error(e)}).finally(()=>{if(annualLoadingFor===expected)annualLoadingFor=""})}function render(mode){initialize(mode);if(mode==="annual")setTimeout(loadAnnualPeriodChoices,
-0);const f=filters,annualStatus=mode==="annual"?annualSourceSummary():null,prepared=last&&last.signature===reportSignature(),school=db.schools.find(s=>s.id===f.
-schoolId);const option=(value,label,chosen)=>'<option value="'+esc(value)+'" '+(value===chosen?"selected":"")+">"+esc(label)+"</option>";let h='<section class="\
-card periodic-controls no-print"><h3>تهیه گزارش '+modeLabel(mode)+'</h3><p class="periodic-scope-note"><span class="periodic-scope-full">'+(mode==="ann\
-ual"?"گزارش سالانه از ترم اول و دوم همین سال تحصیلی تهیه می‌شود. ":"جلسات و فعالیت‌های گزارش فقط از ترم انتخاب‌شد\
-ه، در بازهٔ انتخابی خوانده می‌شوند. ")+`گزارش فردی و ویژهٔ اولیا در تب «دانش‌آموز» قرار دارد.</span><span class="periodic-scope-co\
-mpact">${mode==="annual"?"هر دو ترم همین سال تحصیلی؛ ویژهٔ مدیریت مدرسه.":"ترم و بازهٔ انتخابی؛ ویژهٔ مدیریت مدرسه."}\
-</span></p><div class="periodic-control-grid${mode==="annual"?" periodic-annual-grid":""}">`+(mode==="annual"?'<div class="periodic-year-field"><span>سال تحصیلی\
-</span><strong>'+esc(db.settings.academicYear)+"</strong></div>":mode==="weekly"?'<label>از تاریخ<input type="date" value="'+esc(f.startDate)+'" data-leg\
-acy-change="reports-periodic-render:4" data-legacy-change-arg2="startDate"></label><label>تا تاریخ<input type="date" min="'+esc(f.startDate)+'" value="'+
-esc(f.endDate)+'" data-legacy-change="reports-periodic-render:4" data-legacy-change-arg2="endDate"></label>':"<label>"+(mode==="monthly"?"یک تاریخ از ماه گزارش":
-"تاریخ گزارش")+'<input type="date" value="'+esc(f.date)+'" data-legacy-change="reports-periodic-render:1"></label>')+`<label>مدرسه<select data-legacy-\
-change="reports-periodic-render:2">`+option("","انتخاب مدرسه",f.schoolId)+db.schools.map(s=>option(s.id,s.name,f.schoolId)).join("")+`</select></labe\
-l><label>کلاس<select data-legacy-change="reports-periodic-render:3">`+option("","همه کلاس‌های این مدرسه",f.classId)+(school?.classes||[]).
-map(c=>option(c.id,c.name,f.classId)).join("")+"</select></label>";if(f.audience==="management")h+=`<label>سطح جزئیات<select data-legacy-change="reports-periodi\
-c-render:6"><option value="summary" `+(f.detailLevel==="summary"?"selected":"")+'>خلاصه مدیریتی و فعالیت‌ها</option><option value="full" '+
-(f.detailLevel==="full"?"selected":"")+">جزئیات کامل حضور هر جلسه</option></select></label>";h+="</div>";if(annualStatus)h+='<div class="per\
-iodic-annual-status"><span id="annualSourceStatus" role="status" aria-live="polite" aria-atomic="true" data-tone="'+esc(annualStatus.tone)+'">'+esc(annualStatus.
-text)+'</span><button type="button" class="ghost periodic-year-manage" data-workspace-action="periods">سال تحصیلی و دو ترم</button></div>';h+='<d\
-iv id="periodicNoteStatus">'+noteWarning()+`</div><div class="periodic-primary-actions"><button type="button" class="periodic-build" ${busy?"disabled":""} data-\
-legacy-click="reports-periodic-render:9">تهیه گزارش `+modeLabel(mode)+'</button><button type="button" class="success periodic-deputy" data-deputy-copy'+
-(busy||!prepared?" disabled":"")+' data-legacy-click="reports-periodic-document:deputy">کپی برای معاون</button></div><p id="periodicError" role="alert"></p></se\
-ction><div id="periodicReportOutput">';h+=prepared?documentHtml(last.model,last.gradeHtml):'<div class="card empty" role="status">'+(last?"اطلاعات یا ترم تغییر \
-کرده است؛ برای نمایش نتیجه معتبر، گزارش را دوباره تهیه کنید.":"مدرسه و محدوده را انتخاب کنید و «تهیه گزارش» را \
-بزنید.")+"</div>";if(prepared&&last.gradeHtml){const preparedReport=last;setTimeout(()=>initializeReportKarnameh(preparedReport),0)}return h+"</div>"}EduLegacyEvents.
-register("reports-periodic-render:0",function(event){return EduPeriodicReports.set("audience",this.value)});EduLegacyEvents.register("reports-periodic-render:1",
-function(event){return EduPeriodicReports.set("date",this.value)});EduLegacyEvents.register("reports-periodic-render:2",function(event){return EduPeriodicReports.
-set("schoolId",this.value)});EduLegacyEvents.register("reports-periodic-render:3",function(event){return EduPeriodicReports.set("classId",this.value)});EduLegacyEvents.
-register("reports-periodic-render:4",function(event){return EduPeriodicReports.set(this.getAttribute("data-legacy-change-arg2"),this.value)});EduLegacyEvents.register(
-"reports-periodic-render:5",function(event){return EduPeriodicReports.set("studentId",this.value)});EduLegacyEvents.register("reports-periodic-render:6",function(event){
-return EduPeriodicReports.set("detailLevel",this.value)});EduLegacyEvents.register("reports-periodic-render:7",function(event){return EduPeriodicReports.author(
-this.value)});EduLegacyEvents.register("reports-periodic-render:8",function(event){return EduPeriodicReports.note(this.value)});EduLegacyEvents.register("report\
-s-periodic-render:9",function(event){return EduPeriodicReports.generate()});function set(key,value){if(!["audience","date","startDate","endDate","schoolId","cla\
-ssId","studentId","detailLevel","annualFirstId","annualSecondId"].includes(key))return;if(key==="detailLevel"&&!["summary","full"].includes(value))return;const changes={
-[key]:value};try{if(["date","startDate","endDate"].includes(key))isoDate(value);if(key==="endDate"&&filters.startDate&&value<filters.startDate)throw Error("تاری\
-خ پایان نباید قبل از تاریخ شروع باشد.");if(key==="date"&&filters.mode==="weekly"){const dates=range("weekly",value);changes.startDate=
-dates.start;changes.endDate=dates.end}if(key==="startDate"){changes.date=value;if(!filters.endDate||filters.endDate<value)changes.endDate=addDays(value,6)}}catch(e){
-error(e);return}Object.assign(filters,changes);if(key==="schoolId"){filters.classId="";filters.studentId=""}if(key==="classId"||key==="audience")filters.studentId=
-"";last=null;root.render()}function error(e){const el=document.getElementById("periodicError");if(el)el.textContent=e.message||String(e)}function invalidate(message="\
-اطلاعات گزارش تغییر کرده است؛ دوباره گزارش را تهیه کنید."){invalidateExcelShare(message,void 0,{prepared:last});last=
-null;const out=document.getElementById("periodicReportOutput");if(out)out.innerHTML='<div class="card empty" role="status">'+esc(message)+"</div>";syncReportActions();
-error(Error(message))}function isPreparedCurrent(prepared){return!!prepared&&last===prepared&&prepared.signature===reportSignature()&&(!prepared.route||prepared.
-route===periodicReportRoute())}function periodicReportRoute(){const selection=root.EduV24?.getStudentReportSelection?.();return selection?JSON.stringify([selection.
-view,selection.reportTab]):""}function syncReportActions(){document.querySelectorAll(".periodic-build,.periodic-export-actions button").forEach(button=>button.disabled=
-busy);const copyDisabled=busy||!isPreparedCurrent(last);document.querySelectorAll("[data-deputy-copy]").forEach(button=>button.disabled=copyDisabled)}async function generate({
-preserveGradeNavigation=false}={}){if(busy)return null;const previousGrade=preserveGradeNavigation&&last?.gradeView&&isPreparedCurrent(last)?{key:last.gradeView?.
-selectionKey,open:!!document.querySelector("#periodicReportOutput details.periodic-karnameh")?.open}:null;busy=true;const route=periodicReportRoute();let input,
-signature,preparedNoteScope,preparedNoteVersion;syncReportActions();try{input=inputSnapshot();if(noteReadErrors.has(noteWorkspaceId())&&!notes.has(noteKey(filters)))
-throw Error("توضیحات ذخیره‌شده این گزارش قابل خواندن نیست؛ پیش از تهیه گزارش آن را بررسی کنید.");
-const inputSettings=value=>JSON.stringify(Object.fromEntries(Object.entries(value).filter(([key])=>key!=="note")));signature=inputSettings(input);preparedNoteScope=
-noteScopeSignature();preparedNoteVersion=noteEditGeneration;const refreshPreparedInput=()=>{const current=inputSnapshot(),scope=noteScopeSignature();if(route&&route!==
-periodicReportRoute()||signature!==inputSettings(current)||preparedNoteVersion!==noteEditGeneration||scope===preparedNoteScope&&current.note!==input.note)throw Error(
-"تنظیمات گزارش تغییر کرده است؛ دوباره گزارش را تهیه کنید.");if(noteReadErrors.has(noteWorkspaceId())&&!notes.has(noteKey(
-filters)))throw Error("توضیحات ذخیره‌شده این گزارش قابل خواندن نیست؛ پیش از تهیه گزارش آن را بررسی کنید.");
-input.note=current.note;preparedNoteScope=scope};const alert=document.getElementById("periodicError");if(alert)alert.textContent="";const annual=input.mode==="a\
-nnual",annualOptions={annual:true,yearWide:true,periodIds:{first:input.annualFirstId,second:input.annualSecondId}};const snapshot=await root.EduV24.prepareReportSnapshot(
+finalText(unit),unit.complete?unit.passed?"قبول":"نیازمند جبران":"ناقص"]))));return h}function documentHtml(m,gradeHtml="",{studentReport=false,
+classReports=null}={}){if(studentReport||m.studentReport)return studentReportDocumentHtml(m,gradeHtml);let h='<article class="card report-document periodic-docu\
+ment">'+periodicReportHeadingHtml(m)+periodicReportActionsHtml();if(m.audience==="management"&&classReports?.length)h+=managementClassDocumentsHtml(classReports);else
+h+=periodicReportBodyHtml(m,gradeHtml);if(m.note)h+='<h3>توضیحات تنظیم‌کننده</h3><p class="periodic-note">'+esc(m.note)+"</p>";if(m.warnings.
+length)h+='<aside class="periodic-warnings"><strong>موارد نیازمند بررسی</strong><ul>'+m.warnings.map(w=>"<li>"+esc(w)+"</li>").join("")+"</ul><\
+/aside>";h+="</article>";return h}EduLegacyEvents.register("reports-periodic-document:0",function(event){return EduPeriodicReports.output("print")});EduLegacyEvents.
+register("reports-periodic-document:deputy",function(){return EduPeriodicReports.output("deputy")});EduLegacyEvents.register("reports-periodic-document:xlsx",function(){
+return EduPeriodicReports.output("xlsx")});EduLegacyEvents.register("reports-periodic-document:xlsx-share",function(){return EduPeriodicReports.output("xlsx-sha\
+re")});EduLegacyEvents.register("reports-periodic-document:share-file",function(){return EduPeriodicReports.sharePreparedExcel(this)});EduLegacyEvents.register(
+"reports-periodic-document:download-file",function(){return EduPeriodicReports.downloadPreparedExcel()});let filterWorkspace="";function selectScope(schoolId="",classId=""){
+let school=schoolId?db.schools.find(s=>s.id===schoolId):null;if(schoolId&&!school)throw Error("مدرسه این گزارش دیگر وجود ندارد؛ فهرست را تازه کنید.");
+if(classId){school=school||db.schools.find(s=>s.classes.some(c=>c.id===classId));if(!school?.classes.some(c=>c.id===classId))throw Error("کلاس انتخاب‌شده متعلق \
+به این مدرسه نیست.")}school=school||db.schools.find(s=>s.id===filters.schoolId)||db.schools[0];Object.assign(filters,{schoolId:school?.id||"",classId,
+studentId:"",audience:"management",date:localToday(),startDate:"",endDate:""});filterWorkspace=noteYearScopeId();last=null}function initialize(mode){if(filters.
+audience!=="management"||filters.studentId){filters.audience="management";filters.studentId="";last=null}filters.mode=mode;const workspaceId=noteYearScopeId();if(filterWorkspace&&
+filterWorkspace!==workspaceId){Object.assign(filters,{schoolId:"",classId:"",studentId:"",audience:"management",date:localToday(),startDate:"",endDate:"",annualFirstId:"",
+annualSecondId:""});annualPeriodList=[];last=null}filterWorkspace=workspaceId;if(mode==="weekly"&&(!filters.startDate||!filters.endDate)){const dates=range("wee\
+kly",filters.date);filters.startDate=dates.start;filters.endDate=dates.end}if(!db.schools.some(s=>s.id===filters.schoolId)){filters.schoolId=db.schools[0]?.id||
+"";filters.classId="";filters.studentId=""}const school=db.schools.find(s=>s.id===filters.schoolId);if(filters.classId&&!school?.classes.some(c=>c.id===filters.
+classId)){filters.classId="";filters.studentId=""}}let annualPeriodList=[],annualLoadingFor="",annualSourceState=null;function annualPeriodOptions(field){const kind=field===
+"annualFirstId"?"first":"second";return annualPeriodList.filter(row=>row.termKind===kind)}function annualSourceSummary(){return annualSourceState?.scope===noteYearScopeId()?
+annualSourceState:{text:"در حال بررسی ترم‌های سال",tone:"neutral"}}function refreshAnnualSourceStatus(){const status=document.getElementById(
+"annualSourceStatus");if(!status)return;const summary=annualSourceSummary();status.textContent=summary.text;status.dataset.tone=summary.tone}function loadAnnualPeriodChoices(){
+const expected=noteYearScopeId();if(annualLoadingFor===expected)return;annualLoadingFor=expected;return root.EduV24.listAnnualReportPeriods().then(rows=>{if(noteYearScopeId()!==
+expected||filters.mode!=="annual")return;annualPeriodList=rows;const first=annualPeriodOptions("annualFirstId"),second=annualPeriodOptions("annualSecondId"),duplicate=first.
+length>1||second.length>1;annualSourceState={scope:expected,text:duplicate?"ثبت تکراری ترم؛ نیازمند بررسی":!first.length?"ترم اول در دس\
+ترس نیست":!second.length?"ترم دوم هنوز شروع نشده":"ترم اول و دوم",tone:duplicate||!first.length?"warning":"info"};refreshAnnualSourceStatus()}).
+catch(e=>{if(noteYearScopeId()===expected&&filters.mode==="annual"){annualSourceState={scope:expected,text:"وضعیت ترم‌ها خوانده نشد",tone:"\
+warning"};refreshAnnualSourceStatus()}error(e)}).finally(()=>{if(annualLoadingFor===expected)annualLoadingFor=""})}function render(mode){initialize(mode);if(mode===
+"annual")setTimeout(loadAnnualPeriodChoices,0);const f=filters,annualStatus=mode==="annual"?annualSourceSummary():null,prepared=last&&last.signature===reportSignature(),
+school=db.schools.find(s=>s.id===f.schoolId);const option=(value,label,chosen)=>'<option value="'+esc(value)+'" '+(value===chosen?"selected":"")+">"+esc(label)+
+"</option>";let h='<section class="card periodic-controls no-print"><h3>تهیه گزارش '+modeLabel(mode)+'</h3><p class="periodic-scope-note"><span class="\
+periodic-scope-full">'+(mode==="annual"?"گزارش سالانه از ترم اول و دوم همین سال تحصیلی تهیه می‌شود. ":"جلسات و فع\
+الیت‌های گزارش فقط از ترم انتخاب‌شده، در بازهٔ انتخابی خوانده می‌شوند. ")+`گزارش فردی و ویژهٔ اولی\
+ا در تب «دانش‌آموز» قرار دارد.</span><span class="periodic-scope-compact">${mode==="annual"?"هر دو ترم همین سال تحصیلی؛ ویژهٔ مدیریت مد\
+رسه.":"ترم و بازهٔ انتخابی؛ ویژهٔ مدیریت مدرسه."}</span></p><div class="periodic-control-grid${mode==="annual"?" periodic-an\
+nual-grid":""}">`+(mode==="annual"?'<div class="periodic-year-field"><span>سال تحصیلی</span><strong>'+esc(db.settings.academicYear)+"</strong></div>":mode===
+"weekly"?'<label>از تاریخ<input type="date" value="'+esc(f.startDate)+'" data-legacy-change="reports-periodic-render:4" data-legacy-change-arg2="startDat\
+e"></label><label>تا تاریخ<input type="date" min="'+esc(f.startDate)+'" value="'+esc(f.endDate)+'" data-legacy-change="reports-periodic-render:4" data-le\
+gacy-change-arg2="endDate"></label>':"<label>"+(mode==="monthly"?"یک تاریخ از ماه گزارش":"تاریخ گزارش")+'<input type="date" value="'+
+esc(f.date)+'" data-legacy-change="reports-periodic-render:1"></label>')+`<label>مدرسه<select data-legacy-change="reports-periodic-render:2">`+option("","ا\
+نتخاب مدرسه",f.schoolId)+db.schools.map(s=>option(s.id,s.name,f.schoolId)).join("")+`</select></label><label>کلاس<select data-legacy-change="reports-p\
+eriodic-render:3">`+option("","همه کلاس‌های این مدرسه",f.classId)+(school?.classes||[]).map(c=>option(c.id,c.name,f.classId)).join("")+"</se\
+lect></label>";if(f.audience==="management")h+=`<label>سطح جزئیات<select data-legacy-change="reports-periodic-render:6"><option value="summary" `+(f.detailLevel===
+"summary"?"selected":"")+'>خلاصه مدیریتی و فعالیت‌ها</option><option value="full" '+(f.detailLevel==="full"?"selected":"")+">جزئیات کامل \
+حضور هر جلسه</option></select></label>";h+="</div>";if(annualStatus)h+='<div class="periodic-annual-status"><span id="annualSourceStatus" role="status\
+" aria-live="polite" aria-atomic="true" data-tone="'+esc(annualStatus.tone)+'">'+esc(annualStatus.text)+'</span><button type="button" class="ghost periodic-year\
+-manage" data-workspace-action="periods">سال تحصیلی و دو ترم</button></div>';h+='<div id="periodicNoteStatus">'+noteWarning()+`</div><div class="\
+periodic-primary-actions"><button type="button" class="periodic-build" ${busy?"disabled":""} data-legacy-click="reports-periodic-render:9">تهیه گزارش `+
+modeLabel(mode)+'</button><button type="button" class="success periodic-deputy" data-deputy-copy'+(busy||!prepared?" disabled":"")+' data-legacy-click="reports-\
+periodic-document:deputy">کپی برای معاون</button></div><p id="periodicError" role="alert"></p></section><div id="periodicReportOutput">';h+=prepared?
+documentHtml(last.model,last.classReports?.length?"":last.gradeHtml,{classReports:last.classReports}):'<div class="card empty" role="status">'+(last?"اطلاعات یا\
+ ترم تغییر کرده است؛ برای نمایش نتیجه معتبر، گزارش را دوباره تهیه کنید.":"مدرسه و محدوده را انتخاب کنید\
+ و «تهیه گزارش» را بزنید.")+"</div>";if(prepared&&last.gradeView?.count){const preparedReport=last;setTimeout(()=>initializeReportKarnameh(preparedReport),
+0)}return h+"</div>"}EduLegacyEvents.register("reports-periodic-render:0",function(event){return EduPeriodicReports.set("audience",this.value)});EduLegacyEvents.
+register("reports-periodic-render:1",function(event){return EduPeriodicReports.set("date",this.value)});EduLegacyEvents.register("reports-periodic-render:2",function(event){
+return EduPeriodicReports.set("schoolId",this.value)});EduLegacyEvents.register("reports-periodic-render:3",function(event){return EduPeriodicReports.set("class\
+Id",this.value)});EduLegacyEvents.register("reports-periodic-render:4",function(event){return EduPeriodicReports.set(this.getAttribute("data-legacy-change-arg2"),
+this.value)});EduLegacyEvents.register("reports-periodic-render:5",function(event){return EduPeriodicReports.set("studentId",this.value)});EduLegacyEvents.register(
+"reports-periodic-render:6",function(event){return EduPeriodicReports.set("detailLevel",this.value)});EduLegacyEvents.register("reports-periodic-render:7",function(event){
+return EduPeriodicReports.author(this.value)});EduLegacyEvents.register("reports-periodic-render:8",function(event){return EduPeriodicReports.note(this.value)});
+EduLegacyEvents.register("reports-periodic-render:9",function(event){return EduPeriodicReports.generate()});function set(key,value){if(!["audience","date","star\
+tDate","endDate","schoolId","classId","studentId","detailLevel","annualFirstId","annualSecondId"].includes(key))return;if(key==="detailLevel"&&!["summary","full"].
+includes(value))return;const changes={[key]:value};try{if(["date","startDate","endDate"].includes(key))isoDate(value);if(key==="endDate"&&filters.startDate&&value<
+filters.startDate)throw Error("تاریخ پایان نباید قبل از تاریخ شروع باشد.");if(key==="date"&&filters.mode==="weekly"){const dates=range(
+"weekly",value);changes.startDate=dates.start;changes.endDate=dates.end}if(key==="startDate"){changes.date=value;if(!filters.endDate||filters.endDate<value)changes.
+endDate=addDays(value,6)}}catch(e){error(e);return}Object.assign(filters,changes);if(key==="schoolId"){filters.classId="";filters.studentId=""}if(key==="classId"||
+key==="audience")filters.studentId="";last=null;root.render()}function error(e){const el=document.getElementById("periodicError");if(el)el.textContent=e.message||
+String(e)}function invalidate(message="اطلاعات گزارش تغییر کرده است؛ دوباره گزارش را تهیه کنید."){invalidateExcelShare(
+message,void 0,{prepared:last});last=null;const out=document.getElementById("periodicReportOutput");if(out)out.innerHTML='<div class="card empty" role="status">'+
+esc(message)+"</div>";syncReportActions();error(Error(message))}function isPreparedCurrent(prepared){return!!prepared&&last===prepared&&prepared.signature===reportSignature()&&
+(!prepared.route||prepared.route===periodicReportRoute())}function periodicReportRoute(){const selection=root.EduV24?.getStudentReportSelection?.();return selection?
+JSON.stringify([selection.view,selection.reportTab]):""}function syncReportActions(){document.querySelectorAll(".periodic-build,.periodic-export-actions button").
+forEach(button=>button.disabled=busy);const copyDisabled=busy||!isPreparedCurrent(last);document.querySelectorAll("[data-deputy-copy]").forEach(button=>button.disabled=
+copyDisabled)}async function generate({preserveGradeNavigation=false}={}){if(busy)return null;const previousClasses=new Map;if(preserveGradeNavigation&&isPreparedCurrent(
+last)){const sections=document.querySelectorAll("#periodicReportOutput .report-class-report");for(const section of sections){const classId=section.dataset.reportClassId,
+group=last.classReports?.find(item=>item.classId===classId);previousClasses.set(classId,{key:group?.view?.selectionKey,open:section.open,gradesOpen:!!section.querySelector(
+"details.periodic-karnameh")?.open,attendanceOpen:!!section.querySelector("details.report-class-attendance")?.open,sessionsOpen:!!section.querySelector("details\
+.report-session-disclosure")?.open})}}const previousGrade=preserveGradeNavigation&&last?.gradeView&&isPreparedCurrent(last)?{key:last.gradeView?.selectionKey,open:!!document.
+querySelector("#periodicReportOutput details.periodic-karnameh")?.open}:null;busy=true;const route=periodicReportRoute();let input,signature,preparedNoteScope,preparedNoteVersion;
+syncReportActions();try{input=inputSnapshot();if(noteReadErrors.has(noteWorkspaceId())&&!notes.has(noteKey(filters)))throw Error("توضیحات ذخیره‌شده این گزارش قا\
+بل خواندن نیست؛ پیش از تهیه گزارش آن را بررسی کنید.");const inputSettings=value=>JSON.stringify(Object.fromEntries(Object.
+entries(value).filter(([key])=>key!=="note")));signature=inputSettings(input);preparedNoteScope=noteScopeSignature();preparedNoteVersion=noteEditGeneration;const refreshPreparedInput=()=>{
+const current=inputSnapshot(),scope=noteScopeSignature();if(route&&route!==periodicReportRoute()||signature!==inputSettings(current)||preparedNoteVersion!==noteEditGeneration||
+scope===preparedNoteScope&&current.note!==input.note)throw Error("تنظیمات گزارش تغییر کرده است؛ دوباره گزارش را تهیه کنید.");
+if(noteReadErrors.has(noteWorkspaceId())&&!notes.has(noteKey(filters)))throw Error("توضیحات ذخیره‌شده این گزارش قابل خواندن نیست؛ پیش از تهیه گزارش آن را بررسی \
+کنید.");input.note=current.note;preparedNoteScope=scope};const alert=document.getElementById("periodicError");if(alert)alert.textContent="";const annual=input.
+mode==="annual",annualOptions={annual:true,yearWide:true,periodIds:{first:input.annualFirstId,second:input.annualSecondId}};const snapshot=await root.EduV24.prepareReportSnapshot(
 annual?annualOptions:{annual:false});refreshPreparedInput();const model=build(snapshot.data,input);let gradeSnapshot=snapshot;if(!annual&&model.audience==="pare\
 nt"){gradeSnapshot=await root.EduV24.prepareReportSnapshot(annualOptions);if(gradeSnapshot.context.id!==snapshot.context.id||gradeSnapshot.context.revision!==snapshot.
 context.revision)throw Error("اطلاعات هنگام تهیه گزارش تغییر کرد؛ دوباره گزارش را تهیه کنید.");refreshPreparedInput()}
@@ -444,54 +471,60 @@ if(annual)model.definitions.push("گزارش سالانه از مهر تا شه�
 model.periods=annual?model.gradePeriods:[{id:snapshot.context.id,term:model.academicTerm,label:model.academicTerm,revision:snapshot.context.revision}];await root.
 EduV24.assertReportSnapshot(snapshot.context);if(gradeSnapshot!==snapshot)await root.EduV24.assertReportSnapshot(gradeSnapshot.context);refreshPreparedInput();model.
 note=input.note;const gradeView=annual||model.audience==="parent"?root.EduV24.createPeriodicKarnamehView(gradeSnapshot.parts,{schoolId:input.schoolId,classId:input.
-classId,student:model.audience==="parent"?model.student:null}):null;if(previousGrade?.key)gradeView?.selectKey(previousGrade.key);last={route,signature:reportSignature(),
-context:gradeSnapshot.context,model,gradeView,get gradeHtml(){return gradeView?.html()||""}};const out=document.getElementById("periodicReportOutput");if(out){out.
-innerHTML=documentHtml(model,last.gradeHtml);if(previousGrade?.open){const grades=out.querySelector("details.periodic-karnameh");if(grades)grades.open=true}initializeReportKarnameh(
-last)}return model}catch(e){invalidate(e.message||String(e));return null}finally{busy=false;syncReportActions()}}function initializeReportKarnameh(prepared){if(!prepared?.
-gradeHtml)return;root.EduV24.initPeriodicKarnameh(document.getElementById("periodicReportOutput"),prepared.context,()=>isPreparedCurrent(prepared),prepared.gradeView)}
-function xlsxWorkbook(sheets){const encoder=new TextEncoder;const xml=value=>String(value).replace(/_(?=x[0-9a-f]{4}_)/gi,"_x005F_").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,
-text=>"_x"+text.charCodeAt(0).toString(16).padStart(4,"0")+"_").replace(/[&<>"']/g,text=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"})[text]).
-replace(/\r/g,"&#13;");const declaration='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';const ns="http://schemas.openxmlformats.org/spreadsheetml/200\
-6/main";const rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships";const column=index=>{let result="";for(let n=index+1;n;n=Math.floor((n-1)/
-26))result=String.fromCharCode(65+(n-1)%26)+result;return result};const entries=[];const extraStyles=[],extraStyleIds=new Map;const columnStyle=(base,options)=>{
-if(!options||!options.format&&!options.direction)return base;const key=base+":"+(options.format||"")+":"+(options.direction||"");if(!extraStyleIds.has(key)){extraStyleIds.
-set(key,12+extraStyles.length);extraStyles.push({base,format:options.format,direction:options.direction})}return extraStyleIds.get(key)};const add=(name,content)=>entries.
-push([encoder.encode(name),encoder.encode(declaration+content)]);if(!sheets.length||sheets.length>100)throw Error("تعداد برگه‌های اکسل معتبر نیست.");
-const names=new Set;for(const[index,sheet]of sheets.entries()){if(!sheet.name||sheet.name.length>31||/[\\/?*[\]:]/.test(sheet.name)||names.has(sheet.name.toLowerCase())||
-/^\x27|\x27$/.test(sheet.name))throw Error("نام برگهٔ اکسل معتبر نیست.");names.add(sheet.name.toLowerCase());const banner=sheet.banner||[];
-const headerRow=banner.length?banner.length+1:1;const rowOffset=headerRow-1;if(!sheet.rows.length||sheet.rows.length+rowOffset>1048576)throw Error("تعداد ردیف‌ه\
-ا بیش از ظرفیت اکسل است؛ محدوده گزارش را کوچک‌تر کنید.");const width=Math.max(...sheet.rows.slice(0,1).map(row=>row.
-length));if(!width||width>16384)throw Error("تعداد ستون‌های اکسل معتبر نیست.");if(sheet.columnStyles&&(!Array.isArray(sheet.columnStyles)||
-sheet.columnStyles.length>width||sheet.columnStyles.some(options=>options!=null&&(typeof options!=="object"||Array.isArray(options)||options.format!=null&&options.
-format!=="text"||options.direction!=null&&!["context","ltr","rtl"].includes(options.direction)))))throw Error("قالب ستون اکسل معتبر نیست.");
-const sheetRows=sheet.entryRows?Array.from({length:sheet.entryRows+1},(_,i)=>sheet.rows[i]||Array(width).fill("")):sheet.rows;const range2="A1:"+column(width-1)+
-(sheetRows.length+rowOffset);const rows=sheetRows.map((row,ri)=>{if(row.length>width)throw Error("ستون‌های گزارش با عنوان‌ها یکسان نیستند.");
-return'<row r="'+(ri+1+rowOffset)+'"'+(ri===0?' ht="30" customHeight="1"':sheet.entryRows?' ht="42" customHeight="1"':"")+">"+row.map((value,ci)=>{if((value==null||
-value==="")&&!sheet.entryRows)return"";const ref=column(ci)+(ri+1+rowOffset);const options=ri?sheet.columnStyles?.[ci]:null;let style=ri===0?1:ri%2?0:2;if(ri&&sheet.
-entryRows)style=ri%2?10:11;if(ri&&typeof value==="number"&&options?.format!=="text")style=ri%2?3:4;if(ri&&String(sheet.rows[0][ci]).startsWith("وضعیت")){if([
-"قبول","تکمیل","حاضر","تدریس‌شده"].includes(value))style=5;else if(value==="غایب")style=7;else if(value)style=6}style=columnStyle(style,
-options);if(typeof value==="number"){if(!Number.isFinite(value))throw Error("مقدار عددی گزارش معتبر نیست.");if(options?.format!=="text")return'\
-<c r="'+ref+'" s="'+style+'"><v>'+value+"</v></c>"}const text=String(value);if(text.length>32767)throw Error("متن یک سلول بیش از ظرفیت اکسل است؛ از خروجی متن یا\
- JSON استفاده کنید.");return'<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c>"}).join("")+"</row>"}).
-join("");const columnWidths=sheet.rows[0].map((header,ci)=>{if(sheet.widths?.[ci])return sheet.widths[ci];let longest=String(header).length;for(const row of sheet.
-rows.slice(1,201))longest=Math.max(longest,String(row[ci]??"").length);return Math.min(45,Math.max(14,Math.ceil(longest*1.15)+3))});const columns=sheet.rows[0].
-map((_,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+columnWidths[i]+'" customWidth="1"'+(sheet.columnStyles?.[i]?' style="'+columnStyle(sheet.entryRows?10:
-0,sheet.columnStyles[i])+'"':"")+"/>").join("");const bannerRows=banner.map((text,i)=>{if(String(text).length>32767)throw Error("سربرگ گزارش بیش از ظرفیت اکسل ا\
-ست.");return'<row r="'+(i+1)+'" ht="'+(i===0?30:Math.min(409,Math.max(26,Math.ceil(String(text).length/Math.max(18,columnWidths.reduce((sum,value)=>sum+value,
-0)*.8))*18+10)))+'" customHeight="1"><c r="A'+(i+1)+'" s="'+(i===0?8:9)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c></row>"}).join("");
-add("xl/worksheets/sheet"+(index+1)+".xml",'<worksheet xmlns="'+ns+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="'+range2+'"/><sheetViews><s\
-heetView rightToLeft="1" showGridLines="0" workbookViewId="0"><pane ySplit="'+headerRow+'" topLeftCell="A'+(headerRow+1)+'" activePane="bottomLeft" state="froze\
-n"/><selection pane="bottomLeft" activeCell="A'+(headerRow+1)+'" sqref="A'+(headerRow+1)+'"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24"/><col\
-s>'+columns+"</cols><sheetData>"+bannerRows+rows+"</sheetData>"+(sheet.filter===false?"":'<autoFilter ref="A'+headerRow+":"+column(width-1)+(sheetRows.length+rowOffset)+
-'"/>')+(banner.length&&width>1?'<mergeCells count="'+banner.length+'">'+banner.map((_,i)=>'<mergeCell ref="A'+(i+1)+":"+column(width-1)+(i+1)+'"/>').join("")+"<\
-/mergeCells>":"")+(sheet.validations?.length?'<dataValidations count="'+sheet.validations.length+'">'+sheet.validations.map(rule=>{if(!/^[A-Z]+[1-9][0-9]*:[A-Z]+[1-9][0-9]*$/.
-test(rule.ref)||rule.type&&rule.type!=="list")throw Error("اعتبارسنجی ستون اکسل معتبر نیست.");return'<dataValidation type="'+(rule.type||
-"none")+'" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorStyle="stop" errorTitle="نوع سؤال نامعتبر" error="نوع سؤال را از فهرست انتخاب کنید." pr\
-omptTitle="'+xml(rule.title)+'" prompt="'+xml(rule.prompt)+'" sqref="'+rule.ref+'">'+(rule.formula?"<formula1>"+xml(rule.formula)+"</formula1>":"")+"</dataValid\
-ation>"}).join("")+"</dataValidations>":"")+'<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orie\
-ntation="'+(width>7?"landscape":"portrait")+'" fitToWidth="1" fitToHeight="0"/><headerFooter><oddHeader>&amp;R&amp;A&amp;Lکلاس‌یار</oddHeader><oddFooter>&amp;Cص\
-فحه &amp;P از &amp;N</oddFooter></headerFooter></worksheet>')}add("xl/workbook.xml",'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView/><\
-/bookViews><sheets>'+sheets.map((sheet,i)=>'<sheet name="'+xml(sheet.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+"</sheets><definedNames>"+sheets.
+classId,student:model.audience==="parent"?model.student:null}):null;if(previousGrade?.key)gradeView?.selectKey(previousGrade.key);const classReports=managementClassReports(
+model,snapshot.data.schools.find(school=>school.id===input.schoolId)?.classes.filter(classroom=>!input.classId||classroom.id===input.classId)||[],gradeView);for(const group of classReports){
+const previous=previousClasses.get(group.classId);if(previous?.key)group.view?.selectKey(previous.key)}last={route,signature:reportSignature(),context:gradeSnapshot.
+context,model,gradeView,classReports,get gradeHtml(){return gradeView?.html()||""}};const out=document.getElementById("periodicReportOutput");if(out){out.innerHTML=
+documentHtml(model,classReports.length?"":last.gradeHtml,{classReports});for(const section of out.querySelectorAll(".report-class-report")){const previous=previousClasses.
+get(section.dataset.reportClassId);if(!previous)continue;section.open=previous.open;for(const[selector,open]of[["details.periodic-karnameh",previous.gradesOpen],
+["details.report-class-attendance",previous.attendanceOpen],["details.report-session-disclosure",previous.sessionsOpen]]){const disclosure=section.querySelector(
+selector);if(disclosure)disclosure.open=open}}if(!classReports.length&&previousGrade?.open){const grades=out.querySelector("details.periodic-karnameh");if(grades)
+grades.open=true}initializeReportKarnameh(last)}return model}catch(e){invalidate(e.message||String(e));return null}finally{busy=false;syncReportActions()}}function initializeReportKarnameh(prepared){
+if(!prepared?.gradeView?.count)return;root.EduV24.initPeriodicKarnameh(document.getElementById("periodicReportOutput"),prepared.context,()=>isPreparedCurrent(prepared),
+prepared.gradeView)}function xlsxWorkbook(sheets){const encoder=new TextEncoder;const xml=value=>String(value).replace(/_(?=x[0-9a-f]{4}_)/gi,"_x005F_").replace(
+/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,text=>"_x"+text.charCodeAt(0).toString(16).padStart(4,"0")+"_").replace(/[&<>"']/g,text=>({"&":"&amp;","\
+<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"})[text]).replace(/\r/g,"&#13;");const declaration='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';const ns="\
+http://schemas.openxmlformats.org/spreadsheetml/2006/main";const rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships";const column=index=>{
+let result="";for(let n=index+1;n;n=Math.floor((n-1)/26))result=String.fromCharCode(65+(n-1)%26)+result;return result};const entries=[];const extraStyles=[],extraStyleIds=new Map;
+const columnStyle=(base,options)=>{if(!options||!options.format&&!options.direction)return base;const key=base+":"+(options.format||"")+":"+(options.direction||
+"");if(!extraStyleIds.has(key)){extraStyleIds.set(key,12+extraStyles.length);extraStyles.push({base,format:options.format,direction:options.direction})}return extraStyleIds.
+get(key)};const add=(name,content)=>entries.push([encoder.encode(name),encoder.encode(declaration+content)]);if(!sheets.length||sheets.length>100)throw Error("ت\
+عداد برگه‌های اکسل معتبر نیست.");const names=new Set;for(const[index,sheet]of sheets.entries()){if(!sheet.name||sheet.name.length>31||
+/[\\/?*[\]:]/.test(sheet.name)||names.has(sheet.name.toLowerCase())||/^\x27|\x27$/.test(sheet.name))throw Error("نام برگهٔ اکسل معتبر نیست.");
+names.add(sheet.name.toLowerCase());const banner=sheet.banner||[];const headerRow=banner.length?banner.length+1:1;const rowOffset=headerRow-1;if(!sheet.rows.length||
+sheet.rows.length+rowOffset>1048576)throw Error("تعداد ردیف‌ها بیش از ظرفیت اکسل است؛ محدوده گزارش را کوچک‌تر کنید.");
+const width=Math.max(...sheet.rows.slice(0,1).map(row=>row.length));if(!width||width>16384)throw Error("تعداد ستون‌های اکسل معتبر نیست.");
+if(sheet.columnStyles&&(!Array.isArray(sheet.columnStyles)||sheet.columnStyles.length>width||sheet.columnStyles.some(options=>options!=null&&(typeof options!=="\
+object"||Array.isArray(options)||options.format!=null&&options.format!=="text"||options.direction!=null&&!["context","ltr","rtl"].includes(options.direction)))))
+throw Error("قالب ستون اکسل معتبر نیست.");const sheetRows=sheet.entryRows?Array.from({length:sheet.entryRows+1},(_,i)=>sheet.rows[i]||Array(
+width).fill("")):sheet.rows;const range2="A1:"+column(width-1)+(sheetRows.length+rowOffset);const rows=sheetRows.map((row,ri)=>{if(row.length>width)throw Error(
+"ستون‌های گزارش با عنوان‌ها یکسان نیستند.");return'<row r="'+(ri+1+rowOffset)+'"'+(ri===0?' ht="30" customHeight="1"':sheet.
+entryRows?' ht="42" customHeight="1"':"")+">"+row.map((value,ci)=>{if((value==null||value==="")&&!sheet.entryRows)return"";const ref=column(ci)+(ri+1+rowOffset);
+const options=ri?sheet.columnStyles?.[ci]:null;let style=ri===0?1:ri%2?0:2;if(ri&&sheet.entryRows)style=ri%2?10:11;if(ri&&typeof value==="number"&&options?.format!==
+"text")style=ri%2?3:4;if(ri&&String(sheet.rows[0][ci]).startsWith("وضعیت")){if(["قبول","تکمیل","حاضر","تدریس‌شده"].includes(value))style=
+5;else if(value==="غایب")style=7;else if(value)style=6}style=columnStyle(style,options);if(typeof value==="number"){if(!Number.isFinite(value))throw Error("\
+مقدار عددی گزارش معتبر نیست.");if(options?.format!=="text")return'<c r="'+ref+'" s="'+style+'"><v>'+value+"</v></c>"}const text=String(value);
+if(text.length>32767)throw Error("متن یک سلول بیش از ظرفیت اکسل است؛ از خروجی متن یا JSON استفاده کنید.");return'\
+<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c>"}).join("")+"</row>"}).join("");const columnWidths=sheet.rows[0].
+map((header,ci)=>{if(sheet.widths?.[ci])return sheet.widths[ci];let longest=String(header).length;for(const row of sheet.rows.slice(1,201))longest=Math.max(longest,
+String(row[ci]??"").length);return Math.min(45,Math.max(14,Math.ceil(longest*1.15)+3))});const columns=sheet.rows[0].map((_,i)=>'<col min="'+(i+1)+'" max="'+(i+
+1)+'" width="'+columnWidths[i]+'" customWidth="1"'+(sheet.columnStyles?.[i]?' style="'+columnStyle(sheet.entryRows?10:0,sheet.columnStyles[i])+'"':"")+"/>").join(
+"");const bannerRows=banner.map((text,i)=>{if(String(text).length>32767)throw Error("سربرگ گزارش بیش از ظرفیت اکسل است.");return'<row\
+ r="'+(i+1)+'" ht="'+(i===0?30:Math.min(409,Math.max(26,Math.ceil(String(text).length/Math.max(18,columnWidths.reduce((sum,value)=>sum+value,0)*.8))*18+10)))+'"\
+ customHeight="1"><c r="A'+(i+1)+'" s="'+(i===0?8:9)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c></row>"}).join("");add("xl/worksheet\
+s/sheet"+(index+1)+".xml",'<worksheet xmlns="'+ns+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="'+range2+'"/><sheetViews><sheetView rightToL\
+eft="1" showGridLines="0" workbookViewId="0"><pane ySplit="'+headerRow+'" topLeftCell="A'+(headerRow+1)+'" activePane="bottomLeft" state="frozen"/><selection pa\
+ne="bottomLeft" activeCell="A'+(headerRow+1)+'" sqref="A'+(headerRow+1)+'"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24"/><cols>'+columns+"</co\
+ls><sheetData>"+bannerRows+rows+"</sheetData>"+(sheet.filter===false?"":'<autoFilter ref="A'+headerRow+":"+column(width-1)+(sheetRows.length+rowOffset)+'"/>')+(banner.
+length&&width>1?'<mergeCells count="'+banner.length+'">'+banner.map((_,i)=>'<mergeCell ref="A'+(i+1)+":"+column(width-1)+(i+1)+'"/>').join("")+"</mergeCells>":"")+
+(sheet.validations?.length?'<dataValidations count="'+sheet.validations.length+'">'+sheet.validations.map(rule=>{if(!/^[A-Z]+[1-9][0-9]*:[A-Z]+[1-9][0-9]*$/.test(
+rule.ref)||rule.type&&rule.type!=="list")throw Error("اعتبارسنجی ستون اکسل معتبر نیست.");return'<dataValidation type="'+(rule.type||"\
+none")+'" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorStyle="stop" errorTitle="نوع سؤال نامعتبر" error="نوع سؤال را از فهرست انتخاب کنید." pro\
+mptTitle="'+xml(rule.title)+'" prompt="'+xml(rule.prompt)+'" sqref="'+rule.ref+'">'+(rule.formula?"<formula1>"+xml(rule.formula)+"</formula1>":"")+"</dataValida\
+tion>"}).join("")+"</dataValidations>":"")+'<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orien\
+tation="'+(width>7?"landscape":"portrait")+'" fitToWidth="1" fitToHeight="0"/><headerFooter><oddHeader>&amp;R&amp;A&amp;Lکلاس‌یار</oddHeader><oddFooter>&amp;Cصف\
+حه &amp;P از &amp;N</oddFooter></headerFooter></worksheet>')}add("xl/workbook.xml",'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView/></b\
+ookViews><sheets>'+sheets.map((sheet,i)=>'<sheet name="'+xml(sheet.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+"</sheets><definedNames>"+sheets.
 map((sheet,i)=>'<definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">'+xml("'"+sheet.name.replace(/'/g,"''")+"'!$1:$"+(sheet.banner?.length?sheet.banner.
 length+1:1))+"</definedName>").join("")+"</definedNames></workbook>");add("xl/_rels/workbook.xml.rels",'<Relationships xmlns="http://schemas.openxmlformats.org/\
 package/2006/relationships">'+sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'<\
@@ -674,21 +707,21 @@ invalidate,workspaceChanged(message){const members=last?.context?.members;if(!me
 workspace);if(message.type==="period-deleted"||Number.isSafeInteger(message.revision)&&message.revision>0&&(!member||message.revision>member.revision))invalidate(
 "اطلاعات یکی از نوبت‌های گزارش سالانه تغییر کرد؛ گزارش را دوباره تهیه کنید.")},generate,output,createWorkbook(sheets){
 return xlsxWorkbook(sheets)},sharePreparedExcel,downloadPreparedExcel,build,range,addDays,textReport,deputyReport,sessionDeputyReport,deputyReportHTML,documentHtml,
-exportActionsHtml:periodicReportActionsHtml,note(value){const key=noteKey(filters);const saved=persistNote(key,String(value).slice(0,Math.max(1e4,readNote(key).
-length)));paintNoteState();last=null;syncReportActions();return saved},author(value){filters.author=String(value).slice(0,200);last=null;syncReportActions()},retryNotes,
-flushNotes:async()=>{await noteWriter;return notes.size===0},hasPendingNotes:()=>notes.size>0,getDrafts,restoreDrafts,resetDrafts,getLast:()=>last&&last.signature===
-reportSignature()?last.model:null};root.EduV24?.recoverReportNotes?.();const studentReportState={out:null,filter:null,year:"",range:{mode:"year",from:"",to:""},
-prepared:null,generation:0,busy:0};let studentReportRosterCache=null;function studentReportFilter(value={}){return{schoolId:String(value.schoolId||""),classId:String(
-value.classId||""),studentId:String(value.studentId||"")}}function studentReportSelection(){return root.EduV24.getStudentReportSelection()}function studentReportSignature(){
-const live=context();return JSON.stringify({filter:studentReportState.filter,range:studentReportState.range,id:live.id,revision:live.revision,year:live.year})}function studentReportScope(){
-const live=context();return{out:studentReportState.out,generation:studentReportState.generation,filter:JSON.stringify(studentReportState.filter),range:JSON.stringify(
-studentReportState.range),id:live.id,year:live.year,connection:root.EduV24.getStudentReportConnection()}}function isStudentReportScopeCurrent(scope){const live=context(),
-selection=studentReportSelection();return!!(scope&&scope.out?.isConnected&&scope.out===studentReportState.out&&scope.generation===studentReportState.generation&&
-scope.filter===JSON.stringify(studentReportState.filter)&&scope.range===JSON.stringify(studentReportState.range)&&scope.filter===JSON.stringify(studentReportFilter(
-selection))&&selection.view==="reports"&&selection.reportTab==="karnameh"&&live.id===scope.id&&live.year===scope.year&&root.EduV24.getStudentReportConnection()===
-scope.connection&&live.ready&&live.authenticated&&!live.blocked&&!live.retired&&!live.resetting)}function isStudentReportCurrent(prepared){const live=context();
-return!!(prepared&&studentReportState.prepared===prepared&&isStudentReportScopeCurrent(prepared.scope)&&prepared.signature===studentReportSignature()&&!live.saving&&
-!live.pendingDrafts)}function studentReportError(message=""){const el=document.getElementById("studentReportError");if(el)el.textContent=message}function studentReportStatus(message){
+classReports:managementClassReports,exportActionsHtml:periodicReportActionsHtml,note(value){const key=noteKey(filters);const saved=persistNote(key,String(value).
+slice(0,Math.max(1e4,readNote(key).length)));paintNoteState();last=null;syncReportActions();return saved},author(value){filters.author=String(value).slice(0,200);
+last=null;syncReportActions()},retryNotes,flushNotes:async()=>{await noteWriter;return notes.size===0},hasPendingNotes:()=>notes.size>0,getDrafts,restoreDrafts,
+resetDrafts,getLast:()=>last&&last.signature===reportSignature()?last.model:null};root.EduV24?.recoverReportNotes?.();const studentReportState={out:null,filter:null,
+year:"",range:{mode:"year",from:"",to:""},prepared:null,generation:0,busy:0};let studentReportRosterCache=null;function studentReportFilter(value={}){return{schoolId:String(
+value.schoolId||""),classId:String(value.classId||""),studentId:String(value.studentId||"")}}function studentReportSelection(){return root.EduV24.getStudentReportSelection()}
+function studentReportSignature(){const live=context();return JSON.stringify({filter:studentReportState.filter,range:studentReportState.range,id:live.id,revision:live.
+revision,year:live.year})}function studentReportScope(){const live=context();return{out:studentReportState.out,generation:studentReportState.generation,filter:JSON.
+stringify(studentReportState.filter),range:JSON.stringify(studentReportState.range),id:live.id,year:live.year,connection:root.EduV24.getStudentReportConnection()}}
+function isStudentReportScopeCurrent(scope){const live=context(),selection=studentReportSelection();return!!(scope&&scope.out?.isConnected&&scope.out===studentReportState.
+out&&scope.generation===studentReportState.generation&&scope.filter===JSON.stringify(studentReportState.filter)&&scope.range===JSON.stringify(studentReportState.
+range)&&scope.filter===JSON.stringify(studentReportFilter(selection))&&selection.view==="reports"&&selection.reportTab==="karnameh"&&live.id===scope.id&&live.year===
+scope.year&&root.EduV24.getStudentReportConnection()===scope.connection&&live.ready&&live.authenticated&&!live.blocked&&!live.retired&&!live.resetting)}function isStudentReportCurrent(prepared){
+const live=context();return!!(prepared&&studentReportState.prepared===prepared&&isStudentReportScopeCurrent(prepared.scope)&&prepared.signature===studentReportSignature()&&
+!live.saving&&!live.pendingDrafts)}function studentReportError(message=""){const el=document.getElementById("studentReportError");if(el)el.textContent=message}function studentReportStatus(message){
 const el=document.getElementById("studentReportExportStatus");if(el)el.textContent=message}function invalidateStudentReport(message="اطلاعات گزارش تغییر کرده اس\
 ت؛ گزارش را دوباره تهیه کنید."){const prepared=studentReportState.prepared;if(prepared&&excelShareSession?.prepared===prepared)invalidateExcelShare(
 message);studentReportState.generation++;studentReportState.prepared=null;studentReportState.busy=0;const out=studentReportState.out;if(out?.isConnected)out.innerHTML=

@@ -7,6 +7,8 @@ const { test } = require("node:test"),
 function fixture() {
   const calls = [];
   const c = vm.createContext({
+    AbortController,
+    document: { activeElement: null },
     workspace: { id: "second", year: "1405-1406" },
     knownStudents: (classroom) => [
       ...classroom.students,
@@ -273,4 +275,206 @@ test("an empty annual scope never asks the pupil renderer for a sheet", () => {
   assert.equal(view.renderAll(), "");
   assert.equal(view.select(0), false);
   assert.equal(calls.length, 0);
+});
+
+test("class views keep equal pupil IDs and class names isolated while retaining the original whole-school view", () => {
+  const { c, calls, parts } = fixture();
+  for (const part of parts)
+    part.data.schools[0].classes.push({
+      id: "second-class",
+      name: part.period.id,
+      students: [
+        { id: "a", name: "OTHER_CLASS_A" },
+        { id: "b", name: "OTHER_CLASS_B" },
+      ],
+      lessons: [],
+    });
+  const before = JSON.stringify(parts),
+    whole = c.createPeriodicKarnamehView(parts, { schoolId: "school" }),
+    [first, second] = whole.classViews;
+  assert.deepEqual(
+    Array.from(whole.classViews, (group) => [group.classId, group.className]),
+    [
+      ["class", "second"],
+      ["second-class", "second"],
+    ],
+  );
+  assert.equal(first.view.classViews, undefined);
+  assert.equal(second.view.classViews, undefined);
+  assert.equal(whole.count, 5);
+  assert.equal(first.view.count, 3);
+  assert.equal(second.view.count, 2);
+  assert.equal(calls.length, 0);
+  assert.equal(first.view.sheetHtml(), "SELECTED");
+  assert.equal(second.view.sheetHtml(), "OTHER_CLASS_A");
+  assert.equal(first.view.select(1), true);
+  assert.equal(first.view.sheetHtml(), "PRIVATE");
+  assert.equal(second.view.index, 0);
+  assert.equal(second.view.sheetHtml(), "OTHER_CLASS_A");
+  assert.equal(whole.index, 0);
+  assert.equal(whole.sheetHtml(), "SELECTED");
+  assert.equal(
+    first.view.selectKey(JSON.stringify(["second-class", "b"])),
+    false,
+  );
+  const beforePrint = calls.length;
+  assert.equal(first.view.renderAll(), "SELECTEDPRIVATEARCHIVED");
+  assert.equal(second.view.renderAll(), "OTHER_CLASS_AOTHER_CLASS_B");
+  assert.equal(calls.length - beforePrint, whole.count);
+  assert.equal(first.view.index, 1);
+  assert.equal(second.view.index, 0);
+  assert.equal(whole.index, 0);
+  assert.equal(
+    whole.renderAll(),
+    "SELECTEDPRIVATEARCHIVEDOTHER_CLASS_AOTHER_CLASS_B",
+  );
+  assert.ok(calls.every((call) => call.options.schoolId === "school"));
+  assert.equal(JSON.stringify(parts), before);
+});
+
+test("class views include empty and prior-term-only classes without creating sheets or crossing school and class filters", () => {
+  const { c, calls, parts } = fixture();
+  parts[0].data.schools[0].classes.push({
+    id: "prior-only",
+    name: "PRIOR_ONLY",
+    students: [{ id: "prior", name: "PRIOR_PUPIL" }],
+    lessons: [],
+  });
+  parts[1].data.schools[0].classes.push({
+    id: "empty-class",
+    name: "EMPTY_CLASS",
+    students: [],
+    lessons: [],
+  });
+  const whole = c.createPeriodicKarnamehView(parts, { schoolId: "school" });
+  assert.deepEqual(
+    Array.from(whole.classViews, (group) => [group.classId, group.view.count]),
+    [
+      ["class", 3],
+      ["prior-only", 1],
+      ["empty-class", 0],
+    ],
+  );
+  const empty = whole.classViews[2].view;
+  assert.equal(empty.selectionKey, "");
+  assert.equal(empty.html(), "");
+  assert.equal(empty.renderAll(), "");
+  assert.equal(calls.length, 0);
+  assert.equal(whole.classViews[1].view.sheetHtml(), "PRIOR_PUPIL");
+  const selected = c.createPeriodicKarnamehView(parts, {
+    schoolId: "school",
+    classId: "empty-class",
+  });
+  assert.equal(selected.count, 0);
+  assert.deepEqual(
+    Array.from(selected.classViews, (group) => group.classId),
+    ["empty-class"],
+  );
+  assert.equal(
+    c.createPeriodicKarnamehView(parts, { schoolId: "missing" }).classViews
+      .length,
+    0,
+  );
+  assert.ok(!whole.renderAll().includes("PRIVATE_OTHER"));
+});
+
+function gradeReportFixture(classId, view) {
+  const listeners = new Map(),
+    button = (kind) => ({
+      disabled: kind === "previous",
+      addEventListener(type, handler, { signal }) {
+        const key = kind + ":" + type;
+        listeners.set(key, handler);
+        signal.addEventListener("abort", () => listeners.delete(key));
+      },
+      focus() {},
+    }),
+    previous = button("previous"),
+    next = button("next"),
+    sheet = { innerHTML: view.sheetHtml() },
+    position = { textContent: "1" },
+    section = {
+      querySelector(selector) {
+        if (selector === ".periodic-karnameh-sheet") return sheet;
+        if (selector === ".periodic-karnameh-position") return position;
+        if (selector.includes('="previous"')) return previous;
+        if (selector.includes('="next"')) return next;
+        return null;
+      },
+    },
+    report = {
+      isConnected: true,
+      dataset: { reportClassId: classId },
+      querySelectorAll: () => [],
+      querySelector: () => section,
+      contains: (node) => node === section,
+    };
+  return { report, section, sheet, position, previous, next, listeners };
+}
+
+test("class grade controllers navigate independently, register only their own full-print view and reject detached or invalid scopes", () => {
+  const { c, parts } = fixture();
+  for (const part of parts)
+    part.data.schools[0].classes.push({
+      id: "second-class",
+      name: "SECOND_CLASS",
+      students: [
+        { id: "a", name: "OTHER_CLASS_A" },
+        { id: "b", name: "OTHER_CLASS_B" },
+      ],
+      lessons: [],
+    });
+  const whole = c.createPeriodicKarnamehView(parts, { schoolId: "school" }),
+    first = gradeReportFixture("class", whole.classViews[0].view),
+    second = gradeReportFixture("second-class", whole.classViews[1].view),
+    reports = [first.report, second.report],
+    out = {
+      isConnected: true,
+      querySelectorAll: () => reports,
+      contains: (node) => reports.includes(node),
+    },
+    context = { id: "second", revision: 1 };
+  let valid = true;
+  c.initPeriodicKarnameh(out, context, () => valid, whole);
+  first.listeners.get("next:click")();
+  assert.equal(first.sheet.innerHTML, "PRIVATE");
+  assert.equal(first.position.textContent, "2 از 3");
+  assert.equal(second.sheet.innerHTML, "OTHER_CLASS_A");
+  assert.equal(whole.index, 0);
+  second.listeners.get("next:click")();
+  assert.equal(second.sheet.innerHTML, "OTHER_CLASS_B");
+  assert.equal(second.next.disabled, true);
+  assert.equal(first.sheet.innerHTML, "PRIVATE");
+  c.firstSection = first.section;
+  c.secondSection = second.section;
+  assert.equal(
+    vm.runInContext("periodicKarnamehViews.get(firstSection).view", c),
+    whole.classViews[0].view,
+  );
+  assert.equal(
+    vm.runInContext("periodicKarnamehViews.get(secondSection).view", c),
+    whole.classViews[1].view,
+  );
+  assert.equal(
+    vm.runInContext(
+      "periodicKarnamehViews.get(firstSection).view.renderAll()",
+      c,
+    ),
+    "SELECTEDPRIVATEARCHIVED",
+  );
+  valid = false;
+  first.listeners.get("next:click")();
+  assert.equal(first.sheet.innerHTML, "PRIVATE");
+  assert.equal(
+    vm.runInContext("periodicKarnamehViews.get(firstSection).validate()", c),
+    false,
+  );
+  valid = true;
+  second.report.isConnected = false;
+  second.listeners.get("previous:click")();
+  assert.equal(second.sheet.innerHTML, "OTHER_CLASS_B");
+  second.report.isConnected = true;
+  out.isConnected = false;
+  first.listeners.get("next:click")();
+  assert.equal(first.sheet.innerHTML, "PRIVATE");
 });

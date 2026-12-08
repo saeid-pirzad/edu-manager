@@ -38,6 +38,7 @@ function fixture() {
     "reports/periodic/model.js",
     "reports/periodic/text.js",
     "reports/periodic/parent-profile.js",
+    "reports/periodic/class-document.js",
     "reports/periodic/document.js",
   ])
     vm.runInContext(
@@ -172,7 +173,11 @@ function orchestrationFixture(mode = "daily", audience = "management") {
         : elements.get("periodicReportOutput"),
     getElementById(id) {
       if (!elements.has(id))
-        elements.set(id, { innerHTML: "", textContent: "" });
+        elements.set(id, {
+          innerHTML: "",
+          textContent: "",
+          querySelectorAll: () => [],
+        });
       return elements.get(id);
     },
   };

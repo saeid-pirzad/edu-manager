@@ -128,3 +128,285 @@
   flex-shrink: 0;
   transition: transform 160ms ease;
 }
+
+/* Management reports keep each class and its three report sections together. */
+.report-class-report {
+  min-width: 0;
+  margin-block: 16px;
+}
+.report-class-report-heading .report-class-report-identity h3 {
+  margin: 0;
+  color: var(--theme-ink);
+  font-size: 15px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.report-class-report-heading .report-class-report-identity p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin: 3px 0 0;
+  font-size: 11px;
+  line-height: 1.8;
+}
+.report-class-report-heading .report-class-report-identity p strong {
+  color: var(--theme-primary-hover);
+  font-variant-numeric: tabular-nums;
+}
+.report-class-report-body,
+.report-class-attendance-body {
+  min-width: 0;
+}
+.report-class-attendance:not([open]) > .report-class-attendance-body {
+  display: none;
+}
+.report-class-attendance[open]
+  > .report-session-toggle
+  .report-session-chevron {
+  transform: rotate(180deg);
+}
+.report-class-attendance .report-session-toggle-label strong {
+  min-width: 0;
+  color: var(--theme-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.report-class-attendance .report-session-toggle-label small {
+  color: var(--theme-muted);
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+@media screen {
+  .report-class-report {
+    border: 1px solid var(--theme-line);
+    border-radius: 12px;
+    background: var(--theme-surface);
+    box-shadow: var(--theme-shadow-sm);
+  }
+  .report-class-report > .report-class-report-heading {
+    gap: 10px;
+    min-height: 64px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: var(--theme-heading-surface);
+  }
+  .report-class-report[open] > .report-class-report-heading {
+    border-bottom: 1px solid var(--theme-line);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .report-class-report-heading > .report-class-icon {
+    flex-basis: 36px;
+    height: 36px;
+    border: 1px solid var(--icon-class-line);
+    border-radius: 10px;
+    background: var(--icon-class-soft);
+    color: var(--icon-class-ink);
+  }
+  .report-class-report-heading > .report-class-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+  .report-class-report[open] > .report-class-report-body {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+  }
+  .report-class-report-body
+    > :is(
+      .report-class-attendance,
+      .report-session-disclosure,
+      .periodic-karnameh
+    ) {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .report-class-report-body
+    > :is(
+      .report-class-attendance,
+      .report-session-disclosure,
+      .periodic-karnameh
+    )
+    > summary {
+    min-height: 44px;
+    gap: 7px;
+    padding: 6px 8px;
+    border-color: var(--theme-line-soft);
+    border-radius: 8px;
+    background: var(--theme-surface-subtle);
+  }
+  .report-class-attendance .report-session-toggle-label small {
+    padding: 1px 6px;
+    border: 1px solid var(--theme-primary-line);
+    border-radius: 6px;
+    background: var(--theme-primary-soft);
+    color: var(--theme-primary-hover);
+  }
+  .report-class-attendance
+    > .report-session-toggle
+    > .report-session-toggle-icon {
+    background: var(--theme-primary-soft);
+    color: var(--theme-primary);
+  }
+  .report-class-attendance-body {
+    padding: 0 4px;
+  }
+  .report-class-attendance-body .report-student-row {
+    padding-block: 12px;
+  }
+  .report-class-report-body > .empty {
+    margin: 0;
+    padding: 14px 8px;
+  }
+}
+
+@media screen and (hover: hover) {
+  .report-class-report > .report-class-report-heading:hover {
+    background: var(--theme-accent-soft);
+  }
+  .report-class-report-body
+    > :is(
+      .report-class-attendance,
+      .report-session-disclosure,
+      .periodic-karnameh
+    )
+    > summary:hover {
+    border-color: var(--theme-secondary-line);
+    background: var(--theme-secondary-soft);
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .report-class-report {
+    margin-block: 12px;
+    border-radius: 10px;
+  }
+  .report-class-report > .report-class-report-heading {
+    gap: 8px;
+    min-height: 60px;
+    padding: 8px;
+    border-radius: 9px;
+  }
+  .report-class-report-heading .report-class-report-identity h3 {
+    font-size: 13px;
+  }
+  .report-class-report-heading .report-class-report-identity p {
+    gap: 2px 8px;
+    font-size: 10px;
+  }
+  .report-class-report-heading > .report-class-icon {
+    flex-basis: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+  .report-class-report-heading > .report-class-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+  .report-class-report[open] > .report-class-report-body {
+    gap: 8px;
+    padding: 8px;
+  }
+  .report-class-report-body
+    > :is(
+      .report-class-attendance,
+      .report-session-disclosure,
+      .periodic-karnameh
+    )
+    > summary {
+    gap: 5px;
+    padding: 5px 6px;
+  }
+  .report-class-report .report-session-toggle-label strong,
+  .report-class-report .periodic-karnameh-toggle > strong {
+    font-size: 12px;
+  }
+  .report-class-attendance .report-session-toggle-label small {
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+  .report-class-report .report-student-identity strong {
+    font-size: 12px;
+  }
+  .report-class-report .report-student-metrics .report-metric {
+    min-height: 60px;
+    padding-block: 6px;
+  }
+}
+
+@media screen and (max-width: 400px) {
+  .report-class-report[open] > .report-class-report-body {
+    padding-inline: 0;
+  }
+  .report-class-report-body
+    > :is(
+      .report-class-attendance,
+      .report-session-disclosure,
+      .periodic-karnameh
+    )
+    > summary {
+    margin-inline: 6px;
+  }
+  .report-class-attendance-body {
+    padding-inline: 6px;
+  }
+  #app .report-class-report .karnameh-student-sheet.grade-report {
+    padding-inline: 0;
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+
+@media print {
+  #printRoot .report-class-report,
+  #printRoot .report-class-report-body,
+  #printRoot .report-class-attendance,
+  #printRoot .report-class-attendance-body {
+    display: block !important;
+    overflow: visible !important;
+    break-inside: auto !important;
+  }
+  #printRoot .report-class-report::details-content,
+  #printRoot .report-class-attendance::details-content {
+    display: block !important;
+    content-visibility: visible !important;
+  }
+  #printRoot .report-class-report {
+    margin-block: 16px;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  #printRoot .report-class-report > .report-class-report-heading {
+    min-height: 0;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--theme-line);
+    border-radius: 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  #printRoot .report-class-report-body {
+    padding: 0;
+  }
+  #printRoot .report-class-attendance > .report-session-toggle {
+    min-height: 0;
+    margin-block: 10px 4px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  #printRoot .report-class-report .report-class-chevron,
+  #printRoot .report-class-attendance .report-session-chevron,
+  #printRoot .report-class-attendance .report-session-toggle-icon {
+    display: none !important;
+  }
+}

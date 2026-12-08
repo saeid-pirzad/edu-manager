@@ -50,7 +50,11 @@ function fixture(saved = new Map()) {
       querySelectorAll: () => [],
       getElementById(id) {
         if (!elements.has(id))
-          elements.set(id, { textContent: "", innerHTML: "" });
+          elements.set(id, {
+            textContent: "",
+            innerHTML: "",
+            querySelectorAll: () => [],
+          });
         return elements.get(id);
       },
     },
@@ -108,11 +112,12 @@ function fixture(saved = new Map()) {
     "src/reports/periodic/model.js",
     "src/reports/periodic/filters.js",
     "src/reports/periodic/excel-sharing.js",
+    "src/reports/periodic/class-document.js",
     "src/reports/periodic/generate.js",
   ])
     vm.runInContext(fs.readFileSync(p, "utf8"), c, { filename: p });
   vm.runInContext(
-    'globalThis.api={filters,noteKey,readNote,persistNote,getDrafts,initialize,generate,validateReportNotes,noteWorkspaceId,retryNotes,restoreDrafts,resetDrafts,hasPendingNotes:()=>notes.size>0,noteWrites:()=>noteWriter};build=(data,input)=>({audience:input.audience,mode:input.mode,note:input.note,definitions:[]});documentHtml=()=>"rendered";',
+    'globalThis.api={filters,noteKey,readNote,persistNote,getDrafts,initialize,generate,validateReportNotes,noteWorkspaceId,retryNotes,restoreDrafts,resetDrafts,hasPendingNotes:()=>notes.size>0,noteWrites:()=>noteWriter};build=(data,input)=>({audience:input.audience,mode:input.mode,note:input.note,school:{id:input.schoolId},class:input.classId?{id:input.classId}:null,sessions:[],students:[],currentGrades:[],definitions:[]});documentHtml=()=>"rendered";',
     c,
   );
   Object.assign(c.api.filters, {

@@ -234,7 +234,10 @@ function measure(selector) {
     ),
     noPageOverflow: document.documentElement.scrollWidth <= innerWidth + 1,
     noSurfaceOverflow: root.scrollWidth <= root.clientWidth + 1,
-    nestedFrames: nested.filter(fullBorder).map(geometry),
+    nestedFrames: nested
+      .filter((element) => !element.classList.contains("report-class-report"))
+      .filter(fullBorder)
+      .map(geometry),
     readableSummary: metrics.every(
       (element) => parseFloat(getComputedStyle(element).fontSize) >= 11,
     ),
@@ -309,9 +312,7 @@ function followupDisclosureCheck() {
       "details.report-class-group,details.report-session-disclosure",
     )
     .forEach((d) => (d.open = false));
-  const groups = [
-    ...document.querySelectorAll(".report-followup details.report-class-group"),
-  ];
+  const groups = [...document.querySelectorAll("details.report-class-report")];
   const source = groups[0],
     peer = groups[1];
   const heading = source?.querySelector("summary");
@@ -321,6 +322,10 @@ function followupDisclosureCheck() {
       g.querySelector(".report-student-row")?.getClientRects().length === 0,
   );
   heading.click();
+  const attendanceGroup = source.querySelector(
+    "details.report-class-attendance",
+  );
+  attendanceGroup.querySelector("summary").click();
   const rows = [...source.querySelectorAll(".report-student-row")];
   const visible =
     rows.length > 0 && rows.every((n) => n.getClientRects().length > 0);
@@ -347,12 +352,15 @@ function followupDisclosureCheck() {
           getComputedStyle(n).flexDirection === "column" &&
           parseFloat(getComputedStyle(n.querySelector("dd")).fontSize) >= 13,
       ));
-  const sessionGroup = document.querySelector(
+  const sessionGroup = source.querySelector(
     "details.report-session-disclosure",
   );
   const standalone =
-    document.querySelector(".report-followup").nextElementSibling ===
-      sessionGroup && !sessionGroup.closest(".report-followup");
+    attendanceGroup.nextElementSibling === sessionGroup &&
+    !sessionGroup.closest(".report-class-attendance") &&
+    !source.querySelector(
+      ".report-class-attendance details.report-class-group",
+    );
   const nestedClosed = !!sessionGroup && !sessionGroup.open;
   sessionGroup.querySelector("summary").click();
   const sessionsVisible = [
@@ -366,7 +374,7 @@ function followupDisclosureCheck() {
   const fit = groups.every((g) => g.scrollWidth <= g.clientWidth + 1);
   const count = heading.querySelector("p")?.textContent;
   const totalRows = document.querySelectorAll(
-    ".report-followup .report-student-row",
+    ".report-class-attendance .report-student-row",
   ).length;
   const printable = EduV24.preparePrint(
     document.querySelector("[data-periodic-print]"),
@@ -380,7 +388,8 @@ function followupDisclosureCheck() {
   const nestedPrintComplete =
     printable.querySelectorAll(
       '.report-session-disclosure[data-print-expanded="true"]',
-    ).length === 1 &&
+    ).length ===
+      document.querySelectorAll("details.report-session-disclosure").length &&
     !printable.querySelector(
       "details.report-session-disclosure,details.periodic-session",
     ) &&
@@ -390,10 +399,12 @@ function followupDisclosureCheck() {
   const printComplete =
     printed.length === groups.length &&
     printed.every((g) => g.hasAttribute("open")) &&
-    printable.querySelectorAll(".report-followup .report-student-row")
+    printable.querySelectorAll(".report-class-attendance .report-student-row")
       .length === totalRows &&
     [
-      ...printable.querySelectorAll(".report-followup .report-student-row"),
+      ...printable.querySelectorAll(
+        ".report-class-attendance .report-student-row",
+      ),
     ].every((n) => n.getClientRects().length > 0);
   printable.remove();
   document.getElementById("printPageStyle")?.remove();
@@ -413,7 +424,9 @@ function followupDisclosureCheck() {
     printComplete,
     nestedPrintComplete,
     sourceStillClosed: groups.every((g) => !g.open),
-    outerNotCollapsible: !document.querySelector("details.report-followup"),
+    noNestedClassToggle: !document.querySelector(
+      ".report-class-attendance details.report-class-group",
+    ),
   };
 }
 

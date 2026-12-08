@@ -279,6 +279,7 @@
         "src/reports/periodic/text.js",
         "src/reports/periodic/parent-profile.js",
         "src/reports/periodic/student-document.js",
+        "src/reports/periodic/class-document.js",
         "src/reports/periodic/document.js",
         "src/reports/periodic/events-document.js",
         "src/reports/periodic/filters.js",

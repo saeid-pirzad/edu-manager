@@ -156,8 +156,8 @@ id||"")}"${student?"":" disabled"}>${label}</button>`;const navigation=selected&
 ‌آموز گزارش">${studentButton(students[index-1],"previous","دانش‌آموز قبلی")}<span class="student-report-position" role="status" aria-li\
 ve="polite">${pendingStudent?"در حال دریافت سوابق":`${(index+1).toLocaleString("fa-IR")} از ${students.length.toLocaleString("fa-IR")}`}</span\
 >${studentButton(index>=0?students[index+1]:null,"next","دانش‌آموز بعدی")}</nav>`:"";return`<section class="card karnameh-controls student-report-\
-controls no-print"><header><h3>گزارش دانش‌آموز</h3><p>مدرسه، کلاس و دانش‌آموز را انتخاب کنید؛ عملکرد و سوابق او در بازهٔ انتخابی نمایش داده می‌شود.</p></header>\
-<div class="karnameh-filter-grid">
+controls no-print"><header><h3>دانش‌آموز</h3><p>مدرسه، کلاس و دانش‌آموز را انتخاب کنید؛ عملکرد و سوابق او در بازهٔ انتخابی نمایش داده می‌شود.</p></header><div c\
+lass="karnameh-filter-grid">
     <label for="karnamehSchool">مدرسه<select id="karnamehSchool" data-legacy-change="reports-student:0"><option value="">همه مدارس</option>${db.schools.
 map(school=>`<option value="${esc(school.id)}" ${karnamehFilter.schoolId===school.id?"selected":""}>${esc(school.name)}</option>`).join("")}</select></label>
     <label for="karnamehClass">کلاس<select id="karnamehClass" data-legacy-change="reports-student:1" ${classes.length?"":"disabled"}><option value="">${classes.

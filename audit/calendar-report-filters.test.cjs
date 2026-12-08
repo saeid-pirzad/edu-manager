@@ -25,6 +25,7 @@ function fixture() {
     "domain/calendar.js",
     "domain/academic-year.js",
     "domain/reporting/date-ranges.js",
+    "reports/periodic/class-document.js",
     "reports/periodic/generate.js",
   ])
     vm.runInContext(

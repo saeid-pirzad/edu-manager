@@ -1,4 +1,4 @@
-function studentFollowupHtml(m) {
+function studentFollowupHtml(m, { classScoped = false } = {}) {
   const groups = new Map();
   for (const student of m.students) {
     const key = student.classId || student.className;
@@ -14,19 +14,23 @@ function studentFollowupHtml(m) {
     ["late", "تأخیر"],
     ["unknown", "تعیین‌نشده"],
   ];
-  let h =
-    '<section class="report-followup"><header class="report-followup-heading"><h3>پیگیری وضعیت هنرجویان</h3><p>' +
-    num(m.students.length) +
-    " هنرجو · " +
-    num(groups.size) +
-    " کلاس · برای نمایش فهرست، نام کلاس را بزنید.</p></header>";
+  let h = classScoped
+    ? '<details class="report-class-attendance"><summary class="report-session-toggle"><span class="report-session-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="report-session-toggle-label"><strong>حضور‌وغیاب هنرجویان</strong><small>' +
+      num(m.students.length) +
+      ' هنرجوی دارای ثبت</small></span><svg class="report-session-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></summary>'
+    : '<section class="report-followup"><header class="report-followup-heading"><h3>پیگیری وضعیت هنرجویان</h3><p>' +
+      num(m.students.length) +
+      " هنرجو · " +
+      num(groups.size) +
+      " کلاس · برای نمایش فهرست، نام کلاس را بزنید.</p></header>";
   for (const group of groups.values()) {
-    h +=
-      '<details class="report-class-group"><summary class="report-class-heading report-class-toggle"><span class="report-class-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zM8 21h8M12 17v4M7 8h10M7 12h6"/></svg></span><div><h4>' +
-      esc(group.name) +
-      "</h4><p>" +
-      num(group.students.length) +
-      ' هنرجو با سابقهٔ جلسه در این بازه</p></div><svg class="report-class-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="report-class-body"><ol class="report-student-list">';
+    h += classScoped
+      ? '<div class="report-class-attendance-body"><ol class="report-student-list">'
+      : '<details class="report-class-group"><summary class="report-class-heading report-class-toggle"><span class="report-class-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zM8 21h8M12 17v4M7 8h10M7 12h6"/></svg></span><div><h4>' +
+        esc(group.name) +
+        "</h4><p>" +
+        num(group.students.length) +
+        ' هنرجو با سابقهٔ جلسه در این بازه</p></div><svg class="report-class-chevron no-print" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="report-class-body"><ol class="report-student-list">';
     for (const student of group.students) {
       h +=
         '<li class="report-student-row"><div class="report-student-identity"><strong><bdi>' +
@@ -53,9 +57,9 @@ function studentFollowupHtml(m) {
           "</dd></div>";
       h += "</dl></li>";
     }
-    h += "</ol></div></details>";
+    h += classScoped ? "</ol></div>" : "</ol></div></details>";
   }
-  return h + "</section>";
+  return h + (classScoped ? "</details>" : "</section>");
 }
 
 function sessionDisclosureHtml(m, sessions) {
@@ -242,8 +246,8 @@ function periodicReportHeadingHtml(m) {
     audience +
     '</span><span class="report-detail-tag">' +
     detail +
-    '</span></div><div class="report-heading-identity"><span class="report-heading-symbol" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg></span><div><h2>گزارش ' +
-    esc(m.studentReport ? "دانش‌آموز" : modeLabel(m.mode)) +
+    '</span></div><div class="report-heading-identity"><span class="report-heading-symbol" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg></span><div><h2>' +
+    esc(m.studentReport ? "دانش‌آموز" : "گزارش " + modeLabel(m.mode)) +
     "</h2><h3>" +
     esc(m.school.name) +
     '</h3></div></div><div class="report-heading-date"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 11h16"/></svg><span><small>' +
@@ -296,18 +300,17 @@ function periodicKarnamehSectionHtml(gradeHtml) {
   );
 }
 
-function documentHtml(m, gradeHtml = "", { studentReport = false } = {}) {
-  if (studentReport || m.studentReport)
-    return studentReportDocumentHtml(m, gradeHtml);
-  let h =
-    '<article class="card report-document periodic-document">' +
-    periodicReportHeadingHtml(m);
-  h += periodicReportActionsHtml();
+function periodicReportBodyHtml(
+  m,
+  gradeHtml = "",
+  { classScoped = false } = {},
+) {
+  let h = "";
   if (!m.sessions.length)
     h +=
       '<div class="empty">در این بازه و محدوده، جلسه مرتبطی ثبت نشده است.</div>';
   if (m.audience === "management" && m.sessions.length) {
-    h += studentFollowupHtml(m);
+    h += studentFollowupHtml(m, { classScoped });
   }
   if (m.audience === "parent") {
     h += parentPerformanceHtml(m);
@@ -482,6 +485,23 @@ function documentHtml(m, gradeHtml = "", { studentReport = false } = {}) {
             ),
           ),
       );
+  return h;
+}
+
+function documentHtml(
+  m,
+  gradeHtml = "",
+  { studentReport = false, classReports = null } = {},
+) {
+  if (studentReport || m.studentReport)
+    return studentReportDocumentHtml(m, gradeHtml);
+  let h =
+    '<article class="card report-document periodic-document">' +
+    periodicReportHeadingHtml(m) +
+    periodicReportActionsHtml();
+  if (m.audience === "management" && classReports?.length)
+    h += managementClassDocumentsHtml(classReports);
+  else h += periodicReportBodyHtml(m, gradeHtml);
   if (m.note)
     h +=
       '<h3>توضیحات تنظیم‌کننده</h3><p class="periodic-note">' +

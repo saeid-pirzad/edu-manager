@@ -16,7 +16,7 @@ test("removed overview sections are absent while student follow-up and session d
     /attendanceOverviewHtml|periodic-overview|جمع‌بندی کلاس‌ها و درس‌ها|dayTitle/,
   );
   assert.doesNotMatch(text, /displayedDays|جمع‌بندی درس‌ها|مرور روز/);
-  assert.match(document, /h \+= studentFollowupHtml\(m\)/);
+  assert.match(document, /h \+= studentFollowupHtml\(m[,)]/);
   assert.match(document, /periodic-session/);
   assert.match(text, /وضعیت هنرجویان/);
   assert.match(text, /جزئیات جلسات/);

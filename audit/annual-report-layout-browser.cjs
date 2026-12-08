@@ -16,10 +16,6 @@ function showAnnual() {
       "هنرستان فنی و حرفه‌ای نمونهٔ شهید بهشتی — مجتمع آموزشی شبکه و نرم‌افزار رایانه منطقهٔ یک",
     ],
     ["3", "یازدهم شبکه و نرم‌افزار رایانه — گروه آموزش تخصصی و کارگاهی الف"],
-    [
-      "5",
-      "سیدمحمدحسین دانش‌آموز نمونهٔ آموزش شبکه و نرم‌افزار رایانه — ۱۴۰۵۰۰۰۰۰۰۰۰۰۰۰۰۰۱",
-    ],
   ]) {
     const select = document.querySelector(
       '[data-legacy-change="reports-periodic-render:' + token + '"]',
@@ -39,6 +35,17 @@ function measureAnnual() {
     ),
     fields = [...grid.children],
     boxes = fields.map((field) => field.getBoundingClientRect()),
+    expectedTracks = innerWidth < 640 ? 1 : innerWidth < 1100 ? 2 : 4,
+    controls = fields.map((field) =>
+      field.querySelector("select,input,strong").getBoundingClientRect(),
+    ),
+    alignedRows = controls.every((box, index) => {
+      const first = controls[index - (index % expectedTracks)];
+      return (
+        Math.abs(box.top - first.top) <= 1 &&
+        Math.abs(box.bottom - first.bottom) <= 1
+      );
+    }),
     overlaps = boxes.some((a, index) =>
       boxes.some(
         (b, other) =>
@@ -63,6 +70,7 @@ function measureAnnual() {
         height: box.height,
         font: parseFloat(controlStyle.fontSize),
         labelFont: parseFloat(labelStyle.fontSize),
+        labelRightGap: Math.abs(text.right - labelBox.right),
         labelClear:
           text.bottom <= box.top - 2 &&
           text.left >= labelBox.left - 1 &&
@@ -70,11 +78,29 @@ function measureAnnual() {
         selected: control.selectedOptions?.[0]?.textContent,
       };
     }),
-    year = grid.querySelector(".periodic-year-field strong");
+    year = grid.querySelector(".periodic-year-field strong"),
+    yearField = year.parentElement,
+    yearLabel = document.createRange();
+  yearLabel.selectNodeContents(yearField.querySelector("span"));
   return {
     viewport: innerWidth,
     tracks,
-    expectedTracks: innerWidth < 640 ? 1 : innerWidth < 1100 ? 2 : 3,
+    expectedTracks,
+    fieldCount: fields.length,
+    alignedRows,
+    noSpanningFields: boxes.every(
+      (box) => box.width <= Math.max(...tracks) + 1,
+    ),
+    controlsFillFields: controls.every(
+      (box, index) =>
+        Math.abs(box.width - boxes[index].width) <= 1 &&
+        Math.abs(box.left - boxes[index].left) <= 1 &&
+        Math.abs(box.right - boxes[index].right) <= 1,
+    ),
+    yearLabelRightGap: Math.abs(
+      yearLabel.getBoundingClientRect().right -
+        yearField.getBoundingClientRect().right,
+    ),
     fits:
       document.documentElement.scrollWidth <= innerWidth + 1 &&
       root.scrollWidth <= root.clientWidth + 1 &&
@@ -114,7 +140,7 @@ async function run(env) {
   try {
     for (const width of [
       320, 340, 341, 390, 600, 639, 640, 700, 701, 768, 820, 1024, 1099, 1100,
-      1440,
+      1280, 1440,
     ]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
         width,
@@ -129,6 +155,11 @@ async function run(env) {
         check(
           audience + "_" + width,
           observed.tracks.length === observed.expectedTracks &&
+            observed.fieldCount === 4 &&
+            observed.alignedRows &&
+            observed.noSpanningFields &&
+            observed.controlsFillFields &&
+            observed.yearLabelRightGap <= 1 &&
             observed.tracks.every((track) => track >= 220) &&
             observed.fits &&
             !observed.overlaps &&
@@ -138,6 +169,7 @@ async function run(env) {
                 Math.abs(field.height - 48) <= 1 &&
                 field.font >= (width < 1100 ? 16 : 14) &&
                 field.labelFont >= 12 &&
+                field.labelRightGap <= 1 &&
                 field.labelClear,
             ) &&
             Math.abs(observed.yearHeight - 48) <= 1 &&
@@ -147,7 +179,7 @@ async function run(env) {
             observed.managementOnly,
           observed,
         );
-        if ([320, 390, 600, 768, 820, 1024, 1440].includes(width)) {
+        if ([320, 390, 600, 768, 820, 1024, 1280, 1440].includes(width)) {
           const shot = await cdp("Page.captureScreenshot", { format: "png" });
           fs.writeFileSync(
             path.join(previews, audience + "-" + width + ".png"),

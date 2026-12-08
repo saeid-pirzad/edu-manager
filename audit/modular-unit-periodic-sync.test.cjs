@@ -222,7 +222,11 @@ function fixture({
       querySelectorAll: () => [],
       getElementById(id) {
         if (!elements.has(id))
-          elements.set(id, { innerHTML: "", textContent: "" });
+          elements.set(id, {
+            innerHTML: "",
+            textContent: "",
+            querySelectorAll: () => [],
+          });
         return elements.get(id);
       },
     },
@@ -232,6 +236,7 @@ function fixture({
     "model.js",
     "text.js",
     "parent-profile.js",
+    "class-document.js",
     "document.js",
     "excel.js",
     "generate.js",

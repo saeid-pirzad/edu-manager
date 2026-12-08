@@ -96,6 +96,7 @@ root.EduPeriodicReports = {
   sessionDeputyReport,
   deputyReportHTML,
   documentHtml,
+  classReports: managementClassReports,
   exportActionsHtml: periodicReportActionsHtml,
   note(value) {
     const key = noteKey(filters);

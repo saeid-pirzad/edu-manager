@@ -582,7 +582,8 @@ function createPeriodicKarnamehView(
     for (const c of part.data.schools.find((s) => s.id === schoolId)?.classes ||
       [])
       if (!classId || c.id === classId) classes.set(c.id, c);
-  const entries = [];
+  const entries = [],
+    classEntries = [];
   for (const c of classes.values()) {
     assertAnnualLessonCompatibility(parts, schoolId, c.id);
     const merged = { ...c, lessons: karnamehLessons(parts, schoolId, c) };
@@ -597,17 +598,22 @@ function createPeriodicKarnamehView(
     }
     const selected = student ? [student] : [...people.values()];
     const school = ordered.at(-1)?.data.schools.find((s) => s.id === schoolId);
-    for (const person of selected)
-      entries.push({
+    const ownEntries = [];
+    for (const person of selected) {
+      const entry = {
         classroom: merged,
         student: person,
         schoolName: school?.name || "",
-      });
+      };
+      entries.push(entry);
+      ownEntries.push(entry);
+    }
+    classEntries.push({
+      classId: c.id,
+      className: c.name,
+      entries: ownEntries,
+    });
   }
-  let index = 0;
-  let currentHtml = null;
-  const entryKey = (entry) =>
-    JSON.stringify([entry.classroom.id, entry.student.id]);
   const renderEntry = (entry) =>
     individualKarnameh(entry.classroom, {
       parts,
@@ -616,6 +622,19 @@ function createPeriodicKarnamehView(
       schoolName: entry.schoolName,
       embedded: true,
     });
+  const view = createPeriodicKarnamehEntryView(entries, renderEntry);
+  view.classViews = classEntries.map((group) => ({
+    classId: group.classId,
+    className: group.className,
+    view: createPeriodicKarnamehEntryView(group.entries, renderEntry),
+  }));
+  return view;
+}
+function createPeriodicKarnamehEntryView(entries, renderEntry) {
+  let index = 0;
+  let currentHtml = null;
+  const entryKey = (entry) =>
+    JSON.stringify([entry.classroom.id, entry.student.id]);
   const sheetHtml = () => {
     if (currentHtml === null)
       currentHtml = entries[index] ? renderEntry(entries[index]) : "";
@@ -677,6 +696,27 @@ function initPeriodicKarnameh(
   stageScope = null,
 ) {
   if (!out?.isConnected || !validate()) return;
+  const classReports = view?.classViews
+    ? [...out.querySelectorAll(".report-class-report")]
+    : [];
+  if (classReports.length) {
+    periodicKarnamehControllers.get(out)?.abort();
+    const classViews = new Map(
+      view.classViews.map((group) => [group.classId, group.view]),
+    );
+    for (const report of classReports) {
+      const classView = classViews.get(report.dataset.reportClassId);
+      if (!classView) continue;
+      initPeriodicKarnameh(
+        report,
+        context,
+        () => out.isConnected && out.contains(report) && validate(),
+        classView,
+        stageScope,
+      );
+    }
+    return;
+  }
   const initializeSheets = () => {
     for (const report of out.querySelectorAll(".karnameh-student-sheet")) {
       karnamehSnapshots.set(report, context);
