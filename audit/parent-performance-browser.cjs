@@ -264,6 +264,25 @@ async function run(env) {
             return { unifiedEvidence, sameEvidence: !!copy && signature(copy) === evidence, sameSummary: !!copy && summary(copy) === summaryEvidence, noPeer: !copy?.textContent.includes('PRIVATE_PERFORMANCE_NOTE'), sourcePreserved: signature(document.querySelector('#karnamehTabOutput .report-parent-performance')) === evidence, expandedSessions, expandedDetails, liveDetailsClosed: [...document.querySelectorAll('#karnamehTabOutput details[data-student-section="attendance"],#karnamehTabOutput details.periodic-karnameh')].every(details => !details.open) };
           })()`);
           await cdp("Emulation.setEmulatedMedia", { media: "print" });
+          const attendancePrint = await evaluate(`(() => {
+            const root = document.getElementById('printRoot');
+            const icons = [...root.querySelectorAll('.student-report-icon svg')];
+            const bodies = [...root.querySelectorAll('.student-attendance-table tbody')];
+            const labels = [...root.querySelectorAll('.student-attendance-label')];
+            return {
+              iconsSized: icons.length === 2 && icons.every(icon => icon.getBoundingClientRect().width <= 20 && icon.getBoundingClientRect().height <= 20),
+              headingsCompact: [...root.querySelectorAll('.student-report-toggle')].every(heading => heading.getBoundingClientRect().height < 60),
+              allMonthsVisible: bodies.length > 0 && bodies.every(body => getComputedStyle(body).display === 'table-row-group' && body.getBoundingClientRect().height > 0),
+              fullStatuses: labels.length > 0 && labels.every(label => getComputedStyle(label).display !== 'none'),
+              noPager: !root.querySelector('.student-attendance-months')
+            };
+          })()`);
+          cases.push({
+            id: "PARENT_ATTENDANCE_PDF_" + mode + "_" + width,
+            name: "PDF retains every attendance month with compact icons and full status labels",
+            pass: Object.values(attendancePrint).every(Boolean),
+            observed: attendancePrint,
+          });
           const printLayout = await evaluate(`(() => {
             const profile = document.querySelector('#printRoot .report-parent-performance');
             const fullLabels={activity:'فعالیت‌ها',homework:'تکلیف‌ها',positive:'مثبت‌ها',negative:'منفی‌ها',grades:'نمرهٔ کلاسی'};
