@@ -176,12 +176,35 @@ async function runMenuCompatibilityChecks({ evaluate, cdp, cases, delay }) {
       await settle();
     },
     click = async (expression) => {
-      const point = await evaluate(`(()=>{
+      const point = await evaluate(`(async()=>{
         const node=${expression};
         if(!node)throw Error('Missing click target');
-        node.scrollIntoView({block:'nearest',inline:'nearest'});
-        const rect=node.getBoundingClientRect();
-        return {x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+        await document.fonts.ready;
+        node.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+        // Mounting restores scroll through two rendering frames. Dispatching a
+        // pointer before that work completes can open a menu just before the
+        // pending scroll correctly dismisses it. Wait for stable geometry and
+        // scroll, not a longer wall-clock sleep or a retry of the failed click.
+        let previous,stable=0;
+        for(let frame=0;frame<120;frame++){
+          await new Promise(requestAnimationFrame);
+          if(!node.isConnected)throw Error('Click target detached before input');
+          const rect=node.getBoundingClientRect(),scroll=[];
+          for(let parent=node;parent;parent=parent.parentElement)
+            scroll.push([parent.scrollLeft,parent.scrollTop]);
+          const geometry=JSON.stringify([
+            rect.left,rect.top,rect.width,rect.height,
+            scrollX,scrollY,innerWidth,innerHeight,scroll
+          ]);
+          stable=geometry===previous?stable+1:0;
+          previous=geometry;
+          if(stable<2)continue;
+          const point={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+          if(!rect.width||!rect.height||!node.contains(document.elementFromPoint(point.x,point.y)))
+            throw Error('Click target is not visible and unobstructed');
+          return point;
+        }
+        throw Error('Click target geometry and scroll did not stabilize');
       })()`);
       await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
       await cdp("Input.dispatchMouseEvent", {
@@ -547,8 +570,32 @@ async function runMenuCompatibilityChecks({ evaluate, cdp, cases, delay }) {
       );
       await key("Escape");
       await evaluate("__qbMenuProbe.open('menu-module','menu-module-unit')");
+      await evaluate(`(()=>{
+        const spacer=document.createElement('div');spacer.id='qb-menu-layout-probe';
+        spacer.style.height='1200px';document.body.append(spacer);
+        const before=scrollY,probe=__qbMenuProbe;
+        probe.layoutRace={moved:false,readyAtPointer:false,trusted:false};
+        probe.trigger('پودمان').addEventListener('pointerdown',event=>{
+          probe.layoutRace.readyAtPointer=probe.layoutRace.moved;
+          probe.layoutRace.trusted=event.isTrusted;
+        },{once:true});
+        // Reproduce the deferred mount restoration before a real pointer opens
+        // the modular menu. Its scroll must finish before that pointer, rather
+        // than dismissing the menu after input has already been dispatched.
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          scrollBy({top:16,left:0,behavior:'instant'});
+          probe.layoutRace.moved=scrollY>before;
+        }));
+      })()`);
       await clickTrigger("پودمان");
       const modular = await state("پودمان");
+      const layoutRace = await evaluate("__qbMenuProbe.layoutRace");
+      check(
+        mode.toUpperCase().replaceAll("-", "_") + "_POINTER_LAYOUT_READY",
+        `menu compatibility ${mode}: the trusted pointer waits for deferred layout scroll before opening the menu`,
+        layoutRace.moved && layoutRace.readyAtPointer && layoutRace.trusted,
+        layoutRace,
+      );
       check(
         mode.toUpperCase().replaceAll("-", "_") + "_MODULAR_MENU",
         `menu compatibility ${mode}: modular courses use the same accessible three-action menu`,
@@ -559,6 +606,10 @@ async function runMenuCompatibilityChecks({ evaluate, cdp, cases, delay }) {
         modular,
       );
       await key("Escape");
+      await evaluate(
+        "document.getElementById('qb-menu-layout-probe').remove();scrollTo({top:0,left:0,behavior:'instant'})",
+      );
+      await settle();
       await evaluate("__qbMenuProbe.trigger('پودمان').focus()");
       await key("ArrowUp");
       const lastItem = await state("پودمان");
@@ -614,7 +665,7 @@ async function runMenuCompatibilityChecks({ evaluate, cdp, cases, delay }) {
     }
   } finally {
     await evaluate(
-      "globalThis.__qbMenuProbe?.cleanup();document.getElementById('qb-menu-scroll-probe')?.remove();delete globalThis.__qbMenuBaseline",
+      "globalThis.__qbMenuProbe?.cleanup();document.getElementById('qb-menu-scroll-probe')?.remove();document.getElementById('qb-menu-layout-probe')?.remove();delete globalThis.__qbMenuBaseline",
     );
   }
 }

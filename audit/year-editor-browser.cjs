@@ -15,6 +15,7 @@ async function run(env) {
   await env.evaluate(
     `(async()=>{closeModal();EduV24.previewFullBackup(${JSON.stringify(info.original)});document.getElementById("fullRestoreConfirmed").checked=true;await EduV24.restoreFullBackup();await EduV24.test.settle();})()`,
   );
+  await require("./year-deletion-production-browser.cjs")(env);
 }
 module.exports = run;
 if (require.main === module)

@@ -3,6 +3,26 @@
 // Select the newest generation before interpreting its content. Empty newest
 // rows are tombstones; unsupported content must never revive an older value.
 globalThis.EduGradeDrafts = (() => {
+  function ownerKey(key) {
+    if (
+      typeof key !== "string" ||
+      !/^Edu24\.drafts\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.test(
+        key,
+      )
+    )
+      return null;
+    const parts = key.split("."),
+      owner = parts.slice(0, 4).join("."),
+      source = /^from-([A-Za-z0-9_-]{1,120})$/.exec(parts.at(-1));
+    // Early annual conversions appended provenance after the document token.
+    // Those independent sources are not successive generations of one tab.
+    return parts.length > 4 &&
+      source &&
+      !["__proto__", "prototype", "constructor"].includes(source[1]) &&
+      !Object.getOwnPropertyNames(Object.prototype).includes(source[1])
+      ? owner + "." + parts.at(-1)
+      : owner;
+  }
   function invalidDraft(message) {
     return Object.assign(
       Error(
@@ -106,7 +126,7 @@ globalThis.EduGradeDrafts = (() => {
     for (const row of storedRows) add(row?.key, row?.value);
     const byTab = new Map();
     for (const row of byKey.values()) {
-      const tab = row.key.split(".").slice(0, 4).join("."),
+      const tab = ownerKey(row.key),
         old = byTab.get(tab);
       if (
         !old ||
@@ -120,6 +140,7 @@ globalThis.EduGradeDrafts = (() => {
     return selected.filter((row) => row.entries.length);
   }
   return Object.freeze({
+    ownerKey,
     isSupportedGradeDraft,
     assertEntries,
     portableGradeDrafts,

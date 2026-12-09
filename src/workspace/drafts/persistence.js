@@ -214,7 +214,7 @@ async function loadDrafts() {
   try {
     const base = draftBaseKey();
     const records = (await persistedGradeDrafts(base)).filter(
-      (row) => row.key === base || row.key.startsWith(base + "."),
+      (row) => EduGradeDrafts.ownerKey(row.key) === base,
     );
     records.sort(
       (a, b) =>

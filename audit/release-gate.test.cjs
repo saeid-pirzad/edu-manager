@@ -110,6 +110,25 @@ test("Pages uploads exactly the packaged application only after installation, re
   );
 });
 
+test("annual deletion regressions exercise cancelled-only entities and production command dispatch in the release gate", () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(root, "package.json"), "utf8"),
+  );
+  const commands = manifest.scripts["check:release"].split(/\s*&&\s*/);
+  assert.ok(
+    commands.includes("node audit/entity-notheld-deletion-browser.cjs"),
+  );
+  assert.ok(commands.includes("node audit/year-editor-browser.cjs"));
+  const yearAudit = fs.readFileSync(
+    path.join(__dirname, "year-editor-browser.cjs"),
+    "utf8",
+  );
+  assert.match(
+    yearAudit,
+    /require\("\.\/year-deletion-production-browser\.cjs"\)/,
+  );
+});
+
 test("the complete sequential release gate has a finite hosted-runner budget", () => {
   const source = workflow();
   assert.match(job(source, "verify"), /^\s+timeout-minutes:\s*40\s*$/m);
@@ -158,6 +177,7 @@ test("failed verification retains only explicitly allowlisted synthetic audit di
       "${{ env.EDU_AUDIT_OS_TEMP }}/edu-integrity-audit-*/startup-failure.json",
       "${{ env.EDU_AUDIT_OS_TEMP }}/edu-karnameh-student-*/*.pdf",
       "${{ env.EDU_AUDIT_OS_TEMP }}/edu-karnameh-student-*/raster-*/*.png",
+      "${{ env.EDU_AUDIT_OS_TEMP }}/edu-karnameh-excel-*/download-failure-*.json",
       "${{ env.EDU_AUDIT_OS_TEMP }}/edu-session-pdf-*/*.pdf",
       "${{ env.EDU_AUDIT_OS_TEMP }}/edu-session-pdf-*/raster-*/*.png",
       "${{ env.EDU_AUDIT_OS_TEMP }}/edu-session-preview-*/*.png",

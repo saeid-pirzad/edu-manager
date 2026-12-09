@@ -676,3 +676,227 @@ test("installation notes are remapped independently and conflicting text is neve
     code: "ACADEMIC_YEAR_CONVERSION_CONFLICT",
   });
 });
+
+function annualDraftRecovery(rows) {
+  const durable = new Map(rows.map((row) => [row.key, structuredClone(row)])),
+    local = Object.create(null),
+    modals = [],
+    notices = [];
+  Object.defineProperties(local, {
+    getItem: { value: (key) => local[key] ?? null },
+    setItem: { value: (key, value) => (local[key] = String(value)) },
+    removeItem: { value: (key) => delete local[key] },
+  });
+  const c = vm.createContext({
+    structuredClone,
+    clone: structuredClone,
+    workspace: { id: "second", revision: 4 },
+    state: {},
+    tabId: "sameTab",
+    documentToken: "newDocument",
+    installationToken: "annual-fixture",
+    RESET_RECORD_KEY: "@installation-reset",
+    resetBusy: false,
+    connectionRetired: false,
+    drafts: new Map(),
+    draftGeneration: 0,
+    draftWritesPending: 0,
+    draftRecoveryFailed: false,
+    draftWriter: Promise.resolve(),
+    localStorage: local,
+    assertWorkspaceReadable() {},
+    esc: String,
+    setStatus: (...args) => notices.push(args),
+    showModal: (_title, html) => modals.push(html),
+    reviewDrafts() {},
+    transactionDone: (tx) => tx.done,
+    requestPromise: (request) =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      }),
+  });
+  c.connection = {
+    objectStoreNames: { contains: () => true },
+    transaction() {
+      const writes = [];
+      let finish,
+        fail,
+        aborted = false;
+      const tx = {
+        done: new Promise((resolve, reject) => {
+          finish = resolve;
+          fail = reject;
+        }),
+        abort() {
+          aborted = true;
+          fail(Error("aborted"));
+        },
+        objectStore(name) {
+          const request = (read) => {
+            const result = {};
+            queueMicrotask(() => {
+              result.result = structuredClone(read());
+              result.onsuccess?.();
+            });
+            return result;
+          };
+          return {
+            index: () => ({
+              getAll: (workspace) =>
+                request(() =>
+                  [...durable.values()].filter(
+                    (row) => row.workspace === workspace,
+                  ),
+                ),
+            }),
+            get: (key) =>
+              request(() =>
+                name === "records"
+                  ? { key, value: { token: "annual-fixture" } }
+                  : durable.get(key),
+              ),
+            put: (row) =>
+              writes.push(() => durable.set(row.key, structuredClone(row))),
+            delete: (key) => writes.push(() => durable.delete(key)),
+          };
+        },
+      };
+      setImmediate(() => {
+        if (aborted) return;
+        for (const write of writes) write();
+        finish();
+      });
+      return tx;
+    },
+  };
+  for (const source of [
+    "domain/grade-drafts.js",
+    "workspace/drafts/persistence.js",
+    "workspace/core/async-target.js",
+    "workspace/collaboration/session-drafts.js",
+  ])
+    vm.runInContext(
+      fs.readFileSync(path.join(__dirname, "../src", source), "utf8"),
+      c,
+    );
+  return { c, durable, local, modals, notices };
+}
+
+for (const legacyKeys of [false, true])
+  test(
+    "independent migrated drafts survive export, live-tab reload and explicit recovery: " +
+      (legacyKeys ? "already-converted suffixes" : "new owner keys"),
+    async () => {
+      const source = installation([part(), part("second")]);
+      source.gradeDrafts = ["first", "second"].map((workspace, index) => ({
+        key: "Edu24.drafts." + workspace + ".sameTab.oldDocument",
+        workspace,
+        generation: index + 1,
+        updatedAt: "2026-10-0" + (index + 1),
+        entries: [
+          {
+            kind: "k",
+            classId: "class",
+            lid: "lesson",
+            sid: "student",
+            field: "theory",
+            value: index ? "19" : "0",
+            baseRevision: 3,
+          },
+        ],
+      }));
+      const before = JSON.stringify(source),
+        plan = model.planInstallation(source, adapters),
+        rows = plain(plan.value.gradeDrafts);
+      if (legacyKeys)
+        rows.forEach((row, index) => {
+          row.key =
+            "Edu24.drafts.second.sameTab.oldDocument.from-" +
+            (index ? "second" : "first");
+        });
+      const f = annualDraftRecovery(rows),
+        portable = () =>
+          f.c.EduGradeDrafts.portableGradeDrafts(
+            [...f.durable.values()],
+            plan.value.stores.catalog,
+          ),
+        inputs = () =>
+          plain(portable().flatMap((row) => row.entries)).map((entry) => [
+            entry.field,
+            entry.value,
+          ]);
+      assert.equal(JSON.stringify(source), before);
+      assert.equal(portable().length, 2);
+      assert.deepEqual(inputs(), [
+        ["assessment2Theory", "0"],
+        ["assessment4Theory", "19"],
+      ]);
+      assert.ok(rows.every((row) => row.entries[0].review === true));
+      assert.ok(rows.every((row) => row.entries[0].baseRevision === 3));
+      await f.c.loadDrafts();
+      assert.equal(f.c.drafts.size, 0, "foreign sources are not auto-applied");
+      for (const row of rows)
+        assert.deepEqual(plain(f.durable.get(row.key)), row);
+      await f.c.openOtherDrafts();
+      for (const row of rows)
+        assert.ok(f.modals.at(-1).includes('data-key="' + row.key + '"'));
+      await f.c.adoptDrafts(rows[0].key);
+      assert.equal(f.durable.get(rows[0].key).entries.length, 0);
+      assert.equal(f.durable.get(rows[1].key).entries.length, 1);
+      assert.equal(inputs().length, 2);
+      await f.c.adoptDrafts(rows[1].key);
+      assert.equal(f.c.drafts.size, 2);
+      assert.equal(portable().length, 1);
+      assert.deepEqual(inputs(), [
+        ["assessment2Theory", "0"],
+        ["assessment4Theory", "19"],
+      ]);
+      await f.c.loadDrafts();
+      assert.equal(f.c.drafts.size, 2);
+      assert.ok([...f.c.drafts.values()].every((entry) => entry.review));
+      assert.ok(
+        [...f.c.drafts.values()].every((entry) => entry.baseRevision === 3),
+      );
+      assert.equal(f.c.draftRecoveryFailed, false);
+      const restored = annualDraftRecovery(plain(portable()));
+      await restored.c.loadDrafts();
+      assert.equal(restored.c.drafts.size, 2);
+      assert.deepEqual(
+        plain([...restored.c.drafts.values()]).map((entry) => entry.value),
+        ["0", "19"],
+      );
+      const repeated = model.planInstallation(plan.value, adapters);
+      assert.deepEqual(
+        plain(repeated.value.gradeDrafts).map((row) => row.key),
+        plain(plan.value.gradeDrafts).map((row) => row.key),
+      );
+    },
+  );
+
+test("migration provenance never authorizes replacing a conflicting local draft", async () => {
+  const rows = ["first", "second"].map((source, index) => ({
+      key: "Edu24.drafts.second.sameTab.doc.from-" + source,
+      workspace: "second",
+      generation: index + 1,
+      updatedAt: "2026-10-01",
+      entries: [
+        {
+          kind: "k",
+          classId: "class",
+          lid: "lesson",
+          sid: "student",
+          field: "assessment2Theory",
+          value: index ? "19" : "0",
+          review: true,
+          baseRevision: 3,
+        },
+      ],
+    })),
+    f = annualDraftRecovery(rows);
+  await f.c.loadDrafts();
+  await f.c.adoptDrafts(rows[0].key);
+  await assert.rejects(f.c.adoptDrafts(rows[1].key), /هیچ ورودی جایگزین نشد/);
+  assert.equal([...f.c.drafts.values()][0].value, "0");
+  assert.deepEqual(plain(f.durable.get(rows[1].key)), rows[1]);
+});

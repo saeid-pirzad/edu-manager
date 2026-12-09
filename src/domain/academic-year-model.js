@@ -613,13 +613,24 @@
       return {
         ...copy(draft),
         workspace: target,
+        // Keep independently edited old workspaces in different tab owners.
+        // A suffix after the document token is insufficient: draft recovery
+        // intentionally selects only the newest generation of each tab.
         key:
-          "Edu24.drafts." +
-          target +
-          "." +
-          draft.key.split(".").slice(3).join(".") +
-          ".from-" +
-          period.id,
+          period.scope === "academic-year"
+            ? draft.key
+            : [
+                "Edu24",
+                "drafts",
+                target,
+                "source-" +
+                  period.id.length +
+                  "-" +
+                  period.id +
+                  "-" +
+                  draft.key.split(".")[3],
+                ...draft.key.split(".").slice(4),
+              ].join("."),
         entries: draft.entries.map((entry) => {
           const next = copy(entry);
           if (!["k", "u", "pod", "unit"].includes(next.kind))

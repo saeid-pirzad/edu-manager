@@ -85,6 +85,21 @@ function event() {
   };
 }
 
+for (const kind of ["school", "class"])
+  test(`annual ${kind} editor identifies the year without an obsolete term`, async () => {
+    const f = fixture();
+    f.c.workspace.scope = "academic-year";
+    delete f.c.workspace.term;
+    let html;
+    f.c.showModal = (_title, body) => {
+      html = body;
+      return true;
+    };
+    await f.c.openEntityEditor(kind, kind, "school");
+    assert.match(html, /1405-1406/);
+    assert.doesNotMatch(html, /undefined|null/);
+  });
+
 for (const entity of ["school", "class"])
   for (const kind of ["bank", "connection", "installation"])
     test(`${entity} creation refuses replacement ${kind} during draft flush`, async () => {

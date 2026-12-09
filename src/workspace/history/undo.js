@@ -46,8 +46,10 @@ async function openUndoModal() {
   const date = new Date(undo?.at || "");
   const opened = showModal(
     "برگرداندن آخرین تغییر",
-    '<div class="full-restore undo-preview" id="undoPreview"><section class="undo-preview-summary"><span>نوبت فعلی</span><h4>' +
-      esc(workspace.year + " / " + workspace.term) +
+    '<div class="full-restore undo-preview" id="undoPreview"><section class="undo-preview-summary"><span>' +
+      (workspace.scope === "academic-year" ? "سال تحصیلی جاری" : "نوبت فعلی") +
+      "</span><h4>" +
+      esc(workspace.year + (workspace.term ? " / " + workspace.term : "")) +
       "</h4></section>" +
       (available
         ? '<section class="undo-preview-change"><span>تغییر قابل بازگردانی</span><h4>' +

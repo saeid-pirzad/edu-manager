@@ -100,6 +100,7 @@ function fixture(kind = "school") {
         },
       ],
       sessions: [],
+      notHeldSessions: [],
       masterSchedule: {},
     },
     document: {
@@ -236,6 +237,51 @@ for (const kind of ["school", "class", "lesson"]) {
     else if (kind === "class")
       assert.equal(f.c.db.schools[0].classes.length, 0);
     else assert.equal(f.c.db.schools[0].classes[0].lessons.length, 0);
+  });
+}
+
+for (const kind of ["school", "class", "lesson"]) {
+  test(`confirmed ${kind} deletion removes only its owned cancellation decisions in the same save`, async () => {
+    const f = fixture(kind),
+      marker = (id, schoolId, classId, lessonId) => ({
+        id,
+        schoolId,
+        classId,
+        lessonId,
+        date: "2026-10-01",
+        period: 0,
+        recordedAt: "2026-10-01T10:00:00.000Z",
+        reason: "exam",
+        reasonDetail: "",
+      });
+    f.c.db.notHeldSessions = [
+      marker("target", "school", "class", "lesson"),
+      marker("same-class", "school", "class", "other-lesson"),
+      marker("same-school", "school", "other-class", "third-lesson"),
+      marker("other-school", "other-school", "fourth-class", "fourth-lesson"),
+    ];
+    const original = structuredClone(f.c.db.notHeldSessions),
+      save = f.c.saveDBV24;
+    let markersAtSave;
+    f.c.saveDBV24 = async (scope) => {
+      markersAtSave = structuredClone(f.c.db.notHeldSessions);
+      await save(scope);
+    };
+    await f.c.confirmDeletion();
+    const expected = original.filter((item) =>
+      kind === "school"
+        ? item.schoolId !== "school"
+        : kind === "class"
+          ? item.classId !== "class"
+          : item.lessonId !== "lesson",
+    );
+    assert.deepEqual(markersAtSave, expected);
+    assert.deepEqual(structuredClone(f.c.db.notHeldSessions), expected);
+    assert.equal(f.savedScopes.length, 1);
+    assert.equal(f.savedScopes[0].classId, undefined);
+    assert.equal(f.errors.length, 0);
+    assert.equal(f.pending(), null);
+    assert.deepEqual(f.effects, ["save", "render", "close", "status"]);
   });
 }
 

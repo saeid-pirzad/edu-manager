@@ -991,7 +991,71 @@ function termAssessmentReport(c, lesson, sid = "") {
   return html + "</tbody></table></div></section>";
 }
 
+function annualReportAttendance(c, lesson, sid, source = db) {
+  const counts = EduReportAttendance.emptyCounts(),
+    school = source.schools.find((item) =>
+      item.classes.some((classroom) => classroom.id === c.id),
+    );
+  for (const session of source.sessions) {
+    if (
+      session.schoolId !== school?.id ||
+      session.classId !== c.id ||
+      session.lessonId !== lesson.id ||
+      (Array.isArray(session.roster) &&
+        !session.roster.some((student) => student.id === sid))
+    )
+      continue;
+    EduReportAttendance.tally(
+      counts,
+      EduReportAttendance.normalize(session.attendance[sid]),
+    );
+  }
+  return counts;
+}
+
+function annualDetailedReport(c, sid) {
+  const school = db.schools.find((item) =>
+      item.classes.some((classroom) => classroom.id === c.id),
+    ),
+    classroom = school?.classes.find((item) => item.id === c.id),
+    student = classroom && knownStudents(classroom).find((st) => st.id === sid);
+  if (!student) return '<div class="card">دانش‌آموز یافت نشد.</div>';
+  const sheet = individualKarnameh(classroom, {
+    parts: [{ period: workspace, data: db }],
+    schoolId: school.id,
+    schoolName: school.name,
+    student,
+  });
+  if (!classroom.lessons.length) return sheet;
+  return (
+    sheet +
+    '<section class="card grade-report-section"><h3>حضور و غیاب سال تحصیلی</h3><div class="table-scroll"><table class="grade-report-table"><thead><tr><th scope="col">درس</th><th scope="col">حاضر (شامل تأخیر)</th><th scope="col">غایب</th><th scope="col">تأخیر</th><th scope="col">مرخصی</th><th scope="col">تعیین‌نشده</th></tr></thead><tbody>' +
+    classroom.lessons
+      .map((lesson) => {
+        const attendance = annualReportAttendance(classroom, lesson, sid);
+        return (
+          '<tr><th scope="row">' +
+          esc(lesson.name) +
+          "</th>" +
+          [
+            attendance.present + attendance.late,
+            attendance.absent,
+            attendance.late,
+            attendance.leave,
+            attendance.unknown,
+          ]
+            .map((value) => "<td>" + value + "</td>")
+            .join("") +
+          "</tr>"
+        );
+      })
+      .join("") +
+    "</tbody></table></div></section>"
+  );
+}
+
 function detailedV24(c, sid) {
+  if (workspace.scope === "academic-year") return annualDetailedReport(c, sid);
   const st = getStudentObj(c, sid);
   if (!st) return '<div class="card">دانش‌آموز یافت نشد.</div>';
   const lessons = c.lessons || [],
@@ -1133,7 +1197,11 @@ function modularReportText(lesson, result, sid) {
 }
 
 function parentReportV24(st, c, source = db) {
-  if (source !== db) {
+  const annual = workspace.scope === "academic-year",
+    reportYear = annual
+      ? source.settings?.academicYear || workspace.year
+      : workspace.year;
+  if (source !== db || annual) {
     const classroom = source.schools
       ?.flatMap((school) => school.classes)
       .find((item) => item.id === c.id);
@@ -1147,26 +1215,36 @@ function parentReportV24(st, c, source = db) {
     "کارنامه " +
     st.name +
     "\n" +
-    workspace.year +
-    " / " +
-    workspace.term +
+    reportYear +
+    (annual ? "" : " / " + workspace.term) +
     "\nکلاس " +
     c.name +
     "\n";
   for (const l of c.lessons) {
-    const r = calcV24(c, l, st.id, source);
+    const r = calcV24(c, l, st.id, source),
+      attendance = annual ? annualReportAttendance(c, l, st.id, source) : r.att;
     text +=
       "\n" +
       l.name +
       "\n" +
       (l.gradeMode === "kardanesh"
-        ? ["midterm", "final"]
+        ? (annual && l.assessmentScores
+            ? EduReportGrades.stages(true)
+            : ["midterm", "final"]
+          )
             .map((stage) => {
-              const result = assessmentResult(l, st.id, stage);
+              const annualStage = annual && l.assessmentScores,
+                result = assessmentResult(
+                  l,
+                  st.id,
+                  annualStage ? stage.assessmentId : stage,
+                );
               return (
-                (stage === "midterm" ? "میان‌ترم" : "پایان‌ترم") +
-                " نوبت " +
-                workspace.term +
+                (annualStage
+                  ? stage.label
+                  : (stage === "midterm" ? "میان‌ترم" : "پایان‌ترم") +
+                    " نوبت " +
+                    workspace.term) +
                 ": " +
                 (l.gradingPolicy?.subjectType === "general"
                   ? ""
@@ -1192,13 +1270,14 @@ function parentReportV24(st, c, source = db) {
             ? " | " + gradeStatus(r)
             : "")) +
       "\nحاضر " +
-      ((r.att.present || 0) + (r.att.late || 0)) +
+      ((attendance.present || 0) + (attendance.late || 0)) +
       " | غایب " +
-      r.att.absent +
+      attendance.absent +
       " | مرخصی " +
-      (r.att.leave || 0) +
+      (attendance.leave || 0) +
       " | تأخیر " +
-      r.att.late +
+      attendance.late +
+      (annual ? " | تعیین‌نشده " + attendance.unknown : "") +
       "\n";
   }
   const mean = averageLabel(c.lessons.map((l) => calcV24(c, l, st.id, source)));

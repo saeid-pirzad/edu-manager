@@ -76,15 +76,15 @@ async function openOtherDrafts() {
   const rows = await persistedGradeDrafts(prefix);
   ensureCurrent();
   for (const row of rows) {
-    if (row.key === draftBaseKey() || row.key.startsWith(draftBaseKey() + "."))
-      continue;
+    const owner = EduGradeDrafts.ownerKey(row.key);
+    if (owner === draftBaseKey()) continue;
     const entry = {
       key: row.key,
       items: row.entries,
       generation: row.generation,
       at: row.updatedAt,
     };
-    const otherTab = row.key.slice(prefix.length).split(".")[0],
+    const otherTab = owner,
       old = byTab.get(otherTab);
     if (
       !old ||

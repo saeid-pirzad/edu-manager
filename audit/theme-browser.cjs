@@ -16,22 +16,73 @@ async function settleThemePaint({ timeoutMs = 2000, target = document } = {}) {
   if (!target || typeof target.getAnimations !== "function")
     throw Error("Theme paint target must support native animation inspection");
   let timer,
-    expired = false;
+    expired = false,
+    phase = "frames",
+    waiting = [];
+  const describeAnimation = (animation) => {
+    const element = animation.effect?.target,
+      style =
+        element && typeof getComputedStyle === "function"
+          ? getComputedStyle(element)
+          : null;
+    return {
+      state: animation.playState,
+      pending: animation.pending,
+      currentTime: animation.currentTime,
+      startTime: animation.startTime,
+      property: animation.transitionProperty,
+      name: animation.animationName,
+      timing: animation.effect?.getComputedTiming?.(),
+      target: element
+        ? {
+            tag: element.tagName,
+            id: element.id,
+            classes: String(element.className).slice(0, 180),
+            connected: element.isConnected,
+            boxes: element.getClientRects?.().length,
+            closedDetails: !!element.closest?.("details:not([open])"),
+            display: style?.display,
+            visibility: style?.visibility,
+          }
+        : null,
+    };
+  };
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {
       expired = true;
-      reject(Error("Theme paint did not settle within " + timeoutMs + "ms"));
+      const observed = {
+        phase,
+        visibility: document.visibilityState,
+        waiting: waiting.slice(0, 12).map(describeAnimation),
+        current: target
+          .getAnimations({ subtree: true })
+          .slice(0, 12)
+          .map(describeAnimation),
+      };
+      reject(
+        Error(
+          "Theme paint did not settle within " +
+            timeoutMs +
+            "ms: " +
+            JSON.stringify(observed),
+        ),
+      );
     }, timeoutMs);
   });
   const settle = async () => {
     let waitedAnimations = 0,
-      batches = 0;
+      batches = 0,
+      rejected = false,
+      animationError;
+    const observed = new WeakSet();
     for (;;) {
       // Include delayed modal setup/MutationObserver/rAF work and paint once
       // more after every completed/cancelled group of finite transitions.
+      phase = "frames";
       await new Promise(requestAnimationFrame);
       await new Promise(requestAnimationFrame);
       if (expired) return;
+      if (rejected) throw animationError;
       const finite = target
         .getAnimations({ subtree: true })
         .filter((animation) => {
@@ -40,18 +91,25 @@ async function settleThemePaint({ timeoutMs = 2000, target = document } = {}) {
           return Number.isFinite(timing?.endTime);
         });
       if (!finite.length) return { waitedAnimations, batches };
-      waitedAnimations += finite.length;
-      batches++;
-      await Promise.all(
-        finite.map((animation) =>
-          animation.finished.catch((error) => {
-            // A replaced CSS transition rejects with AbortError; sample the
-            // replacement only after another pair of native animation frames.
-            if (error?.name !== "AbortError") throw error;
-          }),
-        ),
-      );
-      if (expired) return;
+      waiting = finite;
+      phase = "animations";
+      const fresh = finite.filter((animation) => !observed.has(animation));
+      waitedAnimations += fresh.length;
+      if (fresh.length) batches++;
+      for (const animation of fresh) {
+        observed.add(animation);
+        // Chromium can report a closed-details transition as finished and
+        // remove it from getAnimations() without resolving its captured finished
+        // promise. Reinspect the live cascade on frames instead of blocking on
+        // that stale promise. Still propagate genuine native promise failures.
+        void animation.finished.catch((error) => {
+          if (error?.name !== "AbortError") {
+            rejected = true;
+            animationError = error;
+          }
+        });
+      }
+      await Promise.resolve();
     }
   };
   try {
@@ -1312,7 +1370,7 @@ async function run({ cdp, evaluate, cases, delay }) {
       "modular-grades",
       "closeModal();goSchool('theme_school');goClass('theme_class');goLesson('theme_modular');setTab('grades')",
     ],
-    ["course-modal", "closeModal();openLessonConfig('theme_lesson')"],
+    ["course-modal", "closeModal();await openLessonConfig('theme_lesson')"],
     [
       "reports",
       "closeModal();goReports();setReportTab('daily');EduPeriodicReports.selectScope('theme_school','theme_class');EduPeriodicReports.set('date',__themeFixture.date);await EduPeriodicReports.generate()",
@@ -1353,6 +1411,23 @@ async function run({ cdp, evaluate, cases, delay }) {
         throw Error(`Theme view ${name} at ${width}px failed`, {
           cause: error,
         });
+      }
+      if (name === "course-modal") {
+        const editor = await evaluate(`(()=>{
+          const form=document.querySelector('#app #courseEditor');
+          const lesson=db.schools.flatMap(s=>s.classes).flatMap(c=>c.lessons).find(l=>l.id==='theme_lesson');
+          return {
+            formReady:!!form,
+            inlineOpen:!!form?.closest('.lesson-create[open]'),
+            correctLesson:!!lesson&&form?.querySelector('#course_name')?.value===lesson.name
+          };
+        })()`);
+        add(
+          `THEME_COURSE_EDITOR_READY_${width}`,
+          `The asynchronous course editor finishes opening before paint is sampled at ${width}px`,
+          editor.formReady && editor.inlineOpen && editor.correctLesson,
+          editor,
+        );
       }
       await evaluate("(" + settleThemePaint.toString() + ")()");
       const observed = await inspect();

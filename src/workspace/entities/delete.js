@@ -180,6 +180,10 @@ async function confirmDeletion() {
         (x) => x.id !== context.id,
       );
     db.sessions = db.sessions.filter((x) => !target.matches(x));
+    // Cancellation decisions have the same owner as sessions. Include their
+    // removal in this save so no orphan remains and undo restores them too.
+    if (db.notHeldSessions)
+      db.notHeldSessions = db.notHeldSessions.filter((x) => !target.matches(x));
     Object.keys(db.masterSchedule || {}).forEach((key) => {
       if (target.matches(db.masterSchedule[key])) delete db.masterSchedule[key];
     });

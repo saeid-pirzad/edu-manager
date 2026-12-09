@@ -144,10 +144,21 @@ async function prepareScale(build) {
     slotIds = sessions.map((session) => session.date + "|" + session.period),
     draftValues = source.gradeDrafts.flatMap((row) =>
       row.entries.map((entry) => entry.value),
-    );
+    ),
+    migrationArchives = source.stores.backups.filter(
+      (row) => row.migrationArchive,
+    ),
+    portableSource = structuredClone(source);
+  // The delivered file deliberately excludes only the immutable local
+  // migration checkpoint. Do not normalize the actual file or ignore ordinary
+  // backups: their complete contents must still match the expected source.
+  portableSource.stores.backups = portableSource.stores.backups.filter(
+    (row) => !row.migrationArchive,
+  );
   globalThis.__annualScaleState = {
     source,
-    expectedHash: await tools.hash(source),
+    localArchiveSignature: tools.strict({ backups: migrationArchives }),
+    expectedHash: await tools.hash(portableSource),
   };
   return {
     expectedHash: globalThis.__annualScaleState.expectedHash,
@@ -172,7 +183,8 @@ async function prepareScale(build) {
         .reduce((n, pod) => n + pod.units.length, 0),
       lessons: classes.reduce((n, c) => n + c.lessons.length, 0),
       perTermSessions: parts.map((part) => part.data.sessions.length),
-      ordinaryBackups: source.stores.backups.length,
+      ordinaryBackups: portableSource.stores.backups.length,
+      migrationArchives: migrationArchives.length,
       frozenReports: source.stores.reports.length,
       undo: source.stores.undo.length,
       pendingDrafts: draftValues.length,
@@ -195,6 +207,10 @@ async function prepareScale(build) {
     ),
     longDraft: draftValues.includes("9".repeat(101)),
     zeroDraft: draftValues.includes("0"),
+    originalArchivePreserved:
+      migrationArchives.length === 1 &&
+      tools.strict({ archive: migrationArchives[0].migrationArchive }) ===
+        tools.strict({ archive: seed }),
     noWarnings: source.snapshotNotes.length === 0,
     currentUndo: source.stores.undo.some(
       (row) =>
@@ -375,7 +391,8 @@ async function run({ cdp, evaluate, cases, delay }) {
       "HISTORY",
       "Source includes frozen report, ordinary backups, real undo, conflicting long and zero drafts",
       setup.counts.frozenReports === 1 &&
-        setup.counts.ordinaryBackups === 3 &&
+        setup.counts.ordinaryBackups === 2 &&
+        setup.counts.migrationArchives === 1 &&
         setup.currentUndo &&
         setup.counts.pendingDrafts === 3 &&
         setup.longDraft &&
@@ -424,9 +441,31 @@ async function run({ cdp, evaluate, cases, delay }) {
     const fileHash = await evaluate(
       "globalThis.__annualScaleTools.hash(" + JSON.stringify(decoded) + ")",
     );
+    const localArchivePreserved = await evaluate(`(async () => {
+      const current = await EduV24.snapshotInstallation();
+      return globalThis.__annualScaleTools.strict({
+        backups: current.stores.backups.filter(row => row.migrationArchive)
+      }) === globalThis.__annualScaleState.localArchiveSignature;
+    })()`);
+    check(
+      "MIGRATION_ARCHIVE",
+      "The exact pre-conversion source remains in its local checkpoint after export and is not embedded in the delivered file",
+      setup.originalArchivePreserved &&
+        localArchivePreserved &&
+        decoded.stores.backups.every((row) => !row.migrationArchive),
+      {
+        originalArchivePreserved: setup.originalArchivePreserved,
+        localArchivePreserved,
+        localArchives: setup.counts.migrationArchives,
+        deliveredArchives: decoded.stores.backups.filter(
+          (row) => row.migrationArchive,
+        ).length,
+        ordinaryBackups: setup.counts.ordinaryBackups,
+      },
+    );
     check(
       "DISK_FILE",
-      "An actual offline JSON download contains the complete source, without semantic loss",
+      "An actual offline JSON download contains the complete portable source and ordinary backups, without semantic loss",
       bytes.length > 0 &&
         decoded.version === 3 &&
         decoded.schemaVersion === 27 &&

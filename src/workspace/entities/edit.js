@@ -57,7 +57,7 @@ async function openEntityEditor(kind, id, schoolId = "") {
     '<form class="record-editor" data-record-kind="' +
       kind +
       '" data-workspace-submit="save-entity"><div class="record-editor-context"><span>' +
-      esc(workspace.year + " · " + workspace.term) +
+      esc(workspace.year + (workspace.term ? " · " + workspace.term : "")) +
       "</span><h4>" +
       esc(item.name) +
       "</h4><p>" +

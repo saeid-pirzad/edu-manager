@@ -118,6 +118,49 @@ test("a transition created by cancelling its predecessor is also awaited", async
   assert.equal(f.state.frames, 6);
 });
 
+test("finished native state settles even if Chromium leaves its captured finished promise unresolved", async () => {
+  const a = animation(),
+    f = fixture([a.item]),
+    pending = f.settle({ timeoutMs: 250 });
+  await f.waitForReads(1);
+  // Closed-details CSS transitions can reach this real native state without
+  // delivering their previously captured finished-promise notification.
+  a.item.playState = "finished";
+  const result = await pending;
+  assert.equal(result.waitedAnimations, 1);
+  assert.equal(result.batches, 1);
+  assert.equal(f.state.frames, 4);
+});
+
+test("a transition removed from the live cascade cannot strand paint on its unresolved promise", async () => {
+  const a = animation();
+  let current = [a.item];
+  const f = fixture(() => current),
+    pending = f.settle({ timeoutMs: 250 });
+  await f.waitForReads(1);
+  current = [];
+  const result = await pending;
+  assert.equal(result.waitedAnimations, 1);
+  assert.equal(a.item.playState, "running");
+  assert.equal(f.state.frames, 4);
+});
+
+test("a replacement is awaited even when its predecessor never settles its finished promise", async () => {
+  const a = animation(),
+    b = animation();
+  let current = a.item;
+  const f = fixture(() => [current]),
+    pending = f.settle({ timeoutMs: 250 });
+  await f.waitForReads(1);
+  current = b.item;
+  await f.waitForReads(2);
+  b.finish();
+  const result = await pending;
+  assert.equal(result.waitedAnimations, 2);
+  assert.equal(result.batches, 2);
+  assert.equal(f.state.frames, 6);
+});
+
 test("infinite decorative animation is ignored without reading its unfinishable promise", async () => {
   const infinite = {
     playState: "running",

@@ -117,6 +117,16 @@ function previewFixture() {
   f.c.workspace.term = "اول";
   return f;
 }
+
+test("annual undo preview identifies only the academic year", async () => {
+  const f = previewFixture();
+  f.c.workspace.scope = "academic-year";
+  delete f.c.workspace.term;
+  await f.c.openUndoModal();
+  assert.match(f.html, /سال تحصیلی جاری/);
+  assert.match(f.html, /1405-1406/);
+  assert.doesNotMatch(f.html, /undefined|null|نوبت فعلی/);
+});
 test("undo modal previews the operation without mutating records or opening native confirmation", async () => {
   const f = previewFixture();
   f.c.commitRecords = () => {

@@ -131,3 +131,57 @@ test("entry validation preserves the original long string and rejects an unsuppo
     ]),
   );
 });
+
+test("annual source suffixes remain independent owners without changing ordinary document grouping", () => {
+  const first = row(1, "0", "one.from-first"),
+    second = row(9, "19", "two.from-second"),
+    ordinary = row(10, "12", "three");
+  assert.equal(select([first, second, ordinary]).length, 3);
+  assert.equal(
+    context.EduGradeDrafts.ownerKey(first.key),
+    "Edu24.drafts.w1.tab1.from-first",
+  );
+  assert.equal(
+    context.EduGradeDrafts.ownerKey("Edu24.drafts.w1.tab1.one.extra"),
+    "Edu24.drafts.w1.tab1",
+  );
+  for (const suffix of [
+    "from-",
+    "from-__proto__",
+    "from-toString",
+    "from-" + "a".repeat(121),
+    "from-first.extra",
+  ])
+    assert.equal(
+      context.EduGradeDrafts.ownerKey("Edu24.drafts.w1.tab1." + suffix),
+      "Edu24.drafts.w1.tab1",
+    );
+  for (const key of [
+    null,
+    "Edu24.drafts.w1.tab1..from-first",
+    "Edu24.drafts.w1.tab1.from-first!",
+    "Other.drafts.w1.tab1.from-first",
+  ])
+    assert.equal(context.EduGradeDrafts.ownerKey(key), null);
+});
+
+test("a consumed migrated source cannot suppress or revive another source or live tab", () => {
+  const first = row(1, "0", "one.from-first"),
+    newerFirst = row(2, "17", "two.from-first"),
+    consumed = row(2, null, "three.from-first"),
+    second = row(1, "19", "one.from-second"),
+    ordinary = row(4, "12");
+  assert.deepEqual(
+    select([first, newerFirst, second, ordinary]).map(
+      (item) => item.entries[0].value,
+    ),
+    ["17", "19", "12"],
+  );
+  consumed.updatedAt = "2026-10-26T00:00:00Z";
+  assert.deepEqual(
+    select([first, newerFirst, consumed, second, ordinary]).map(
+      (item) => item.entries[0].value,
+    ),
+    ["19", "12"],
+  );
+});

@@ -112,6 +112,8 @@ function installWorkspaceActions() {
     ["review-drafts", () => reviewDrafts()],
     ["other-drafts", () => openOtherDrafts()],
     ["create-period", () => createNewPeriod({ fromDialog: true })],
+    ["delete-period", (button) => openDeletePeriod(button.dataset.key)],
+    ["confirm-delete-period", () => confirmDeletePeriod()],
     ["reopen-period", () => reopenPeriod()],
     ["finalize-period", () => finalizePeriod()],
     ["new-second-period", (button) => openNewPeriod(button.dataset.key)],
@@ -141,12 +143,6 @@ function installWorkspaceActions() {
     ["close", () => closeModal()],
     ["reload", () => location.reload()],
   ]);
-  if (globalThis.__EDU_TEST_MODE__) {
-    commands.set("delete-period", (button) =>
-      openDeletePeriod(button.dataset.key),
-    );
-    commands.set("confirm-delete-period", () => confirmDeletePeriod());
-  }
   function integer(value) {
     if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))
       throw Error("پارامتر عملیات نامعتبر است.");

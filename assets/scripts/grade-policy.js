@@ -371,34 +371,35 @@ map(owner);const portableDrafts=new Map;for(const draft of[...source.gradeDrafts
 get(draft.key);if(!previous||draft.generation>previous.generation||draft.generation===previous.generation&&String(draft.updatedAt)>String(previous.updatedAt))portableDrafts.
 set(draft.key,draft)}output.gradeDrafts=[...portableDrafts.values()].map(draft=>{const period=source.stores.catalog.find(row=>row.id===draft.workspace),target=mapping.
 get(draft.workspace);if(!period||!target)fail(draft.key,"سال پیش‌نویس موجود نیست");const role=period.scope==="academic-year"?null:legacyRole(
-period,{settings:{}});return{...copy(draft),workspace:target,key:"Edu24.drafts."+target+"."+draft.key.split(".").slice(3).join(".")+".from-"+period.id,entries:draft.
-entries.map(entry=>{const next=copy(entry);if(!["k","u","pod","unit"].includes(next.kind))fail(draft.key,"نوع پیش‌نویس قابل تشخیص نیست");
-if(next.kind==="k"&&!gradeField(next.field)){if(!role||!["practical","theory","midtermPractical","midtermTheory"].includes(next.field))fail(draft.key,"مرحلهٔ پی\
-ش‌نویس قابل تشخیص نیست");const number=(role==="first"?0:2)+(next.field.startsWith("midterm")?1:2);next.field="assessment"+number+(/Practical$|^practical$/.
-test(next.field)?"Practical":"Theory")}next.review=true;next.error="انتقال به سال تحصیلی؛ مقدار را بررسی و تأیید کنید.";
-return next})}});output.activeWorkspace=mapping.get(source.activeWorkspace);if(!output.activeWorkspace)fail("activeWorkspace","سال فعال در فایل موجود نیست");
-output.schemaVersion=VERSION;output.version=3;return{value:output,years,archive:copy(value)}}function convert(parts,{workspaceId}={}){safeTree(parts);if(!Array.
-isArray(parts)||!parts.length)fail("parts","اطلاعات سال تحصیلی موجود نیست");const sources=copy(parts),prepared=parts.map(({period,data})=>{
-if(!object(period)||!object(data)||!object(data.settings))fail("parts","ساختار اطلاعات سال معتبر نیست");id(period.id,"workspace");const year2=root.
-EduAcademicYear.normalize(period.year);if(root.EduAcademicYear.normalize(data.settings.academicYear)!==year2)fail(period.id,"سال فهرست و دادهٔ داخل فایل متفاوت‌\
-اند");if(data.schemaVersion!==void 0&&(!Number.isInteger(data.schemaVersion)||data.schemaVersion<22||data.schemaVersion>26))fail(period.id,"این تبدیل فقط برا\
-ی فایل‌های قدیمی است");if(!Number.isSafeInteger(period.revision)||period.revision<0||typeof period.closed!=="boolean")fail(period.id,"نسخه یا \
-وضعیت قفل اطلاعات معتبر نیست");return{period,data,role:legacyRole(period,data),year:year2}});if(new Set(prepared.map(part=>part.year)).size!==
-1)fail("year","سال‌های تحصیلی مختلف قابل ادغام نیستند");if(prepared.length>1&&prepared.some(part=>part.role==="unscoped"))fail(
-"parts","منبع بدون نقش مشخص را نمی‌توان با نسخهٔ دیگری از همین سال ادغام کرد");if(new Set(prepared.filter(
-part=>part.role!=="unscoped").map(part=>part.role)).size!==prepared.filter(part=>part.role!=="unscoped").length)fail("parts","از یک نیم‌سال چند نسخه وجود دارد؛ \
-منبع معتبر باید مشخص شود");if(new Set(prepared.map(part=>part.period.id)).size!==prepared.length)fail("parts","شناسهٔ منبع تکراری است");
-prepared.sort((a,b)=>(a.role==="second"?0:1)-(b.role==="second"?0:1));const newest=prepared[0],output=copy(newest.data),year=newest.year,targetId=id(workspaceId||
-newest.period.id,"workspace"),records=new Map,occupied=new Map,sourceMap={};output.schools=mergeSchools(prepared);output.sessions=[];output.notHeldSessions=[];output.
-schemaVersion=VERSION;delete output.settings.academicTerm;output.settings.academicYear=year;for(const part of prepared){mergeFields(output,part.data,["schemaVer\
-sion","settings","schools","sessions","notHeldSessions","migrationWarnings"],"data");mergeFields(output.settings,part.data.settings,["academicYear","academicTer\
-m"],"settings");const map={sessions:{},notHeldSessions:{}};sourceMap[part.period.id]=map;for(const field of["sessions","notHeldSessions"])for(const[sourceId,original]of index(
-part.data[field]||[],part.period.id+"."+field)){const slot=original.date+"|"+original.period;if(occupied.has(slot))fail(slot,"دو جلسه یا علت لغو برای یک روز و ز\
-نگ وجود دارد");occupied.set(slot,true);const record=copy(original);let nextId=sourceId,sequence=1;while(records.has(nextId)){const suffix="_annual_"+sequence++;
-nextId=sourceId.slice(0,120-suffix.length)+suffix}records.set(nextId,true);record.id=nextId;delete record.academicTerm;output[field].push(record);map[field][sourceId]=
-nextId}}output.migrationWarnings=[...new Set(prepared.flatMap(({data})=>data.migrationWarnings||[]))];const catalog=copy(newest.period);catalog.id=targetId;catalog.
-scope="academic-year";catalog.revision=Math.max(1,catalog.revision);catalog.legacySources=prepared.map(({period,role})=>({id:period.id,role,revision:period.revision}));
-catalog.year=year;catalog.closed=prepared.every(({period})=>period.closed===true);delete catalog.term;delete catalog.termKind;delete catalog.reportSource;validate(
-output,catalog);return{data:output,catalog,sourceMap,archive:sources}}root.EduAcademicYearModel=Object.freeze({version:VERSION,slots,convert,validate,assessment,
-gradeField,initializeLesson,planInstallation})})(globalThis);
+period,{settings:{}});return{...copy(draft),workspace:target,key:period.scope==="academic-year"?draft.key:["Edu24","drafts",target,"source-"+period.id.length+"-"+
+period.id+"-"+draft.key.split(".")[3],...draft.key.split(".").slice(4)].join("."),entries:draft.entries.map(entry=>{const next=copy(entry);if(!["k","u","pod","u\
+nit"].includes(next.kind))fail(draft.key,"نوع پیش‌نویس قابل تشخیص نیست");if(next.kind==="k"&&!gradeField(next.field)){if(!role||!["prac\
+tical","theory","midtermPractical","midtermTheory"].includes(next.field))fail(draft.key,"مرحلهٔ پیش‌نویس قابل تشخیص نیست");const number=(role===
+"first"?0:2)+(next.field.startsWith("midterm")?1:2);next.field="assessment"+number+(/Practical$|^practical$/.test(next.field)?"Practical":"Theory")}next.review=
+true;next.error="انتقال به سال تحصیلی؛ مقدار را بررسی و تأیید کنید.";return next})}});output.activeWorkspace=mapping.get(
+source.activeWorkspace);if(!output.activeWorkspace)fail("activeWorkspace","سال فعال در فایل موجود نیست");output.schemaVersion=VERSION;output.
+version=3;return{value:output,years,archive:copy(value)}}function convert(parts,{workspaceId}={}){safeTree(parts);if(!Array.isArray(parts)||!parts.length)fail("\
+parts","اطلاعات سال تحصیلی موجود نیست");const sources=copy(parts),prepared=parts.map(({period,data})=>{if(!object(period)||!object(data)||
+!object(data.settings))fail("parts","ساختار اطلاعات سال معتبر نیست");id(period.id,"workspace");const year2=root.EduAcademicYear.normalize(
+period.year);if(root.EduAcademicYear.normalize(data.settings.academicYear)!==year2)fail(period.id,"سال فهرست و دادهٔ داخل فایل متفاوت‌اند");
+if(data.schemaVersion!==void 0&&(!Number.isInteger(data.schemaVersion)||data.schemaVersion<22||data.schemaVersion>26))fail(period.id,"این تبدیل فقط برای فایل‌ها\
+ی قدیمی است");if(!Number.isSafeInteger(period.revision)||period.revision<0||typeof period.closed!=="boolean")fail(period.id,"نسخه یا وضعیت قفل اطلاعات \
+معتبر نیست");return{period,data,role:legacyRole(period,data),year:year2}});if(new Set(prepared.map(part=>part.year)).size!==1)fail("year","سال‌های تحصی\
+لی مختلف قابل ادغام نیستند");if(prepared.length>1&&prepared.some(part=>part.role==="unscoped"))fail("parts","منبع بدون نقش مشخص را نمی‌توا\
+ن با نسخهٔ دیگری از همین سال ادغام کرد");if(new Set(prepared.filter(part=>part.role!=="unscoped").map(part=>part.role)).size!==prepared.
+filter(part=>part.role!=="unscoped").length)fail("parts","از یک نیم‌سال چند نسخه وجود دارد؛ منبع معتبر باید مشخص شود");
+if(new Set(prepared.map(part=>part.period.id)).size!==prepared.length)fail("parts","شناسهٔ منبع تکراری است");prepared.sort((a,b)=>(a.role==="\
+second"?0:1)-(b.role==="second"?0:1));const newest=prepared[0],output=copy(newest.data),year=newest.year,targetId=id(workspaceId||newest.period.id,"workspace"),
+records=new Map,occupied=new Map,sourceMap={};output.schools=mergeSchools(prepared);output.sessions=[];output.notHeldSessions=[];output.schemaVersion=VERSION;delete output.
+settings.academicTerm;output.settings.academicYear=year;for(const part of prepared){mergeFields(output,part.data,["schemaVersion","settings","schools","sessions",
+"notHeldSessions","migrationWarnings"],"data");mergeFields(output.settings,part.data.settings,["academicYear","academicTerm"],"settings");const map={sessions:{},
+notHeldSessions:{}};sourceMap[part.period.id]=map;for(const field of["sessions","notHeldSessions"])for(const[sourceId,original]of index(part.data[field]||[],part.
+period.id+"."+field)){const slot=original.date+"|"+original.period;if(occupied.has(slot))fail(slot,"دو جلسه یا علت لغو برای یک روز و زنگ وجود دارد");
+occupied.set(slot,true);const record=copy(original);let nextId=sourceId,sequence=1;while(records.has(nextId)){const suffix="_annual_"+sequence++;nextId=sourceId.
+slice(0,120-suffix.length)+suffix}records.set(nextId,true);record.id=nextId;delete record.academicTerm;output[field].push(record);map[field][sourceId]=nextId}}output.
+migrationWarnings=[...new Set(prepared.flatMap(({data})=>data.migrationWarnings||[]))];const catalog=copy(newest.period);catalog.id=targetId;catalog.scope="acad\
+emic-year";catalog.revision=Math.max(1,catalog.revision);catalog.legacySources=prepared.map(({period,role})=>({id:period.id,role,revision:period.revision}));catalog.
+year=year;catalog.closed=prepared.every(({period})=>period.closed===true);delete catalog.term;delete catalog.termKind;delete catalog.reportSource;validate(output,
+catalog);return{data:output,catalog,sourceMap,archive:sources}}root.EduAcademicYearModel=Object.freeze({version:VERSION,slots,convert,validate,assessment,gradeField,
+initializeLesson,planInstallation})})(globalThis);
 //# sourceMappingURL=grade-policy.js.map

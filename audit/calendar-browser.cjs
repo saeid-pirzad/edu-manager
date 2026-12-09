@@ -603,17 +603,46 @@ async function run({ cdp, evaluate, cases, delay, root }) {
   await require("./browser-ready.cjs").waitReady({ evaluate, delay });
   try {
     cases.push(...(await call(calendarChecks)));
-    await evaluate(`(() => {
+    const keyboardReady = await evaluate(`(async () => {
       showModal("ممیزی صفحه کلید", '<input id="calendarAuditKeyboard" type="date" value="2026-03-21">');
       initShamsiPickers();
-      document.getElementById("calendarAuditKeyboard-shamsi").focus();
+      const input=document.getElementById("calendarAuditKeyboard-shamsi");
+      // The modal schedules its initial autofocus in a separate task. Forcing
+      // focus and sending Enter before that task can open the picker just before
+      // the modal takes focus back. Await the real lifecycle focus instead.
+      for(let frame=0;frame<120;frame++){
+        await new Promise(requestAnimationFrame);
+        if(document.activeElement===input){
+          return {
+            focused:true,connected:input.isConnected,
+            disabled:input.matches(':disabled'),
+            popupClosed:!calPopup.classList.contains('open'),
+            active:document.activeElement.id
+          };
+        }
+      }
+      throw Error('Calendar keyboard modal did not complete its initial autofocus');
     })()`);
+    add(
+      "KEYBOARD_MODAL_INITIAL_FOCUS_READY",
+      keyboardReady.focused &&
+        keyboardReady.connected &&
+        !keyboardReady.disabled &&
+        keyboardReady.popupClosed,
+      keyboardReady,
+    );
     await key("Enter", "Enter");
+    const keyboardOpened = await evaluate(`({
+      open:calPopup.classList.contains('open'),
+      focusInside:calPopup.contains(document.activeElement),
+      active:document.activeElement?.id,
+      activeTag:document.activeElement?.tagName,
+      expanded:document.getElementById('calendarAuditKeyboard-shamsi').getAttribute('aria-expanded')
+    })`);
     add(
       "KEYBOARD_ENTER_OPENS",
-      await evaluate(
-        'calPopup.classList.contains("open") && calPopup.contains(document.activeElement)',
-      ),
+      keyboardOpened.open && keyboardOpened.focusInside,
+      keyboardOpened,
     );
     await evaluate('calPopup.querySelector(".calendar-close").focus()');
     await key("Tab", "Tab");
