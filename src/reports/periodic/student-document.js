@@ -123,14 +123,20 @@ function studentReportAttendanceHtml(m) {
       '">' +
       [...lessons.values()]
         .map(
-          (lesson) =>
-            '<tr><th scope="row"><time datetime="' +
+          (lesson, index) =>
+            "<tr>" +
+            (index === 0
+              ? '<th scope="rowgroup" class="student-attendance-weekday" rowspan="' +
+                lessons.size +
+                '"><span class="student-attendance-day">' +
+                esc(weekday.format(new Date(date + "T12:00:00Z"))) +
+                "</span></th>"
+              : "") +
+            '<th scope="row"><time datetime="' +
             esc(date) +
             '">' +
             esc(faDate(date)) +
-            '</time><small class="student-attendance-day">' +
-            esc(weekday.format(new Date(date + "T12:00:00Z"))) +
-            '</small></th><td class="student-attendance-lesson"><bdi>' +
+            '</time></th><td class="student-attendance-lesson"><bdi>' +
             esc(lesson.name) +
             "</bdi></td>" +
             bells.map((period) => cellHtml(lesson.bells.get(period))).join("") +
@@ -175,9 +181,9 @@ function studentReportAttendanceHtml(m) {
     '</select><button type="button" data-attendance-month-step="1" aria-label="ماه بعد" disabled>‹</button></div><div class="student-attendance-table-wrap"><table class="student-attendance-table' +
     (periodCount > 6 ? " student-attendance-wide" : "") +
     '" data-mobile-layout="compact" aria-label="سوابق حضور‌وغیاب دانش‌آموز">' +
-    '<colgroup><col style="width:22%"><col style="width:26%">' +
-    bells.map(() => '<col style="width:' + 52 / periodCount + '%">').join("") +
-    '</colgroup><thead><tr><th scope="col">تاریخ</th><th scope="col">درس</th>' +
+    '<colgroup><col class="student-attendance-day-col"><col class="student-attendance-date-col"><col style="width:22%">' +
+    bells.map(() => "<col>").join("") +
+    '</colgroup><thead><tr><th scope="col">روز</th><th scope="col">تاریخ</th><th scope="col">درس</th>' +
     bells
       .map(
         (period) =>
@@ -191,7 +197,7 @@ function studentReportAttendanceHtml(m) {
     "</tr></thead>" +
     (rows.join("") ||
       '<tbody><tr><td colspan="' +
-        (periodCount + 2) +
+        (periodCount + 3) +
         '" class="empty">در این بازه حضور‌وغیابی ثبت نشده است.</td></tr></tbody>') +
     "</table></div>"
   );

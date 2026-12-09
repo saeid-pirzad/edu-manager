@@ -63,6 +63,7 @@ async function run(env) {
           detailsToggle: sessionsShown && !disclosure.open,
           allActivities: profile.querySelectorAll('.report-performance-evidence tbody tr').length === records.length && !disclosure.querySelector('.report-session-scores'),
           allSessions: disclosure.querySelectorAll('[data-attendance-record]').length === m.sessions.length && rows.length === new Set(m.sessions.map(s=>JSON.stringify([s.date,s.lessonId]))).size && !doc.querySelector('.report-session-disclosure,.periodic-session'),
+          weekdayColumn: disclosure.querySelector('.student-attendance-table thead th')?.textContent === 'روز' && [...disclosure.querySelectorAll('[data-attendance-date]')].every(body => body.querySelectorAll('.student-attendance-weekday').length === 1 && body.querySelector('.student-attendance-weekday').rowSpan === body.rows.length),
           noPeer: !doc.textContent.includes('سیدمحمدحسین دانش‌آموز نمونه') && !doc.textContent.includes('علی هنرجوی آزمایشی') && !doc.textContent.includes('PRIVATE_PERFORMANCE_NOTE') && !JSON.stringify(m).includes('PRIVATE_PERFORMANCE_NOTE'),
           onlySelected: m.sessions.every(s => s.participants.every(p => p.studentId === m.student.id)),
           profileLessons: !!m.parentPerformance && profile.querySelectorAll('.report-performance-lesson').length === m.parentPerformance.lessons.length && m.parentPerformance.lessons.length === 1,

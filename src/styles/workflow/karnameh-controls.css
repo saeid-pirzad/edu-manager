@@ -453,6 +453,12 @@
   border-collapse: collapse;
   font-size: 12px;
 }
+.student-attendance-day-col {
+  width: 68px;
+}
+.student-attendance-date-col {
+  width: 84px;
+}
 .student-attendance-table :is(th, td) {
   padding: 9px 7px;
   border: 1px solid var(--theme-line, #dedce5);
@@ -497,6 +503,27 @@
   background: var(--theme-secondary-soft, #f3effa);
   color: var(--theme-secondary, #70579b);
   font-weight: 600;
+}
+.periodic-document table.student-attendance-table .student-attendance-weekday {
+  padding-inline: 2px;
+  background: var(--theme-secondary, #70579b);
+}
+.student-attendance-table .student-attendance-weekday .student-attendance-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 26px;
+  margin: 0;
+  padding: 3px 5px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
 }
 .student-attendance-entry {
   display: block;
@@ -551,6 +578,20 @@
   }
   .student-attendance-table {
     font-size: 10px;
+  }
+  .student-attendance-day-col {
+    width: 44px;
+  }
+  .student-attendance-date-col {
+    width: 52px;
+  }
+  .student-attendance-table
+    .student-attendance-weekday
+    .student-attendance-day {
+    min-height: 23px;
+    padding: 2px 3px;
+    font-size: 9px;
+    letter-spacing: -0.25px;
   }
   .periodic-document table.student-attendance-table :is(th, td) {
     padding: 10px 3px;

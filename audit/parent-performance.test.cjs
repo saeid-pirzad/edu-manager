@@ -165,11 +165,11 @@ test("attendance pivots four bells into one date-and-lesson row with one status 
   const before = JSON.stringify(m);
   const html = c.studentReportAttendanceHtml(m);
   assert.equal((html.match(/<tbody data-attendance-date=/g) || []).length, 2);
-  assert.doesNotMatch(html, /rowspan=/);
+  assert.equal((html.match(/rowspan="1"/g) || []).length, 2);
   assert.equal((html.match(/data-attendance-record=/g) || []).length, 5);
   assert.equal((html.match(/datetime="2026-10-03"/g) || []).length, 1);
-  assert.match(html, /student-attendance-day">شنبه<\/small>/);
-  assert.match(html, /student-attendance-day">یکشنبه<\/small>/);
+  assert.match(html, /student-attendance-day">شنبه<\/span>/);
+  assert.match(html, /student-attendance-day">یکشنبه<\/span>/);
   assert.equal((html.match(/<th scope="row">/g) || []).length, 2);
   assert.match(html, /aria-label="زنگ ۴"/);
   assert.ok(
@@ -181,6 +181,34 @@ test("attendance pivots four bells into one date-and-lesson row with one status 
   const filtered = c.studentReportAttendanceHtml(m);
   assert.equal((filtered.match(/data-attendance-record=/g) || []).length, 4);
   assert.match(filtered, /class="student-attendance-empty"/);
+});
+
+test("weekday is the first column and spans only lessons on the same calendar date", () => {
+  const { c, m } = fixture("annual"),
+    original = m.sessions[0];
+  m.sessions = [
+    { ...original, id: "a", date: "2026-10-03", lessonId: "a" },
+    { ...original, id: "b", date: "2026-10-03", lessonId: "b", period: 1 },
+    { ...original, id: "c", date: "2026-10-10", lessonId: "a" },
+  ];
+  const before = JSON.stringify(m),
+    html = c.studentReportAttendanceHtml(m);
+  assert.match(
+    html,
+    /<thead><tr><th scope="col">روز<\/th><th scope="col">تاریخ<\/th><th scope="col">درس<\/th>/,
+  );
+  assert.equal(
+    (html.match(/class="student-attendance-weekday"/g) || []).length,
+    2,
+  );
+  assert.equal(
+    (html.match(/student-attendance-day">شنبه<\/span>/g) || []).length,
+    2,
+  );
+  assert.match(html, /class="student-attendance-weekday" rowspan="2"/);
+  assert.match(html, /class="student-attendance-weekday" rowspan="1"/);
+  assert.equal((html.match(/data-attendance-record=/g) || []).length, 3);
+  assert.equal(JSON.stringify(m), before);
 });
 
 test("attendance pages by Persian month and year without removing records from outputs", () => {

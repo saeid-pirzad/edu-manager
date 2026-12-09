@@ -245,25 +245,26 @@ return'<td class="student-attendance-empty" aria-label="جلسه‌ای ثبت �
 data-attendance-record="'+esc(session.id)+'"><span class="report-metric report-metric-'+status+'" role="img" aria-label="'+esc(description)+'" title="'+esc(description)+
 '"><span class="student-attendance-symbol" aria-hidden="true">'+symbol+'</span><span class="student-attendance-label">'+label+"</span></span>"+(minutes==null?"":
 "<small>"+num(minutes)+" دقیقه</small>")+"</span>"}).join("")+"</td>"};const rows=[...days].map(([date,lessons])=>'<tbody data-attendance-date="'+esc(date)+
-'" data-attendance-month="'+esc(monthForDate(date))+'" data-month-visible="'+(monthForDate(date)===activeMonth?"true":"false")+'">'+[...lessons.values()].map(lesson=>'\
-<tr><th scope="row"><time datetime="'+esc(date)+'">'+esc(faDate(date))+'</time><small class="student-attendance-day">'+esc(weekday.format(new Date(date+"T12:00:\
-00Z")))+'</small></th><td class="student-attendance-lesson"><bdi>'+esc(lesson.name)+"</bdi></td>"+bells.map(period=>cellHtml(lesson.bells.get(period))).join("")+
-"</tr>").join("")+"</tbody>");return'<dl class="report-student-metrics student-report-attendance">'+metrics.map(([key,title])=>'<div class="report-metric report\
--metric-'+key+'"><dt>'+esc(title)+"</dt><dd>"+num(key==="present"?m.summary.present+m.summary.late:m.summary[key])+"</dd></div>").join("")+'</dl><div class="stu\
-dent-attendance-months no-print"'+(months.length?"":" hidden")+'><button type="button" data-attendance-month-step="-1" aria-label="ماه قبل"'+(months.length>
-1?"":" disabled")+'>›</button><select data-attendance-month-picker aria-label="ماه حضور‌وغیاب">'+months.map(month=>"<option"+(month===activeMonth?
-" selected":"")+">"+esc(month)+"</option>").join("")+'</select><button type="button" data-attendance-month-step="1" aria-label="ماه بعد" disabled>‹</button></di\
-v><div class="student-attendance-table-wrap"><table class="student-attendance-table'+(periodCount>6?" student-attendance-wide":"")+'" data-mobile-layout="compac\
-t" aria-label="سوابق حضور‌وغیاب دانش‌آموز"><colgroup><col style="width:22%"><col style="width:26%">'+bells.map(()=>'<col style="width:'+
-52/periodCount+'%">').join("")+'</colgroup><thead><tr><th scope="col">تاریخ</th><th scope="col">درس</th>'+bells.map(period=>'<th scope="col" aria-label=\
-"زنگ '+num(period+1)+'"><span>زنگ</span> '+num(period+1)+"</th>").join("")+"</tr></thead>"+(rows.join("")||'<tbody><tr><td colspan="'+(periodCount+2)+'" c\
-lass="empty">در این بازه حضور‌وغیابی ثبت نشده است.</td></tr></tbody>')+"</table></div>"}function studentReportDocumentHtml(m,gradeHtml){
-if(m.audience!=="parent"||!m.student||!m.class)throw Error("برای گزارش دانش‌آموز، مدرسه، کلاس و یک دانش‌آموز را انتخاب کنید.");
-let html='<article class="card report-document periodic-document student-report-document">'+periodicReportHeadingHtml({...m,studentReport:true})+periodicReportActionsHtml(
-true);html+='<p class="periodic-method student-report-scope">حضور و فعالیت‌ها: '+esc(faDate(m.start)+" تا "+faDate(m.end))+" · نمرات رسمی: کل س\
-ال تحصیلی</p>";html+=studentReportDisclosureHtml("attendance","حضور‌وغیاب",studentReportAttendanceHtml(m));html+=studentReportDisclosureHtml(
-"performance","عملکرد درسی و فعالیت‌ها",parentPerformanceHtml(m));html+=periodicKarnamehSectionHtml(gradeHtml);if(!m.sessions.length)html+=
-'<p class="empty">در این بازه جلسه‌ای برای این دانش‌آموز ثبت نشده است؛ نمرات رسمی مستقل از این بازه نمایش داده می‌شوند.</p>';
+'" data-attendance-month="'+esc(monthForDate(date))+'" data-month-visible="'+(monthForDate(date)===activeMonth?"true":"false")+'">'+[...lessons.values()].map((lesson,index)=>"\
+<tr>"+(index===0?'<th scope="rowgroup" class="student-attendance-weekday" rowspan="'+lessons.size+'"><span class="student-attendance-day">'+esc(weekday.format(new Date(
+date+"T12:00:00Z")))+"</span></th>":"")+'<th scope="row"><time datetime="'+esc(date)+'">'+esc(faDate(date))+'</time></th><td class="student-attendance-lesson"><\
+bdi>'+esc(lesson.name)+"</bdi></td>"+bells.map(period=>cellHtml(lesson.bells.get(period))).join("")+"</tr>").join("")+"</tbody>");return'<dl class="report-stude\
+nt-metrics student-report-attendance">'+metrics.map(([key,title])=>'<div class="report-metric report-metric-'+key+'"><dt>'+esc(title)+"</dt><dd>"+num(key==="pre\
+sent"?m.summary.present+m.summary.late:m.summary[key])+"</dd></div>").join("")+'</dl><div class="student-attendance-months no-print"'+(months.length?"":" hidden")+
+'><button type="button" data-attendance-month-step="-1" aria-label="ماه قبل"'+(months.length>1?"":" disabled")+'>›</button><select data-attendance-month-p\
+icker aria-label="ماه حضور‌وغیاب">'+months.map(month=>"<option"+(month===activeMonth?" selected":"")+">"+esc(month)+"</option>").join("")+'</selec\
+t><button type="button" data-attendance-month-step="1" aria-label="ماه بعد" disabled>‹</button></div><div class="student-attendance-table-wrap"><table class="st\
+udent-attendance-table'+(periodCount>6?" student-attendance-wide":"")+'" data-mobile-layout="compact" aria-label="سوابق حضور‌وغیاب دانش‌آموز"><colgroup><col cla\
+ss="student-attendance-day-col"><col class="student-attendance-date-col"><col style="width:22%">'+bells.map(()=>"<col>").join("")+'</colgroup><thead><tr><th sco\
+pe="col">روز</th><th scope="col">تاریخ</th><th scope="col">درس</th>'+bells.map(period=>'<th scope="col" aria-label="زنگ '+num(period+1)+'"><span>ز\
+نگ</span> '+num(period+1)+"</th>").join("")+"</tr></thead>"+(rows.join("")||'<tbody><tr><td colspan="'+(periodCount+3)+'" class="empty">در این بازه حضور‌وغیاب\
+ی ثبت نشده است.</td></tr></tbody>')+"</table></div>"}function studentReportDocumentHtml(m,gradeHtml){if(m.audience!=="parent"||!m.student||!m.class)throw Error(
+"برای گزارش دانش‌آموز، مدرسه، کلاس و یک دانش‌آموز را انتخاب کنید.");let html='<article class="card report\
+-document periodic-document student-report-document">'+periodicReportHeadingHtml({...m,studentReport:true})+periodicReportActionsHtml(true);html+='<p class="per\
+iodic-method student-report-scope">حضور و فعالیت‌ها: '+esc(faDate(m.start)+" تا "+faDate(m.end))+" · نمرات رسمی: کل سال تحصیلی</p>";
+html+=studentReportDisclosureHtml("attendance","حضور‌وغیاب",studentReportAttendanceHtml(m));html+=studentReportDisclosureHtml("performance","عملکرد د\
+رسی و فعالیت‌ها",parentPerformanceHtml(m));html+=periodicKarnamehSectionHtml(gradeHtml);if(!m.sessions.length)html+='<p class="empty">در این بازه \
+جلسه‌ای برای این دانش‌آموز ثبت نشده است؛ نمرات رسمی مستقل از این بازه نمایش داده می‌شوند.</p>';
 if(m.warnings.length)html+='<aside class="periodic-warnings"><strong>موارد نیازمند بررسی</strong><ul>'+m.warnings.map(value=>"<li>"+esc(value)+
 "</li>").join("")+"</ul></aside>";return html+"</article>"}function managementClassReports(model,classrooms=[],gradeView=null){if(model.audience!=="management")
 return[];const groups=new Map,views=new Map((gradeView?.classViews||[]).map(item=>[item.classId,item.view])),add=(id,name)=>{if(!id||model.class&&model.class.id!==
