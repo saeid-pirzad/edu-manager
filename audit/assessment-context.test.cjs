@@ -365,6 +365,16 @@ function fixture({
         error.code = "WORKSPACE_CONFLICT";
         throw error;
       }
+      if (args.queueDraftChanges) {
+        const tx = connection.transaction(["records", "drafts"], "readwrite");
+        args.queueDraftChanges({
+          transaction: tx,
+          catalog: live,
+          abort: () => tx.abort(),
+        });
+        await tx.done;
+      }
+      if (!args.changed.length && !args.removed.length) return clone(live);
       effects.writes.push({ id: live.id, changed: plain(args.changed) });
       for (const [key, json] of args.changed) {
         const value = JSON.parse(json);
@@ -449,6 +459,687 @@ function mountedInputs(f, context, fields) {
         : [];
   return { inputs, notes, row: rows.values().next().value, rows };
 }
+
+function recoveryFixture(annual = false) {
+  const f = fixture({ second: false });
+  if (annual) {
+    vm.runInContext(
+      fs.readFileSync(
+        path.join(__dirname, "../src/domain/academic-year-model.js"),
+        "utf8",
+      ),
+      f.c,
+    );
+    const period = f.periods.get("first"),
+      data = f.data.get("first");
+    period.scope = "academic-year";
+    delete period.term;
+    delete period.termKind;
+    data.schemaVersion = 27;
+    delete data.settings.academicTerm;
+    for (const lesson of data.schools[0].classes[0].lessons) {
+      lesson.assessmentScores = Object.fromEntries(
+        [1, 2, 3, 4].map((n) => ["assessment-" + n, {}]),
+      );
+      delete lesson.kardaneshScores;
+    }
+    f.c.workspace = clone(period);
+    f.c.db = clone(data);
+  }
+  const stage = annual ? "assessment-1" : "final",
+    field = annual ? "assessment1Theory" : "theory";
+  return Object.assign(f, {
+    select: () =>
+      f.context.select(annual ? "annual" : "first", stage, f.identity),
+    recovered(owner, value, options = {}) {
+      const key =
+        "Edu24.drafts.first." +
+        owner +
+        "-assessment-9_classroom-6_lesson-" +
+        stage;
+      return {
+        key,
+        workspace: "first",
+        generation: 1,
+        updatedAt: "2026-12-09T10:00:00.000Z",
+        entries: [
+          {
+            kind: "k",
+            classId: "classroom",
+            lid: "lesson",
+            sid: "student",
+            field,
+            value,
+            baseRevision: 1,
+          },
+        ],
+        ...options,
+      };
+    },
+    grade: () => {
+      const lesson = f.data.get("first").schools[0].classes[0].lessons[0];
+      return annual
+        ? lesson.assessmentScores["assessment-1"]?.student?.theory
+        : lesson.kardaneshScores.student?.theory;
+    },
+  });
+}
+
+function atomicAssessmentTransaction(
+  f,
+  { failStore = "", failKey = "", atomicDrafts = false } = {},
+) {
+  const base = f.c.connection.transaction.bind(f.c.connection),
+    stores = {
+      records: new Map(),
+      catalog: new Map(),
+      events: new Map(),
+      undo: new Map(),
+      drafts: new Map(),
+    };
+  for (const [id, data] of f.data) {
+    stores.catalog.set(id, clone(f.periods.get(id)));
+    for (const [logical, value] of f.c.collectRecords(data))
+      stores.records.set(id + "|" + logical, {
+        key: id + "|" + logical,
+        workspace: id,
+        logical,
+        value: clone(value),
+      });
+  }
+  stores.records.set(
+    "@installation-reset",
+    clone(f.markers.get("@installation-reset")),
+  );
+  f.c.EduDataStoreRuntime = { transactionDone: (tx) => tx.done };
+  f.c.connection.transaction = (names, mode) => {
+    if (!Array.isArray(names) || (!names.includes("catalog") && !atomicDrafts))
+      return base(names, mode);
+    assert.equal(mode, "readwrite");
+    stores.drafts = clone(f.rows);
+    const staged = clone(stores);
+    let resolve,
+      reject,
+      pending = 0,
+      aborted = false;
+    const tx = {
+      done: new Promise((yes, no) => {
+        resolve = yes;
+        reject = no;
+      }),
+      abort() {
+        aborted = true;
+        reject(Error("Atomic assessment transaction aborted"));
+      },
+      objectStore(name) {
+        assert.ok(names.includes(name));
+        const key = (row) =>
+          ["records", "drafts"].includes(name) ? row.key : row.id;
+        const read = (value) => {
+          const request = {};
+          pending++;
+          queueMicrotask(() => {
+            if (aborted) return;
+            request.result = clone(value());
+            request.onsuccess?.();
+            if (--pending || aborted) return;
+            for (const [name, rows] of Object.entries(staged))
+              stores[name] = rows;
+            f.rows.clear();
+            for (const [id, row] of stores.drafts) f.rows.set(id, clone(row));
+            for (const [id, period] of stores.catalog) {
+              f.periods.set(id, clone(period));
+              f.data.set(
+                id,
+                f.c.decodeWorkspaceRecords(
+                  [...stores.records.values()].filter(
+                    (row) => row.workspace === id,
+                  ),
+                  { workspaceId: id },
+                ).data,
+              );
+            }
+            resolve();
+          });
+          return request;
+        };
+        return {
+          get: (id) => read(() => staged[name].get(id)),
+          index: () => ({
+            getAll: (id) =>
+              read(() =>
+                [...staged[name].values()].filter(
+                  (row) => row.workspace === id,
+                ),
+              ),
+          }),
+          put(row) {
+            if (
+              failStore === name + ".put" &&
+              (!failKey || key(row) === failKey)
+            )
+              throw Error("Synthetic " + failStore);
+            staged[name].set(key(row), clone(row));
+          },
+          add(row) {
+            if (failStore === name + ".add")
+              throw Error("Synthetic " + failStore);
+            staged[name].set("event-" + staged[name].size, clone(row));
+          },
+          delete(id) {
+            staged[name].delete(id);
+          },
+        };
+      },
+    };
+    return tx;
+  };
+  vm.runInContext(
+    fs.readFileSync(
+      path.join(__dirname, "../src/data/record-transaction.js"),
+      "utf8",
+    ),
+    f.c,
+  );
+  return stores;
+}
+
+for (const annual of [false, true]) {
+  for (const raw of ["17", "99", "0", ""]) {
+    test(
+      (annual ? "annual" : "legacy") +
+        " independent empty assessment owner cannot hide another raw draft " +
+        JSON.stringify(raw),
+      async () => {
+        const f = recoveryFixture(annual),
+          a = f.recovered("ownerA", raw),
+          b = f.recovered("ownerB", "", {
+            entries: [],
+            generation: 2,
+            updatedAt: "2026-12-09T10:01:00.000Z",
+          });
+        f.rows.set(a.key, clone(a));
+        f.rows.set(b.key, clone(b));
+        await f.select();
+        assert.equal(f.context.pending, 1);
+        assert.equal(f.context.snapshot().entries[0].value, raw);
+        assert.deepEqual(f.rows.get(a.key), a);
+      },
+    );
+  }
+  test(
+    (annual ? "annual" : "legacy") +
+      " same-owner newest empty generation suppresses its older document",
+    async () => {
+      const f = recoveryFixture(annual),
+        old = f.recovered("ownerA", "17");
+      old.key += ".document1";
+      const tombstone = {
+        ...clone(old),
+        key: old.key.replace("document1", "document2"),
+        entries: [],
+        generation: 2,
+        updatedAt: "2026-12-09T10:01:00.000Z",
+      };
+      f.local.set(old.key, JSON.stringify(old));
+      f.rows.set(tombstone.key, tombstone);
+      await f.select();
+      assert.equal(f.context.pending, 0);
+    },
+  );
+  test(
+    (annual ? "annual" : "legacy") +
+      " committed recovered source is consumed and does not resurrect after reopening",
+    async () => {
+      const f = recoveryFixture(annual),
+        source = f.recovered("ownerA", "17");
+      f.rows.set(source.key, clone(source));
+      f.local.set(source.key, JSON.stringify(source));
+      await f.select();
+      await f.context.flush({ strict: true });
+      assert.equal(f.grade(), 17);
+      assert.equal(f.context.pending, 0);
+      assert.deepEqual(f.rows.get(source.key).entries, []);
+      assert.equal(JSON.parse(f.local.get(source.key)).entries.length, 0);
+      assert.equal(
+        f.c.EduGradeDrafts.portableGradeDrafts(
+          [...f.rows.values()],
+          [...f.periods.values()],
+        ).length,
+        0,
+      );
+      await f.context.dispose({ abandon: true });
+      await f.select();
+      assert.equal(f.context.pending, 0);
+    },
+  );
+}
+
+for (const localOnly of [false, true]) {
+  test(
+    "assessment source changed during adoption is preserved" +
+      (localOnly ? " in local-only storage" : " in IndexedDB"),
+    async () => {
+      const f = recoveryFixture(true),
+        source = f.recovered("ownerA", "17");
+      f.rows.set(source.key, clone(source));
+      await f.select();
+      const changed = f.recovered("ownerA", "18", {
+          generation: 2,
+          updatedAt: "2026-12-09T10:02:00.000Z",
+        }),
+        commit = f.c.EduRecordTransaction.commit;
+      f.c.EduRecordTransaction.commit = async (args) => {
+        if (localOnly) f.local.set(changed.key, JSON.stringify(changed));
+        else f.rows.set(changed.key, clone(changed));
+        return commit(args);
+      };
+      await f.context.flush({ strict: true });
+      assert.equal(f.grade(), 17);
+      assert.deepEqual(
+        localOnly
+          ? JSON.parse(f.local.get(changed.key))
+          : f.rows.get(changed.key),
+        changed,
+      );
+      await f.context.dispose({ abandon: true });
+      await f.select();
+      assert.equal(f.context.pending, 1);
+      assert.equal(f.context.snapshot().entries[0].value, "18");
+      assert.equal(f.context.snapshot().entries[0].review, true);
+    },
+  );
+}
+
+test("a source changed without advancing metadata is not consumed", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "17");
+  f.rows.set(source.key, clone(source));
+  await f.select();
+  f.rows.get(source.key).entries[0].value = "18";
+  await f.context.flush({ strict: true });
+  assert.equal(f.rows.get(source.key).entries[0].value, "18");
+});
+
+test("failed assessment grade write preserves recovered sources and their local copies", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "17");
+  f.rows.set(source.key, clone(source));
+  f.local.set(source.key, JSON.stringify(source));
+  await f.select();
+  f.c.EduRecordTransaction.commit = async () => {
+    throw Error("Synthetic grade failure");
+  };
+  await assert.rejects(
+    f.context.flush({ strict: true }),
+    /Synthetic grade failure/,
+  );
+  assert.deepEqual(f.rows.get(source.key), source);
+  assert.equal(f.local.get(source.key), JSON.stringify(source));
+  assert.equal(f.grade(), undefined);
+  assert.equal(f.context.pending, 1);
+});
+
+test("a recovered no-op grade consumes only its source without fabricating revision or history", async () => {
+  const f = recoveryFixture(false),
+    source = f.recovered("ownerA", "10");
+  f.c.deriveClass(f.data.get("first").schools[0].classes[0]);
+  f.c.db = clone(f.data.get("first"));
+  f.rows.set(source.key, clone(source));
+  await f.select();
+  await f.context.flush({ strict: true });
+  assert.equal(f.grade(), 10);
+  assert.equal(f.periods.get("first").revision, 1);
+  assert.equal(f.effects.writes.length, 0);
+  assert.deepEqual(f.rows.get(source.key).entries, []);
+});
+
+for (const failStore of ["records.put", "events.add", "drafts.put"]) {
+  test(
+    "real assessment transaction rolls back grades and source consumption on " +
+      failStore,
+    async () => {
+      const f = recoveryFixture(true),
+        source = f.recovered("ownerA", "17");
+      f.rows.set(source.key, clone(source));
+      f.local.set(source.key, JSON.stringify(source));
+      const stores = atomicAssessmentTransaction(f, { failStore });
+      await f.select();
+      await assert.rejects(
+        f.context.flush({ strict: true }),
+        new RegExp("Synthetic " + failStore),
+      );
+      assert.equal(stores.catalog.get("first").revision, 1);
+      assert.equal(
+        stores.records.get("first|class:classroom").value.lessons[0]
+          .assessmentScores["assessment-1"].student,
+        undefined,
+      );
+      assert.deepEqual(f.rows.get(source.key), source);
+      assert.equal(f.local.get(source.key), JSON.stringify(source));
+      assert.equal(f.context.pending, 1);
+    },
+  );
+}
+
+test("real assessment transaction commits the grade and consumed source atomically", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "17");
+  f.rows.set(source.key, clone(source));
+  f.local.set(source.key, JSON.stringify(source));
+  const stores = atomicAssessmentTransaction(f);
+  await f.select();
+  await f.context.flush({ strict: true });
+  assert.equal(stores.catalog.get("first").revision, 2);
+  assert.equal(
+    stores.records.get("first|class:classroom").value.lessons[0]
+      .assessmentScores["assessment-1"].student.theory,
+    17,
+  );
+  assert.deepEqual(stores.drafts.get(source.key).entries, []);
+  await f.context.dispose({ abandon: true });
+  await f.select();
+  assert.equal(f.context.pending, 0);
+});
+
+test("real no-op assessment transaction retires recovered sources without grade history or revision changes", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "17");
+  f.data.get("first").schools[0].classes[0].lessons[0].assessmentScores[
+    "assessment-1"
+  ].student = { theory: 17 };
+  f.c.deriveClass(f.data.get("first").schools[0].classes[0]);
+  f.c.db = clone(f.data.get("first"));
+  f.rows.set(source.key, clone(source));
+  const stores = atomicAssessmentTransaction(f);
+  await f.select();
+  await f.context.flush({ strict: true });
+  assert.equal(stores.catalog.get("first").revision, 1);
+  assert.equal(stores.events.size, 0);
+  assert.deepEqual(stores.drafts.get(source.key).entries, []);
+});
+
+test("an exhausted recovered generation cannot consume its source or create an unsafe replacement draft", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "17", {
+      generation: Number.MAX_SAFE_INTEGER,
+    });
+  f.rows.set(source.key, clone(source));
+  const stores = atomicAssessmentTransaction(f);
+  await f.select();
+  await assert.rejects(f.context.flush({ strict: true }), /نسخهٔ پیش‌نویس/);
+  assert.equal(stores.catalog.get("first").revision, 1);
+  assert.deepEqual(f.rows.get(source.key), source);
+  assert.ok(
+    [...f.rows.values()].every((row) => Number.isSafeInteger(row.generation)),
+  );
+  assert.equal(f.context.snapshot().generation, Number.MAX_SAFE_INTEGER);
+});
+
+test("local-only recovered source is retired even when its old local mirror cannot be replaced", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "17");
+  f.local.set(source.key, JSON.stringify(source));
+  await f.select();
+  const storage = f.c.localStorage;
+  f.c.localStorage = new Proxy(storage, {
+    get(target, key) {
+      return key === "setItem"
+        ? () => {
+            throw Error("local quota");
+          }
+        : target[key];
+    },
+  });
+  await f.context.flush({ strict: true });
+  assert.equal(f.grade(), 17);
+  assert.deepEqual(f.rows.get(source.key).entries, []);
+  f.c.localStorage = storage;
+  await f.context.dispose({ abandon: true });
+  await f.select();
+  assert.equal(f.context.pending, 0);
+});
+
+for (const localOnly of [false, true]) {
+  test(
+    "a newer same-owner document head survives source retirement" +
+      (localOnly ? " in local storage" : " in IndexedDB"),
+    async () => {
+      const f = recoveryFixture(true),
+        source = f.recovered("ownerA", "17");
+      source.key += ".document1";
+      f.rows.set(source.key, clone(source));
+      atomicAssessmentTransaction(f);
+      await f.select();
+      const changed = {
+        ...clone(source),
+        key: source.key.replace("document1", "document2"),
+        generation: 2,
+        updatedAt: "2026-12-09T10:02:00.000Z",
+      };
+      changed.entries[0].value = "18";
+      if (localOnly) f.local.set(changed.key, JSON.stringify(changed));
+      else f.rows.set(changed.key, changed);
+      await f.context.flush({ strict: true });
+      assert.deepEqual(f.rows.get(source.key).entries, source.entries);
+      await f.context.dispose({ abandon: true });
+      await f.select();
+      assert.equal(f.context.pending, 1);
+      assert.equal(f.context.snapshot().entries[0].value, "18");
+      assert.equal(f.context.snapshot().entries[0].review, true);
+    },
+  );
+}
+
+for (const discard of [false, true]) {
+  test(
+    "unselected conflicting assessment input survives " +
+      (discard ? "discard" : "grade commit"),
+    async () => {
+      const f = recoveryFixture(true),
+        older = f.recovered("ownerA", "19"),
+        selected = f.recovered("ownerB", "17", {
+          updatedAt: "2026-12-09T10:01:00.000Z",
+        });
+      f.rows.set(older.key, clone(older));
+      f.rows.set(selected.key, clone(selected));
+      await f.select();
+      assert.equal(f.context.snapshot().entries[0].value, "17");
+      if (discard) await f.context.dispose({ discard: true });
+      else {
+        await f.context.flush({ strict: true });
+        await f.context.dispose({ abandon: true });
+      }
+      assert.deepEqual(f.rows.get(older.key), older);
+      assert.equal(f.rows.get(selected.key).entries.length, 0);
+      await f.select();
+      assert.equal(f.context.pending, 1);
+      assert.equal(f.context.snapshot().entries[0].value, "19");
+    },
+  );
+}
+
+test("editing an adopted raw input acknowledges its original source but not an unrelated value", async () => {
+  const f = recoveryFixture(true),
+    older = f.recovered("ownerA", "19"),
+    selected = f.recovered("ownerB", "17", {
+      updatedAt: "2026-12-09T10:01:00.000Z",
+    });
+  f.rows.set(older.key, clone(older));
+  f.rows.set(selected.key, clone(selected));
+  const context = await f.select();
+  f.context.input(f.input(context, "assessment1Theory", "18"));
+  await f.context.flush({ strict: true });
+  assert.equal(f.grade(), 18);
+  assert.deepEqual(f.rows.get(older.key), older);
+  assert.equal(f.rows.get(selected.key).entries.length, 0);
+});
+
+for (const raw of ["17", "99", "0", ""]) {
+  test(
+    "discarding adopted assessment raw " +
+      JSON.stringify(raw) +
+      " cannot recover it again",
+    async () => {
+      const f = recoveryFixture(true),
+        source = f.recovered("ownerA", raw);
+      f.rows.set(source.key, clone(source));
+      f.local.set(source.key, JSON.stringify(source));
+      const stores = atomicAssessmentTransaction(f, { atomicDrafts: true });
+      await f.select();
+      await f.context.dispose({ discard: true });
+      assert.equal(stores.catalog.get("first").revision, 1);
+      assert.equal(stores.events.size, 0);
+      assert.equal(f.grade(), undefined);
+      assert.equal(f.rows.get(source.key).entries.length, 0);
+      assert.equal(JSON.parse(f.local.get(source.key)).entries.length, 0);
+      await f.select();
+      assert.equal(f.context.pending, 0);
+    },
+  );
+}
+
+test("a failed source-retirement write rolls back explicit discard and retains memory and local data", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "99");
+  f.rows.set(source.key, clone(source));
+  f.local.set(source.key, JSON.stringify(source));
+  atomicAssessmentTransaction(f, {
+    atomicDrafts: true,
+    failStore: "drafts.put",
+    failKey: source.key,
+  });
+  await f.select();
+  await assert.rejects(
+    f.context.dispose({ discard: true }),
+    /Synthetic drafts.put/,
+  );
+  assert.equal(f.context.pending, 1);
+  assert.equal(f.context.snapshot().entries[0].value, "99");
+  assert.deepEqual(f.rows.get(source.key), source);
+  assert.equal(f.local.get(source.key), JSON.stringify(source));
+  assert.equal(
+    [...f.rows.values()].filter((row) => !row.entries.length).length,
+    0,
+  );
+});
+
+test("explicit discard remains available after assessment becomes stale, closed or unauthenticated", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "99");
+  f.rows.set(source.key, clone(source));
+  const context = await f.select();
+  context.stale = true;
+  context.authenticated = false;
+  context.period.closed = true;
+  f.c.workspace.revision = 2;
+  await f.context.dispose({ discard: true });
+  assert.equal(f.context.pending, 0);
+  assert.equal(f.rows.get(source.key).entries.length, 0);
+  assert.equal(f.effects.writes.length, 0);
+});
+
+test("discard preserves a new input entered while its cleanup transaction is queued", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "99");
+  f.rows.set(source.key, clone(source));
+  const context = await f.select();
+  let release;
+  f.c.draftWriter = new Promise((resolve) => {
+    release = resolve;
+  });
+  const discard = f.context.dispose({ discard: true });
+  f.context.input(f.input(context, "assessment1Theory", "18"));
+  release();
+  await assert.rejects(discard, /پیش‌نویس هنگام کنارگذاشتن/);
+  await f.c.draftWriter;
+  assert.equal(f.context.pending, 1);
+  assert.equal(f.context.snapshot().entries[0].value, "18");
+  assert.deepEqual(f.rows.get(source.key), source);
+});
+
+test("discard fails safely if it cannot inspect a recovered owner's local head", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "99");
+  f.rows.set(source.key, clone(source));
+  atomicAssessmentTransaction(f, { atomicDrafts: true });
+  await f.select();
+  f.c.localStorage = new Proxy(
+    {},
+    {
+      ownKeys() {
+        throw Error("Synthetic local access denied");
+      },
+      get() {
+        return () => null;
+      },
+    },
+  );
+  await assert.rejects(
+    f.context.dispose({ discard: true }),
+    /Synthetic local access denied/,
+  );
+  assert.equal(f.context.pending, 1);
+  assert.deepEqual(f.rows.get(source.key), source);
+  assert.equal(
+    [...f.rows.values()].filter((row) => !row.entries.length).length,
+    0,
+  );
+});
+
+test("discard rejects a replaced installation without clearing the selected raw input", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "99");
+  f.rows.set(source.key, clone(source));
+  await f.select();
+  f.markers.get("@installation-reset").value.token = "installation-b";
+  await assert.rejects(f.context.dispose({ discard: true }), {
+    code: "INSTALLATION_CHANGED",
+  });
+  assert.equal(f.context.pending, 1);
+  assert.deepEqual(f.rows.get(source.key), source);
+});
+
+test("discard cannot recreate local rows after replacement wins immediately after its transaction", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "99");
+  f.rows.set(source.key, clone(source));
+  await f.select();
+  const done = f.c.transactionDone;
+  f.c.transactionDone = (tx) =>
+    done(tx).then(() => {
+      f.c.installationToken = "installation-b";
+      f.rows.clear();
+      f.local.clear();
+    });
+  await assert.rejects(f.context.dispose({ discard: true }), {
+    code: "ASSESSMENT_CONTEXT_CHANGED",
+  });
+  assert.equal(f.rows.size, 0);
+  assert.equal(f.local.size, 0);
+});
+
+test("a completed discard cannot clear a newer selected assessment context", async () => {
+  const f = recoveryFixture(true),
+    source = f.recovered("ownerA", "99");
+  f.rows.set(source.key, clone(source));
+  await f.select();
+  const done = f.c.transactionDone;
+  let replaced = false,
+    newer;
+  f.c.transactionDone = (tx) =>
+    done(tx).then(async () => {
+      if (replaced) return;
+      replaced = true;
+      await f.context.dispose({ abandon: true });
+      f.c.documentToken = "document-b";
+      newer = await f.select();
+    });
+  await assert.rejects(f.context.dispose({ discard: true }), {
+    code: "ASSESSMENT_CONTEXT_CHANGED",
+  });
+  assert.equal(f.context.resolve(newer.classroom, newer.lesson), newer);
+});
 
 test("a mixed assessment commit must not label a remaining invalid grade as saved", async () => {
   const f = fixture(),
@@ -1002,7 +1693,8 @@ test("recovery adopts only the visible assessment stage and leaves hidden-stage 
   await f.context.select("second", "midterm", f.identity);
   assert.equal(f.context.pending, 1);
   await f.context.flush({ strict: true });
-  assert.deepEqual(f.rows.get(key), original);
+  assert.deepEqual(f.rows.get(key).entries, [original.entries[0]]);
+  assert.ok(f.rows.get(key).generation > original.generation);
   assert.equal(
     f.data.get("second").schools[0].classes[0].lessons[0].kardaneshScores
       .student.midtermTheory,

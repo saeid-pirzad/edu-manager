@@ -16,12 +16,12 @@ l.policy!=null&&!isDataObject(l.policy)||l.courseInfo!=null&&!isDataObject(l.cou
 l[key])))fail();lessons.add(l.id);if(l.policy?.version!==void 0){if(!gradePolicy||![1,2].includes(l.policy.version))fail();gradePolicy.validate(l.policy);if(l.policy.
 method==="dual"!==(l.mode==="kardanesh"))fail()}if(l.assessments!==void 0){if(l.mode!=="kardanesh"||!isDataObject(l.assessments)||![1,2].includes(l.assessments.
 version))fail();const annual=l.assessments.version===2;if(annual&&(!Array.isArray(l.assessments.stages)||l.assessments.stages.length!==4))fail();for(const[index,
-stage]of(annual?[0,1,2,3]:["midterm","final"]).entries()){const r=annual?l.assessments.stages[stage]:l.assessments[stage];if(annual&&(r.assessmentId!=="assessme\
-nt-"+(index+1)||r.practicalWeight!==(l.policy?.dualConfigurable===true?l.policy.practicalWeight:70)))fail();if(!isDataObject(r)||!score(r.practical)||!score(r.theory)||
-l.policy?.subjectType!=="general"&&r.practical==null||r.theory==null||!score(r.final)||r.complete!==true||r.reason!==void 0&&!text(r.reason)||!score(r.threshold))
-fail();if(l.policy?.dualConfigurable===true){if(!gradePolicy||l.policy.method!=="dual")fail();gradePolicy.validate(l.policy)}const expected=l.policy?.dualConfigurable===
-true?gradePolicy.dual(l.policy,r.practical,r.theory):l.policy?.subjectType==="general"?{final:r.theory,passed:null}:weightedKardanesh(r.practical,r.theory);if(r.
-final!==expected.final||r.passed!==expected.passed)fail();if(r.threshold!=null&&r.threshold!==(l.policy?.subjectType==="general"?null:l.policy?.dualConfigurable===
+stage]of(annual?[0,1,2,3]:["midterm","final"]).entries()){const r=annual?l.assessments.stages[stage]:l.assessments[stage];if(!isDataObject(r))fail();if(annual&&
+(r.assessmentId!=="assessment-"+(index+1)||r.practicalWeight!==(l.policy?.dualConfigurable===true?l.policy.practicalWeight:70)))fail();if(!score(r.practical)||!score(
+r.theory)||l.policy?.subjectType!=="general"&&r.practical==null||r.theory==null||!score(r.final)||r.complete!==true||r.reason!==void 0&&!text(r.reason)||!score(
+r.threshold))fail();if(l.policy?.dualConfigurable===true){if(!gradePolicy||l.policy.method!=="dual")fail();gradePolicy.validate(l.policy)}const expected=l.policy?.
+dualConfigurable===true?gradePolicy.dual(l.policy,r.practical,r.theory):l.policy?.subjectType==="general"?{final:r.theory,passed:null}:weightedKardanesh(r.practical,
+r.theory);if(r.final!==expected.final||r.passed!==expected.passed)fail();if(r.threshold!=null&&r.threshold!==(l.policy?.subjectType==="general"?null:l.policy?.dualConfigurable===
 true?l.policy.passMin:14))fail()}if(annual){if(!academicGrades)fail();const expected=academicGrades.annual(l.assessments.stages,{general:l.policy?.subjectType===
 "general",threshold:l.policy?.dualConfigurable===true?l.policy.passMin:14});if(l.practical!==null||l.theory!==null||l.final!==expected.final||l.passed!==expected.
 passed)fail()}else if(l.practical!==l.assessments.final.practical||l.theory!==l.assessments.final.theory||l.final!==l.assessments.final.final||l.passed!==l.assessments.

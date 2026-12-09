@@ -535,7 +535,14 @@
             fail("جدول متن‌های اکسل معتبر نیست.");
           value = strings[Number(raw)];
         }
-        if (type === "b") value = raw === "1" ? "true" : "false";
+        if (type === "b") {
+          // Excel Boolean cells encode true/false as exactly 1/0. Unknown or
+          // missing values must not silently become a valid false answer.
+          if (raw !== "0" && raw !== "1")
+            error =
+              "مقدار صحیح / غلط سلول اکسل معتبر نیست؛ فقط ۰ یا ۱ مجاز است.";
+          value = raw === "1" ? "true" : raw === "0" ? "false" : raw;
+        }
         if (column >= 9 && !value && !nodes(cell, "f").length) continue;
         cells[column] = value.replace(/_x([0-9a-f]{4})_/gi, (_, hex) =>
           String.fromCharCode(parseInt(hex, 16)),

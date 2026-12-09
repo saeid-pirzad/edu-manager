@@ -10,6 +10,10 @@ const gradingResults = EduGradingResults({
   clone: (value) => clone(value),
   ownScoreRecord: (...args) => ownScoreRecord(...args),
   mergeAnnualClass: (...args) => EduAnnualModules.mergeClass(...args),
+  academicYear: {
+    range: (...args) => EduAcademicYear.range(...args),
+    validDate: (...args) => EduAcademicYear.validDate(...args),
+  },
 });
 
 function calcV24(c, l, sid, source = db) {

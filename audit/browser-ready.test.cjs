@@ -1,6 +1,8 @@
 "use strict";
 const { test } = require("node:test"),
   assert = require("node:assert/strict"),
+  fs = require("node:fs"),
+  path = require("node:path"),
   vm = require("node:vm"),
   reloadReady = require("./browser-ready.cjs");
 
@@ -62,6 +64,21 @@ test("browser reload fails explicitly when no fresh ready document arrives", asy
     /fresh, ready application context/,
   );
   assert.equal(f.calls.length, 4);
+});
+
+test("question-bank workflow uses complete shared readiness for every explicit reload", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "question-bank-browser.cjs"),
+    "utf8",
+  );
+  assert.match(
+    source,
+    /const reloadReady = require\("\.\/browser-ready\.cjs"\)/,
+  );
+  assert.equal((source.match(/await reloadReady\(/g) || []).length, 3);
+  assert.doesNotMatch(source, /cdp\("Page\.reload"/);
+  assert.doesNotMatch(source, /__qbBefore(?:Reload|Offline)/);
+  assert.match(source, /\{ ignoreCache: false \}/);
 });
 
 test("normal reload preserves the fresh-context guard without bypassing the service worker", async () => {

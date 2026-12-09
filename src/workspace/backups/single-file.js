@@ -56,15 +56,26 @@ async function singleFileRestoreHash(text) {
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 }
-async function assertRestoredSingleFileText(target, file, check = () => {}) {
-  if (!target.restoreSourceHash) return;
-  const text = await file.text();
+async function singleFileContentHash(file, check = () => {}) {
+  if (file.size && typeof file.text !== "function")
+    throw Error("خواندن محتوای فایل انتخابی ممکن نیست؛ فایل تغییر نکرد.");
+  const text = file.size ? await file.text() : "";
   check();
   const hash = await singleFileRestoreHash(text);
   check();
-  if (hash !== target.restoreSourceHash)
+  return hash;
+}
+async function assertSingleFileText(
+  target,
+  file,
+  expectedHash,
+  check = () => {},
+) {
+  if ((await singleFileContentHash(file, check)) !== expectedHash)
     throw Error(
-      "فایل بازیابی‌شده بیرون از برنامه تغییر کرده است؛ فایل نوشته نشد. دوباره آن را بازیابی یا فایل دیگری برای ذخیره انتخاب کنید.",
+      target.restoreSourceHash
+        ? "فایل بازیابی‌شده بیرون از برنامه تغییر کرده است؛ فایل نوشته نشد. دوباره آن را بازیابی یا فایل دیگری برای ذخیره انتخاب کنید."
+        : "محتوای فایل بیرون از برنامه تغییر کرده است؛ فایل نوشته نشد. برای ادامه، آن را دوباره انتخاب کنید یا از فایل تغییرکرده بازیابی کنید.",
     );
 }
 async function continueRestoredSingleFile(target, permission) {
@@ -457,6 +468,9 @@ async function chooseSingleFile() {
     context.assertCurrent();
     await assertSingleFileDestination(file);
     context.assertCurrent();
+    const contentHash = await singleFileContentHash(file, () =>
+      context.assertCurrent(),
+    );
     if (
       file.size &&
       !confirm(
@@ -483,6 +497,7 @@ async function chooseSingleFile() {
         modified: file.lastModified,
         size: file.size,
         savedAt: "",
+        contentHash,
       };
     pauseSingleFile();
     singleFile = target;
@@ -576,7 +591,26 @@ async function resumeSingleFile({ isCurrent = () => true } = {}) {
     context.assertCurrent();
     const stored = await readRecord("drafts", singleFileKey);
     context.assertCurrent();
-    const acknowledged = !!(target.suspension || stored?.suspension);
+    let approvedDestination;
+    if (!target.contentHash && !target.restoreSourceHash) {
+      // Old connections have no trustworthy byte fingerprint. An explicit,
+      // file-named replacement approval may establish one for this operation,
+      // but never persist it before a verified successful write.
+      const file = await target.handle.getFile();
+      context.assertCurrent();
+      await assertSingleFileDestination(file);
+      context.assertCurrent();
+      approvedDestination = {
+        modified: file.lastModified,
+        size: file.size,
+        hash: await singleFileContentHash(file, () => context.assertCurrent()),
+      };
+    }
+    const acknowledged = !!(
+      target.suspension ||
+      stored?.suspension ||
+      approvedDestination
+    );
     if (
       acknowledged &&
       target.suspension !== "restore-source" &&
@@ -592,6 +626,7 @@ async function resumeSingleFile({ isCurrent = () => true } = {}) {
     const saved = await syncSingleFile({
       acknowledged: acknowledged && target.suspension !== "restore-source",
       resumeRestored: target.suspension === "restore-source",
+      approvedDestination,
       guard: () => context.assertCurrent(),
     });
     context.assertCurrent();
@@ -654,6 +689,7 @@ function syncSingleFile({
   force = true,
   acknowledged = false,
   resumeRestored = false,
+  approvedDestination,
   guard,
 } = {}) {
   if (singleFileWriting) return singleFileWriting;
@@ -666,7 +702,15 @@ function syncSingleFile({
     connectionRetired
   )
     return Promise.resolve(false);
-  const target = singleFile;
+  const target = singleFile,
+    sourceConnection = connection,
+    sourceInstallation =
+      typeof installationToken === "undefined" ? "" : installationToken;
+  const confirmedHash = target.contentHash || target.restoreSourceHash,
+    approved = acknowledged ? approvedDestination : null,
+    expectedHash = confirmedHash || approved?.hash,
+    expectedModified = confirmedHash ? target.modified : approved?.modified,
+    expectedSize = confirmedHash ? target.size : approved?.size;
   const currentTarget = async () => {
     guard?.();
     const current = await singleFileCurrent(target, {
@@ -693,6 +737,10 @@ function syncSingleFile({
     try {
       if (!(await currentTarget())) return false;
       assertClassroomFileName(target.handle.name);
+      if (!expectedHash)
+        throw Error(
+          "اتصال قدیمی فایل هنوز اثرانگشت تأییدشده ندارد؛ برای بررسی و تأیید جایگزینی «ذخیره اکنون» را بزنید یا فایل را دوباره انتخاب کنید. فایل تغییر نکرد.",
+        );
       if (!force) {
         const signature = await readBackupSourceSignature();
         if (
@@ -703,15 +751,34 @@ function syncSingleFile({
           if (typeof current.name === "string")
             assertClassroomFileName(current.name);
           if (
-            current.lastModified !== target.modified ||
-            current.size !== target.size
+            current.lastModified !== expectedModified ||
+            current.size !== expectedSize
           )
             throw Error(
               "فایل بیرون از برنامه تغییر کرده است؛ برای ادامه، فایل را دوباره انتخاب کنید.",
             );
-          if (target.restoreSourceHash)
-            await assertRestoredSingleFileText(target, current, guard);
-          return currentTarget();
+          if (!(await currentTarget())) return false;
+          const finalFile = await target.handle.getFile();
+          guard?.();
+          assertClassroomFileName(target.handle.name);
+          if (
+            finalFile.lastModified !== current.lastModified ||
+            finalFile.size !== current.size
+          )
+            throw Error("فایل هنگام بررسی اتصال تغییر کرد؛ ذخیره تأیید نشد.");
+          await assertSingleFileText(target, finalFile, expectedHash, guard);
+          return (
+            singleFile === target &&
+            connection === sourceConnection &&
+            (typeof installationToken === "undefined"
+              ? ""
+              : installationToken) === sourceInstallation &&
+            ready &&
+            !periodLoading &&
+            !blocked &&
+            !resetBusy &&
+            !connectionRetired
+          );
         }
       }
       singleFileStatus("در حال ذخیره فایل: " + target.handle.name);
@@ -725,6 +792,8 @@ function syncSingleFile({
       guard?.();
       validateFullBackup(snapshot);
       const json = JSON.stringify(snapshot);
+      const contentHash = await singleFileRestoreHash(json);
+      guard?.();
       if (
         !ready ||
         blocked ||
@@ -737,10 +806,11 @@ function syncSingleFile({
       const file = await target.handle.getFile();
       guard?.();
       if (typeof file.name === "string") assertClassroomFileName(file.name);
-      if (file.lastModified !== target.modified || file.size !== target.size)
+      if (file.lastModified !== expectedModified || file.size !== expectedSize)
         throw Error(
           "فایل بیرون از این اتصال تغییر کرده؛ برای جلوگیری از بازنویسی، دوباره آن را انتخاب کنید.",
         );
+      await assertSingleFileText(target, file, expectedHash, guard);
       const previous = await assertSingleFileDestination(file);
       guard?.();
       let previousBaseline = target.contentBaseline;
@@ -777,19 +847,16 @@ function syncSingleFile({
           "فایل هنگام بررسی اتصال، بیرون از برنامه تغییر کرد؛ برای جلوگیری از بازنویسی، دوباره آن را انتخاب کنید.",
         );
       // The final re-read is after every asynchronous connection check.
-      if (target.restoreSourceHash) {
-        await assertRestoredSingleFileText(target, current, guard);
-        if (!(await currentTarget())) return false;
-        const finalFile = await target.handle.getFile();
-        guard?.();
-        assertClassroomFileName(target.handle.name);
-        if (
-          finalFile.lastModified !== current.lastModified ||
-          finalFile.size !== current.size
-        )
-          throw Error("فایل هنگام آماده‌سازی ذخیره تغییر کرد؛ نوشته نشد.");
-        await assertRestoredSingleFileText(target, finalFile, guard);
-      }
+      if (!(await currentTarget())) return false;
+      const finalFile = await target.handle.getFile();
+      guard?.();
+      assertClassroomFileName(target.handle.name);
+      if (
+        finalFile.lastModified !== current.lastModified ||
+        finalFile.size !== current.size
+      )
+        throw Error("فایل هنگام آماده‌سازی ذخیره تغییر کرد؛ نوشته نشد.");
+      await assertSingleFileText(target, finalFile, expectedHash, guard);
       stream = await target.handle.createWritable();
       guard?.();
       await stream.write(json);
@@ -813,9 +880,8 @@ function syncSingleFile({
           "محتوای فایل پس از نوشتن با پشتیبان کامل مطابقت ندارد؛ ذخیره تأیید نشد. پشتیبان دستی بگیرید.",
         );
       guard?.();
-      if (target.restoreSourceHash)
-        target.restoreSourceHash = await singleFileRestoreHash(json);
-      guard?.();
+      target.contentHash = contentHash;
+      if (target.restoreSourceHash) target.restoreSourceHash = contentHash;
       target.modified = saved.lastModified;
       target.size = saved.size;
       target.savedAt = snapshot.exportedAt;
@@ -860,7 +926,8 @@ function syncSingleFile({
       return failSingleFile(error);
     }
   };
-  // Serialize tabs on this origin; timestamp checks reject stale/external writers.
+  // Serialize tabs on this origin; metadata and byte fingerprints reject
+  // stale/external writers before opening their replacement streams.
   singleFileWriting = Promise.resolve()
     .then(() =>
       navigator.locks

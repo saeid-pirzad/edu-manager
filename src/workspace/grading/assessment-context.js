@@ -153,22 +153,75 @@ const assessmentContext = (() => {
         context.installation
     );
   }
-  function persist(context) {
+  function ownerVersions(rows, owner) {
+    return JSON.stringify(
+      [...rows]
+        .filter(([key]) => EduGradeDrafts.ownerKey(key) === owner)
+        .sort(([a], [b]) => a.localeCompare(b)),
+    );
+  }
+  function localSourceVersions(context) {
+    const prefix = "Edu24.drafts." + context.period.id + ".",
+      rows = new Map();
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith(prefix) && key.split(".")[3]?.includes("-assessment"))
+        rows.set(key, localStorage.getItem(key));
+    return rows;
+  }
+  function sameDraftIntent(a, b) {
+    if (
+      !a ||
+      !b ||
+      a.kind !== b.kind ||
+      a.classId !== b.classId ||
+      a.lid !== b.lid ||
+      entryKey(a) !== entryKey(b)
+    )
+      return false;
+    if (a.remove || b.remove) return a.remove === true && b.remove === true;
+    if (a.value === b.value) return true;
+    const left = parseGrade(a.value),
+      right = parseGrade(b.value);
+    return left.ok && right.ok && left.value === right.value;
+  }
+  function persist(context, { discardEntries } = {}) {
     if (!sameInstallation(context)) return Promise.resolve();
+    const generation = context.generation + 1;
+    if (!Number.isSafeInteger(generation)) {
+      const error = Error(
+        "نسخهٔ پیش‌نویس از محدودهٔ معتبر خارج شده است؛ ورودی‌های محفوظ را بررسی کنید.",
+      );
+      context.persistenceError = error.message;
+      draftRecoveryFailed = true;
+      setStatus(error.message, "error");
+      const operation = Promise.reject(error);
+      operation.catch(() => {});
+      return operation;
+    }
+    context.generation = generation;
     const entry = {
       key: storageKey(context),
       workspace: context.period.id,
       owner: owner(context),
-      generation: ++context.generation,
-      entries: clone([...context.entries.values()]),
+      generation,
+      entries: discardEntries ? [] : clone([...context.entries.values()]),
       updatedAt: new Date().toISOString(),
     };
-    let localFailure = false;
+    let localFailure = false,
+      previousLocal = null;
     try {
-      localStorage.setItem(entry.key, JSON.stringify(entry));
-    } catch {
-      localFailure = true;
+      previousLocal = localStorage.getItem(entry.key);
+    } catch {}
+    if (!discardEntries) {
+      try {
+        localStorage.setItem(entry.key, JSON.stringify(entry));
+      } catch {
+        localFailure = true;
+      }
     }
+    const sourceChanges = discardEntries
+      ? recoveredSourceChanges(context, discardEntries, { strict: true })
+      : null;
     const targetConnection = context.connection;
     draftWritesPending++;
     const operation = draftWriter
@@ -189,7 +242,14 @@ const assessmentContext = (() => {
                 ? "@installation-reset"
                 : RESET_RECORD_KEY,
             );
-        let persistenceFailure;
+        let persistenceFailure,
+          written = false;
+        const abort = (error) => {
+          persistenceFailure = error;
+          try {
+            tx.abort();
+          } catch {}
+        };
         epoch.onsuccess = () => {
           if (
             (epoch.result?.value?.token || "") !== context.installation ||
@@ -212,11 +272,27 @@ const assessmentContext = (() => {
           }
           const request = store.get(entry.key);
           request.onsuccess = () => {
-            if (
-              !request.result ||
-              request.result.generation <= entry.generation
-            )
-              store.put(entry);
+            try {
+              if (
+                discardEntries &&
+                (context.generation !== entry.generation ||
+                  (request.result &&
+                    request.result.generation > entry.generation))
+              )
+                throw Error(
+                  "پیش‌نویس هنگام کنارگذاشتن تغییر کرد؛ ورودی تازه محفوظ ماند.",
+                );
+              if (
+                !request.result ||
+                request.result.generation <= entry.generation
+              ) {
+                store.put(entry);
+                written = true;
+                sourceChanges?.queue?.({ transaction: tx, abort });
+              }
+            } catch (error) {
+              abort(error);
+            }
           };
         };
         try {
@@ -224,9 +300,17 @@ const assessmentContext = (() => {
         } catch (error) {
           throw persistenceFailure || error;
         }
+        if (discardEntries && written && sameInstallation(context)) {
+          sourceChanges.publish();
+          try {
+            if (localStorage.getItem(entry.key) === previousLocal)
+              localStorage.setItem(entry.key, JSON.stringify(entry));
+          } catch {}
+        }
         context.persistenceError = "";
         if (localFailure && entry.entries.length)
           setStatus("پیش‌نویس این مرحله در بانک داخلی محفوظ است.", "pending");
+        return written;
       })
       .catch((error) => {
         context.persistenceError = error.message;
@@ -247,6 +331,7 @@ const assessmentContext = (() => {
   async function recover(context) {
     const prefix = "Edu24.drafts." + context.period.id + ".",
       rows = new Map(),
+      localVersions = new Map(),
       add = (row, expectedKey) => {
         if (expectedKey && row?.key !== expectedKey)
           throw Object.assign(
@@ -294,6 +379,7 @@ const assessmentContext = (() => {
       } catch {
         continue;
       }
+      localVersions.set(key, json);
       let row;
       try {
         row = JSON.parse(json);
@@ -315,7 +401,25 @@ const assessmentContext = (() => {
     await done;
     check(context);
     for (const row of saved) add(row);
-    const candidates = [...rows.values()].sort(
+    const owners = new Map();
+    for (const row of rows.values()) {
+      const owner = EduGradeDrafts.ownerKey(row.key);
+      if (!owner)
+        throw Object.assign(Error("کلید پیش‌نویس مرحله معتبر نیست."), {
+          code: "GRADE_DRAFT_INVALID",
+        });
+      const previous = owners.get(owner);
+      if (
+        !previous ||
+        row.generation > previous.generation ||
+        (row.generation === previous.generation &&
+          row.updatedAt > previous.updatedAt)
+      )
+        owners.set(owner, row);
+    }
+    // An empty newest generation acknowledges its own writer only. A second
+    // tab finishing a different cell cannot discard this tab's raw inputs.
+    const candidates = [...owners.values()].sort(
       (a, b) =>
         b.generation - a.generation ||
         String(b.updatedAt).localeCompare(String(a.updatedAt)),
@@ -338,21 +442,8 @@ const assessmentContext = (() => {
               stageField(context, item?.field),
           ),
       ),
-      empty = relevant
-        .filter((row) => !row.entries.length)
-        .sort(
-          (a, b) =>
-            String(b.updatedAt).localeCompare(String(a.updatedAt)) ||
-            b.generation - a.generation,
-        )[0],
       latest = new Map();
     for (const row of relevant) {
-      if (
-        empty &&
-        String(row.updatedAt) <= String(empty.updatedAt) &&
-        row.generation <= empty.generation
-      )
-        continue;
       EduGradeDrafts.assertEntries(row.entries);
       for (const original of row.entries) {
         if (
@@ -385,6 +476,27 @@ const assessmentContext = (() => {
       }
       context.entries.set(entryKey(item), item);
     }
+    const persistedVersions = new Map(
+      saved.map((row) => [row.key, JSON.stringify(row)]),
+    );
+    context.recoveredSources = relevant
+      .filter((row) => row.entries.length)
+      .map((row) => {
+        const owner = EduGradeDrafts.ownerKey(row.key);
+        return {
+          row: clone(row),
+          owner,
+          persistedVersions: new Map(persistedVersions),
+          localVersions: new Map(localVersions),
+          persistedOwner: ownerVersions(persistedVersions, owner),
+          localOwner: ownerVersions(localVersions, owner),
+          acknowledged: clone(
+            row.entries.filter((item) =>
+              sameDraftIntent(item, latest.get(entryKey(item))?.original),
+            ),
+          ),
+        };
+      });
   }
   async function select(kind, stage, identity) {
     const annual =
@@ -623,6 +735,98 @@ const assessmentContext = (() => {
     persist(context);
     flush().catch(() => {});
   }
+  function recoveredSourceChanges(context, entries, { strict = false } = {}) {
+    const keys = new Set(entries.map(([key]) => key)),
+      ownsEntry = (source, item) =>
+        item.kind === "k" &&
+        item.classId === context.classroom.id &&
+        item.lid === context.lesson.id &&
+        stageField(context, item.field) &&
+        keys.has(entryKey(item)) &&
+        source.acknowledged.some((original) => sameDraftIntent(original, item)),
+      sources = (context.recoveredSources || []).filter(
+        (source) =>
+          source.row.key !== storageKey(context) &&
+          source.row.entries.some((item) => ownsEntry(source, item)),
+      ),
+      consumed = [];
+    return {
+      queue: sources.length
+        ? ({ transaction, abort }) => {
+            const store = transaction.objectStore("drafts"),
+              request = store.index("workspace").getAll(context.period.id);
+            request.onsuccess = () => {
+              try {
+                const persisted = new Map(
+                  request.result.map((row) => [row.key, JSON.stringify(row)]),
+                );
+                let local;
+                try {
+                  local = localSourceVersions(context);
+                } catch (error) {
+                  if (strict) abort(error);
+                  return;
+                }
+                for (const source of sources) {
+                  // A new document key is a new owner head too; checking only
+                  // the old row could otherwise hide that newer raw input.
+                  if (
+                    ownerVersions(persisted, source.owner) !==
+                      source.persistedOwner ||
+                    ownerVersions(local, source.owner) !== source.localOwner
+                  )
+                    continue;
+                  const next = {
+                    ...clone(source.row),
+                    workspace: context.period.id,
+                    generation: source.row.generation + 1,
+                    updatedAt: new Date().toISOString(),
+                    entries: source.row.entries.filter(
+                      (item) => !ownsEntry(source, item),
+                    ),
+                  };
+                  if (!Number.isSafeInteger(next.generation))
+                    throw Error(
+                      "نسخهٔ پیش‌نویس از محدودهٔ معتبر خارج شده است.",
+                    );
+                  store.put(next);
+                  consumed.push({ source, next });
+                }
+              } catch (error) {
+                abort(error);
+              }
+            };
+          }
+        : undefined,
+      publish() {
+        if (!sameInstallation(context)) return;
+        for (const { source, next } of consumed) {
+          // IndexedDB's newer row already protects a stale local copy. Updating
+          // that copy is best-effort and must not overwrite subsequent input.
+          try {
+            if (
+              ownerVersions(localSourceVersions(context), source.owner) ===
+              source.localOwner
+            ) {
+              const json = JSON.stringify(next);
+              localStorage.setItem(next.key, json);
+              source.localVersions.set(next.key, json);
+              source.localOwner = ownerVersions(
+                source.localVersions,
+                source.owner,
+              );
+            }
+          } catch {}
+          source.row = clone(next);
+          source.persistedVersions.set(next.key, JSON.stringify(next));
+          source.persistedOwner = ownerVersions(
+            source.persistedVersions,
+            source.owner,
+          );
+        }
+      },
+    };
+  }
   async function commit(context, entries) {
     check(context, { write: true });
     const snapshot = await readAssessmentSnapshot(
@@ -695,8 +899,10 @@ const assessmentContext = (() => {
       ]),
       plan = EduRecordCommitPlan.create(records, snapshot.records),
       annualChanged = [],
-      directorySourceUpdates = [];
-    if (!plan.changed.length && !plan.removed.length) return snapshot;
+      directorySourceUpdates = [],
+      draftChanges = recoveredSourceChanges(context, entries);
+    if (!plan.changed.length && !plan.removed.length && !draftChanges.queue)
+      return snapshot;
     const next = await EduRecordTransaction.commit({
       connection: context.connection,
       expectedInstallation: context.installation,
@@ -719,7 +925,9 @@ const assessmentContext = (() => {
       decodeRecords: decodeWorkspaceRecords,
       historicalRoster,
       directorySourceUpdates,
+      queueDraftChanges: draftChanges.queue,
     });
+    draftChanges.publish();
     const active =
       sameInstallation(context) &&
       connection === context.connection &&
@@ -877,8 +1085,20 @@ const assessmentContext = (() => {
     const context = selected;
     clearTimeout(context.timer);
     if (discard) {
-      context.entries.clear();
-      await persist(context);
+      const entries = [...context.entries];
+      if (!(await persist(context, { discardEntries: entries })))
+        throw Error("کنارگذاشتن پیش‌نویس کامل نشد؛ ورودی‌ها محفوظ‌اند.");
+      if (selected !== context || !sameInstallation(context))
+        throw Object.assign(
+          Error("زمینهٔ مرحله تغییر کرد؛ ورودی‌های جدید دست‌نخورده ماندند."),
+          { code: "ASSESSMENT_CONTEXT_CHANGED" },
+        );
+      for (const [key, item] of entries)
+        if (context.entries.get(key) === item) context.entries.delete(key);
+      if (context.entries.size)
+        throw Error(
+          "ورودی تازه‌ای ثبت شده است؛ پیش‌نویس باقی‌مانده را بررسی کنید.",
+        );
     }
     selected = null;
     selectionGeneration++;

@@ -521,36 +521,36 @@ scrollIntoView({block:"nearest",behavior:"auto"})}});document.addEventListener("
 document.addEventListener("click",event=>{const button=event.target.closest?.("button[data-clear-grade]");if(!button||button.matches(":disabled")||button.closest(
 "[inert]"))return;const input=button.previousElementSibling;if(isEditableGrade(input))clearGrade(input)})}const gradingResults=EduGradingResults({getData:()=>db,
 legacyCalc:(...args)=>old.calcStudentLesson(...args),policy:EduPolicy,grades:EduReportGrades,weightedKardanesh:(...args)=>weightedKardanesh(...args),knownStudents:(...args)=>knownStudents(
-...args),clone:value=>clone(value),ownScoreRecord:(...args)=>ownScoreRecord(...args),mergeAnnualClass:(...args)=>EduAnnualModules.mergeClass(...args)});function calcV24(c,l,sid,source=db){
-return gradingResults.calcV24(c,l,sid,source)}function assessmentWeights(lesson){return gradingResults.assessmentWeights(lesson)}function assessmentResult(lesson,sid,stage="\
-final"){return gradingResults.assessmentResult(lesson,sid,stage)}function assertCompatibleTermLessons(reference,candidate){return gradingResults.assertCompatibleTermLessons(
-reference,candidate)}function assertAnnualLessonCompatibility(parts,schoolId,classId=""){return gradingResults.assertAnnualLessonCompatibility(parts,schoolId,classId)}
-function annualGradeRows(parts,schoolId,classId,studentId=""){return gradingResults.annualGradeRows(parts,schoolId,classId,studentId)}function annualModularLesson(parts,schoolId,classId,lesson,sid){
-return gradingResults.annualModularLesson(parts,schoolId,classId,lesson,sid)}function annualModularUnitRows(parts,schoolId,classId,lessonId,sid){return gradingResults.
-annualModularUnitRows(parts,schoolId,classId,lessonId,sid)}function annualTechnicalRows(parts,schoolId,classId,studentId=""){return gradingResults.annualTechnicalRows(
-parts,schoolId,classId,studentId)}const assessmentTermRequests=new Map;async function ensureAcademicAssessmentTerm(kind){if(!["first","second"].includes(kind))throw Error(
-"مرحلهٔ سال تحصیلی معتبر نیست.");assertWorkspaceReadable();const year=workspace.year,key=year+"|"+kind;if(assessmentTermRequests.has(key))
-return assessmentTermRequests.get(key);const operation=(async()=>{const origin=captureWorkspaceContext(),database=connection;await writer.catch(()=>{});assertWorkspaceContext(
-origin);const rows=await allFrom("catalog");assertWorkspaceContext(origin);if(connection!==database)throw Error("اتصال سال تحصیلی تغییر کرده است.");
-const matches=rows.filter(row=>row.year===year&&(row.termKind||academicTermKind(row.term))===kind);if(matches.length>1)throw Error("اطلاعات قدیمی این سال چند نس\
-خه از مرحلهٔ انتخاب‌شده دارد؛ ابتدا فایل معتبر را بازیابی کنید.");if(matches.length)return matches[0];const family=rows.
-filter(row=>row.year===year);if(!["first","second"].includes(workspace.termKind||academicTermKind(workspace.term))||family.some(row=>!["first","second"].includes(
-row.termKind||academicTermKind(row.term))))throw Error("ترم اطلاعات قدیمی این سال مشخص نیست؛ پیش از ایجاد مرحله، فایل معتبر را بازیابی کنید.");
-const source=await readWorkspaceSnapshot(origin.id);assertWorkspaceContext(origin);if(source.period.revision!==origin.revision||source.period.year!==year||connection!==
-database)throw Error("اطلاعات سال هنگام آماده‌سازی مرحله تغییر کرد؛ دوباره انتخاب کنید.");const data=clone(
-source.data);data.sessions=[];data.notHeldSessions=[];data.migrationWarnings=[];data.settings.academicTerm=kind==="first"?"اول":"دوم";for(const school of data.
-schools)for(const classroom of school.classes)for(const lesson of classroom.lessons){lesson.kardaneshScores={};for(const pod of lesson.poudmans||[]){if(lesson.gradingPolicy?.
-method!=="modular")pod.podScores={};for(const unit of pod.units||[]){unit.unitScores={};if(unit.competencyScores!==void 0&&!EduPolicy.unitBased(lesson.gradingPolicy))
-unit.competencyScores={}}}}const created=await installWorkspace(normalizeDB(data),{year,term:data.settings.academicTerm,assessmentSource:{id:origin.id,revision:origin.
-revision,year}});broadcast({workspace:created.id,revision:created.revision,annualAssessment:true});return created})();assessmentTermRequests.set(key,operation);
-try{return await operation}finally{if(assessmentTermRequests.get(key)===operation)assessmentTermRequests.delete(key)}}const assessmentContext=(()=>{let selected=null,
-selectionGeneration=0,flushingAssessment=null;const fields=new Set(["practical","theory","midtermPractical","midtermTheory"]);const scopeSuffix=context=>"-asses\
-sment-"+context.classroom.id.length+"_"+context.classroom.id+"-"+context.lesson.id.length+"_"+context.lesson.id+"-"+context.stage;const stageField=(context,field)=>{
-const annual=globalThis.EduAcademicYearModel?.gradeField(field);if(context.period.scope==="academic-year")return annual?.slot===context.stage&&!(annual.field===
-"practical"&&context.lesson.gradingPolicy?.subjectType==="general");return fields.has(field)&&field.startsWith("midterm")===(context.stage==="midterm")&&!(context.
-lesson.gradingPolicy?.subjectType==="general"&&["practical","midtermPractical"].includes(field))};const owner=context=>context.owner;const storageKey=context=>"\
-Edu24.drafts."+context.period.id+"."+owner(context);const entryKey=item=>item.sid+"|"+item.field;const getClass=(data,schoolId,classId)=>data.schools.find(school=>school.
-id===schoolId)?.classes.find(classroom=>classroom.id===classId);function check(context,{write=false}={}){assertWorkspaceReadable();if((typeof installationToken===
+...args),clone:value=>clone(value),ownScoreRecord:(...args)=>ownScoreRecord(...args),mergeAnnualClass:(...args)=>EduAnnualModules.mergeClass(...args),academicYear:{
+range:(...args)=>EduAcademicYear.range(...args),validDate:(...args)=>EduAcademicYear.validDate(...args)}});function calcV24(c,l,sid,source=db){return gradingResults.
+calcV24(c,l,sid,source)}function assessmentWeights(lesson){return gradingResults.assessmentWeights(lesson)}function assessmentResult(lesson,sid,stage="final"){return gradingResults.
+assessmentResult(lesson,sid,stage)}function assertCompatibleTermLessons(reference,candidate){return gradingResults.assertCompatibleTermLessons(reference,candidate)}
+function assertAnnualLessonCompatibility(parts,schoolId,classId=""){return gradingResults.assertAnnualLessonCompatibility(parts,schoolId,classId)}function annualGradeRows(parts,schoolId,classId,studentId=""){
+return gradingResults.annualGradeRows(parts,schoolId,classId,studentId)}function annualModularLesson(parts,schoolId,classId,lesson,sid){return gradingResults.annualModularLesson(
+parts,schoolId,classId,lesson,sid)}function annualModularUnitRows(parts,schoolId,classId,lessonId,sid){return gradingResults.annualModularUnitRows(parts,schoolId,
+classId,lessonId,sid)}function annualTechnicalRows(parts,schoolId,classId,studentId=""){return gradingResults.annualTechnicalRows(parts,schoolId,classId,studentId)}
+const assessmentTermRequests=new Map;async function ensureAcademicAssessmentTerm(kind){if(!["first","second"].includes(kind))throw Error("مرحلهٔ سال تحصیلی معتب\
+ر نیست.");assertWorkspaceReadable();const year=workspace.year,key=year+"|"+kind;if(assessmentTermRequests.has(key))return assessmentTermRequests.get(key);const operation=(async()=>{
+const origin=captureWorkspaceContext(),database=connection;await writer.catch(()=>{});assertWorkspaceContext(origin);const rows=await allFrom("catalog");assertWorkspaceContext(
+origin);if(connection!==database)throw Error("اتصال سال تحصیلی تغییر کرده است.");const matches=rows.filter(row=>row.year===year&&(row.
+termKind||academicTermKind(row.term))===kind);if(matches.length>1)throw Error("اطلاعات قدیمی این سال چند نسخه از مرحلهٔ انتخاب‌شده دارد؛ ابتدا فایل معتبر را باز\
+یابی کنید.");if(matches.length)return matches[0];const family=rows.filter(row=>row.year===year);if(!["first","second"].includes(workspace.termKind||academicTermKind(
+workspace.term))||family.some(row=>!["first","second"].includes(row.termKind||academicTermKind(row.term))))throw Error("ترم اطلاعات قدیمی این سال مشخص نیست؛ پیش\
+ از ایجاد مرحله، فایل معتبر را بازیابی کنید.");const source=await readWorkspaceSnapshot(origin.id);assertWorkspaceContext(origin);
+if(source.period.revision!==origin.revision||source.period.year!==year||connection!==database)throw Error("اطلاعات سال هنگام آماده‌سازی مرحله تغییر کرد؛ دوباره \
+انتخاب کنید.");const data=clone(source.data);data.sessions=[];data.notHeldSessions=[];data.migrationWarnings=[];data.settings.academicTerm=kind==="fir\
+st"?"اول":"دوم";for(const school of data.schools)for(const classroom of school.classes)for(const lesson of classroom.lessons){lesson.kardaneshScores={};for(const pod of lesson.
+poudmans||[]){if(lesson.gradingPolicy?.method!=="modular")pod.podScores={};for(const unit of pod.units||[]){unit.unitScores={};if(unit.competencyScores!==void 0&&
+!EduPolicy.unitBased(lesson.gradingPolicy))unit.competencyScores={}}}}const created=await installWorkspace(normalizeDB(data),{year,term:data.settings.academicTerm,
+assessmentSource:{id:origin.id,revision:origin.revision,year}});broadcast({workspace:created.id,revision:created.revision,annualAssessment:true});return created})();
+assessmentTermRequests.set(key,operation);try{return await operation}finally{if(assessmentTermRequests.get(key)===operation)assessmentTermRequests.delete(key)}}
+const assessmentContext=(()=>{let selected=null,selectionGeneration=0,flushingAssessment=null;const fields=new Set(["practical","theory","midtermPractical","mid\
+termTheory"]);const scopeSuffix=context=>"-assessment-"+context.classroom.id.length+"_"+context.classroom.id+"-"+context.lesson.id.length+"_"+context.lesson.id+
+"-"+context.stage;const stageField=(context,field)=>{const annual=globalThis.EduAcademicYearModel?.gradeField(field);if(context.period.scope==="academic-year")return annual?.
+slot===context.stage&&!(annual.field==="practical"&&context.lesson.gradingPolicy?.subjectType==="general");return fields.has(field)&&field.startsWith("midterm")===
+(context.stage==="midterm")&&!(context.lesson.gradingPolicy?.subjectType==="general"&&["practical","midtermPractical"].includes(field))};const owner=context=>context.
+owner;const storageKey=context=>"Edu24.drafts."+context.period.id+"."+owner(context);const entryKey=item=>item.sid+"|"+item.field;const getClass=(data,schoolId,classId)=>data.
+schools.find(school=>school.id===schoolId)?.classes.find(classroom=>classroom.id===classId);function check(context,{write=false}={}){assertWorkspaceReadable();if((typeof installationToken===
 "undefined"?"":installationToken)!==context.installation)throw Object.assign(Error("اطلاعات در پنجرهٔ دیگری جایگزین شده است؛ صفحه را دوباره باز کنید."),
 {code:"INSTALLATION_CHANGED"});if(selected!==context||connection!==context.connection||workspace.id!==context.origin.id||workspace.year!==context.origin.year||workspace.
 id===context.period.id&&workspace.revision!==context.origin.revision||periodLoading||resetBusy||connectionRetired)throw Error("صفحه یا اطلاعات سال تغییر کرده اس\
@@ -568,65 +568,81 @@ const context=selected;if(!context||input2.dataset.assessmentContext!==context.t
 field:input2.dataset.field}));input2.setAttribute("aria-invalid",item?.error?"true":"false");const note=input2.parentElement?.querySelector(".grade-note");if(note){
 const filled=input2.value.trim()!=="";note.textContent=item?item.error||"در انتظار ذخیره":filled?"ذخیره شد":"";note.dataset.state=item?item.
 error?"error":"pending":filled?"saved":"idle"}}function sameInstallation(context){return!context.abandoned&&!resetBusy&&!connectionRetired&&connection===context.
-connection&&(typeof installationToken==="undefined"?"":installationToken)===context.installation}function persist(context){if(!sameInstallation(context))return Promise.
-resolve();const entry={key:storageKey(context),workspace:context.period.id,owner:owner(context),generation:++context.generation,entries:clone([...context.entries.
-values()]),updatedAt:new Date().toISOString()};let localFailure=false;try{localStorage.setItem(entry.key,JSON.stringify(entry))}catch{localFailure=true}const targetConnection=context.
-connection;draftWritesPending++;const operation=draftWriter.catch(()=>{}).then(async()=>{if(!sameInstallation(context)||connection!==targetConnection)return;const tx=targetConnection.
-transaction(["records","drafts"],"readwrite"),done=transactionDone(tx),store=tx.objectStore("drafts"),epoch=tx.objectStore("records").get(typeof RESET_RECORD_KEY===
-"undefined"?"@installation-reset":RESET_RECORD_KEY);let persistenceFailure;epoch.onsuccess=()=>{if((epoch.result?.value?.token||"")!==context.installation||!sameInstallation(
-context)){persistenceFailure=Object.assign(Error("اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پیش‌نویس قدیمی ثبت نشد."),
+connection&&(typeof installationToken==="undefined"?"":installationToken)===context.installation}function ownerVersions(rows,owner2){return JSON.stringify([...rows].
+filter(([key])=>EduGradeDrafts.ownerKey(key)===owner2).sort(([a],[b])=>a.localeCompare(b)))}function localSourceVersions(context){const prefix="Edu24.drafts."+context.
+period.id+".",rows=new Map;for(const key of Object.keys(localStorage))if(key.startsWith(prefix)&&key.split(".")[3]?.includes("-assessment"))rows.set(key,localStorage.
+getItem(key));return rows}function sameDraftIntent(a,b){if(!a||!b||a.kind!==b.kind||a.classId!==b.classId||a.lid!==b.lid||entryKey(a)!==entryKey(b))return false;
+if(a.remove||b.remove)return a.remove===true&&b.remove===true;if(a.value===b.value)return true;const left=parseGrade(a.value),right=parseGrade(b.value);return left.
+ok&&right.ok&&left.value===right.value}function persist(context,{discardEntries}={}){if(!sameInstallation(context))return Promise.resolve();const generation=context.
+generation+1;if(!Number.isSafeInteger(generation)){const error=Error("نسخهٔ پیش‌نویس از محدودهٔ معتبر خارج شده است؛ ورودی‌های محفوظ را بررسی کنید.");
+context.persistenceError=error.message;draftRecoveryFailed=true;setStatus(error.message,"error");const operation2=Promise.reject(error);operation2.catch(()=>{});
+return operation2}context.generation=generation;const entry={key:storageKey(context),workspace:context.period.id,owner:owner(context),generation,entries:discardEntries?
+[]:clone([...context.entries.values()]),updatedAt:new Date().toISOString()};let localFailure=false,previousLocal=null;try{previousLocal=localStorage.getItem(entry.
+key)}catch{}if(!discardEntries){try{localStorage.setItem(entry.key,JSON.stringify(entry))}catch{localFailure=true}}const sourceChanges=discardEntries?recoveredSourceChanges(
+context,discardEntries,{strict:true}):null;const targetConnection=context.connection;draftWritesPending++;const operation=draftWriter.catch(()=>{}).then(async()=>{
+if(!sameInstallation(context)||connection!==targetConnection)return;const tx=targetConnection.transaction(["records","drafts"],"readwrite"),done=transactionDone(
+tx),store=tx.objectStore("drafts"),epoch=tx.objectStore("records").get(typeof RESET_RECORD_KEY==="undefined"?"@installation-reset":RESET_RECORD_KEY);let persistenceFailure,
+written=false;const abort=error=>{persistenceFailure=error;try{tx.abort()}catch{}};epoch.onsuccess=()=>{if((epoch.result?.value?.token||"")!==context.installation||
+!sameInstallation(context)){persistenceFailure=Object.assign(Error("اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پیش‌نویس قدیمی ثبت نشد."),
 {code:"INSTALLATION_CHANGED"});try{if(localStorage.getItem(entry.key)===JSON.stringify(entry))localStorage.removeItem(entry.key)}catch{}tx.abort();return}const request=store.
-get(entry.key);request.onsuccess=()=>{if(!request.result||request.result.generation<=entry.generation)store.put(entry)}};try{await done}catch(error){throw persistenceFailure||
-error}context.persistenceError="";if(localFailure&&entry.entries.length)setStatus("پیش‌نویس این مرحله در بانک داخلی محفوظ است.",
-"pending")}).catch(error=>{context.persistenceError=error.message;draftRecoveryFailed=true;setStatus("پیش‌نویس مرحله هنوز پایدار نشده است: "+
-error.message,"error");throw error}).finally(()=>{draftWritesPending--});draftWriter=operation;operation.catch(()=>{});return operation}async function recover(context){
-const prefix="Edu24.drafts."+context.period.id+".",rows=new Map,add=(row,expectedKey)=>{if(expectedKey&&row?.key!==expectedKey)throw Object.assign(Error("کلید پ\
-یش‌نویس مرحله معتبر نیست؛ نسخهٔ خام را بررسی کنید."),{code:"GRADE_DRAFT_INVALID"});if(!row?.key?.startsWith(prefix)||!row.
-key.split(".")[3]?.includes("-assessment"))return;if(!Number.isSafeInteger(row.generation)||row.generation<0||typeof row.updatedAt!=="string")throw Object.assign(
-Error("مشخصات پیش‌نویس مرحله معتبر نیست؛ فایل پشتیبان محفوظ را بررسی کنید."),{code:"GRADE_DRAFT_INVALID"});
-const previous=rows.get(row.key);if(!previous||previous.generation<row.generation||previous.generation===row.generation&&previous.updatedAt<row.updatedAt)rows.set(
-row.key,row)};let localKeys=[];try{localKeys=Object.keys(localStorage)}catch{}for(const key of localKeys){if(!key.startsWith(prefix)||!key.split(".")[3]?.includes(
-"-assessment"))continue;let json;try{json=localStorage.getItem(key)}catch{continue}let row;try{row=JSON.parse(json)}catch{throw Object.assign(Error("متن پیش‌نوی\
-س مرحله معتبر نیست؛ فایل پشتیبان محفوظ را بررسی کنید."),{code:"GRADE_DRAFT_INVALID"})}add(row,key)}const tx=context.connection.
-transaction("drafts","readonly"),done=transactionDone(tx),saved=await requestPromise(tx.objectStore("drafts").index("workspace").getAll(context.period.id));await done;
-check(context);for(const row of saved)add(row);const candidates=[...rows.values()].sort((a,b)=>b.generation-a.generation||String(b.updatedAt).localeCompare(String(
-a.updatedAt)));for(const row of candidates)if(!Array.isArray(row.entries))EduGradeDrafts.assertEntries(row.entries);context.generation=Math.max(0,...candidates.
-map(row=>row.generation));const suffix=scopeSuffix(context),relevant=candidates.filter(row=>row.key.endsWith(suffix)||row.entries.some(item=>item?.classId===context.
-classroom.id&&item?.lid===context.lesson.id&&stageField(context,item?.field))),empty=relevant.filter(row=>!row.entries.length).sort((a,b)=>String(b.updatedAt).localeCompare(
-String(a.updatedAt))||b.generation-a.generation)[0],latest=new Map;for(const row of relevant){if(empty&&String(row.updatedAt)<=String(empty.updatedAt)&&row.generation<=
-empty.generation)continue;EduGradeDrafts.assertEntries(row.entries);for(const original of row.entries){if(original.kind!=="k"||original.classId!==context.classroom.
-id||original.lid!==context.lesson.id||!stageField(context,original.field)||!context.classroom.students.some(student=>student.id===original.sid))continue;const key=entryKey(
-original),previous=latest.get(key);if(!previous||String(row.updatedAt)>String(previous.row.updatedAt)||row.updatedAt===previous.row.updatedAt&&row.generation>previous.
-row.generation)latest.set(key,{row,original})}}for(const{original}of latest.values()){const item=clone(original);if(item.baseRevision!==context.period.revision||
-item.review){item.review=true;item.error="دادهٔ این مرحله تغییر کرده است؛ مقدار را بررسی و دوباره وارد کنید."}
-context.entries.set(entryKey(item),item)}}async function select(kind,stage,identity){const annual=kind==="annual"&&EduAcademicYearModel.slots.includes(stage);if(!annual&&
-(!["first","second"].includes(kind)||!["midterm","final"].includes(stage)))throw Error("مرحلهٔ ارزشیابی معتبر نیست.");const expectedInstallation=typeof installationToken===
-"undefined"?"":installationToken;await flush({strict:true});assertWorkspaceReadable();const generation=++selectionGeneration,origin={id:workspace.id,revision:workspace.
-revision,year:workspace.year},targetConnection=connection,assertOrigin=()=>{if((typeof installationToken==="undefined"?"":installationToken)!==expectedInstallation||
-generation!==selectionGeneration||connection!==targetConnection||workspace.id!==origin.id||workspace.year!==origin.year||workspace.revision!==origin.revision||periodLoading||
-resetBusy||connectionRetired)throw Error("صفحه یا سال هنگام انتخاب مرحله تغییر کرد؛ دوباره تلاش کنید.")};const period=annual?
-clone(workspace):await ensureAcademicAssessmentTerm(kind);assertOrigin();if(!period||period.year!==origin.year||(annual?period.scope!=="academic-year":(period.termKind||
-academicTermKind(period.term))!==kind))throw Error("نوبت ارزشیابی متعلق به سال فعال نیست.");const snapshot2=await readAssessmentSnapshot(
-period.id,identity,expectedInstallation);assertOrigin();if(snapshot2.period.revision!==period.revision)throw Error("اطلاعات مرحله تغییر کرده است؛ انتخاب آن را د\
-وباره انجام دهید.");const classroom=getClass(snapshot2.data,identity.schoolId,identity.classId),lesson=classroom?.lessons.find(item=>item.id===identity.
-lessonId);if(!lesson||lesson.gradeMode!=="kardanesh")throw Error("درس نظری و عملی در مرحلهٔ انتخاب‌شده وجود ندارد.");const password=snapshot2.
-data.settings.password;if(password&&period.id!==workspace.id){const supplied=prompt("برای ورود به نمرات نوبت "+(kind==="first"?"اول":"دوم")+
-"، رمز همان درس را وارد کنید:");if(supplied===null||!await verifyPassword(supplied,password))throw Error("دسترسی به نمرات این سال تحصیلی تأ\
-یید نشد.");assertOrigin()}const context={token:uid(),origin,connection:targetConnection,period:clone(snapshot2.period),data:snapshot2.data,classroom,lesson,
-schoolId:identity.schoolId,stage,password,authenticated:true,entries:new Map,generation:0,owner:documentToken+scopeSuffix({classroom,lesson,stage}),installation:expectedInstallation,
-timer:null,persistenceError:""};selected=context;try{await recover(context);check(context)}catch(error){if(selected===context){context.abandoned=true;selected=null}
-throw error}if(context.entries.size)setStatus("ورودی‌های ذخیره‌نشدهٔ این مرحله بازیابی شدند؛ پیام کادرها را بررسی کنید.",
-"pending");return context}function resolve(classroom,lesson){const context=selected;if(!context||context.origin.id!==workspace.id||context.origin.year!==workspace.
-year||context.classroom.id!==classroom?.id||context.lesson.id!==lesson?.id)return null;if(workspace.id===context.period.id&&workspace.revision!==context.origin.
-revision)workspaceChanged({workspace:context.period.id,revision:workspace.revision});return context}function cell(classroom,lesson,student,field,{value=null}={}){
-const context=resolve(classroom,lesson);if(!context)return gradeCell(classroom,lesson,student,field,{value});const item=context.entries.get(entryKey({sid:student.
-id,field})),shown=item?item.value:value??"",locked=readOnly({dataset:{assessmentContext:context.token}});return'<div class="grade-editor"><input type="text" inp\
-utmode="decimal" autocomplete="off" dir="ltr" data-grade="1" data-kind="k" data-assessment-context="'+esc(context.token)+'" data-class="'+esc(classroom.id)+'" d\
-ata-lesson="'+esc(lesson.id)+'" data-student="'+esc(student.id)+'" data-pod="" data-unit="" data-field="'+esc(field)+'" aria-invalid="'+(item?.error?"true":"fal\
-se")+'" value="'+esc(shown)+'" placeholder="—" aria-label="'+esc(student.name+" "+(field==="practical"||field==="midtermPractical"||field.endsWith("Practical")?
-"عملی":"تئوری"))+'"'+(locked?' readonly aria-readonly="true"':"")+'><button type="button" class="ghost grade-clear no-print" data-clear-grade aria-labe\
-l="پاک‌کردن نمره"'+(locked?" disabled":"")+'>×</button><small class="grade-note" aria-live="polite" data-state="'+(item?item.error?"error":"pendin\
-g":String(shown).trim()!==""?"saved":"idle")+'">'+esc(item?item.error||"در انتظار ذخیره":"")+"</small></div>"}function input(input2){const context=inputContext(
+get(entry.key);request.onsuccess=()=>{try{if(discardEntries&&(context.generation!==entry.generation||request.result&&request.result.generation>entry.generation))
+throw Error("پیش‌نویس هنگام کنارگذاشتن تغییر کرد؛ ورودی تازه محفوظ ماند.");if(!request.result||request.result.
+generation<=entry.generation){store.put(entry);written=true;sourceChanges?.queue?.({transaction:tx,abort})}}catch(error){abort(error)}}};try{await done}catch(error){
+throw persistenceFailure||error}if(discardEntries&&written&&sameInstallation(context)){sourceChanges.publish();try{if(localStorage.getItem(entry.key)===previousLocal)
+localStorage.setItem(entry.key,JSON.stringify(entry))}catch{}}context.persistenceError="";if(localFailure&&entry.entries.length)setStatus("پیش‌نویس این مرحله در\
+ بانک داخلی محفوظ است.","pending");return written}).catch(error=>{context.persistenceError=error.message;draftRecoveryFailed=true;setStatus("پی\
+ش‌نویس مرحله هنوز پایدار نشده است: "+error.message,"error");throw error}).finally(()=>{draftWritesPending--});draftWriter=operation;
+operation.catch(()=>{});return operation}async function recover(context){const prefix="Edu24.drafts."+context.period.id+".",rows=new Map,localVersions=new Map,add=(row,expectedKey)=>{
+if(expectedKey&&row?.key!==expectedKey)throw Object.assign(Error("کلید پیش‌نویس مرحله معتبر نیست؛ نسخهٔ خام را بررسی کنید."),
+{code:"GRADE_DRAFT_INVALID"});if(!row?.key?.startsWith(prefix)||!row.key.split(".")[3]?.includes("-assessment"))return;if(!Number.isSafeInteger(row.generation)||
+row.generation<0||typeof row.updatedAt!=="string")throw Object.assign(Error("مشخصات پیش‌نویس مرحله معتبر نیست؛ فایل پشتیبان محفوظ را بررسی کنید."),
+{code:"GRADE_DRAFT_INVALID"});const previous=rows.get(row.key);if(!previous||previous.generation<row.generation||previous.generation===row.generation&&previous.
+updatedAt<row.updatedAt)rows.set(row.key,row)};let localKeys=[];try{localKeys=Object.keys(localStorage)}catch{}for(const key of localKeys){if(!key.startsWith(prefix)||
+!key.split(".")[3]?.includes("-assessment"))continue;let json;try{json=localStorage.getItem(key)}catch{continue}localVersions.set(key,json);let row;try{row=JSON.
+parse(json)}catch{throw Object.assign(Error("متن پیش‌نویس مرحله معتبر نیست؛ فایل پشتیبان محفوظ را بررسی کنید."),
+{code:"GRADE_DRAFT_INVALID"})}add(row,key)}const tx=context.connection.transaction("drafts","readonly"),done=transactionDone(tx),saved=await requestPromise(tx.objectStore(
+"drafts").index("workspace").getAll(context.period.id));await done;check(context);for(const row of saved)add(row);const owners=new Map;for(const row of rows.values()){
+const owner2=EduGradeDrafts.ownerKey(row.key);if(!owner2)throw Object.assign(Error("کلید پیش‌نویس مرحله معتبر نیست."),{code:"GRADE_DR\
+AFT_INVALID"});const previous=owners.get(owner2);if(!previous||row.generation>previous.generation||row.generation===previous.generation&&row.updatedAt>previous.
+updatedAt)owners.set(owner2,row)}const candidates=[...owners.values()].sort((a,b)=>b.generation-a.generation||String(b.updatedAt).localeCompare(String(a.updatedAt)));
+for(const row of candidates)if(!Array.isArray(row.entries))EduGradeDrafts.assertEntries(row.entries);context.generation=Math.max(0,...candidates.map(row=>row.generation));
+const suffix=scopeSuffix(context),relevant=candidates.filter(row=>row.key.endsWith(suffix)||row.entries.some(item=>item?.classId===context.classroom.id&&item?.lid===
+context.lesson.id&&stageField(context,item?.field))),latest=new Map;for(const row of relevant){EduGradeDrafts.assertEntries(row.entries);for(const original of row.
+entries){if(original.kind!=="k"||original.classId!==context.classroom.id||original.lid!==context.lesson.id||!stageField(context,original.field)||!context.classroom.
+students.some(student=>student.id===original.sid))continue;const key=entryKey(original),previous=latest.get(key);if(!previous||String(row.updatedAt)>String(previous.
+row.updatedAt)||row.updatedAt===previous.row.updatedAt&&row.generation>previous.row.generation)latest.set(key,{row,original})}}for(const{original}of latest.values()){
+const item=clone(original);if(item.baseRevision!==context.period.revision||item.review){item.review=true;item.error="دادهٔ این مرحله تغییر کرده است؛ مقدار را بر\
+رسی و دوباره وارد کنید."}context.entries.set(entryKey(item),item)}const persistedVersions=new Map(saved.map(row=>[row.key,JSON.stringify(row)]));
+context.recoveredSources=relevant.filter(row=>row.entries.length).map(row=>{const owner2=EduGradeDrafts.ownerKey(row.key);return{row:clone(row),owner:owner2,persistedVersions:new Map(
+persistedVersions),localVersions:new Map(localVersions),persistedOwner:ownerVersions(persistedVersions,owner2),localOwner:ownerVersions(localVersions,owner2),acknowledged:clone(
+row.entries.filter(item=>sameDraftIntent(item,latest.get(entryKey(item))?.original)))}})}async function select(kind,stage,identity){const annual=kind==="annual"&&
+EduAcademicYearModel.slots.includes(stage);if(!annual&&(!["first","second"].includes(kind)||!["midterm","final"].includes(stage)))throw Error("مرحلهٔ ارزشیابی م\
+عتبر نیست.");const expectedInstallation=typeof installationToken==="undefined"?"":installationToken;await flush({strict:true});assertWorkspaceReadable();
+const generation=++selectionGeneration,origin={id:workspace.id,revision:workspace.revision,year:workspace.year},targetConnection=connection,assertOrigin=()=>{if((typeof installationToken===
+"undefined"?"":installationToken)!==expectedInstallation||generation!==selectionGeneration||connection!==targetConnection||workspace.id!==origin.id||workspace.year!==
+origin.year||workspace.revision!==origin.revision||periodLoading||resetBusy||connectionRetired)throw Error("صفحه یا سال هنگام انتخاب مرحله تغییر کرد؛ دوباره تلا\
+ش کنید.")};const period=annual?clone(workspace):await ensureAcademicAssessmentTerm(kind);assertOrigin();if(!period||period.year!==origin.year||(annual?period.
+scope!=="academic-year":(period.termKind||academicTermKind(period.term))!==kind))throw Error("نوبت ارزشیابی متعلق به سال فعال نیست.");
+const snapshot2=await readAssessmentSnapshot(period.id,identity,expectedInstallation);assertOrigin();if(snapshot2.period.revision!==period.revision)throw Error(
+"اطلاعات مرحله تغییر کرده است؛ انتخاب آن را دوباره انجام دهید.");const classroom=getClass(snapshot2.data,identity.
+schoolId,identity.classId),lesson=classroom?.lessons.find(item=>item.id===identity.lessonId);if(!lesson||lesson.gradeMode!=="kardanesh")throw Error("درس نظری و \
+عملی در مرحلهٔ انتخاب‌شده وجود ندارد.");const password=snapshot2.data.settings.password;if(password&&period.id!==workspace.id){const supplied=prompt(
+"برای ورود به نمرات نوبت "+(kind==="first"?"اول":"دوم")+"، رمز همان درس را وارد کنید:");if(supplied===null||!await verifyPassword(
+supplied,password))throw Error("دسترسی به نمرات این سال تحصیلی تأیید نشد.");assertOrigin()}const context={token:uid(),origin,connection:targetConnection,
+period:clone(snapshot2.period),data:snapshot2.data,classroom,lesson,schoolId:identity.schoolId,stage,password,authenticated:true,entries:new Map,generation:0,owner:documentToken+
+scopeSuffix({classroom,lesson,stage}),installation:expectedInstallation,timer:null,persistenceError:""};selected=context;try{await recover(context);check(context)}catch(error){
+if(selected===context){context.abandoned=true;selected=null}throw error}if(context.entries.size)setStatus("ورودی‌های ذخیره‌نشدهٔ این مرحله بازیابی شدند؛ پیام کا\
+درها را بررسی کنید.","pending");return context}function resolve(classroom,lesson){const context=selected;if(!context||context.origin.id!==workspace.
+id||context.origin.year!==workspace.year||context.classroom.id!==classroom?.id||context.lesson.id!==lesson?.id)return null;if(workspace.id===context.period.id&&
+workspace.revision!==context.origin.revision)workspaceChanged({workspace:context.period.id,revision:workspace.revision});return context}function cell(classroom,lesson,student,field,{
+value=null}={}){const context=resolve(classroom,lesson);if(!context)return gradeCell(classroom,lesson,student,field,{value});const item=context.entries.get(entryKey(
+{sid:student.id,field})),shown=item?item.value:value??"",locked=readOnly({dataset:{assessmentContext:context.token}});return'<div class="grade-editor"><input ty\
+pe="text" inputmode="decimal" autocomplete="off" dir="ltr" data-grade="1" data-kind="k" data-assessment-context="'+esc(context.token)+'" data-class="'+esc(classroom.
+id)+'" data-lesson="'+esc(lesson.id)+'" data-student="'+esc(student.id)+'" data-pod="" data-unit="" data-field="'+esc(field)+'" aria-invalid="'+(item?.error?"tr\
+ue":"false")+'" value="'+esc(shown)+'" placeholder="—" aria-label="'+esc(student.name+" "+(field==="practical"||field==="midtermPractical"||field.endsWith("Pr\
+actical")?"عملی":"تئوری"))+'"'+(locked?' readonly aria-readonly="true"':"")+'><button type="button" class="ghost grade-clear no-print" data-clear-grade\
+ aria-label="پاک‌کردن نمره"'+(locked?" disabled":"")+'>×</button><small class="grade-note" aria-live="polite" data-state="'+(item?item.error?"erro\
+r":"pending":String(shown).trim()!==""?"saved":"idle")+'">'+esc(item?item.error||"در انتظار ذخیره":"")+"</small></div>"}function input(input2){const context=inputContext(
 input2),item={kind:"k",baseRevision:context.period.revision,classId:context.classroom.id,lid:context.lesson.id,sid:input2.dataset.student,pid:"",uid:"",field:input2.
 dataset.field,value:input2.value,at:new Date().toISOString()},parsed=parseGrade(item.value);item.error=parsed.ok?"":parsed.message;context.entries.set(entryKey(
 item),item);showInputState(input2,item);persist(context);clearTimeout(context.timer);if(parsed.ok)context.timer=setTimeout(()=>flush().catch(()=>{}),180);setStatus(
@@ -634,83 +650,99 @@ parsed.ok?"نمرهٔ این مرحله در انتظار ذخیره است.":pa
 const context=inputContext(input2);if(!confirm("نمرهٔ همین مرحله پاک شود؟ این تغییر در تاریخچه ثبت می‌شود."))return;
 const item={kind:"k",baseRevision:context.period.revision,classId:context.classroom.id,lid:context.lesson.id,sid:input2.dataset.student,pid:"",uid:"",field:input2.
 dataset.field,value:"",remove:true,error:"",at:new Date().toISOString()};context.entries.set(entryKey(item),item);input2.value="";showInputState(input2,item);persist(
-context);flush().catch(()=>{})}async function commit(context,entries){check(context,{write:true});const snapshot2=await readAssessmentSnapshot(context.period.id,
-{schoolId:context.schoolId,classId:context.classroom.id},context.installation);check(context,{write:true});if(snapshot2.period.revision!==context.period.revision||
-snapshot2.period.closed||snapshot2.data.settings.password!==context.password){const error=Error("نمرات یا دسترسی این مرحله در پنجرهٔ دیگری تغییر کرد؛ پیش‌نویس م\
-حفوظ است.");error.code="WORKSPACE_CONFLICT";throw error}const classroom=getClass(snapshot2.data,context.schoolId,context.classroom.id),lesson=classroom?.
-lessons.find(item=>item.id===context.lesson.id);if(!lesson||lesson.gradeMode!=="kardanesh")throw Error("درس مرحله دیگر وجود ندارد.");for(const[
-,item]of entries){if(!classroom.students.some(student=>student.id===item.sid)||!stageField(context,item.field))throw Error("هنرجو یا نوع نمرهٔ مرحله تغییر کرده \
-است.");const annualField=globalThis.EduAcademicYearModel?.gradeField(item.field),grades=snapshot2.period.scope==="academic-year"?lesson.assessmentScores[annualField.
-slot]:lesson.kardaneshScores||(lesson.kardaneshScores={}),target=writableScoreRecord(grades,item.sid);grades[item.sid]=target;const field=annualField?.field||item.
-field;if(item.remove)delete target[field];else{const result=parseGrade(item.value);if(!result.ok)throw Error(result.message);target[field]=result.value}}deriveClass(
-classroom);validateV24({...snapshot2.data,schools:[{id:context.schoolId,name:snapshot2.data.schools.find(school=>school.id===context.schoolId).name,classes:[classroom]}],
-masterSchedule:{},notHeldSessions:[],sessions:[]});const records=new Map([["meta",JSON.parse(snapshot2.records.get("meta"))],["class:"+classroom.id,clone(classroom)]]),
-plan=EduRecordCommitPlan.create(records,snapshot2.records),annualChanged=[],directorySourceUpdates=[];if(!plan.changed.length&&!plan.removed.length)return snapshot2;
-const next=await EduRecordTransaction.commit({connection:context.connection,expectedInstallation:context.installation,workspace:snapshot2.period,records,...plan,
-action:snapshot2.period.scope==="academic-year"?"ثبت نمرهٔ ارزشیابی "+context.stage.slice(-1):"ثبت نمرهٔ "+(context.stage==="midterm"?"م\
-یان‌ترم ":"پایان‌ترم ")+((snapshot2.period.termKind||academicTermKind(snapshot2.period.term))==="first"?"اول":"دوم"),keepUndo:true,normalizedName,
-academicTermKind,annualChanged,decodeRecords:decodeWorkspaceRecords,historicalRoster,directorySourceUpdates});const active=sameInstallation(context)&&connection===
-context.connection&&workspace.id===snapshot2.period.id&&workspace.revision===snapshot2.period.revision&&!resetBusy&&!connectionRetired;if(active){const liveClass=getClass(
-db,context.schoolId,classroom.id);for(const updated of classroom.lessons){const liveLesson=liveClass?.lessons.find(item=>item.id===updated.id);if(liveLesson){if(snapshot2.
-period.scope==="academic-year")liveLesson.assessmentScores=clone(updated.assessmentScores);else liveLesson.kardaneshScores=clone(updated.kardaneshScores)}}for(const[
-key,json]of plan.changed)committed.set(key,json);for(const key of plan.removed)committed.delete(key);workspace=next;context.origin.revision=next.revision}for(const[
-key,json]of plan.changed)snapshot2.records.set(key,json);snapshot2.period=next;context.period=clone(next);if(sameInstallation(context)){broadcast({workspace:next.
-id,revision:next.revision});for(const change of annualChanged)broadcast({...change,annualModular:true});scheduleSingleFile()}return snapshot2}async function flush({
-strict=false}={}){const feedbackScope=captureSaveFeedback();if(flushingAssessment){await flushingAssessment;if(strict&&selected?.entries.size)throw Error("ورودی\
- ذخیره‌نشدهٔ مرحله را بررسی کنید.");return}const context=selected;if(!context||!context.entries.size)return;clearTimeout(context.timer);
-if(strict&&[...context.entries.values()].some(item=>item.review||!item.remove&&!parseGrade(item.value).ok))throw Error("ابتدا پیش‌نویس نامعتبر یا نیازمند بررسی \
-این مرحله را اصلاح کنید.");const entries=[...context.entries].filter(([,item])=>!item.review&&(item.remove||parseGrade(item.value).ok));if(!entries.
-length)return;check(context,{write:true});busy++;paintStatus(feedbackScope);const operation=writer.catch(()=>{}).then(()=>commit(context,entries));writer=operation;
-flushingAssessment=operation.then(async snapshot2=>{context.period=clone(snapshot2.period);context.data=snapshot2.data;context.classroom=getClass(snapshot2.data,
-context.schoolId,context.classroom.id);context.lesson=context.classroom.lessons.find(item=>item.id===context.lesson.id);for(const[key,item]of entries)if(context.
-entries.get(key)===item)context.entries.delete(key);for(const item of context.entries.values())item.baseRevision=context.period.revision;await persist(context);
-if(selected===context){setStatus(context.entries.size?"برخی ورودی‌های مرحله هنوز کامل نیستند.":"نمرات این مرحله ذخیره شدند.",
-context.entries.size?"pending":"saved",feedbackScope);refreshGradeResults()}}).catch(async error=>{for(const[,item]of entries){item.error="ذخیره نشد: "+
-error.message;if(["WORKSPACE_CONFLICT","INSTALLATION_CHANGED"].includes(error.code))item.review=true}await persist(context).catch(()=>{});if(selected===context){
-setStatus("نمرات این مرحله ذخیره نشدند؛ پیش‌نویس محفوظ است. "+error.message,"error",feedbackScope);apply()}throw error}).
-finally(()=>{busy--;paintStatus();flushingAssessment=null});await flushingAssessment;if(strict&&context.entries.size)throw Error("ورودی ذخیره‌نشدهٔ مرحله را برر\
-سی کنید.");if([...context.entries.values()].some(item=>!item.review&&(item.remove||parseGrade(item.value).ok)))context.timer=setTimeout(()=>flush().catch(
-()=>{}),180)}function apply(){const context=selected;if(!context)return;for(const input2 of document.querySelectorAll("[data-assessment-context]")){if(input2.dataset.
-assessmentContext!==context.token)continue;const item=context.entries.get(entryKey({sid:input2.dataset.student,field:input2.dataset.field}));if(item){input2.value=
-item.value;showInputState(input2,item)}}}async function dispose({discard=false,abandon=false}={}){if(!selected)return;if(abandon){selected.abandoned=true;clearTimeout(
-selected.timer);selected=null;selectionGeneration++;return}if(!discard)await flush({strict:true});const context=selected;clearTimeout(context.timer);if(discard){
-context.entries.clear();await persist(context)}selected=null;selectionGeneration++}function readOnly(input2){const context=selected;return!context||input2?.dataset?.
-assessmentContext!==context.token||context.period.closed||workspace.id===context.period.id&&workspace.revision!==context.origin.revision||context.stale||!context.
-authenticated||blocked||resetBusy||connectionRetired||periodLoading}function workspaceChanged(message){const context=selected;if(!context||message?.workspace&&message.
-workspace!==context.period.id||message?.revision&&message.revision<=context.period.revision)return;context.stale=true;context.authenticated=false;for(const item of context.
-entries.values()){item.review=true;item.error=typeof message==="string"?message:"اطلاعات این مرحله در پنجرهٔ دیگری تغییر کرده است؛ پیش‌نویس نیازمند بررسی است."}
-if(context.entries.size)persist(context);apply()}function snapshot(){if(!selected?.entries.size)return null;return clone({key:storageKey(selected),workspace:selected.
-period.id,owner:owner(selected),generation:selected.generation,entries:[...selected.entries.values()],updatedAt:new Date().toISOString()})}return Object.freeze(
-{handles,select,resolve,cell,input,clear,refreshInput,flush,apply,dispose,readOnly,workspaceChanged,snapshot,persist:()=>selected?persist(selected):Promise.resolve(),
-hasDrafts:()=>!!selected?.entries.size,get pending(){return selected?.entries.size||0}})})();function buildKardaneshEditor(c,l){return buildAssessmentEditor(c,l)}
-let assessmentSelectedStage="midterm";async function openAssessmentStage(button){const inModal=!!button.closest?.("#modalBody"),term=button.dataset.term,stage=button.
-dataset.stage;const annual=workspace.scope==="academic-year";if(annual?!EduAcademicYearModel.slots.includes(stage):!["اول","دوم"].includes(term)||!["midte\
-rm","final"].includes(stage))throw Error("مرحله ارزشیابی نامعتبر است.");const ensureCurrent=preserveAsyncTarget({classScoped:true}),origin={
-...state},editor=button.closest?.(".assessment-editor")?.dataset;if(editor?.assessmentLesson)origin.lessonId=editor.assessmentLesson;await flushDrafts({strict:true});
-ensureCurrent();await assessmentContext.select(annual?"annual":academicTermKind(term),stage,{schoolId:origin.schoolId,classId:origin.classId,lessonId:origin.lessonId});
-ensureCurrent();assessmentSelectedStage=stage;state={...origin,view:"lesson",tab:"grades"};render();if(inModal){const classroom=getClassObj(state.schoolId,state.
-classId),lesson=getLessonObj(classroom,state.lessonId);if(classroom&&lesson)showModal("ثبت نمرات",buildAssessmentEditor(classroom,lesson))}}function buildAssessmentEditor(c,l){
-const context=assessmentContext.resolve(c,l);if(context){c=context.classroom;l=context.lesson}const period=context?.period||workspace;const annual=period.scope===
-"academic-year";const general=l.gradingPolicy?.subjectType==="general";const stage=context?.stage||(annual?EduAcademicYearModel.slots.includes(assessmentSelectedStage)?
-assessmentSelectedStage:"assessment-1":assessmentSelectedStage);const mid=stage==="midterm";const students=getSortedStudents(c);const term=(period.termKind||academicTermKind(
-period.term))==="second"?"دوم":"اول";const stageName=annual?"ارزشیابی "+Number(stage.slice(-1)).toLocaleString("fa-IR"):(mid?"میان‌ترم نوبت ":
-"پایان‌ترم نوبت ")+term;const inputField=field=>annual?"assessment"+stage.slice(-1)+(field==="practical"?"Practical":"Theory"):mid?field==="practi\
-cal"?"midtermPractical":"midtermTheory":field;const weights=assessmentWeights(l);let html='<div class="card assessment-editor gradebook" data-assessment-lesson=\
-"'+esc(l.id)+'"><header class="gradebook-heading directory-overview-heading"><span class="gradebook-heading-icon directory-symbol" aria-hidden="true"><svg viewB\
-ox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 \
-7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="gradebook-heading-content dashboard-directory-copy"><h3>'+esc(l.name)+'</h3><p class="gradebook-meta"><\
-span class="gradebook-method">'+(general?"عمومی · یک نمره از ۲۰":"کاردانش · عملی و تئوری")+'</span></p></div><span class="grad\
-ebook-class-count lesson-count"><strong><bdi>'+students.length.toLocaleString("fa-IR")+'</bdi></strong> <span>هنرجو</span></span></header><nav class="assessment\
--navigation assessment-term-navigation" aria-label="انتخاب مرحلهٔ نمره‌دهی">';for(const item of annual?EduAcademicYearModel.slots.map((slot,index)=>({
-stage:slot,term:"",label:"ارزشیابی "+(index+1).toLocaleString("fa-IR")})):[{term:"اول",stage:"midterm",label:"میان‌ترم اول"},{term:"اول",
-stage:"final",label:"پایان‌ترم اول"},{term:"دوم",stage:"midterm",label:"میان‌ترم دوم"},{term:"دوم",stage:"final",label:"پایان‌ترم\
- دوم"}])html+='<button type="button" data-workspace-action="assessment-stage" data-term="'+item.term+'" data-stage="'+item.stage+'" aria-pressed="'+((annual||
-term===item.term)&&stage===item.stage)+'">'+item.label+"</button>";html+='</nav><div class="gradebook-simple-search"><input type="search" data-assessment-search\
-="" aria-label="جست‌وجوی دانش‌آموز" placeholder="جست‌وجوی دانش‌آموز…" autocomplete="off"></div>';if(context?.stale)html+=
-'<p class="muted" role="status">اطلاعات این مرحله تغییر کرده است؛ صفحه را دوباره بارگذاری و پیش‌نویس‌ها را بررسی کنید. پیش‌نویس‌های ذخیره‌نشده محفوظ‌اند.</p>';
-if(context?.period.closed)html+='<p class="muted" role="status">این مرحله بسته است و نمرات آن فقط نمایش داده می‌شوند؛ سایر بخش‌های سال تحصیلی قابل استفاده‌اند.<\
-/p>';html+='<section class="assessment-stage" aria-label="'+esc(stageName)+'"><div class="assessment-students">';if(!students.length)html+='<div class="empty"><\
-strong>هنوز دانش‌آموزی در کلاس نیست</strong><p>ابتدا از تب دانش‌آموزان، اعضای کلاس را اضافه کنید.</p></div>';
+context);flush().catch(()=>{})}function recoveredSourceChanges(context,entries,{strict=false}={}){const keys=new Set(entries.map(([key])=>key)),ownsEntry=(source,item)=>item.
+kind==="k"&&item.classId===context.classroom.id&&item.lid===context.lesson.id&&stageField(context,item.field)&&keys.has(entryKey(item))&&source.acknowledged.some(
+original=>sameDraftIntent(original,item)),sources=(context.recoveredSources||[]).filter(source=>source.row.key!==storageKey(context)&&source.row.entries.some(item=>ownsEntry(
+source,item))),consumed=[];return{queue:sources.length?({transaction,abort})=>{const store=transaction.objectStore("drafts"),request=store.index("workspace").getAll(
+context.period.id);request.onsuccess=()=>{try{const persisted=new Map(request.result.map(row=>[row.key,JSON.stringify(row)]));let local;try{local=localSourceVersions(
+context)}catch(error){if(strict)abort(error);return}for(const source of sources){if(ownerVersions(persisted,source.owner)!==source.persistedOwner||ownerVersions(
+local,source.owner)!==source.localOwner)continue;const next={...clone(source.row),workspace:context.period.id,generation:source.row.generation+1,updatedAt:new Date().
+toISOString(),entries:source.row.entries.filter(item=>!ownsEntry(source,item))};if(!Number.isSafeInteger(next.generation))throw Error("نسخهٔ پیش‌نویس از محدودهٔ\
+ معتبر خارج شده است.");store.put(next);consumed.push({source,next})}}catch(error){abort(error)}}}:void 0,publish(){if(!sameInstallation(context))
+return;for(const{source,next}of consumed){try{if(ownerVersions(localSourceVersions(context),source.owner)===source.localOwner){const json=JSON.stringify(next);localStorage.
+setItem(next.key,json);source.localVersions.set(next.key,json);source.localOwner=ownerVersions(source.localVersions,source.owner)}}catch{}source.row=clone(next);
+source.persistedVersions.set(next.key,JSON.stringify(next));source.persistedOwner=ownerVersions(source.persistedVersions,source.owner)}}}}async function commit(context,entries){
+check(context,{write:true});const snapshot2=await readAssessmentSnapshot(context.period.id,{schoolId:context.schoolId,classId:context.classroom.id},context.installation);
+check(context,{write:true});if(snapshot2.period.revision!==context.period.revision||snapshot2.period.closed||snapshot2.data.settings.password!==context.password){
+const error=Error("نمرات یا دسترسی این مرحله در پنجرهٔ دیگری تغییر کرد؛ پیش‌نویس محفوظ است.");error.
+code="WORKSPACE_CONFLICT";throw error}const classroom=getClass(snapshot2.data,context.schoolId,context.classroom.id),lesson=classroom?.lessons.find(item=>item.id===
+context.lesson.id);if(!lesson||lesson.gradeMode!=="kardanesh")throw Error("درس مرحله دیگر وجود ندارد.");for(const[,item]of entries){if(!classroom.
+students.some(student=>student.id===item.sid)||!stageField(context,item.field))throw Error("هنرجو یا نوع نمرهٔ مرحله تغییر کرده است.");
+const annualField=globalThis.EduAcademicYearModel?.gradeField(item.field),grades=snapshot2.period.scope==="academic-year"?lesson.assessmentScores[annualField.slot]:
+lesson.kardaneshScores||(lesson.kardaneshScores={}),target=writableScoreRecord(grades,item.sid);grades[item.sid]=target;const field=annualField?.field||item.field;
+if(item.remove)delete target[field];else{const result=parseGrade(item.value);if(!result.ok)throw Error(result.message);target[field]=result.value}}deriveClass(classroom);
+validateV24({...snapshot2.data,schools:[{id:context.schoolId,name:snapshot2.data.schools.find(school=>school.id===context.schoolId).name,classes:[classroom]}],masterSchedule:{},
+notHeldSessions:[],sessions:[]});const records=new Map([["meta",JSON.parse(snapshot2.records.get("meta"))],["class:"+classroom.id,clone(classroom)]]),plan=EduRecordCommitPlan.
+create(records,snapshot2.records),annualChanged=[],directorySourceUpdates=[],draftChanges=recoveredSourceChanges(context,entries);if(!plan.changed.length&&!plan.
+removed.length&&!draftChanges.queue)return snapshot2;const next=await EduRecordTransaction.commit({connection:context.connection,expectedInstallation:context.installation,
+workspace:snapshot2.period,records,...plan,action:snapshot2.period.scope==="academic-year"?"ثبت نمرهٔ ارزشیابی "+context.stage.slice(-1):"ثبت نم\
+رهٔ "+(context.stage==="midterm"?"میان‌ترم ":"پایان‌ترم ")+((snapshot2.period.termKind||academicTermKind(snapshot2.period.term))==="first"?
+"اول":"دوم"),keepUndo:true,normalizedName,academicTermKind,annualChanged,decodeRecords:decodeWorkspaceRecords,historicalRoster,directorySourceUpdates,queueDraftChanges:draftChanges.
+queue});draftChanges.publish();const active=sameInstallation(context)&&connection===context.connection&&workspace.id===snapshot2.period.id&&workspace.revision===
+snapshot2.period.revision&&!resetBusy&&!connectionRetired;if(active){const liveClass=getClass(db,context.schoolId,classroom.id);for(const updated of classroom.lessons){
+const liveLesson=liveClass?.lessons.find(item=>item.id===updated.id);if(liveLesson){if(snapshot2.period.scope==="academic-year")liveLesson.assessmentScores=clone(
+updated.assessmentScores);else liveLesson.kardaneshScores=clone(updated.kardaneshScores)}}for(const[key,json]of plan.changed)committed.set(key,json);for(const key of plan.
+removed)committed.delete(key);workspace=next;context.origin.revision=next.revision}for(const[key,json]of plan.changed)snapshot2.records.set(key,json);snapshot2.
+period=next;context.period=clone(next);if(sameInstallation(context)){broadcast({workspace:next.id,revision:next.revision});for(const change of annualChanged)broadcast(
+{...change,annualModular:true});scheduleSingleFile()}return snapshot2}async function flush({strict=false}={}){const feedbackScope=captureSaveFeedback();if(flushingAssessment){
+await flushingAssessment;if(strict&&selected?.entries.size)throw Error("ورودی ذخیره‌نشدهٔ مرحله را بررسی کنید.");return}const context=selected;
+if(!context||!context.entries.size)return;clearTimeout(context.timer);if(strict&&[...context.entries.values()].some(item=>item.review||!item.remove&&!parseGrade(
+item.value).ok))throw Error("ابتدا پیش‌نویس نامعتبر یا نیازمند بررسی این مرحله را اصلاح کنید.");const entries=[
+...context.entries].filter(([,item])=>!item.review&&(item.remove||parseGrade(item.value).ok));if(!entries.length)return;check(context,{write:true});busy++;paintStatus(
+feedbackScope);const operation=writer.catch(()=>{}).then(()=>commit(context,entries));writer=operation;flushingAssessment=operation.then(async snapshot2=>{context.
+period=clone(snapshot2.period);context.data=snapshot2.data;context.classroom=getClass(snapshot2.data,context.schoolId,context.classroom.id);context.lesson=context.
+classroom.lessons.find(item=>item.id===context.lesson.id);for(const[key,item]of entries)if(context.entries.get(key)===item)context.entries.delete(key);for(const item of context.
+entries.values())item.baseRevision=context.period.revision;await persist(context);if(selected===context){setStatus(context.entries.size?"برخی ورودی‌های مرحله هن\
+وز کامل نیستند.":"نمرات این مرحله ذخیره شدند.",context.entries.size?"pending":"saved",feedbackScope);refreshGradeResults()}}).
+catch(async error=>{for(const[,item]of entries){item.error="ذخیره نشد: "+error.message;if(["WORKSPACE_CONFLICT","INSTALLATION_CHANGED"].includes(error.code))
+item.review=true}await persist(context).catch(()=>{});if(selected===context){setStatus("نمرات این مرحله ذخیره نشدند؛ پیش‌نویس محفوظ است. "+
+error.message,"error",feedbackScope);apply()}throw error}).finally(()=>{busy--;paintStatus();flushingAssessment=null});await flushingAssessment;if(strict&&context.
+entries.size)throw Error("ورودی ذخیره‌نشدهٔ مرحله را بررسی کنید.");if([...context.entries.values()].some(item=>!item.review&&(item.
+remove||parseGrade(item.value).ok)))context.timer=setTimeout(()=>flush().catch(()=>{}),180)}function apply(){const context=selected;if(!context)return;for(const input2 of document.
+querySelectorAll("[data-assessment-context]")){if(input2.dataset.assessmentContext!==context.token)continue;const item=context.entries.get(entryKey({sid:input2.
+dataset.student,field:input2.dataset.field}));if(item){input2.value=item.value;showInputState(input2,item)}}}async function dispose({discard=false,abandon=false}={}){
+if(!selected)return;if(abandon){selected.abandoned=true;clearTimeout(selected.timer);selected=null;selectionGeneration++;return}if(!discard)await flush({strict:true});
+const context=selected;clearTimeout(context.timer);if(discard){const entries=[...context.entries];if(!await persist(context,{discardEntries:entries}))throw Error(
+"کنارگذاشتن پیش‌نویس کامل نشد؛ ورودی‌ها محفوظ‌اند.");if(selected!==context||!sameInstallation(context))throw Object.
+assign(Error("زمینهٔ مرحله تغییر کرد؛ ورودی‌های جدید دست‌نخورده ماندند."),{code:"ASSESSMENT_CONTEXT_CHANGED"});
+for(const[key,item]of entries)if(context.entries.get(key)===item)context.entries.delete(key);if(context.entries.size)throw Error("ورودی تازه‌ای ثبت شده است؛ پیش\
+‌نویس باقی‌مانده را بررسی کنید.")}selected=null;selectionGeneration++}function readOnly(input2){const context=selected;return!context||
+input2?.dataset?.assessmentContext!==context.token||context.period.closed||workspace.id===context.period.id&&workspace.revision!==context.origin.revision||context.
+stale||!context.authenticated||blocked||resetBusy||connectionRetired||periodLoading}function workspaceChanged(message){const context=selected;if(!context||message?.
+workspace&&message.workspace!==context.period.id||message?.revision&&message.revision<=context.period.revision)return;context.stale=true;context.authenticated=false;
+for(const item of context.entries.values()){item.review=true;item.error=typeof message==="string"?message:"اطلاعات این مرحله در پنجرهٔ دیگری تغییر کرده است؛ پیش\
+‌نویس نیازمند بررسی است."}if(context.entries.size)persist(context);apply()}function snapshot(){if(!selected?.entries.size)return null;return clone(
+{key:storageKey(selected),workspace:selected.period.id,owner:owner(selected),generation:selected.generation,entries:[...selected.entries.values()],updatedAt:new Date().
+toISOString()})}return Object.freeze({handles,select,resolve,cell,input,clear,refreshInput,flush,apply,dispose,readOnly,workspaceChanged,snapshot,persist:()=>selected?
+persist(selected):Promise.resolve(),hasDrafts:()=>!!selected?.entries.size,get pending(){return selected?.entries.size||0}})})();function buildKardaneshEditor(c,l){
+return buildAssessmentEditor(c,l)}let assessmentSelectedStage="midterm";async function openAssessmentStage(button){const inModal=!!button.closest?.("#modalBody"),
+term=button.dataset.term,stage=button.dataset.stage;const annual=workspace.scope==="academic-year";if(annual?!EduAcademicYearModel.slots.includes(stage):!["اول",
+"دوم"].includes(term)||!["midterm","final"].includes(stage))throw Error("مرحله ارزشیابی نامعتبر است.");const ensureCurrent=preserveAsyncTarget(
+{classScoped:true}),origin={...state},editor=button.closest?.(".assessment-editor")?.dataset;if(editor?.assessmentLesson)origin.lessonId=editor.assessmentLesson;
+await flushDrafts({strict:true});ensureCurrent();await assessmentContext.select(annual?"annual":academicTermKind(term),stage,{schoolId:origin.schoolId,classId:origin.
+classId,lessonId:origin.lessonId});ensureCurrent();assessmentSelectedStage=stage;state={...origin,view:"lesson",tab:"grades"};render();if(inModal){const classroom=getClassObj(
+state.schoolId,state.classId),lesson=getLessonObj(classroom,state.lessonId);if(classroom&&lesson)showModal("ثبت نمرات",buildAssessmentEditor(classroom,lesson))}}
+function buildAssessmentEditor(c,l){const context=assessmentContext.resolve(c,l);if(context){c=context.classroom;l=context.lesson}const period=context?.period||
+workspace;const annual=period.scope==="academic-year";const general=l.gradingPolicy?.subjectType==="general";const stage=context?.stage||(annual?EduAcademicYearModel.
+slots.includes(assessmentSelectedStage)?assessmentSelectedStage:"assessment-1":assessmentSelectedStage);const mid=stage==="midterm";const students=getSortedStudents(
+c);const term=(period.termKind||academicTermKind(period.term))==="second"?"دوم":"اول";const stageName=annual?"ارزشیابی "+Number(stage.slice(-1)).toLocaleString(
+"fa-IR"):(mid?"میان‌ترم نوبت ":"پایان‌ترم نوبت ")+term;const inputField=field=>annual?"assessment"+stage.slice(-1)+(field==="practica\
+l"?"Practical":"Theory"):mid?field==="practical"?"midtermPractical":"midtermTheory":field;const weights=assessmentWeights(l);let html='<div class="card assessme\
+nt-editor gradebook" data-assessment-lesson="'+esc(l.id)+'"><header class="gradebook-heading directory-overview-heading"><span class="gradebook-heading-icon dir\
+ectory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" f\
+ocusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="gradebook-heading-content dashboard-directory-copy"><h3>'+esc(
+l.name)+'</h3><p class="gradebook-meta"><span class="gradebook-method">'+(general?"عمومی · یک نمره از ۲۰":"کاردانش · عملی و تئوری")+
+'</span></p></div><span class="gradebook-class-count lesson-count"><strong><bdi>'+students.length.toLocaleString("fa-IR")+'</bdi></strong> <span>هنرجو</span></s\
+pan></header><nav class="assessment-navigation assessment-term-navigation" aria-label="انتخاب مرحلهٔ نمره‌دهی">';for(const item of annual?EduAcademicYearModel.
+slots.map((slot,index)=>({stage:slot,term:"",label:"ارزشیابی "+(index+1).toLocaleString("fa-IR")})):[{term:"اول",stage:"midterm",label:"میان‌ترم اول"},
+{term:"اول",stage:"final",label:"پایان‌ترم اول"},{term:"دوم",stage:"midterm",label:"میان‌ترم دوم"},{term:"دوم",stage:"final",label:"\
+پایان‌ترم دوم"}])html+='<button type="button" data-workspace-action="assessment-stage" data-term="'+item.term+'" data-stage="'+item.stage+'" aria-p\
+ressed="'+((annual||term===item.term)&&stage===item.stage)+'">'+item.label+"</button>";html+='</nav><div class="gradebook-simple-search"><input type="search" da\
+ta-assessment-search="" aria-label="جست‌وجوی دانش‌آموز" placeholder="جست‌وجوی دانش‌آموز…" autocomplete="off"></div>';if(context?.
+stale)html+='<p class="muted" role="status">اطلاعات این مرحله تغییر کرده است؛ صفحه را دوباره بارگذاری و پیش‌نویس‌ها را بررسی کنید. پیش‌نویس‌های ذخیره‌نشده محفوظ\
+‌اند.</p>';if(context?.period.closed)html+='<p class="muted" role="status">این مرحله بسته است و نمرات آن فقط نمایش داده می‌شوند؛ سایر بخش‌های سال تحصیلی قا\
+بل استفاده‌اند.</p>';html+='<section class="assessment-stage" aria-label="'+esc(stageName)+'"><div class="assessment-students">';if(!students.length)
+html+='<div class="empty"><strong>هنوز دانش‌آموزی در کلاس نیست</strong><p>ابتدا از تب دانش‌آموزان، اعضای کلاس را اضافه کنید.</p></div>';
 for(const[index,st]of students.entries()){const r=assessmentResult(l,st.id,stage);html+='<article class="assessment-student" data-assessment-complete="'+r.complete+
 '" data-result-state="'+assessmentResultState(r)+'" data-assessment-name="'+esc(st.name)+'"><div class="gradebook-student"><span class="gradebook-number" aria-h\
 idden="true">'+(index+1).toLocaleString("fa-IR")+"</span><h4>"+esc(st.name)+'</h4></div><div class="assessment-inputs'+(general?" general-inputs":"")+'">'+(general?
@@ -1525,9 +1557,11 @@ function announceSingleFileSuspension(target=singleFile){pauseSingleFile();showS
 tore"?"پس از بازیابی، اتصال فایل متوقف است؛ فایل قبلی تغییر نکرده است. ":"کاهش غیرعادی اطلاعات شناسایی شد؛ بر\
 ای حفظ نسخه قبلی، فایل نوشته نشد. ")+"برای جایگزینی آگاهانه، «ذخیره اکنون / اجازه مجدد» را بزنید یا فایل دیگری انتخاب کنید.")}
 async function singleFileRestoreHash(text){const bytes=new TextEncoder().encode(text);return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))).
-map(byte=>byte.toString(16).padStart(2,"0")).join("")}async function assertRestoredSingleFileText(target,file,check=()=>{}){if(!target.restoreSourceHash)return;
-const text=await file.text();check();const hash=await singleFileRestoreHash(text);check();if(hash!==target.restoreSourceHash)throw Error("فایل بازیابی‌شده بیرون\
- از برنامه تغییر کرده است؛ فایل نوشته نشد. دوباره آن را بازیابی یا فایل دیگری برای ذخیره انتخاب کنید.")}
+map(byte=>byte.toString(16).padStart(2,"0")).join("")}async function singleFileContentHash(file,check=()=>{}){if(file.size&&typeof file.text!=="function")throw Error(
+"خواندن محتوای فایل انتخابی ممکن نیست؛ فایل تغییر نکرد.");const text=file.size?await file.text():"";check();const hash=await singleFileRestoreHash(
+text);check();return hash}async function assertSingleFileText(target,file,expectedHash,check=()=>{}){if(await singleFileContentHash(file,check)!==expectedHash)throw Error(
+target.restoreSourceHash?"فایل بازیابی‌شده بیرون از برنامه تغییر کرده است؛ فایل نوشته نشد. دوباره آن را بازیابی یا فایل دیگری برای ذخیره انتخاب کنید.":
+"محتوای فایل بیرون از برنامه تغییر کرده است؛ فایل نوشته نشد. برای ادامه، آن را دوباره انتخاب کنید یا از فایل تغییرکرده بازیابی کنید.")}
 async function continueRestoredSingleFile(target,permission){const sourceConnection=connection,sourceInstallation=installationToken,sourceWorkspace=workspace.id;
 const current=()=>singleFile===target&&connection===sourceConnection&&installationToken===sourceInstallation&&workspace.id===sourceWorkspace&&ready&&!blocked&&!resetBusy&&
 !connectionRetired&&!periodLoading;const guard=()=>{if(!current())throw Object.assign(Error("زمینهٔ ذخیره پس از بازیابی تغییر کرد؛ فایل نوشته نشد."),
@@ -1585,86 +1619,95 @@ isCurrent,assertCurrent}}async function chooseSingleFile(){if(singleFileChoosing
 try{let handle;try{reservation=reserveSingleFileName();handle=await window.showSaveFilePicker({suggestedName:reservation.name,excludeAcceptAllOption:true,types:[
 {description:"EduManager JSON",accept:{"application/json":[".json"]}}]})}catch(error){context.assertCurrent();if(error.name==="AbortError")return;return failSingleFile(
 error)}context.assertCurrent();assertClassroomFileName(handle.name);const file=await handle.getFile();context.assertCurrent();await assertSingleFileDestination(
-file);context.assertCurrent();if(file.size&&!confirm("اطلاعات فعلی برنامه روی فایل انتخابی نوشته و محتوای قبلی فایل جایگزین شود؟ برای بازکردن اطلاعات این فایل، \
-انصراف دهید و «بازیابی و ادامه کار» را بزنید."))return;context.assertCurrent();accepted=true;if(singleFileWriting)await singleFileWriting;
-context.assertCurrent();const hadFileTimer=!!singleFileTimer,previousNotice={message:singleFileMessage,failure:singleFileFailure,permission:singleFilePermissionNeeded,
-saved:singleFileNoticeSaved},target={connectionId:uid(),handle,modified:file.lastModified,size:file.size,savedAt:""};pauseSingleFile();singleFile=target;let persisted=false;
-try{persisted=await persistSingleFile({replace:true,target,expectedConnectionId:context.file?.connectionId||null,guard:()=>context.assertCurrent(target)});context.
-assertCurrent(target);const saved=await syncSingleFile({guard:()=>context.assertCurrent(target)});context.assertCurrent(target);broadcast({type:"single-file-cha\
-nged",connectionId:target.connectionId});if(saved)startSingleFile();return saved}catch(error){if(!persisted||["SINGLE_FILE_CONTEXT_CHANGED","SINGLE_FILE_CONNECT\
-ION_CHANGED"].includes(error.code)){if(context.sameInstallation()&&singleFile===target){singleFile=context.file;if(persisted)await persistSingleFile({replace:true,
-target:context.file,expectedConnectionId:target.connectionId}).catch(()=>{});singleFileMessage=previousNotice.message;singleFileFailure=previousNotice.failure;singleFilePermissionNeeded=
-previousNotice.permission;singleFileNoticeSaved=previousNotice.saved;if(hadFileTimer&&singleFile&&!blocked&&!error.fileCommitStarted)startSingleFile()}throw error}
-return failSingleFile(error)}}finally{if(!accepted)reservation?.release();singleFileChoosing=false;paintSingleFileBanner()}}async function resumeSingleFile({isCurrent=()=>true}={}){
-if(!singleFile)throw Error("ابتدا فایل JSON را انتخاب کنید.");const context=captureSingleFileAction({isCurrent});context.assertCurrent();const target=singleFile,
-hadFileTimer=!!singleFileTimer;try{const permission=await target.handle.requestPermission({mode:"readwrite"});context.assertCurrent();if(permission!=="granted"){
-pauseSingleFile();showSingleFileFallback(true);singleFileStatus("اجازه نوشتن داده نشد؛ فایل به‌روز نشده است.",{permission:true});
-return false}if(!await singleFileCurrent(target,{acknowledged:true}))return false;context.assertCurrent();if(singleFileWriting&&!await singleFileWriting)return false;
-context.assertCurrent();if(!await singleFileCurrent(target,{acknowledged:true}))return false;context.assertCurrent();const stored=await readRecord("drafts",singleFileKey);
-context.assertCurrent();const acknowledged=!!(target.suspension||stored?.suspension);if(acknowledged&&target.suspension!=="restore-source"&&!confirm("فایل «"+
-target.handle.name+"» با اطلاعات فعلی مدرسه جایگزین شود؟ بانک سؤال و آزمون‌ها در فایل جدا هستند. نسخه قبلی این فایل از بین می‌رود. اگر به آن نیاز دارید، ابتدا ی\
-ک کپی مستقل نگه دارید. برای حفظ فایل، انصراف دهید یا فایل دیگری انتخاب کنید."))return false;context.
-assertCurrent();pauseSingleFile();const saved=await syncSingleFile({acknowledged:acknowledged&&target.suspension!=="restore-source",resumeRestored:target.suspension===
-"restore-source",guard:()=>context.assertCurrent()});context.assertCurrent();if(saved)startSingleFile();return saved}catch(error){if(!context.isCurrent()||error.
-code==="SINGLE_FILE_CONTEXT_CHANGED"){if(context.sameInstallation()&&singleFile===target&&hadFileTimer&&!blocked&&!error.fileCommitStarted)startSingleFile();if(error.
-fileCommitStarted){if(context.sameInstallation()&&singleFile===target)failSingleFile(error);throw error}context.assertCurrent();throw error}return failSingleFile(
-error)}}async function disableSingleFile(){const context=captureSingleFileAction();context.assertCurrent();const target=singleFile,hadFileTimer=!!singleFileTimer;
-pauseSingleFile();singleFile=null;try{if(await persistSingleFile({target,guard:()=>context.assertCurrent(null)}))broadcast({type:"single-file-changed",connectionId:null});
-if(singleFileWriting)await singleFileWriting;showSingleFileFallback(false);singleFileStatus("اتصال متوقف شد؛ فایل موجود حذف نشده است.")}catch(error){
-const stale=!context.isCurrent(null);if(context.sameInstallation()&&singleFile===null){singleFile=target;if(hadFileTimer&&singleFile&&!blocked)startSingleFile()}
-if(stale)context.assertCurrent(null);if(error.code==="SINGLE_FILE_CONTEXT_CHANGED")throw error;return failSingleFile(error)}}function syncSingleFile({force=true,
-acknowledged=false,resumeRestored=false,guard}={}){if(singleFileWriting)return singleFileWriting;if(!singleFile||!ready||periodLoading||blocked||resetBusy||connectionRetired)
-return Promise.resolve(false);const target=singleFile;const currentTarget=async()=>{guard?.();const current=await singleFileCurrent(target,{acknowledged,resumeRestored});
-guard?.();return current};const write=async()=>{let stream,closeStarted=false;const cancelled=error=>{if(closeStarted)throw Object.assign(Error("صفحه یا اطلاعات\
- هنگام بستن فایل تغییر کرده است؛ بستن/نوشتن فایل شروع شده و ممکن است فایل تغییر کرده باشد. فایل را بررسی و برای ادامه دوباره انتخاب کنید.",
+file);context.assertCurrent();const contentHash=await singleFileContentHash(file,()=>context.assertCurrent());if(file.size&&!confirm("اطلاعات فعلی برنامه روی فا\
+یل انتخابی نوشته و محتوای قبلی فایل جایگزین شود؟ برای بازکردن اطلاعات این فایل، انصراف دهید و «بازیابی و ادامه کار» را بزنید."))
+return;context.assertCurrent();accepted=true;if(singleFileWriting)await singleFileWriting;context.assertCurrent();const hadFileTimer=!!singleFileTimer,previousNotice={
+message:singleFileMessage,failure:singleFileFailure,permission:singleFilePermissionNeeded,saved:singleFileNoticeSaved},target={connectionId:uid(),handle,modified:file.
+lastModified,size:file.size,savedAt:"",contentHash};pauseSingleFile();singleFile=target;let persisted=false;try{persisted=await persistSingleFile({replace:true,
+target,expectedConnectionId:context.file?.connectionId||null,guard:()=>context.assertCurrent(target)});context.assertCurrent(target);const saved=await syncSingleFile(
+{guard:()=>context.assertCurrent(target)});context.assertCurrent(target);broadcast({type:"single-file-changed",connectionId:target.connectionId});if(saved)startSingleFile();
+return saved}catch(error){if(!persisted||["SINGLE_FILE_CONTEXT_CHANGED","SINGLE_FILE_CONNECTION_CHANGED"].includes(error.code)){if(context.sameInstallation()&&singleFile===
+target){singleFile=context.file;if(persisted)await persistSingleFile({replace:true,target:context.file,expectedConnectionId:target.connectionId}).catch(()=>{});
+singleFileMessage=previousNotice.message;singleFileFailure=previousNotice.failure;singleFilePermissionNeeded=previousNotice.permission;singleFileNoticeSaved=previousNotice.
+saved;if(hadFileTimer&&singleFile&&!blocked&&!error.fileCommitStarted)startSingleFile()}throw error}return failSingleFile(error)}}finally{if(!accepted)reservation?.
+release();singleFileChoosing=false;paintSingleFileBanner()}}async function resumeSingleFile({isCurrent=()=>true}={}){if(!singleFile)throw Error("ابتدا فایل JSON\
+ را انتخاب کنید.");const context=captureSingleFileAction({isCurrent});context.assertCurrent();const target=singleFile,hadFileTimer=!!singleFileTimer;
+try{const permission=await target.handle.requestPermission({mode:"readwrite"});context.assertCurrent();if(permission!=="granted"){pauseSingleFile();showSingleFileFallback(
+true);singleFileStatus("اجازه نوشتن داده نشد؛ فایل به‌روز نشده است.",{permission:true});return false}if(!await singleFileCurrent(
+target,{acknowledged:true}))return false;context.assertCurrent();if(singleFileWriting&&!await singleFileWriting)return false;context.assertCurrent();if(!await singleFileCurrent(
+target,{acknowledged:true}))return false;context.assertCurrent();const stored=await readRecord("drafts",singleFileKey);context.assertCurrent();let approvedDestination;
+if(!target.contentHash&&!target.restoreSourceHash){const file=await target.handle.getFile();context.assertCurrent();await assertSingleFileDestination(file);context.
+assertCurrent();approvedDestination={modified:file.lastModified,size:file.size,hash:await singleFileContentHash(file,()=>context.assertCurrent())}}const acknowledged=!!(target.
+suspension||stored?.suspension||approvedDestination);if(acknowledged&&target.suspension!=="restore-source"&&!confirm("فایل «"+target.handle.name+"» با اطلا\
+عات فعلی مدرسه جایگزین شود؟ بانک سؤال و آزمون‌ها در فایل جدا هستند. نسخه قبلی این فایل از بین می‌رود. اگر به آن نیاز دارید، ابتدا یک کپی مستقل نگه دارید. برای ح\
+فظ فایل، انصراف دهید یا فایل دیگری انتخاب کنید."))return false;context.assertCurrent();pauseSingleFile();const saved=await syncSingleFile(
+{acknowledged:acknowledged&&target.suspension!=="restore-source",resumeRestored:target.suspension==="restore-source",approvedDestination,guard:()=>context.assertCurrent()});
+context.assertCurrent();if(saved)startSingleFile();return saved}catch(error){if(!context.isCurrent()||error.code==="SINGLE_FILE_CONTEXT_CHANGED"){if(context.sameInstallation()&&
+singleFile===target&&hadFileTimer&&!blocked&&!error.fileCommitStarted)startSingleFile();if(error.fileCommitStarted){if(context.sameInstallation()&&singleFile===
+target)failSingleFile(error);throw error}context.assertCurrent();throw error}return failSingleFile(error)}}async function disableSingleFile(){const context=captureSingleFileAction();
+context.assertCurrent();const target=singleFile,hadFileTimer=!!singleFileTimer;pauseSingleFile();singleFile=null;try{if(await persistSingleFile({target,guard:()=>context.
+assertCurrent(null)}))broadcast({type:"single-file-changed",connectionId:null});if(singleFileWriting)await singleFileWriting;showSingleFileFallback(false);singleFileStatus(
+"اتصال متوقف شد؛ فایل موجود حذف نشده است.")}catch(error){const stale=!context.isCurrent(null);if(context.sameInstallation()&&singleFile===
+null){singleFile=target;if(hadFileTimer&&singleFile&&!blocked)startSingleFile()}if(stale)context.assertCurrent(null);if(error.code==="SINGLE_FILE_CONTEXT_CHANGE\
+D")throw error;return failSingleFile(error)}}function syncSingleFile({force=true,acknowledged=false,resumeRestored=false,approvedDestination,guard}={}){if(singleFileWriting)
+return singleFileWriting;if(!singleFile||!ready||periodLoading||blocked||resetBusy||connectionRetired)return Promise.resolve(false);const target=singleFile,sourceConnection=connection,
+sourceInstallation=typeof installationToken==="undefined"?"":installationToken;const confirmedHash=target.contentHash||target.restoreSourceHash,approved=acknowledged?
+approvedDestination:null,expectedHash=confirmedHash||approved?.hash,expectedModified=confirmedHash?target.modified:approved?.modified,expectedSize=confirmedHash?
+target.size:approved?.size;const currentTarget=async()=>{guard?.();const current=await singleFileCurrent(target,{acknowledged,resumeRestored});guard?.();return current};
+const write=async()=>{let stream,closeStarted=false;const cancelled=error=>{if(closeStarted)throw Object.assign(Error("صفحه یا اطلاعات هنگام بستن فایل تغییر کرد\
+ه است؛ بستن/نوشتن فایل شروع شده و ممکن است فایل تغییر کرده باشد. فایل را بررسی و برای ادامه دوباره انتخاب کنید.",
 {cause:error}),{code:"SINGLE_FILE_CONTEXT_CHANGED",fileCommitStarted:true});return false};try{if(!await currentTarget())return false;assertClassroomFileName(target.
-handle.name);if(!force){const signature=await readBackupSourceSignature();if(singleFileSavedSource?.target===target&&singleFileSavedSource.signature===signature){
-const current2=await target.handle.getFile();if(typeof current2.name==="string")assertClassroomFileName(current2.name);if(current2.lastModified!==target.modified||
-current2.size!==target.size)throw Error("فایل بیرون از برنامه تغییر کرده است؛ برای ادامه، فایل را دوباره انتخاب کنید.");
-if(target.restoreSourceHash)await assertRestoredSingleFileText(target,current2,guard);return currentTarget()}}singleFileStatus("در حال ذخیره فایل: "+
+handle.name);if(!expectedHash)throw Error("اتصال قدیمی فایل هنوز اثرانگشت تأییدشده ندارد؛ برای بررسی و تأیید جایگزینی «ذخیره اکنون» را بزنید یا فایل را دوباره ا\
+نتخاب کنید. فایل تغییر نکرد.");if(!force){const signature=await readBackupSourceSignature();if(singleFileSavedSource?.target===target&&singleFileSavedSource.
+signature===signature){const current2=await target.handle.getFile();if(typeof current2.name==="string")assertClassroomFileName(current2.name);if(current2.lastModified!==
+expectedModified||current2.size!==expectedSize)throw Error("فایل بیرون از برنامه تغییر کرده است؛ برای ادامه، فایل را دوباره انتخاب کنید.");
+if(!await currentTarget())return false;const finalFile2=await target.handle.getFile();guard?.();assertClassroomFileName(target.handle.name);if(finalFile2.lastModified!==
+current2.lastModified||finalFile2.size!==current2.size)throw Error("فایل هنگام بررسی اتصال تغییر کرد؛ ذخیره تأیید نشد.");
+await assertSingleFileText(target,finalFile2,expectedHash,guard);return singleFile===target&&connection===sourceConnection&&(typeof installationToken==="undefin\
+ed"?"":installationToken)===sourceInstallation&&ready&&!periodLoading&&!blocked&&!resetBusy&&!connectionRetired}}singleFileStatus("در حال ذخیره فایل: "+
 target.handle.name);let snapshotSignature=null;const snapshot=await snapshotInstallation({omitMigrationArchives:true,onSourceSignature:signature=>{snapshotSignature=
-signature}});guard?.();validateFullBackup(snapshot);const json=JSON.stringify(snapshot);if(!ready||blocked||resetBusy||connectionRetired||singleFile!==target)return false;
-assertClassroomFileName(target.handle.name);const file=await target.handle.getFile();guard?.();if(typeof file.name==="string")assertClassroomFileName(file.name);
-if(file.lastModified!==target.modified||file.size!==target.size)throw Error("فایل بیرون از این اتصال تغییر کرده؛ برای جلوگیری از بازنویسی، دوباره آن را انتخاب ک\
-نید.");const previous=await assertSingleFileDestination(file);guard?.();let previousBaseline=target.contentBaseline;if(!previousBaseline&&target.savedAt&&previous){
-previousBaseline=EduSingleFilePolicy.contentBaseline(previous)}const contentBaseline=EduSingleFilePolicy.contentBaseline(snapshot);if(!acknowledged&&EduSingleFilePolicy.
-sourceDropped(previousBaseline,contentBaseline)){target.suspension="source-drop";target.contentBaseline=previousBaseline;await persistSingleFile({target,guard});
-guard?.();announceSingleFileSuspension(target);return false}if(!await currentTarget())return false;assertClassroomFileName(target.handle.name);const current=await target.
+signature}});guard?.();validateFullBackup(snapshot);const json=JSON.stringify(snapshot);const contentHash=await singleFileRestoreHash(json);guard?.();if(!ready||
+blocked||resetBusy||connectionRetired||singleFile!==target)return false;assertClassroomFileName(target.handle.name);const file=await target.handle.getFile();guard?.();
+if(typeof file.name==="string")assertClassroomFileName(file.name);if(file.lastModified!==expectedModified||file.size!==expectedSize)throw Error("فایل بیرون از ا\
+ین اتصال تغییر کرده؛ برای جلوگیری از بازنویسی، دوباره آن را انتخاب کنید.");await assertSingleFileText(
+target,file,expectedHash,guard);const previous=await assertSingleFileDestination(file);guard?.();let previousBaseline=target.contentBaseline;if(!previousBaseline&&
+target.savedAt&&previous){previousBaseline=EduSingleFilePolicy.contentBaseline(previous)}const contentBaseline=EduSingleFilePolicy.contentBaseline(snapshot);if(!acknowledged&&
+EduSingleFilePolicy.sourceDropped(previousBaseline,contentBaseline)){target.suspension="source-drop";target.contentBaseline=previousBaseline;await persistSingleFile(
+{target,guard});guard?.();announceSingleFileSuspension(target);return false}if(!await currentTarget())return false;assertClassroomFileName(target.handle.name);const current=await target.
 handle.getFile();guard?.();if(typeof current.name==="string")assertClassroomFileName(current.name);if(current.lastModified!==file.lastModified||current.size!==file.
 size)throw Error("فایل هنگام بررسی اتصال، بیرون از برنامه تغییر کرد؛ برای جلوگیری از بازنویسی، دوباره آن را انتخاب کنید.");
-if(target.restoreSourceHash){await assertRestoredSingleFileText(target,current,guard);if(!await currentTarget())return false;const finalFile=await target.handle.
-getFile();guard?.();assertClassroomFileName(target.handle.name);if(finalFile.lastModified!==current.lastModified||finalFile.size!==current.size)throw Error("فای\
-ل هنگام آماده‌سازی ذخیره تغییر کرد؛ نوشته نشد.");await assertRestoredSingleFileText(target,finalFile,guard)}stream=await target.
-handle.createWritable();guard?.();await stream.write(json);if(!await currentTarget()){await stream.abort();return false}closeStarted=true;await stream.close();stream=
-null;const saved=await target.handle.getFile();if(!saved.size)throw Error("فایل پس از نوشتن خالی است؛ ذخیره تأیید نشد. پشتیبان دستی بگیرید.");
-if(typeof saved.name==="string")assertClassroomFileName(saved.name);if(typeof saved.text!=="function"||await saved.text()!==json)throw Error("محتوای فایل پس از \
-نوشتن با پشتیبان کامل مطابقت ندارد؛ ذخیره تأیید نشد. پشتیبان دستی بگیرید.");guard?.();if(target.restoreSourceHash)
-target.restoreSourceHash=await singleFileRestoreHash(json);guard?.();target.modified=saved.lastModified;target.size=saved.size;target.savedAt=snapshot.exportedAt;
-target.contentBaseline=contentBaseline;delete target.suspension;if(!await persistSingleFile({target,guard}))return false;guard?.();singleFileSavedSource=snapshotSignature===
-null?null:{target,signature:snapshotSignature};recordFullBackupDelivery({kind:"automatic-file",exportedAt:snapshot.exportedAt,name:target.handle.name});showSingleFileFallback(
-false);singleFileStatus("ذخیره شد: "+target.handle.name+" — "+new Date(target.savedAt).toLocaleString("fa-IR"),{saved:true});return true}catch(error){if(stream)
-await stream.abort().catch(()=>{});try{guard?.()}catch(contextError){if(contextError.code==="SINGLE_FILE_CONTEXT_CHANGED")return cancelled(contextError);return failSingleFile(
-contextError)}if(error.code==="SINGLE_FILE_CONTEXT_CHANGED")return cancelled(error);if(error.code==="BACKUP_CONTEXT_CHANGED"){singleFileStatus("ذخیره فایل پس از\
- پایان جابه‌جایی دوباره بررسی می‌شود.");return false}return failSingleFile(error)}};singleFileWriting=Promise.resolve().then(()=>navigator.
-locks?navigator.locks.request("EduManager.singleFile",write):write()).catch(error=>{if(error.code==="SINGLE_FILE_CONTEXT_CHANGED")throw error;return failSingleFile(
-error)}).finally(()=>{singleFileWriting=null;paintSingleFileBanner();if(singleFileReschedule){singleFileReschedule=false;scheduleSingleFile()}});return singleFileWriting}
-let fileAccessBusy=false,fileAccessNavigating=false,fileAccessError="",fileAccessGeneration=0,fileAccessDeferredObserver=null;function fileAccessWorkspaceReady(){
-return ready&&!fileMode&&!blocked&&!resetBusy&&!connectionRetired&&!periodLoading&&!fullRestoreBusy&&(!db.settings.password||isAuthenticated)&&!!document.querySelector(
-"#app .workspace-bar")}function fileNeedsAccess(file){return!!file.name&&file.supported!==false&&["permission","paused","error"].includes(file.state)&&(file.scope!==
-"school"||!!file.needsAttention)}function resetFileAccessGate(){fileAccessDeferredObserver?.disconnect();fileAccessDeferredObserver=null;fileAccessGeneration++;
-fileAccessBusy=false;fileAccessNavigating=false;fileAccessError="";const dialog=document.getElementById("fileAccessDialog");if(dialog?.open)dialog.close();dialog?.
-remove()}function paintFileAccessGate(files=storageFileViews()){if(!fileAccessWorkspaceReady()){resetFileAccessGate();return}let dialog=document.getElementById(
-"fileAccessDialog");const needed=files.some(fileNeedsAccess);if(state.view==="backups"||!needed&&!fileAccessBusy&&!fileAccessNavigating){fileAccessDeferredObserver?.
-disconnect();fileAccessDeferredObserver=null;if(dialog?.open)dialog.close();fileAccessError="";return}if(!dialog?.open&&document.querySelector(".qb-confirm,.qb-\
-backup-confirm")){if(!fileAccessDeferredObserver){const observer=new MutationObserver(()=>{if(fileAccessDeferredObserver!==observer)return;if(document.querySelector(
-".qb-confirm,.qb-backup-confirm"))return;observer.disconnect();fileAccessDeferredObserver=null;paintFileAccessGate()});fileAccessDeferredObserver=observer;observer.
-observe(document.getElementById("app"),{childList:true,subtree:true})}return}if(!dialog){dialog=document.createElement("dialog");dialog.id="fileAccessDialog";dialog.
-className="file-access-dialog no-print";dialog.dir="rtl";dialog.setAttribute("aria-labelledby","fileAccessTitle");dialog.setAttribute("aria-describedby","fileAc\
-cessDescription");dialog.setAttribute("aria-modal","true");dialog.tabIndex=-1;dialog.addEventListener("cancel",event=>event.preventDefault());dialog.addEventListener(
-"keydown",event=>{if(event.key==="Escape")event.preventDefault();event.stopPropagation()});dialog.addEventListener("close",()=>{if(dialog.isConnected&&!dialog.open)
-paintFileAccessGate()});dialog.addEventListener("click",handleFileAccessAction);document.body.append(dialog)}paintWelcomeFileSummary(dialog,EduBackupAutomaticView.
-accessHtml({files:files.filter(file=>file.name),busy:fileAccessBusy,navigating:fileAccessNavigating,error:fileAccessError}));if(!dialog.open){dialog.showModal();
-(dialog.querySelector(".file-access-permission:enabled")||dialog.querySelector("button:enabled"))?.focus({preventScroll:true})}}function handleFileAccessAction(event){
+if(!await currentTarget())return false;const finalFile=await target.handle.getFile();guard?.();assertClassroomFileName(target.handle.name);if(finalFile.lastModified!==
+current.lastModified||finalFile.size!==current.size)throw Error("فایل هنگام آماده‌سازی ذخیره تغییر کرد؛ نوشته نشد.");await assertSingleFileText(
+target,finalFile,expectedHash,guard);stream=await target.handle.createWritable();guard?.();await stream.write(json);if(!await currentTarget()){await stream.abort();
+return false}closeStarted=true;await stream.close();stream=null;const saved=await target.handle.getFile();if(!saved.size)throw Error("فایل پس از نوشتن خالی است؛\
+ ذخیره تأیید نشد. پشتیبان دستی بگیرید.");if(typeof saved.name==="string")assertClassroomFileName(saved.name);if(typeof saved.text!==
+"function"||await saved.text()!==json)throw Error("محتوای فایل پس از نوشتن با پشتیبان کامل مطابقت ندارد؛ ذخیره تأیید نشد. پشتیبان دستی بگیرید.");
+guard?.();target.contentHash=contentHash;if(target.restoreSourceHash)target.restoreSourceHash=contentHash;target.modified=saved.lastModified;target.size=saved.size;
+target.savedAt=snapshot.exportedAt;target.contentBaseline=contentBaseline;delete target.suspension;if(!await persistSingleFile({target,guard}))return false;guard?.();
+singleFileSavedSource=snapshotSignature===null?null:{target,signature:snapshotSignature};recordFullBackupDelivery({kind:"automatic-file",exportedAt:snapshot.exportedAt,
+name:target.handle.name});showSingleFileFallback(false);singleFileStatus("ذخیره شد: "+target.handle.name+" — "+new Date(target.savedAt).toLocaleString(
+"fa-IR"),{saved:true});return true}catch(error){if(stream)await stream.abort().catch(()=>{});try{guard?.()}catch(contextError){if(contextError.code==="SINGLE_FI\
+LE_CONTEXT_CHANGED")return cancelled(contextError);return failSingleFile(contextError)}if(error.code==="SINGLE_FILE_CONTEXT_CHANGED")return cancelled(error);if(error.
+code==="BACKUP_CONTEXT_CHANGED"){singleFileStatus("ذخیره فایل پس از پایان جابه‌جایی دوباره بررسی می‌شود.");return false}
+return failSingleFile(error)}};singleFileWriting=Promise.resolve().then(()=>navigator.locks?navigator.locks.request("EduManager.singleFile",write):write()).catch(
+error=>{if(error.code==="SINGLE_FILE_CONTEXT_CHANGED")throw error;return failSingleFile(error)}).finally(()=>{singleFileWriting=null;paintSingleFileBanner();if(singleFileReschedule){
+singleFileReschedule=false;scheduleSingleFile()}});return singleFileWriting}let fileAccessBusy=false,fileAccessNavigating=false,fileAccessError="",fileAccessGeneration=0,
+fileAccessDeferredObserver=null;function fileAccessWorkspaceReady(){return ready&&!fileMode&&!blocked&&!resetBusy&&!connectionRetired&&!periodLoading&&!fullRestoreBusy&&
+(!db.settings.password||isAuthenticated)&&!!document.querySelector("#app .workspace-bar")}function fileNeedsAccess(file){return!!file.name&&file.supported!==false&&
+["permission","paused","error"].includes(file.state)&&(file.scope!=="school"||!!file.needsAttention)}function resetFileAccessGate(){fileAccessDeferredObserver?.
+disconnect();fileAccessDeferredObserver=null;fileAccessGeneration++;fileAccessBusy=false;fileAccessNavigating=false;fileAccessError="";const dialog=document.getElementById(
+"fileAccessDialog");if(dialog?.open)dialog.close();dialog?.remove()}function paintFileAccessGate(files=storageFileViews()){if(!fileAccessWorkspaceReady()){resetFileAccessGate();
+return}let dialog=document.getElementById("fileAccessDialog");const needed=files.some(fileNeedsAccess);if(state.view==="backups"||!needed&&!fileAccessBusy&&!fileAccessNavigating){
+fileAccessDeferredObserver?.disconnect();fileAccessDeferredObserver=null;if(dialog?.open)dialog.close();fileAccessError="";return}if(!dialog?.open&&document.querySelector(
+".qb-confirm,.qb-backup-confirm")){if(!fileAccessDeferredObserver){const observer=new MutationObserver(()=>{if(fileAccessDeferredObserver!==observer)return;if(document.
+querySelector(".qb-confirm,.qb-backup-confirm"))return;observer.disconnect();fileAccessDeferredObserver=null;paintFileAccessGate()});fileAccessDeferredObserver=
+observer;observer.observe(document.getElementById("app"),{childList:true,subtree:true})}return}if(!dialog){dialog=document.createElement("dialog");dialog.id="fi\
+leAccessDialog";dialog.className="file-access-dialog no-print";dialog.dir="rtl";dialog.setAttribute("aria-labelledby","fileAccessTitle");dialog.setAttribute("ar\
+ia-describedby","fileAccessDescription");dialog.setAttribute("aria-modal","true");dialog.tabIndex=-1;dialog.addEventListener("cancel",event=>event.preventDefault());
+dialog.addEventListener("keydown",event=>{if(event.key==="Escape")event.preventDefault();event.stopPropagation()});dialog.addEventListener("close",()=>{if(dialog.
+isConnected&&!dialog.open)paintFileAccessGate()});dialog.addEventListener("click",handleFileAccessAction);document.body.append(dialog)}paintWelcomeFileSummary(dialog,
+EduBackupAutomaticView.accessHtml({files:files.filter(file=>file.name),busy:fileAccessBusy,navigating:fileAccessNavigating,error:fileAccessError}));if(!dialog.open){
+dialog.showModal();(dialog.querySelector(".file-access-permission:enabled")||dialog.querySelector("button:enabled"))?.focus({preventScroll:true})}}function handleFileAccessAction(event){
 const button=event.target.closest?.("button[data-file-access-action]");if(!button||button.disabled||fileAccessNavigating)return;event.preventDefault();event.stopPropagation();
 if(!fileAccessWorkspaceReady()){resetFileAccessGate();return}if(button.dataset.fileAccessAction==="settings"){void openFileAccessSettings(button.dataset.scope);
 return}if(button.dataset.fileAccessAction!=="permission"||fileAccessBusy)return;const file=storageFileViews().find(item=>item.scope===button.dataset.scope);if(!fileNeedsAccess(

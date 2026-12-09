@@ -46,6 +46,7 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
       decodeRecords,
       historicalRoster,
       directorySourceUpdates,
+      queueDraftChanges,
     } = options;
     const workspace = { ...options.workspace },
       model = globalThis.EduAcademicYearDirectory,
@@ -64,7 +65,13 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
           ? null
           : copy(options.recoveredUndo),
       tx = connection.transaction(
-        ["records", "catalog", "events", "undo"],
+        [
+          "records",
+          "catalog",
+          "events",
+          "undo",
+          ...(queueDraftChanges ? ["drafts"] : []),
+        ],
         "readwrite",
       ),
       done = globalThis.EduDataStoreRuntime.transactionDone(tx);
@@ -789,6 +796,7 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
       for (const part of prepared)
         if (part.plan.changed.length || part.plan.removed.length)
           part.nextRevision = EduRevision.next(part.period.revision);
+      queueDraftChanges?.({ transaction: tx, catalog: live, abort });
       const recoveredPeers =
         recoveredClasses.size && prepared.length > 1
           ? prepared

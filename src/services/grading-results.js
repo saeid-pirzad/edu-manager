@@ -13,6 +13,7 @@
     clone,
     ownScoreRecord,
     mergeAnnualClass,
+    academicYear,
   }) {
     function calcV24(c, l, sid, source = getData()) {
       if (l.gradeMode === "kardanesh" && l.assessmentScores)
@@ -24,7 +25,28 @@
           avgP: null,
           policyConfirmed: l.gradingPolicy?.confirmed,
         };
-      const r = legacyCalc(c, l, sid, source);
+      let legacySource = source;
+      if (
+        source.schemaVersion >= 27 &&
+        l.gradeMode !== "kardanesh" &&
+        !l.gradingPolicy
+      ) {
+        const bounds = academicYear.range(source.settings.academicYear);
+        // Retain every historical session in storage. Only the derived result
+        // for an annual workspace excludes observations outside its own year.
+        legacySource = {
+          ...source,
+          sessions: source.sessions.filter(
+            (session) =>
+              session.classId === c.id &&
+              session.lessonId === l.id &&
+              academicYear.validDate(session.date) &&
+              session.date >= bounds.start &&
+              session.date <= bounds.end,
+          ),
+        };
+      }
+      const r = legacyCalc(c, l, sid, legacySource);
       if (l.gradingPolicy) {
         const p = l.gradingPolicy;
         // General lessons ignore legacy practical fields and use one direct grade.

@@ -22,7 +22,13 @@ globalThis.EduRecordTransaction = Object.freeze({
     directoryRevisions,
     recoveredUndo,
     restoredSessionRecords,
+    queueDraftChanges,
   }) {
+    if (
+      queueDraftChanges !== undefined &&
+      typeof queueDraftChanges !== "function"
+    )
+      throw Error("برنامهٔ ثبت پیش‌نویس معتبر نیست.");
     const directoryTransaction = globalThis.EduAcademicDirectoryTransaction;
     if (
       directoryTransaction?.hasChanges({
@@ -52,6 +58,7 @@ globalThis.EduRecordTransaction = Object.freeze({
         directoryRevisions,
         recoveredUndo,
         restoredSessionRecords,
+        queueDraftChanges,
       });
     // Compare against the request's original catalog, not a live UI object
     // that can change before IndexedDB delivers its callbacks.
@@ -59,7 +66,13 @@ globalThis.EduRecordTransaction = Object.freeze({
     const { transactionDone } = globalThis.EduDataStoreRuntime;
     const recordKey = (logical) => workspace.id + "|" + logical;
     const tx = connection.transaction(
-        ["records", "catalog", "events", "undo"],
+        [
+          "records",
+          "catalog",
+          "events",
+          "undo",
+          ...(queueDraftChanges ? ["drafts"] : []),
+        ],
         "readwrite",
       ),
       done = transactionDone(tx);
@@ -158,6 +171,18 @@ globalThis.EduRecordTransaction = Object.freeze({
           ) {
             labelConflict = true;
             tx.abort();
+            return;
+          }
+          // Retire only the recovered source inputs acknowledged by this save.
+          // Their guarded draft writes share the grade transaction, so neither
+          // failed grades nor a replacement installation can consume a source.
+          queueDraftChanges?.({
+            transaction: tx,
+            catalog: live,
+            abort: abortQueue,
+          });
+          if (!changed.length && !removed.length && queueDraftChanges) {
+            nextCatalog = { ...live };
             return;
           }
           // Reserve the revision before queuing source records or history.

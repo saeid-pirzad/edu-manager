@@ -157,6 +157,45 @@ main({
           `(async()=>{const rows=await EduQuestionBankImport.readXlsx(${toFile(zip(withShared, true))});return EduQuestionBankImport.preview(rows,await EduQuestionBankRepository.read(),'import-unit').ready===4;})()`,
         )),
     );
+    for (const [raw, answer] of [
+      ["0", false],
+      ["1", true],
+      ["2", null],
+      ["", null],
+      ["true", null],
+      ["false", null],
+      ["garbage", null],
+      [" 1 ", null],
+    ]) {
+      const booleanFile = zip(
+        stored.map(([name, value]) => [
+          name,
+          name === "xl/worksheets/sheet1.xml"
+            ? value
+                .toString()
+                .replace(
+                  /<c r="G3"[^>]*>[\s\S]*?<\/c>/,
+                  `<c r="G3" t="b"><v>${raw}</v></c>`,
+                )
+            : value,
+        ]),
+        false,
+      );
+      check(
+        `Excel Boolean ${JSON.stringify(raw)} is ${answer === null ? "rejected without partial import" : "preserved"}`,
+        await evaluate(`(async()=>{
+          const I=EduQuestionBankImport,R=EduQuestionBankRepository;
+          const bank=await R.read(),before=JSON.stringify(bank);
+          const report=I.preview(await I.readXlsx(${toFile(booleanFile)}),bank,'import-unit');
+          const unchanged=JSON.stringify(await R.read())===before&&JSON.stringify(db)===__importSchool;
+          if(${answer === null}){
+            let rejected=false;try{I.prepare(report,bank);}catch{rejected=true;}
+            return unchanged&&rejected&&report.errors===1&&report.ready===3&&report.results[1].status==='error';
+          }
+          return unchanged&&report.errors===0&&report.ready===4&&report.results[1].question.answer===${JSON.stringify(answer)};
+        })()`),
+      );
+    }
     for (const [name, bytes] of [
       [
         "merged cells",

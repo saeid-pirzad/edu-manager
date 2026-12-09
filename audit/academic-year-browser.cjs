@@ -400,6 +400,99 @@ async function annualFlow() {
         ),
     );
   }
+  // Real IndexedDB regression: independent owners must survive another tab's
+  // empty row, while an acknowledged source must not revive after save/discard.
+  {
+    const active = EduV24.getReportContext(),
+      prefix = "Edu24.drafts." + active.id + ".",
+      suffix = "-assessment-7_class_a-11_lesson_dual-assessment-4",
+      sourceKey = prefix + "browser-sourceA" + suffix,
+      otherKey = prefix + "browser-sourceB" + suffix,
+      connection = EduV24.test.getConnection(),
+      raw = (value) => ({
+        kind: "k",
+        classId: "class_a",
+        lid: "lesson_dual",
+        sid: "student_b",
+        field: "assessment4Theory",
+        value,
+        baseRevision: EduV24.getReportContext().revision,
+        review: true,
+      }),
+      put = async (rows) => {
+        const tx = connection.transaction("drafts", "readwrite"),
+          done = EduDataStoreRuntime.transactionDone(tx);
+        for (const row of rows) tx.objectStore("drafts").put(row);
+        await done;
+      },
+      row = (key, generation, entries) => ({
+        key,
+        workspace: active.id,
+        generation,
+        updatedAt: new Date().toISOString(),
+        entries,
+      }),
+      openStage = async () => {
+        const selector =
+            '[data-field="assessment4Theory"][data-student="student_b"][data-assessment-context]',
+          previous =
+            document.querySelector(selector)?.dataset.assessmentContext;
+        document
+          .querySelector(
+            '[data-workspace-action="assessment-stage"][data-stage="assessment-4"]',
+          )
+          .click();
+        for (let attempt = 0; attempt < 160; attempt++) {
+          const input = document.querySelector(selector);
+          if (input && input.dataset.assessmentContext !== previous)
+            return input;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        throw Error("Annual recovered stage did not open");
+      };
+    await put([row(sourceKey, 100, [raw("19")]), row(otherKey, 101, [])]);
+    const adopted = await openStage();
+    check(
+      "independent-draft-owner",
+      "another owner's empty draft does not hide a recovered annual input",
+      adopted.value === "19" && EduV24.getReportContext().pendingDrafts === 1,
+    );
+    adopted.value = "18";
+    adopted.dispatchEvent(new Event("input", { bubbles: true }));
+    await EduV24.flushDrafts({ strict: true });
+    const reopened = await openStage();
+    check(
+      "consumed-draft-owner",
+      "editing and saving a recovered input atomically retires its original source",
+      reopened.value === "18" && EduV24.getReportContext().pendingDrafts === 0,
+    );
+    await put([row(sourceKey, 200, [raw("19")])]);
+    const beforeSourceChange = await openStage();
+    await put([row(sourceKey, 201, [raw("17")])]);
+    beforeSourceChange.value = "18";
+    beforeSourceChange.dispatchEvent(new Event("input", { bubbles: true }));
+    await EduV24.flushDrafts({ strict: true });
+    const changedSource = await openStage();
+    check(
+      "changed-draft-owner",
+      "a source edited after adoption remains available for review after save",
+      changedSource.value === "17" &&
+        EduV24.getReportContext().pendingDrafts === 1,
+    );
+    const originalConfirm = window.confirm;
+    try {
+      window.confirm = () => true;
+      await EduV24.discardDrafts();
+    } finally {
+      window.confirm = originalConfirm;
+    }
+    const discarded = await openStage();
+    check(
+      "discarded-draft-owner",
+      "explicitly discarded recovered input does not revive or change the saved grade",
+      discarded.value === "18" && EduV24.getReportContext().pendingDrafts === 0,
+    );
+  }
   const savedAssessments = EduV24.validateFullBackup(
     await EduV24.snapshotInstallation(),
   )[0].data;

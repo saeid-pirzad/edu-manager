@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { main } = require("./data-integrity.cjs");
 const { settleThemePaint } = require("./theme-browser.cjs");
+const reloadReady = require("./browser-ready.cjs");
 
 function inspectReportShell() {
   const page = document.querySelector(".qb-page"),
@@ -555,7 +556,7 @@ main({
     // stale. The shared backup menu correctly rejects that context, so start
     // this user workflow in a fresh, readable application just as the business
     // audit does; the bank and school databases themselves remain intact.
-    await require("./browser-ready.cjs")({ cdp, evaluate, delay });
+    await reloadReady({ cdp, evaluate, delay });
     const evaluateGesture = async (expression) => {
       const result = await cdp("Runtime.evaluate", {
         expression,
@@ -2074,17 +2075,7 @@ main({
         `!document.querySelector('.qb-page')&&!!document.querySelector('#app .topbar')&&!document.querySelector('dialog:modal')&&!!document.querySelector('.question-bank-entry')`,
       ),
     );
-    await evaluate("window.__qbBeforeReload=true");
-    await cdp("Page.reload");
-    for (let i = 0; i < 100; i++) {
-      if (
-        await evaluate(
-          "!window.__qbBeforeReload&&!!window.EduV24?.test.getState().ready",
-        )
-      )
-        break;
-      await delay(100);
-    }
+    await reloadReady({ cdp, evaluate, delay });
     check(
       "school backup excludes bank",
       await evaluate(
@@ -2127,17 +2118,7 @@ main({
       downloadThroughput: 0,
       uploadThroughput: 0,
     });
-    await evaluate("window.__qbBeforeOffline=true");
-    await cdp("Page.reload");
-    for (let i = 0; i < 100; i++) {
-      if (
-        await evaluate(
-          "!window.__qbBeforeOffline&&!!window.EduQuestionBankUI&&document.readyState==='complete'",
-        )
-      )
-        break;
-      await delay(100);
-    }
+    await reloadReady({ cdp, evaluate, delay }, { ignoreCache: false });
     check(
       "bank opens after offline reload and school wipe",
       await evaluate(

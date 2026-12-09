@@ -101,6 +101,7 @@ function fixture({
       records: new Map(),
       undo: new Map(),
       events: new Map(),
+      drafts: new Map(),
     },
     reads = [],
     writes = [];
@@ -190,7 +191,13 @@ function fixture({
     transaction(names, mode) {
       assert.equal(mode, "readwrite");
       names = Array.from(names);
-      assert.deepEqual(names, ["records", "catalog", "events", "undo"]);
+      assert.deepEqual(names, [
+        "records",
+        "catalog",
+        "events",
+        "undo",
+        ...(args.queueDraftChanges ? ["drafts"] : []),
+      ]);
       const staged = clone(stores);
       let resolve,
         reject,
@@ -258,7 +265,7 @@ function fixture({
                 throw Error("companion quota failure");
               writes.push({ name, operation: "put", value: clone(value) });
               staged[name].set(
-                name === "records" ? value.key : value.id,
+                ["records", "drafts"].includes(name) ? value.key : value.id,
                 clone(value),
               );
             },
@@ -336,6 +343,41 @@ function repairRecoveredStudent(f) {
   f.args.changed.push(
     ["meta", JSON.stringify(f.args.records.get("meta"))],
     ["session:recovered-session", JSON.stringify(session)],
+  );
+}
+
+for (const failCompanionWrite of [false, true]) {
+  test(
+    "directory delegation retains atomic optional draft changes" +
+      (failCompanionWrite ? " on failed companion write" : " on success"),
+    async () => {
+      const f = fixture({ failCompanionWrite });
+      f.current.name = "Synthetic renamed class";
+      const source = { key: "synthetic-draft", entries: [{ value: "17" }] };
+      f.stores.drafts.set(source.key, clone(source));
+      f.args.queueDraftChanges = ({ transaction, catalog, abort }) => {
+        assert.equal(catalog.id, "first");
+        const store = transaction.objectStore("drafts"),
+          request = store.get(source.key);
+        request.onsuccess = () => {
+          try {
+            store.put({ key: source.key, entries: [] });
+          } catch (error) {
+            abort(error);
+          }
+        };
+      };
+      if (failCompanionWrite) {
+        const before = clone(f.stores);
+        await assert.rejects(f.commit(), /companion quota failure/);
+        assert.deepEqual(clone(f.stores), before);
+      } else {
+        await f.commit();
+        assert.equal(f.value("first").name, "Synthetic renamed class");
+        assert.equal(f.value("second").name, "Synthetic renamed class");
+        assert.equal(f.stores.drafts.get(source.key).entries.length, 0);
+      }
+    },
   );
 }
 

@@ -8,6 +8,7 @@ const os = require("node:os");
 const http = require("node:http");
 const crypto = require("node:crypto");
 const { spawn } = require("node:child_process");
+const { waitForDevToolsPage } = require("./devtools-startup.cjs");
 const root = path.resolve(__dirname, "..");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -98,20 +99,12 @@ async function main({
     browser.once("error", (error) => {
       launchError = error;
     });
-    const devTools = path.join(browserProfile, "DevToolsActivePort");
-    for (let i = 0; i < 200 && !fs.existsSync(devTools); i++) {
-      if (launchError) throw launchError;
-      await delay(100);
-    }
-    if (!fs.existsSync(devTools))
-      throw Error("Browser debugging endpoint did not start.");
-    const port = fs.readFileSync(devTools, "utf8").split("\n")[0];
-    const pages = await (
-      await fetch("http://127.0.0.1:" + port + "/json")
-    ).json();
-    ws = new WebSocket(
-      pages.find((page) => page.type === "page").webSocketDebuggerUrl,
-    );
+    const page = await waitForDevToolsPage({
+      browser,
+      portFile: path.join(browserProfile, "DevToolsActivePort"),
+      getLaunchError: () => launchError,
+    });
+    ws = new WebSocket(page.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => {
       ws.onopen = resolve;
       ws.onerror = reject;

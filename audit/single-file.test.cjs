@@ -3613,3 +3613,230 @@ test("restored-source permission never approves a later whole-data loss without 
   assert.equal(asked, 1);
   assert.equal(source.writes, 0);
 });
+
+async function pinSingleFileMetadata(f) {
+  const file = await f.handle.getFile();
+  f.handle.getFile = async () => {
+    const text = f.contents;
+    return { ...file, text: async () => text };
+  };
+  return file;
+}
+
+test("every successful classroom write persists the exact confirmed content fingerprint", async () => {
+  const f = fixture();
+  await f.context.chooseSingleFile();
+  const initialHash = f.getStored().contentHash;
+  assert.equal(initialHash, await f.context.singleFileRestoreHash(f.contents));
+  f.context.sourceValue = 2;
+  assert.equal(await f.context.syncSingleFile(), true);
+  assert.notEqual(f.getStored().contentHash, initialHash);
+  assert.equal(
+    f.getStored().contentHash,
+    await f.context.singleFileRestoreHash(f.contents),
+  );
+});
+
+for (const force of [false, true])
+  for (const changedSource of [false, true])
+    test(`same-metadata external content cannot pass force=${force}, changed-source=${changedSource}`, async () => {
+      const f = fixture();
+      await f.context.chooseSingleFile();
+      const before = f.contents,
+        fingerprint = f.getStored().contentHash,
+        changed = before.replace('"value":1', '"value":9');
+      assert.notEqual(changed, before);
+      assert.equal(changed.length, before.length);
+      await pinSingleFileMetadata(f);
+      f.replaceContents(changed);
+      if (changedSource) f.context.sourceValue = 2;
+      let streams = 0;
+      const create = f.handle.createWritable;
+      f.handle.createWritable = (...args) => {
+        streams++;
+        return create(...args);
+      };
+      assert.equal(await f.context.syncSingleFile({ force }), false);
+      assert.equal(streams, 0);
+      assert.equal(f.writes, 1);
+      assert.equal(f.contents, changed);
+      assert.equal(f.getStored().contentHash, fingerprint);
+      assert.equal(vm.runInContext("singleFileFailure", f.context), true);
+      assert.match(
+        vm.runInContext("singleFileMessage", f.context),
+        /محتوای فایل.*بیرون/,
+      );
+    });
+
+for (const force of [false, true])
+  test(`a same-metadata change during the final connection check cannot pass force=${force}`, async () => {
+    const f = fixture();
+    await f.context.chooseSingleFile();
+    const before = f.contents,
+      changed = before.replace('"value":1', '"value":9');
+    await pinSingleFileMetadata(f);
+    if (force) f.context.sourceValue = 2;
+    const read = f.context.readRecord;
+    let checks = 0;
+    f.context.readRecord = async (...args) => {
+      const value = await read(...args);
+      if (args[0] === "drafts" && ++checks === (force ? 3 : 2))
+        f.replaceContents(changed);
+      return value;
+    };
+    assert.equal(await f.context.syncSingleFile({ force }), false);
+    assert.ok(checks >= (force ? 3 : 2));
+    assert.equal(f.writes, 1);
+    assert.equal(f.contents, changed);
+  });
+
+test("selection fingerprints its initial destination before asynchronous connection publication", async () => {
+  const f = fixture(),
+    initial = JSON.stringify(await f.context.snapshotInstallation()),
+    changed = initial.replace('"value":1', '"value":9');
+  f.replaceContents(initial);
+  await pinSingleFileMetadata(f);
+  const persist = f.context.persistSingleFile;
+  f.context.persistSingleFile = async (...args) => {
+    const result = await persist(...args);
+    f.replaceContents(changed);
+    return result;
+  };
+  assert.equal(await f.context.chooseSingleFile(), false);
+  assert.equal(f.writes, 0);
+  assert.equal(f.contents, changed);
+  assert.equal(f.getStored().savedAt, "");
+  assert.equal(
+    f.getStored().contentHash,
+    await f.context.singleFileRestoreHash(initial),
+  );
+});
+
+async function legacyUnverifiedFileFixture() {
+  const f = fixture();
+  await f.context.chooseSingleFile();
+  const stored = f.getStored();
+  delete stored.contentHash;
+  delete stored.restoreSourceHash;
+  f.setStored(stored);
+  await f.context.restoreSingleFile();
+  return f;
+}
+
+test("legacy connections without a byte fingerprint never adopt file contents during startup or automatic saving", async () => {
+  const f = await legacyUnverifiedFileFixture(),
+    before = f.contents;
+  assert.equal(f.writes, 1);
+  assert.equal(f.getStored().contentHash, undefined);
+  assert.equal(vm.runInContext("singleFileTimer", f.context), null);
+  assert.equal(await f.context.syncSingleFile({ force: false }), false);
+  assert.equal(f.writes, 1);
+  assert.equal(f.contents, before);
+  assert.equal(f.getStored().contentHash, undefined);
+  assert.match(vm.runInContext("singleFileMessage", f.context), /اتصال قدیمی/);
+});
+
+test("an old connection requires explicit file-named replacement consent before its first fingerprinted write", async () => {
+  const f = await legacyUnverifiedFileFixture(),
+    before = f.contents;
+  let confirmations = 0;
+  f.context.confirm = (message) => {
+    confirmations++;
+    assert.ok(message.includes(f.handle.name));
+    assert.match(message, /جایگزین/);
+    return false;
+  };
+  assert.equal(await f.context.resumeSingleFile(), false);
+  assert.equal(confirmations, 1);
+  assert.equal(f.contents, before);
+  assert.equal(f.writes, 1);
+  assert.equal(f.getStored().contentHash, undefined);
+  f.context.confirm = () => true;
+  f.context.sourceValue = 2;
+  assert.equal(await f.context.resumeSingleFile(), true);
+  assert.equal(f.writes, 2);
+  assert.equal(JSON.parse(f.contents).stores.records[0].value, 2);
+  assert.equal(
+    f.getStored().contentHash,
+    await f.context.singleFileRestoreHash(f.contents),
+  );
+});
+
+test("an external same-metadata edit after approving an old connection is not adopted or overwritten", async () => {
+  const f = await legacyUnverifiedFileFixture(),
+    changed = f.contents.replace('"value":1', '"value":9');
+  await pinSingleFileMetadata(f);
+  f.context.confirm = () => {
+    f.replaceContents(changed);
+    return true;
+  };
+  assert.equal(await f.context.resumeSingleFile(), false);
+  assert.equal(f.writes, 1);
+  assert.equal(f.contents, changed);
+  assert.equal(f.getStored().contentHash, undefined);
+});
+
+test("abandoning an old connection approval cannot persist a newly trusted fingerprint", async () => {
+  const f = await legacyUnverifiedFileFixture(),
+    before = f.contents;
+  f.context.confirm = () => {
+    f.context.state.view = "reports";
+    return true;
+  };
+  await assert.rejects(f.context.resumeSingleFile(), {
+    code: "SINGLE_FILE_CONTEXT_CHANGED",
+  });
+  assert.equal(f.writes, 1);
+  assert.equal(f.contents, before);
+  assert.equal(f.getStored().contentHash, undefined);
+});
+
+test("failed old-connection enrollment keeps its file and unverified configuration until a separately approved retry", async () => {
+  const f = await legacyUnverifiedFileFixture(),
+    before = f.contents;
+  const create = f.handle.createWritable;
+  let fail = true;
+  f.handle.createWritable = (...args) => {
+    if (fail) throw Error("Synthetic disk failure");
+    return create(...args);
+  };
+  f.context.confirm = () => true;
+  assert.equal(await f.context.resumeSingleFile(), false);
+  assert.equal(f.writes, 1);
+  assert.equal(f.contents, before);
+  assert.equal(f.getStored().contentHash, undefined);
+  fail = false;
+  f.context.confirm = () => false;
+  assert.equal(await f.context.resumeSingleFile(), false);
+  assert.equal(f.writes, 1);
+  f.context.confirm = () => true;
+  assert.equal(await f.context.resumeSingleFile(), true);
+  assert.equal(f.writes, 2);
+  assert.equal(
+    f.getStored().contentHash,
+    await f.context.singleFileRestoreHash(f.contents),
+  );
+});
+
+for (const [label, change] of [
+  ["disconnect", "singleFile = null"],
+  ["connection replacement", "connection = {}"],
+  ["installation replacement", "globalThis.installationToken = 'replacement'"],
+  ["reset", "resetBusy = true"],
+])
+  test(`a no-op verification cannot report success after ${label} during its final digest`, async () => {
+    const f = fixture();
+    await f.context.chooseSingleFile();
+    const before = f.contents,
+      delivered = f.deliveries.length,
+      hash = f.context.singleFileRestoreHash;
+    f.context.singleFileRestoreHash = async (text) => {
+      const digest = await hash(text);
+      vm.runInContext(change, f.context);
+      return digest;
+    };
+    assert.equal(await f.context.syncSingleFile({ force: false }), false);
+    assert.equal(f.writes, 1);
+    assert.equal(f.contents, before);
+    assert.equal(f.deliveries.length, delivered);
+  });

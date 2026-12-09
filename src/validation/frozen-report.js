@@ -143,6 +143,7 @@ globalThis.EduFrozenReportValidator = Object.freeze({
               const r = annual
                 ? l.assessments.stages[stage]
                 : l.assessments[stage];
+              if (!isDataObject(r)) fail();
               if (
                 annual &&
                 (r.assessmentId !== "assessment-" + (index + 1) ||
@@ -153,7 +154,6 @@ globalThis.EduFrozenReportValidator = Object.freeze({
               )
                 fail();
               if (
-                !isDataObject(r) ||
                 !score(r.practical) ||
                 !score(r.theory) ||
                 (l.policy?.subjectType !== "general" && r.practical == null) ||
