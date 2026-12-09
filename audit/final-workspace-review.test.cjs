@@ -50,6 +50,18 @@ function fixture() {
       flushDrafts: async () => {},
       allFrom: async () => [period],
       academicTermKind: () => "first",
+      document: { getElementById: () => null },
+      captureWorkspaceContext: () => ({
+        id: context.workspace.id,
+        revision: context.workspace.revision,
+      }),
+      assertWorkspaceContext: (origin) => {
+        if (
+          origin.id !== context.workspace.id ||
+          origin.revision !== context.workspace.revision
+        )
+          throw Error("stale");
+      },
       esc: String,
       EduIcons: { html: () => "" },
       showModal: (...args) => shown.push(args),
@@ -58,6 +70,7 @@ function fixture() {
     "data/save.js",
     "reports/snapshots.js",
     "core/async-target.js",
+    "periods/year-management.js",
     "periods/year-editor.js",
   ])
     vm.runInContext(source(name), context);

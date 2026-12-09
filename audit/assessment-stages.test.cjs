@@ -10,6 +10,7 @@ function fixture() {
   const calls = [],
     selections = [],
     context = vm.createContext({
+      connection: {},
       workspace: { id: "first", year: "1405-1406", term: "اول", revision: 1 },
       state: {
         view: "lesson",

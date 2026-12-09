@@ -10,6 +10,7 @@ globalThis.EduFrozenReportValidator = Object.freeze({
       isSafeRecordId,
       weightedKardanesh,
       gradePolicy,
+      academicGrades,
     },
   ) {
     const fail = () => {
@@ -61,7 +62,9 @@ globalThis.EduFrozenReportValidator = Object.freeze({
       !isSafeRecordId(report.id) ||
       !isSafeRecordId(report.workspace) ||
       !text(report.year) ||
-      !text(report.term) ||
+      (report.scope === "academic-year"
+        ? Object.hasOwn(report, "term")
+        : !text(report.term)) ||
       typeof report.at !== "string" ||
       !Number.isFinite(Date.parse(report.at)) ||
       !Array.isArray(report.classes)
@@ -123,11 +126,32 @@ globalThis.EduFrozenReportValidator = Object.freeze({
             if (
               l.mode !== "kardanesh" ||
               !isDataObject(l.assessments) ||
-              l.assessments.version !== 1
+              ![1, 2].includes(l.assessments.version)
             )
               fail();
-            for (const stage of ["midterm", "final"]) {
-              const r = l.assessments[stage];
+            const annual = l.assessments.version === 2;
+            if (
+              annual &&
+              (!Array.isArray(l.assessments.stages) ||
+                l.assessments.stages.length !== 4)
+            )
+              fail();
+            for (const [index, stage] of (annual
+              ? [0, 1, 2, 3]
+              : ["midterm", "final"]
+            ).entries()) {
+              const r = annual
+                ? l.assessments.stages[stage]
+                : l.assessments[stage];
+              if (
+                annual &&
+                (r.assessmentId !== "assessment-" + (index + 1) ||
+                  r.practicalWeight !==
+                    (l.policy?.dualConfigurable === true
+                      ? l.policy.practicalWeight
+                      : 70))
+              )
+                fail();
               if (
                 !isDataObject(r) ||
                 !score(r.practical) ||
@@ -163,7 +187,21 @@ globalThis.EduFrozenReportValidator = Object.freeze({
               )
                 fail();
             }
-            if (
+            if (annual) {
+              if (!academicGrades) fail();
+              const expected = academicGrades.annual(l.assessments.stages, {
+                general: l.policy?.subjectType === "general",
+                threshold:
+                  l.policy?.dualConfigurable === true ? l.policy.passMin : 14,
+              });
+              if (
+                l.practical !== null ||
+                l.theory !== null ||
+                l.final !== expected.final ||
+                l.passed !== expected.passed
+              )
+                fail();
+            } else if (
               l.practical !== l.assessments.final.practical ||
               l.theory !== l.assessments.final.theory ||
               l.final !== l.assessments.final.final ||

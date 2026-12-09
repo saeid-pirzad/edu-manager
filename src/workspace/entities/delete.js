@@ -80,10 +80,10 @@ function openDeletion(kind, id) {
       esc(target.item.name) +
       '</bdi></strong></div><p id="deleteEntityWarning" class="deletion-warning">' +
       (kind === "lesson"
-        ? "این درس از تمام نوبت‌های همین سال حذف می‌شود. اگر در هر نوبت نمره یا جلسه داشته باشد، برای حفظ سوابق حذف انجام نمی‌شود. هنرجویان کلاس حفظ می‌شوند."
+        ? "این درس از همین سال تحصیلی حذف می‌شود. اگر نمره یا جلسه داشته باشد، برای حفظ سوابق حذف انجام نمی‌شود. هنرجویان کلاس حفظ می‌شوند."
         : "این " +
           label +
-          " از فهرست مشترک این سال و تمام نوبت‌های آن حذف می‌شود. اگر در نوبت دیگری نمره یا جلسه داشته باشد، حذف انجام نمی‌شود.") +
+          " از فهرست همین سال تحصیلی حذف می‌شود. اگر نمره یا جلسه داشته باشد، حذف انجام نمی‌شود.") +
       '</p><ul class="deletion-impact" aria-label="سوابق مرتبط">' +
       (kind === "school" ? count(target.classes.length, "کلاس") : "") +
       (kind !== "lesson"
@@ -138,7 +138,7 @@ async function confirmDeletion() {
         context.revision !== workspace.revision
       )
         throw Error(
-          "اطلاعات یا ترم تغییر کرده است؛ پنجره حذف را دوباره باز کنید.",
+          "اطلاعات یا سال تحصیلی تغییر کرده است؛ پنجره حذف را دوباره باز کنید.",
         );
       return deletionTarget(
         context.kind,

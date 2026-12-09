@@ -78,7 +78,7 @@ function annualPeriodOptions(field) {
 function annualSourceSummary() {
   return annualSourceState?.scope === noteYearScopeId()
     ? annualSourceState
-    : { text: "در حال بررسی ترم‌های سال", tone: "neutral" };
+    : { text: "در حال بررسی سال تحصیلی", tone: "neutral" };
 }
 function refreshAnnualSourceStatus() {
   const status = document.getElementById("annualSourceStatus");
@@ -95,6 +95,15 @@ function loadAnnualPeriodChoices() {
     .then((rows) => {
       if (noteYearScopeId() !== expected || filters.mode !== "annual") return;
       annualPeriodList = rows;
+      if (rows.length === 1 && rows[0].scope === "academic-year") {
+        annualSourceState = {
+          scope: expected,
+          text: "تمام سال تحصیلی",
+          tone: "info",
+        };
+        refreshAnnualSourceStatus();
+        return;
+      }
       const first = annualPeriodOptions("annualFirstId"),
         second = annualPeriodOptions("annualSecondId"),
         duplicate = first.length > 1 || second.length > 1;
@@ -106,7 +115,7 @@ function loadAnnualPeriodChoices() {
             ? "ترم اول در دسترس نیست"
             : !second.length
               ? "ترم دوم هنوز شروع نشده"
-              : "ترم اول و دوم",
+              : "کل سال تحصیلی",
         tone: duplicate || !first.length ? "warning" : "info",
       };
       refreshAnnualSourceStatus();
@@ -115,7 +124,7 @@ function loadAnnualPeriodChoices() {
       if (noteYearScopeId() === expected && filters.mode === "annual") {
         annualSourceState = {
           scope: expected,
-          text: "وضعیت ترم‌ها خوانده نشد",
+          text: "وضعیت سال تحصیلی خوانده نشد",
           tone: "warning",
         };
         refreshAnnualSourceStatus();

@@ -10,7 +10,9 @@ async function malformedFrozenReport() {
       id: "malformed_report",
       workspace: original,
       year: period.year,
-      term: period.term,
+      ...(period.scope === "academic-year"
+        ? { scope: "academic-year" }
+        : { term: period.term }),
       at: "2026-10-24T00:00:00.000Z",
       classes: [null],
     },

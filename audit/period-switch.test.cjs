@@ -45,6 +45,7 @@ function fixture() {
     closeModal() {},
     render() {},
     rememberPeriod() {},
+    rememberAcademicYear() {},
     hydrateReportNotes() {},
     recoverDrafts: async () => recovered.push(c.workspace.id),
   });
@@ -257,37 +258,19 @@ test("failed target read preserves the original source authentication before pub
   assert.equal(c.isAuthenticated, true);
 });
 
-test("another academic year is refused before annual synchronization without changing the active data or authentication", async () => {
-  const { c, reads } = fixture(),
-    before = c.db;
-  let synchronized = 0;
+test("switching to another academic year publishes only its own data and revokes source authentication", async () => {
+  const { c } = fixture();
   c.isAuthenticated = true;
-  c.EduAnnualModules = {};
-  c.synchronizeAnnualForRead = async () => {
-    synchronized++;
-    return { changed: [], conflicts: [] };
-  };
-  c.readWorkspaceSnapshot = async (id) => {
-    reads.push(id);
-    return {
-      period: { id, year: "1404-1405", revision: 4 },
-      data: { settings: {} },
-      records: new Map(),
-    };
-  };
-  for (const forged of [undefined, true, { allowOtherYear: true }, Symbol()])
-    await assert.rejects(
-      c.switchPeriod("historical", forged),
-      /سال تحصیلی فعال/,
-    );
-  assert.equal(c.workspace.id, "source");
-  assert.equal(c.workspace.year, "1405-1406");
-  assert.equal(c.db, before);
-  assert.equal(c.isAuthenticated, true);
-  assert.equal(synchronized, 0);
+  c.readWorkspaceSnapshot = async (id) => ({
+    period: { id, year: "1404-1405", revision: 4 },
+    data: { settings: {} },
+    records: new Map(),
+  });
+  await c.switchPeriod("historical");
+  assert.equal(c.workspace.id, "historical");
+  assert.equal(c.workspace.year, "1404-1405");
+  assert.equal(c.isAuthenticated, false);
   assert.equal(c.periodLoading, false);
-  assert.equal(c.drafts.has("source-draft"), true);
-  assert.equal(reads.length, 4);
 });
 
 test("a target whose year changes during annual synchronization is not published", async () => {
@@ -304,7 +287,10 @@ test("a target whose year changes during annual synchronization is not published
     data: { settings: {} },
     records: new Map(),
   });
-  await assert.rejects(c.switchPeriod("changed"), /سال تحصیلی فعال/);
+  await assert.rejects(
+    c.switchPeriod("changed"),
+    /changed|سال تحصیلی فعال|سال تحصیلی مقصد/,
+  );
   assert.equal(c.workspace.id, "source");
   assert.equal(c.db, before);
   assert.equal(c.periodLoading, false);

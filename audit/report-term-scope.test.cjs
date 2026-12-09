@@ -71,9 +71,9 @@ for (const mode of ["daily", "weekly", "monthly"]) {
       });
     assert.equal(JSON.parse(JSON.stringify(model)).academicTerm, "دوم");
     assert.equal(model.summary.sessions, 0);
-    assert.match(c.documentHtml(model), /ترم دوم/);
-    assert.match(c.textReport(model), /ترم: دوم/);
-    assert.match(c.deputyReport(model), /ترم: دوم/);
+    assert.match(c.documentHtml(model), /سال تحصیلی/);
+    assert.match(c.textReport(model), /سال تحصیلی:/);
+    assert.match(c.deputyReport(model), /سال تحصیلی:/);
     assert.equal(JSON.stringify(data), before);
   });
 }
@@ -310,11 +310,11 @@ for (const mode of ["daily", "weekly", "monthly"]) {
       0x04034b50,
     );
     const workbookScope = JSON.stringify(exportedSheets);
-    assert.match(workbookScope, /ترم: دوم/);
+    assert.match(workbookScope, /سال تحصیلی:/);
     assert.match(workbookScope, /CURRENT-ACTIVITY/);
     assert.doesNotMatch(workbookScope, /PEER-ACTIVITY/);
-    assert.match(f.copies[0].text, /ترم: دوم/);
-    assert.match(f.prints[0].html, /ترم دوم/);
+    assert.match(f.copies[0].text, /سال تحصیلی:/);
+    assert.match(f.prints[0].html, /سال تحصیلی/);
     assert.doesNotMatch(f.prints[0].html, /PEER-ACTIVITY/);
     assert.ok(f.calls.every((options) => options.annual === false));
   });
@@ -341,7 +341,7 @@ test("parent attendance stays term-local while annual grades keep a separate yea
   );
   assert.ok(
     model.definitions.some((text) =>
-      text.includes("فقط مربوط به ترم انتخاب‌شده"),
+      text.includes("فقط مربوط به سال تحصیلی انتخاب‌شده"),
     ),
   );
   assert.equal(f.assertions.at(-1), f.annualContext);
@@ -576,7 +576,7 @@ test("another annual member does not broaden or invalidate selected-term managem
   assert.match(JSON.stringify(model), /CURRENT-ACTIVITY/);
   assert.doesNotMatch(JSON.stringify(model), /PEER-ACTIVITY/);
   assert.equal(await f.api.output("deputy"), true);
-  assert.match(f.copies[0].text, /ترم: دوم/);
+  assert.match(f.copies[0].text, /سال تحصیلی:/);
   assert.doesNotMatch(f.copies[0].text, /PEER-ACTIVITY/);
 });
 

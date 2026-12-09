@@ -24,7 +24,7 @@ async function open(
     requested.classId !== api.state().classId
   )
     throw Error(
-      "ترم یا کلاس هنگام باز شدن فرم تغییر کرد؛ دوباره وارد تنظیمات درس شوید.",
+      "سال تحصیلی یا کلاس هنگام باز شدن فرم تغییر کرد؛ دوباره وارد تنظیمات درس شوید.",
     );
   const c = currentClass();
   if (!c) return;
@@ -239,7 +239,7 @@ function initializeCourseForm(l, { editNames = false } = {}) {
     const note = document.createElement("p");
     note.className = "course-readonly-note";
     note.textContent = api.context().closed
-      ? "ترم بسته است؛ اطلاعات فقط نمایش داده می‌شوند. ویرایش پس از بازگشایی ترم امکان‌پذیر است."
+      ? "سال تحصیلی بسته است؛ اطلاعات فقط نمایش داده می‌شوند. ویرایش پس از بازگشایی سال تحصیلی امکان‌پذیر است."
       : "اطلاعات فعلاً فقط خواندنی‌اند؛ پیام وضعیت ذخیره‌سازی را بررسی و صفحه را بازخوانی کنید.";
     form.querySelector(".record-editor-context").append(note);
   }

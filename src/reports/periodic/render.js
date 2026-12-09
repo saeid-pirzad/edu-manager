@@ -18,9 +18,9 @@ function render(mode) {
     modeLabel(mode) +
     '</h3><p class="periodic-scope-note"><span class="periodic-scope-full">' +
     (mode === "annual"
-      ? "گزارش سالانه از ترم اول و دوم همین سال تحصیلی تهیه می‌شود. "
-      : "جلسات و فعالیت‌های گزارش فقط از ترم انتخاب‌شده، در بازهٔ انتخابی خوانده می‌شوند. ") +
-    `گزارش فردی و ویژهٔ اولیا در تب «دانش‌آموز» قرار دارد.</span><span class="periodic-scope-compact">${mode === "annual" ? "هر دو ترم همین سال تحصیلی؛ ویژهٔ مدیریت مدرسه." : "ترم و بازهٔ انتخابی؛ ویژهٔ مدیریت مدرسه."}</span></p><div class="periodic-control-grid${mode === "annual" ? " periodic-annual-grid" : ""}">` +
+      ? "گزارش سالانه از تمام اطلاعات سال تحصیلی انتخاب‌شده تهیه می‌شود. "
+      : "جلسات و فعالیت‌های گزارش فقط از سال تحصیلی انتخاب‌شده، در بازهٔ انتخابی خوانده می‌شوند. ") +
+    `گزارش فردی و ویژهٔ اولیا در تب «دانش‌آموز» قرار دارد.</span><span class="periodic-scope-compact">${mode === "annual" ? "تمام سال تحصیلی؛ ویژهٔ مدیریت مدرسه." : "سال تحصیلی و بازهٔ انتخابی؛ ویژهٔ مدیریت مدرسه."}</span></p><div class="periodic-control-grid${mode === "annual" ? " periodic-annual-grid" : ""}">` +
     (mode === "annual"
       ? '<div class="periodic-year-field"><span>سال تحصیلی</span><strong>' +
         esc(db.settings.academicYear) +
@@ -61,7 +61,7 @@ function render(mode) {
       esc(annualStatus.tone) +
       '">' +
       esc(annualStatus.text) +
-      '</span><button type="button" class="ghost periodic-year-manage" data-workspace-action="periods">سال تحصیلی و دو ترم</button></div>';
+      '</span><button type="button" class="ghost periodic-year-manage" data-workspace-action="periods">مدیریت سال تحصیلی</button></div>';
   h +=
     '<div id="periodicNoteStatus">' +
     noteWarning() +
@@ -80,7 +80,7 @@ function render(mode) {
       )
     : '<div class="card empty" role="status">' +
       (last
-        ? "اطلاعات یا ترم تغییر کرده است؛ برای نمایش نتیجه معتبر، گزارش را دوباره تهیه کنید."
+        ? "اطلاعات یا سال تحصیلی تغییر کرده است؛ برای نمایش نتیجه معتبر، گزارش را دوباره تهیه کنید."
         : "مدرسه و محدوده را انتخاب کنید و «تهیه گزارش» را بزنید.") +
       "</div>";
   if (prepared && last.gradeView?.count) {

@@ -148,6 +148,12 @@
     const result = copy(current);
     for (const lesson of result.lessons || []) {
       lesson.kardaneshScores = {};
+      if (lesson.assessmentScores) {
+        lesson.assessmentScores = Object.fromEntries(
+          Object.keys(lesson.assessmentScores).map((slot) => [slot, {}]),
+        );
+        delete lesson.kardaneshScores;
+      }
       for (const pod of lesson.poudmans || []) {
         pod.podScores = {};
         for (const unit of pod.units || []) {
@@ -372,7 +378,13 @@
     if (sessions.some((session) => session.classId === classroom.id))
       return true;
     for (const lesson of classroom.lessons || []) {
-      if (Object.keys(lesson.kardaneshScores || {}).length) return true;
+      if (
+        Object.keys(lesson.kardaneshScores || {}).length ||
+        Object.values(lesson.assessmentScores || {}).some(
+          (bank) => Object.keys(bank).length,
+        )
+      )
+        return true;
       for (const pod of lesson.poudmans || []) {
         if (Object.keys(pod.podScores || {}).length) return true;
         for (const unit of pod.units || [])

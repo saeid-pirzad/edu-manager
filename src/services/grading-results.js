@@ -15,6 +15,15 @@
     mergeAnnualClass,
   }) {
     function calcV24(c, l, sid, source = getData()) {
+      if (l.gradeMode === "kardanesh" && l.assessmentScores)
+        return {
+          ...academicYearAssessmentResult(l, sid),
+          practical: null,
+          theory: null,
+          avgM: null,
+          avgP: null,
+          policyConfirmed: l.gradingPolicy?.confirmed,
+        };
       const r = legacyCalc(c, l, sid, source);
       if (l.gradingPolicy) {
         const p = l.gradingPolicy;
@@ -39,6 +48,22 @@
 
     function assessmentResult(lesson, sid, stage = "final") {
       return grades.assessment(lesson, sid, stage);
+    }
+    function academicYearAssessmentResult(lesson, studentId) {
+      const settings = grades.settings(lesson),
+        general = lesson.gradingPolicy?.subjectType === "general",
+        components = [1, 2, 3, 4].map((number) => {
+          const assessmentId = "assessment-" + number;
+          return {
+            assessmentId,
+            ...assessmentResult(lesson, studentId, assessmentId),
+            practicalWeight: settings.practicalWeight,
+          };
+        });
+      return {
+        components,
+        ...grades.annual(components, { general, threshold: settings.passMin }),
+      };
     }
     function assertCompatibleTermLessons(reference, candidate) {
       if (!reference || !candidate) return;
@@ -150,6 +175,13 @@
         }
     }
     function annualGradeRows(parts, schoolId, classId, studentId = "") {
+      if (parts.length === 1 && parts[0].period.scope === "academic-year")
+        return academicYearGradeRows(
+          parts[0].data,
+          schoolId,
+          classId,
+          studentId,
+        );
       assertAnnualLessonCompatibility(parts, schoolId, classId);
       parts = [...parts].sort(
         (a, b) =>
@@ -224,6 +256,34 @@
             threshold: annualThreshold,
           }),
         });
+      }
+      return rows;
+    }
+    function academicYearGradeRows(data, schoolId, classId, studentId = "") {
+      const rows = [];
+      for (const classroom of data.schools.find(
+        (school) => school.id === schoolId,
+      )?.classes || []) {
+        if (classId && classroom.id !== classId) continue;
+        for (const student of knownStudents(classroom)) {
+          if (studentId && student.id !== studentId) continue;
+          for (const lesson of classroom.lessons.filter(
+            (course) => course.gradeMode === "kardanesh",
+          )) {
+            const general = lesson.gradingPolicy?.subjectType === "general";
+            rows.push({
+              classId: classroom.id,
+              className: classroom.name,
+              studentId: student.id,
+              studentName: student.name,
+              studentCode: String(student.code ?? ""),
+              lessonId: lesson.id,
+              lessonName: lesson.name,
+              general,
+              ...academicYearAssessmentResult(lesson, student.id),
+            });
+          }
+        }
       }
       return rows;
     }
@@ -319,7 +379,10 @@
             pod.units.map((unit) => {
               const raw = ownScoreRecord(unit.unitScores, sid);
               return {
-                term: part.period.term,
+                term:
+                  part.period.scope === "academic-year"
+                    ? "سالانه"
+                    : part.period.term,
                 sourcePeriodId: part.period.id,
                 moduleId: pod.id,
                 unitId: unit.id,
@@ -378,7 +441,10 @@
                 studentCode: String(st.code ?? ""),
                 lessonId: lesson.id,
                 lessonName: lesson.name,
-                term: formal ? "سالانه" : part.period.term,
+                term:
+                  formal || part.period.scope === "academic-year"
+                    ? "سالانه"
+                    : part.period.term,
                 method: legacy ? "legacy-unit" : "modular",
                 ...(r.unitBased ? { unitBased: true } : {}),
                 legacyUnits,
@@ -439,9 +505,11 @@
       calcV24,
       assessmentWeights,
       assessmentResult,
+      academicYearAssessmentResult,
       assertCompatibleTermLessons,
       assertAnnualLessonCompatibility,
       annualGradeRows,
+      academicYearGradeRows,
       annualModularLesson,
       annualModularUnitRows,
       annualTechnicalRows,

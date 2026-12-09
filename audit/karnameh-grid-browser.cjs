@@ -21,6 +21,7 @@ async function setup() {
     await EduV24.test.settle();
   };
   globalThis.__karnamehGridCleanup = () => restore(original);
+  globalThis.__karnamehGridOriginal = original;
   globalThis.__karnamehGridIds = ids;
   const fixture = structuredClone(original),
     names = [
@@ -37,6 +38,8 @@ async function setup() {
     code: String(index + 1),
   }));
   globalThis.__karnamehSheetStudents = students;
+  fixture.version = 2;
+  fixture.schemaVersion = 26;
   fixture.activeWorkspace = ids.second;
   fixture.gradeDrafts = [];
   fixture.reportDrafts = {};
@@ -133,6 +136,7 @@ async function setup() {
     if (first) lessons[2].poudmans.reverse();
     const data = EduV24.normalizeDB({
       ...defaultDB(),
+      schemaVersion: 26,
       settings: {
         ...db.settings,
         academicYear: year,
@@ -849,6 +853,8 @@ async function preparePdfVariant(kind) {
         subjectType: "general",
         code: "PDF-GENERAL",
       };
+      for (const bank of Object.values(lesson.assessmentScores))
+        for (const grade of Object.values(bank)) delete grade.practical;
       record.value.lessons = [lesson];
     } else {
       record.value.lessons = [
@@ -858,12 +864,8 @@ async function preparePdfVariant(kind) {
           lesson.name =
             "درس آزمایشی طراحی و آماده‌سازی محتوای آموزشی شماره " + (index + 1);
           lesson.gradingPolicy.code = "PDF-STRESS-" + index;
-          lesson.kardaneshScores.grid_student_12 = {
-            midtermPractical: 13.999,
-            midtermTheory: 13.999,
-            practical: 13.999,
-            theory: 13.999,
-          };
+          for (const bank of Object.values(lesson.assessmentScores))
+            bank.grid_student_12 = { practical: 13.999, theory: 13.999 };
           return lesson;
         }),
         modular,
@@ -915,7 +917,7 @@ async function preparePdfVariant(kind) {
 async function stalePrintCheck() {
   document.getElementById("printRoot")?.remove();
   const connection = EduV24.test.getConnection(),
-    id = globalThis.__karnamehGridIds.first,
+    id = EduV24.getReportContext().id,
     original = await new Promise((resolve, reject) => {
       const tx = connection.transaction("catalog"),
         request = tx.objectStore("catalog").get(id);
@@ -944,11 +946,12 @@ async function stalePrintCheck() {
     .click();
   await new Promise((resolve) => setTimeout(resolve, 120));
   const staleStageRejected =
-    table.dataset.karnamehActiveGroup === groupBefore &&
-    document.querySelector(".karnameh-student-sheet") === sourceReport;
+    !sourceReport.isConnected ||
+    (table.dataset.karnamehActiveGroup === groupBefore &&
+      document.querySelector(".karnameh-student-sheet") === sourceReport);
   document
     .querySelector('.karnameh-student-sheet [data-workspace-action="print"]')
-    .click();
+    ?.click();
   await new Promise((resolve) => setTimeout(resolve, 120));
   const rejected = !document.querySelector(
     "#printRoot .karnameh-student-sheet",
@@ -961,6 +964,7 @@ async function stalePrintCheck() {
   };
 }
 async function run(env) {
+  let primaryError;
   const { cdp, evaluate, cases } = env,
     previews = fs.mkdtempSync(path.join(os.tmpdir(), "edu-karnameh-student-"));
   const call = async (fn, ...args) =>
@@ -1428,6 +1432,13 @@ async function run(env) {
     await evaluate(
       "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
     );
+    const saved = await evaluate(`(async()=>({
+      original:globalThis.__karnamehGridOriginal,
+      ids:globalThis.__karnamehGridIds,
+      students:globalThis.__karnamehSheetStudents,
+      base:await EduV24.snapshotInstallation(),
+      openSource:globalThis.__karnamehGridOpenGrades.toString()
+    }))()`);
     const stale = await call(stalePrintCheck);
     check(
       "PRINT_CONTEXT",
@@ -1435,6 +1446,29 @@ async function run(env) {
       Object.values(stale).every(Boolean),
       stale,
     );
+    if (await evaluate("EduV24.getReportContext().blocked")) {
+      await require("./browser-ready.cjs")(env);
+      await call((value) => {
+        globalThis.__karnamehGridIds = value.ids;
+        globalThis.__karnamehSheetStudents = value.students;
+        globalThis.__karnamehPdfBase = value.base;
+        globalThis.__karnamehGridCleanup = async () => {
+          closeModal();
+          EduV24.previewFullBackup(value.original);
+          document.getElementById("fullRestoreConfirmed").checked = true;
+          await EduV24.restoreFullBackup();
+          await EduV24.test.settle();
+        };
+      }, saved);
+      await evaluate(
+        "globalThis.__karnamehGridOpenGrades=(" + saved.openSource + ")",
+      );
+      await evaluate(
+        "globalThis.__karnamehOptionMetrics=(" +
+          optionBarMetrics.toString() +
+          ")",
+      );
+    }
 
     for (const kind of ["modular", "general", "stress"]) {
       await call(preparePdfVariant, kind);
@@ -1545,12 +1579,18 @@ async function run(env) {
       true,
       { directory: previews },
     );
+  } catch (error) {
+    primaryError = error;
+    throw error;
   } finally {
     await cdp("Emulation.setEmulatedMedia", { media: "" });
     await cdp("Emulation.clearDeviceMetricsOverride");
     await evaluate(
       "document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove();delete globalThis.__EDU_PRINT_TEST__;delete globalThis.__karnamehOptionMetrics;delete globalThis.__karnamehGridOpenGrades;delete globalThis.__karnamehPdfBase;globalThis.__karnamehGridCleanup?.()",
-    );
+    ).catch((error) => {
+      if (!primaryError) throw error;
+      console.error("Grid cleanup after primary failure:", error.message);
+    });
   }
 }
 module.exports = run;

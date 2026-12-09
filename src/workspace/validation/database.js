@@ -36,11 +36,19 @@ function validateV24(d) {
   if (
     d.schemaVersion !== undefined &&
     (!Number.isInteger(d.schemaVersion) ||
-      d.schemaVersion > 26 ||
+      d.schemaVersion > 27 ||
       d.schemaVersion < 22)
   )
     throw Error("نسخه ساختار داده پشتیبانی نمی‌شود.");
   old.validateDB(d);
+  if (d.schemaVersion === 27)
+    EduAcademicYearModel.validate(d, {
+      id: "validation",
+      scope: "academic-year",
+      year: d.settings.academicYear,
+      revision: 1,
+      closed: false,
+    });
   if (d.notHeldSessions !== undefined) {
     if (!Array.isArray(d.notHeldSessions))
       throw Error("فهرست جلسات برگزارنشده معتبر نیست.");
@@ -111,7 +119,7 @@ function validateV24(d) {
 function normalizeDB(input, { legacy = false } = {}) {
   assertSafeDataTree(input);
   if (!isDataObject(input)) throw Error("ساختار بانک اطلاعات معتبر نیست.");
-  if (input?.schemaVersion > 26)
+  if (input?.schemaVersion > 27)
     throw Error("این بانک متعلق به نسخه جدیدتر برنامه است.");
   const d = clone(input);
   const defaults = v24DefaultDB();
@@ -175,19 +183,30 @@ function normalizeDB(input, { legacy = false } = {}) {
         if (st.code !== undefined) st.code = asciiDigits(studentCode(st.code));
       const references = new Set();
       for (const l of c.lessons) {
+        if (input.schemaVersion !== 27 && l.assessmentScores !== undefined)
+          throw Error(
+            "بانک ارزشیابی سالانه باید با ساختار نسخهٔ ۲۷ ذخیره شود.",
+          );
         for (const metadata of [l.courseInfo, l.gradingPolicy])
           if (metadata?.year !== undefined)
             metadata.year = EduAcademicYear.normalize(metadata.year);
         l.gradeMode = l.gradeMode || "standard";
-        l.kardaneshScores = container(
-          l.kardaneshScores,
-          {},
-          isDataObject,
-          "نمرات درس",
-        );
+        if (input.schemaVersion === 27)
+          EduAcademicYearModel.initializeLesson(l);
+        else
+          l.kardaneshScores = container(
+            l.kardaneshScores,
+            {},
+            isDataObject,
+            "نمرات درس",
+          );
         l.weightMostamar = l.weightMostamar ?? 40;
         l.weightPayani = l.weightPayani ?? 60;
-        for (const id of Object.keys(l.kardaneshScores)) references.add(id);
+        for (const bank of [
+          l.kardaneshScores || {},
+          ...Object.values(l.assessmentScores || {}),
+        ])
+          for (const id of Object.keys(bank)) references.add(id);
         for (const p of l.poudmans || [])
           for (const u of p.units || []) {
             u.unitScores = container(
@@ -247,7 +266,7 @@ function normalizeDB(input, { legacy = false } = {}) {
         }
       }
     }
-  d.schemaVersion = 26;
+  d.schemaVersion = input.schemaVersion === 27 ? 27 : 26;
   d.migrationWarnings = warnings;
   refreshAcademicYearWarnings(d);
   validateV24(d);

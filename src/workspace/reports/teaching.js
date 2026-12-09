@@ -148,7 +148,6 @@ function buildTeachingReportModel(
   return {
     generatedAt,
     academicYear: source.settings.academicYear,
-    academicTerm: source.settings.academicTerm,
     scope,
     school: scope.schoolId
       ? { id: directory.schools[0].id, name: directory.schools[0].name }
@@ -230,9 +229,7 @@ function teachingReportHtml(model) {
     esc(model.lesson?.name || "همهٔ درس‌ها") +
     "</span></p><p><span>سال تحصیلی <bdi>" +
     esc(model.academicYear) +
-    "</bdi></span><strong>ترم " +
-    esc(model.academicTerm) +
-    "</strong><span>از " +
+    "</bdi></span><span>از " +
     esc(faDate(model.scope.from)) +
     " تا " +
     esc(faDate(model.scope.to)) +
@@ -441,7 +438,6 @@ function teachingReportSheets(model) {
         ["کلاس", model.classroom?.name || "همهٔ کلاس‌ها"],
         ["درس", model.lesson?.name || "همهٔ درس‌ها"],
         ["سال تحصیلی", model.academicYear],
-        ["ترم", model.academicTerm],
         ["از تاریخ", faDate(model.scope.from)],
         ["تا تاریخ", faDate(model.scope.to)],
         ["تعداد درس", model.overview.lessons],
@@ -660,8 +656,7 @@ function renderTeachingReportTabHtml() {
       .join("") +
     '</div><div class="teaching-report-filter-actions"><span>سال تحصیلی <bdi>' +
     esc(db.settings.academicYear) +
-    "</bdi> · ترم " +
-    esc(db.settings.academicTerm) +
+    "</bdi>" +
     '</span><button type="button" data-workspace-action="teaching-report-generate">' +
     EduIcons.html("report") +
     '<span>نمایش گزارش</span></button></div><p id="teachingReportError" data-teaching-report-error role="alert" hidden></p></section>' +

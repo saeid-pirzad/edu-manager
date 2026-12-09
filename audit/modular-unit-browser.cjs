@@ -40,13 +40,22 @@ async function annualUnitFlow() {
     JSON.stringify(
       snapshot.stores.reports.filter((row) => row.workspace === workspace),
     );
-  const create = async (academicYear, term) => {
+  const create = async (academicYear) => {
+    if (EduV24.getReportContext().year === academicYear)
+      return EduV24.getReportContext().id;
     closeModal();
-    await EduV24.test.prepareLegacyPeriodFixture();
-    document.getElementById("periodYear").value = academicYear;
-    document.getElementById("periodTerm").value = term;
-    await EduV24.test.createLegacyPeriod();
-    return EduV24.getReportContext().id;
+    await EduV24.openAcademicYear();
+    document.getElementById("academicYearValue").value = academicYear;
+    document.getElementById("academicYearCreate").requestSubmit();
+    for (let i = 0; i < 200; i++) {
+      if (
+        EduV24.getReportContext().year === academicYear &&
+        EduV24.getReportContext().ready
+      )
+        return EduV24.getReportContext().id;
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    throw Error("New year timed out");
   };
   const openGrades = () => {
     closeModal();
@@ -138,22 +147,18 @@ async function annualUnitFlow() {
     let snapshot = await EduV24.snapshotInstallation();
     const frozenFirst = frozenIn(snapshot, first);
     check(
-      "FIRST_TERM_INCOMPLETE_CLOSE",
-      EduV24.getReportContext().closed &&
-        frozenFirst !== "[]" &&
+      "YEAR_INCOMPLETE_CLOSE_DENIED",
+      !EduV24.getReportContext().closed &&
+        frozenFirst === "[]" &&
         scoreIn(snapshot, first, ids.first)?.m === 0 &&
         !scoreIn(snapshot, first, ids.second),
     );
-    if (!EduV24.getReportContext().closed)
-      throw Error(
-        "First term could not close with its annual work unit incomplete",
-      );
     const second = await create(year, "دوم");
     snapshot = await EduV24.snapshotInstallation();
     const continued = lessonIn(snapshot, second);
     check(
-      "SECOND_TERM_CONTINUATION",
-      first !== second &&
+      "SAME_YEAR_UNIT_CONTINUATION",
+      first === second &&
         continued?.id === ids.lesson &&
         continued?.poudmans[0].id === ids.pod &&
         continued?.poudmans[0].units.map((unit) => unit.id).join() ===
@@ -171,7 +176,7 @@ async function annualUnitFlow() {
       [first, second].every((id) => {
         const lesson = lessonIn(snapshot, id);
         return (
-          Object.keys(lesson.kardaneshScores).length === 0 &&
+          !lesson.kardaneshScores &&
           Object.keys(lesson.poudmans[0].podScores).length === 0 &&
           lesson.poudmans[0].units.every(
             (unit) => Object.keys(unit.unitScores).length === 0,
@@ -194,7 +199,7 @@ async function annualUnitFlow() {
     await EduV24.flushDrafts({ strict: true });
     snapshot = await EduV24.snapshotInstallation();
     check(
-      "UI_WRITES_BOTH_TERM_RECORDS",
+      "UI_WRITES_YEAR_RECORD",
       [first, second].every(
         (id) =>
           scoreIn(snapshot, id, ids.second)?.m === 4 &&
@@ -209,9 +214,9 @@ async function annualUnitFlow() {
       },
     );
     check(
-      "FIRST_FROZEN_REPORT_UNCHANGED",
+      "NO_INCOMPLETE_FROZEN_REPORT",
       frozenIn(snapshot, first) === frozenFirst &&
-        snapshot.stores.catalog.find((row) => row.id === first).closed,
+        !snapshot.stores.catalog.find((row) => row.id === first).closed,
     );
     await EduV24.finalizePeriod();
     snapshot = await EduV24.snapshotInstallation();
@@ -220,12 +225,12 @@ async function annualUnitFlow() {
       ids.student,
     );
     check(
-      "SECOND_TERM_FINALIZES_WITHOUT_COURSE_TOTAL",
+      "YEAR_FINALIZES_WITHOUT_COURSE_TOTAL",
       EduV24.getReportContext().closed &&
         completed.complete &&
         completed.final == null &&
         completed.provisionalAverage == null &&
-        frozenIn(snapshot, first) === frozenFirst,
+        frozenIn(snapshot, second) !== "[]",
       {
         closed: EduV24.getReportContext().closed,
         final: completed.final,
@@ -253,7 +258,6 @@ async function annualUnitFlow() {
         field(ids.first, "c")?.value === "3" &&
         field(ids.second, "m")?.value === "4" &&
         field(ids.second, "c")?.value === "2" &&
-        frozenIn(snapshot, first) === frozenFirst &&
         frozenIn(snapshot, second) === frozenSecond &&
         [first, second].every(
           (id) => snapshot.stores.catalog.find((row) => row.id === id).closed,
@@ -276,7 +280,6 @@ async function annualUnitFlow() {
             scoreIn(snapshot, id, ids.first)?.m === 0 &&
             scoreIn(snapshot, id, ids.second)?.m === 4,
         ) &&
-        frozenIn(snapshot, first) === frozenFirst &&
         frozenIn(snapshot, second) === frozenSecond,
     );
   } catch (error) {

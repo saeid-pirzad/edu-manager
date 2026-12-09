@@ -9,6 +9,18 @@ textarea {
 * {
   box-sizing: border-box;
 }
+@media screen {
+  /* Keep the document width unchanged between short and scrollable pages.
+     Overlay scrollbars keep their native behavior without reserving space. */
+  html {
+    scrollbar-gutter: stable;
+  }
+  @supports not (scrollbar-gutter: stable) {
+    html {
+      overflow-y: scroll;
+    }
+  }
+}
 body {
   margin: 0;
   font-family: "IRANSans", Tahoma, sans-serif;

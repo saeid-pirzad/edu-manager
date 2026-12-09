@@ -29,7 +29,7 @@ startsWith("session:"))}},assertAvailable(changes,workspaceId,parts){if(!changes
 records);if(part.id===workspaceId){for(const{logical,value}of changes.updates)records.set(logical,value);for(const logical of changes.removed)records.delete(logical)}
 return{id:part.id,records}});for(const{logical,value}of changes.guarded)for(const part of family)for(const[key,session]of part.records){if(!key.startsWith("sess\
 ion:")||part.id===workspaceId&&key===logical)continue;if(session.date===value.date&&session.period===value.period){const error=Error("تداخل جلسه: در این تاریخ و\
- زنگ، جلسهٔ دیگری در همین سال تحصیلی ثبت شده است؛ کلاس، ترم و جلسهٔ قبلی را بررسی یا تاریخ و زنگ را اصلاح کنید. هیچ تغییری ذخیره نشد.");
+ زنگ، جلسهٔ دیگری در همین سال تحصیلی ثبت شده است؛ کلاس، سال تحصیلی و جلسهٔ قبلی را بررسی یا تاریخ و زنگ را اصلاح کنید. هیچ تغییری ذخیره نشد.");
 error.code="ACADEMIC_SESSION_SLOT_CONFLICT";throw error}}}})})(globalThis);(function(root){"use strict";const DAY_MS=24*60*60*1e3,MAX_MARKERS=5e3,reasons=Object.
 freeze({exam:"امتحانات",official_holiday:"تعطیلی رسمی",other:"علت خاص"}),fields=new Set(["id","date","period","schoolId","classId","less\
 onId","recordedAt","reason","reasonDetail"]),sessionFields=new Set(["id","date","period","schoolId","classId","lessonId","poudmanId","unitId","attendance","scor\
@@ -57,35 +57,35 @@ id,{school,classroom,lessons:new Map(classroom.lessons.map(lesson=>[lesson.id,le
 session.roster)?session.roster:[...classroom?.students||[],...classroom?.archivedStudents||[]],members=new Set(roster.map(student=>student.id));let unknown=0;for(const id of members){
 const value=Object.hasOwn(session.attendance||{},id)?session.attendance[id]:"";if(!/^(present|absent|leave|late(?::\d{1,3})?)$/.test(value))unknown++}return{unknown,
 total:members.size}}function build(source,{year=source.settings.academicYear,today,workspaceId,parts=[]}={}){if(!root.EduAcademicYear.validDate(today)||!isSafeRecordId(
-workspaceId))throw Error("تاریخ یا ترم مبنای یادآوری حضور معتبر نیست.");year=root.EduAcademicYear.normalize(year);const bounds=root.
-EduAcademicYear.range(year),yesterday=new Date(Date.parse(today+"T00:00:00.000Z")-DAY_MS).toISOString().slice(0,10),start=bounds.start,end=yesterday<bounds.end?
-yesterday:bounds.end,items=[];if(end<start)return{start,end,items,scannedDays:0};const sources=new Map([[workspaceId,source]]);for(const part of parts){const partYear=part.
-period?.year||part.data?.settings?.academicYear;if(partYear!==year||sources.has(part.period.id))continue;if(!isSafeRecordId(part.period.id))throw Error("شناسهٔ \
-ترم سوابق حضور معتبر نیست.");sources.set(part.period.id,part.data)}const actual=new Map,dismissed=new Set;for(const[sourcePeriodId,data]of sources){
-validateMarkers(data.notHeldSessions);for(const marker of data.notHeldSessions||[])dismissed.add(identityKey(marker));const classes2=classIndex(data);for(const session of data.
-sessions||[]){if(session.date<start||session.date>end)continue;const found=classes2.get(session.classId),lesson=found?.lessons.get(session.lessonId),item={date:session.
-date,day:(new Date(session.date+"T00:00:00.000Z").getUTCDay()+1)%7,period:session.period,schoolId:session.schoolId,classId:session.classId,lessonId:session.lessonId,
-schoolName:found?.school.name||"مدرسه نامشخص",className:found?.classroom.name||"کلاس نامشخص",lessonName:lesson?.name||"درس نامشخص",
-sourcePeriodId,sessionId:session.id,empty:isEmptySession(session),...attendanceProgress(session,found?.classroom)},key=slotKey(item);if(!actual.has(key))actual.
-set(key,[]);actual.get(key).push(item)}}for(const sessions of actual.values()){sessions.sort((a,b)=>a.sourcePeriodId.localeCompare(b.sourcePeriodId)||a.sessionId.
-localeCompare(b.sessionId));const first=sessions[0];if(sessions.length>1)items.push({...first,key:slotKey(first),kind:"conflict",unknown:sessions.reduce((sum,session)=>sum+
-session.unknown,0),total:sessions.reduce((sum,session)=>sum+session.total,0),sessions});else if(first.empty||first.unknown)items.push({...first,key:identityKey(
-first),kind:first.empty?"empty":"incomplete"})}const classes=classIndex(source),activeDays=new Set(source.activeDays??[0,1,2,3,4,5]),periods=source.periods??6;if(!Number.
-isInteger(periods)||periods<1||periods>12)throw Error("تعداد زنگ‌های مبنای یادآوری حضور معتبر نیست.");let scannedDays=0;for(let stamp=Date.
-parse(start+"T00:00:00.000Z");stamp<=Date.parse(end+"T00:00:00.000Z")&&scannedDays<366;stamp+=DAY_MS){scannedDays++;const date=new Date(stamp).toISOString().slice(
-0,10),day=(new Date(stamp).getUTCDay()+1)%7;if(!activeDays.has(day))continue;for(let period=0;period<periods;period++){if(actual.has(slotKey({date,period})))continue;
-const scheduled=root.EduSessionSlots.entry(source,day,period,date,today),found=scheduled&&classes.get(scheduled.classId),lesson=found?.lessons.get(scheduled.lessonId);
-if(!lesson||found.school.id!==scheduled.schoolId)continue;const item={date,day,period,schoolId:found.school.id,classId:found.classroom.id,lessonId:lesson.id,schoolName:found.
-school.name,className:found.classroom.name,lessonName:lesson.name,sourcePeriodId:workspaceId,sessionId:"",unknown:found.classroom.students.length,total:found.classroom.
-students.length,kind:"missing"};item.key=identityKey(item);if(!dismissed.has(item.key))items.push(item)}}items.sort((a,b)=>b.date.localeCompare(a.date)||a.period-
-b.period);return{start,end,items,scannedDays}}root.EduAttendanceReminders=Object.freeze({reasons,normalizeReason,validateMarkers,isEmptySession,build})})(globalThis);
-"use strict";globalThis.EduAcademicDirectoryTransaction=Object.freeze({hasChanges({records,changed,removed,before}){const model=globalThis.EduAcademicYearDirectory;
-if(!model||!records?.has("meta"))return false;if(removed.some(key=>key.startsWith("class:")))return true;let previousByKey;return changed.some(([key,json])=>{if(key!==
-"meta"&&!key.startsWith("class:"))return false;if(!previousByKey){previousByKey=new Map;for(const row of before)if(!previousByKey.has(row.key))previousByKey.set(
-row.key,row.value)}const previous=previousByKey.get(key);const current=JSON.parse(json);return key==="meta"?model.layoutHasChanges(previous?.layout||[],current.
-layout||[])||!!model.scheduleHasChanges?.(previous,current):key.startsWith("class:")&&(model.hasChanges(previous,current)||globalThis.EduAcademicYearCourses?.hasChanges(
-previous,current))})},async commit(options){const{connection,expectedInstallation="",records,changed,removed,action,keepUndo,normalizedName,academicTermKind,annualChanged,
-decodeRecords,historicalRoster,directorySourceUpdates}=options;const workspace={...options.workspace},model=globalThis.EduAcademicYearDirectory,annual=globalThis.
+workspaceId))throw Error("تاریخ یا سال تحصیلی مبنای یادآوری حضور معتبر نیست.");year=root.EduAcademicYear.normalize(year);
+const bounds=root.EduAcademicYear.range(year),yesterday=new Date(Date.parse(today+"T00:00:00.000Z")-DAY_MS).toISOString().slice(0,10),start=bounds.start,end=yesterday<
+bounds.end?yesterday:bounds.end,items=[];if(end<start)return{start,end,items,scannedDays:0};const sources=new Map([[workspaceId,source]]);for(const part of parts){
+const partYear=part.period?.year||part.data?.settings?.academicYear;if(partYear!==year||sources.has(part.period.id))continue;if(!isSafeRecordId(part.period.id))
+throw Error("شناسهٔ سال تحصیلی سوابق حضور معتبر نیست.");sources.set(part.period.id,part.data)}const actual=new Map,dismissed=new Set;
+for(const[sourcePeriodId,data]of sources){validateMarkers(data.notHeldSessions);for(const marker of data.notHeldSessions||[])dismissed.add(identityKey(marker));
+const classes2=classIndex(data);for(const session of data.sessions||[]){if(session.date<start||session.date>end)continue;const found=classes2.get(session.classId),
+lesson=found?.lessons.get(session.lessonId),item={date:session.date,day:(new Date(session.date+"T00:00:00.000Z").getUTCDay()+1)%7,period:session.period,schoolId:session.
+schoolId,classId:session.classId,lessonId:session.lessonId,schoolName:found?.school.name||"مدرسه نامشخص",className:found?.classroom.name||"کلاس نامشخ\
+ص",lessonName:lesson?.name||"درس نامشخص",sourcePeriodId,sessionId:session.id,empty:isEmptySession(session),...attendanceProgress(session,found?.classroom)},
+key=slotKey(item);if(!actual.has(key))actual.set(key,[]);actual.get(key).push(item)}}for(const sessions of actual.values()){sessions.sort((a,b)=>a.sourcePeriodId.
+localeCompare(b.sourcePeriodId)||a.sessionId.localeCompare(b.sessionId));const first=sessions[0];if(sessions.length>1)items.push({...first,key:slotKey(first),kind:"\
+conflict",unknown:sessions.reduce((sum,session)=>sum+session.unknown,0),total:sessions.reduce((sum,session)=>sum+session.total,0),sessions});else if(first.empty||
+first.unknown)items.push({...first,key:identityKey(first),kind:first.empty?"empty":"incomplete"})}const classes=classIndex(source),activeDays=new Set(source.activeDays??
+[0,1,2,3,4,5]),periods=source.periods??6;if(!Number.isInteger(periods)||periods<1||periods>12)throw Error("تعداد زنگ‌های مبنای یادآوری حضور معتبر نیست.");
+let scannedDays=0;for(let stamp=Date.parse(start+"T00:00:00.000Z");stamp<=Date.parse(end+"T00:00:00.000Z")&&scannedDays<366;stamp+=DAY_MS){scannedDays++;const date=new Date(
+stamp).toISOString().slice(0,10),day=(new Date(stamp).getUTCDay()+1)%7;if(!activeDays.has(day))continue;for(let period=0;period<periods;period++){if(actual.has(
+slotKey({date,period})))continue;const scheduled=root.EduSessionSlots.entry(source,day,period,date,today),found=scheduled&&classes.get(scheduled.classId),lesson=found?.
+lessons.get(scheduled.lessonId);if(!lesson||found.school.id!==scheduled.schoolId)continue;const item={date,day,period,schoolId:found.school.id,classId:found.classroom.
+id,lessonId:lesson.id,schoolName:found.school.name,className:found.classroom.name,lessonName:lesson.name,sourcePeriodId:workspaceId,sessionId:"",unknown:found.classroom.
+students.length,total:found.classroom.students.length,kind:"missing"};item.key=identityKey(item);if(!dismissed.has(item.key))items.push(item)}}items.sort((a,b)=>b.
+date.localeCompare(a.date)||a.period-b.period);return{start,end,items,scannedDays}}root.EduAttendanceReminders=Object.freeze({reasons,normalizeReason,validateMarkers,
+isEmptySession,build})})(globalThis);"use strict";globalThis.EduAcademicDirectoryTransaction=Object.freeze({hasChanges({records,changed,removed,before}){const model=globalThis.
+EduAcademicYearDirectory;if(!model||!records?.has("meta"))return false;if(removed.some(key=>key.startsWith("class:")))return true;let previousByKey;return changed.
+some(([key,json])=>{if(key!=="meta"&&!key.startsWith("class:"))return false;if(!previousByKey){previousByKey=new Map;for(const row of before)if(!previousByKey.has(
+row.key))previousByKey.set(row.key,row.value)}const previous=previousByKey.get(key);const current=JSON.parse(json);return key==="meta"?model.layoutHasChanges(previous?.
+layout||[],current.layout||[])||!!model.scheduleHasChanges?.(previous,current):key.startsWith("class:")&&(model.hasChanges(previous,current)||globalThis.EduAcademicYearCourses?.
+hasChanges(previous,current))})},async commit(options){const{connection,expectedInstallation="",records,changed,removed,action,keepUndo,normalizedName,academicTermKind,
+annualChanged,decodeRecords,historicalRoster,directorySourceUpdates}=options;const workspace={...options.workspace},model=globalThis.EduAcademicYearDirectory,annual=globalThis.
 EduAnnualModules,courses=globalThis.EduAcademicYearCourses,copy=value=>structuredClone(value),sourceMeta=copy(records.get("meta")),directoryRevisions=options.directoryRevisions===
 void 0?null:copy(options.directoryRevisions),recoveredUndo=options.recoveredUndo===void 0?null:copy(options.recoveredUndo),tx=connection.transaction(["records",
 "catalog","events","undo"],"readwrite"),done=globalThis.EduDataStoreRuntime.transactionDone(tx);let failure,nextCatalog;const peerUpdates=[],sourceUpdates=[];const abort=error=>{
@@ -153,36 +153,36 @@ const incoming=new Set([...plan.current.students||[],...plan.current.archivedStu
 [],...plan.previous?.archivedStudents||[]].filter(student=>!incoming.has(student.id));for(const student of deleted)for(const old of loaded.values()){const classroom=old.
 get(plan.key);if(!classroom)continue;const inSession=[...old].some(([key,value])=>key.startsWith("session:")&&value.classId===classroom.id&&((value.roster||historicalRoster(
 classroom,value)).some(member=>member.id===student.id)||Object.hasOwn(value.attendance||{},student.id)||value.scores?.some(score=>score.studentId===student.id)));
-const inGrade=(classroom.lessons||[]).some(lesson=>Object.hasOwn(lesson.kardaneshScores||{},student.id)||(lesson.poudmans||[]).some(pod=>Object.hasOwn(pod.podScores||
-{},student.id)||(pod.units||[]).some(unit=>Object.hasOwn(unit.unitScores||{},student.id)||Object.hasOwn(unit.competencyScores||{},student.id))));if(inSession||inGrade){
-const error=Error("هنرجوی «"+student.name+"» در یکی از نوبت‌ها سابقه دارد؛ به‌جای حذف کامل، او را بایگانی کنید.");
-error.code="ACADEMIC_DIRECTORY_CONFLICT";throw error}}}const prepared=[{period:live,old:sourceOld,next:sourceNext}];for(const period of family){if(period.id===live.
-id)continue;const old=loaded.get(period.id),next=new Map([...old].map(([key,value])=>[key,copy(value)])),peerMeta=next.get("meta");if(scheduleChanged)Object.assign(
-peerMeta,model.mirrorSchedule(sourceOld.get("meta"),sourceNext.get("meta"),peerMeta));if(layoutChanged)peerMeta.layout=model.mirrorLayout(previousLayout,currentLayout,
-peerMeta.layout);for(const key of deletedClasses){const classroom=old.get(key);if(!classroom)continue;if(!keepUndo){const sourceClass=sourceOld.get(key),peerSchedule=Object.
-values(old.get("meta").masterSchedule||{}).some(slot=>slot.classId===classroom.id);if(JSON.stringify(classroom.lessons||[])!==JSON.stringify(sourceClass?.lessons||
-[])||peerSchedule){const error=Error("کلاس «"+classroom.name+"» در نوبت دیگر تعریف درس یا برنامهٔ هفتگی مستقل دارد؛ بازگردانی افزودن کلاس انجام نشد. برای ح\
-ذف، از مسیر حذف کلاس و پشتیبان کامل استفاده کنید.");error.code="ACADEMIC_DIRECTORY_CONFLICT";throw error}}model.assertClassRemovable(
-classroom,[...old].filter(([logical])=>logical.startsWith("session:")).map(([,value])=>value));next.delete(key);for(const[slot,value]of Object.entries(peerMeta.
-masterSchedule||{}))if(value.classId===classroom.id)delete peerMeta.masterSchedule[slot]}for(const plan of directoryPlans){const classId=plan.current.id,sourceOwner=owner(
-currentLayout,classId),targetOwner=owner(peerMeta.layout,classId);if(!sourceOwner||targetOwner!==sourceOwner)throw Error("مالک کلاس در فهرست مشترک سال تحصیلی سا\
-زگار نیست.");const target=next.get(plan.key);freeze(old,next,classId);next.set(plan.key,model.mirrorClass(plan.previous,plan.current,target,{allowRemoval:true}));
-repairRecoveredIdentity(next,plan)}for(const plan of coursePlans){const classId=plan.current.id;if(!owner(currentLayout,classId)||owner(currentLayout,classId)!==
-owner(peerMeta.layout,classId))throw Error("مالک کلاس برای اشتراک درس‌های سال تحصیلی سازگار نیست.");const target=next.
-get(plan.key),value=courses.mirrorClass(plan.previous,plan.current,target,{sessions:sessionsFrom(old)});if(!keepUndo){const surviving=new Set((value.lessons||[]).
-map(lesson=>lesson.id)),removed2=new Set((target?.lessons||[]).filter(lesson=>!surviving.has(lesson.id)).map(lesson=>lesson.id));if(Object.values(old.get("meta").
-masterSchedule||{}).some(slot=>slot.classId===classId&&removed2.has(slot.lessonId))){const error=Error("این درس در نوبت دیگر برنامهٔ هفتگی دارد؛ برای حذف از مسی\
-ر حذف درس و پشتیبان کامل استفاده کنید.");error.code="ACADEMIC_COURSE_CONFLICT";throw error}}pruneLessonSchedule(next,classId,target,
-value);next.set(plan.key,value)}const sourceKind=live.termKind||academicTermKind(live.term),targetKind=period.termKind||academicTermKind(period.term);if(annual&&
-["first","second"].includes(sourceKind)&&["first","second"].includes(targetKind))for(const plan of classPlans){const target=next.get(plan.key);if(target&&owner(
-currentLayout,plan.current.id)===owner(peerMeta.layout,plan.current.id)&&annual.hasChanges(plan.previous,plan.current)){const value=annual.mirrorClass(plan.previous,
-plan.current,target);if(value)next.set(plan.key,value)}}if(recoveredUndo!==null)restoreRecoveredPeer(old,next,recoveredUndo.find(peer=>peer.id===period.id),directoryPlans);
-validate(next,period.id);prepared.push({period,old,next})}if(prepared.length>1){const layout=JSON.stringify(currentLayout);for(const part of prepared){if(JSON.stringify(
-part.next.get("meta").layout)!==layout){const error=Error("چیدمان مدرسه و کلاس‌ها بین نوبت‌های این سال متفاوت است؛ ابتدا اختلاف فهرست را اصلاح کنید.");
-error.code="ACADEMIC_DIRECTORY_CONFLICT";throw error}for(const school of currentLayout)for(const id of school.classes){const source=sourceNext.get("class:"+id),
-target=part.next.get("class:"+id);if(!source||!target||JSON.stringify(model.projection(source))!==JSON.stringify(model.projection(target))){const error=Error("ف\
-هرست کلاس «"+(source?.name||id)+"» بین نوبت‌های سال متفاوت است؛ ابتدا نام، کد و عضویت هنرجویان را یکسان کنید.");
-error.code="ACADEMIC_DIRECTORY_CONFLICT";throw error}}}}if(courses&&coursePlans.length&&prepared.length>1)for(const part of prepared)for(const plan of coursePlans){
+const inGrade=(classroom.lessons||[]).some(lesson=>Object.hasOwn(lesson.kardaneshScores||{},student.id)||Object.values(lesson.assessmentScores||{}).some(bank=>Object.
+hasOwn(bank,student.id))||(lesson.poudmans||[]).some(pod=>Object.hasOwn(pod.podScores||{},student.id)||(pod.units||[]).some(unit=>Object.hasOwn(unit.unitScores||
+{},student.id)||Object.hasOwn(unit.competencyScores||{},student.id))));if(inSession||inGrade){const error=Error("هنرجوی «"+student.name+"» در یکی از نوبت\
+‌ها سابقه دارد؛ به‌جای حذف کامل، او را بایگانی کنید.");error.code="ACADEMIC_DIRECTORY_CONFLICT";throw error}}}const prepared=[
+{period:live,old:sourceOld,next:sourceNext}];for(const period of family){if(period.id===live.id)continue;const old=loaded.get(period.id),next=new Map([...old].map(
+([key,value])=>[key,copy(value)])),peerMeta=next.get("meta");if(scheduleChanged)Object.assign(peerMeta,model.mirrorSchedule(sourceOld.get("meta"),sourceNext.get(
+"meta"),peerMeta));if(layoutChanged)peerMeta.layout=model.mirrorLayout(previousLayout,currentLayout,peerMeta.layout);for(const key of deletedClasses){const classroom=old.
+get(key);if(!classroom)continue;if(!keepUndo){const sourceClass=sourceOld.get(key),peerSchedule=Object.values(old.get("meta").masterSchedule||{}).some(slot=>slot.
+classId===classroom.id);if(JSON.stringify(classroom.lessons||[])!==JSON.stringify(sourceClass?.lessons||[])||peerSchedule){const error=Error("کلاس «"+classroom.
+name+"» در نوبت دیگر تعریف درس یا برنامهٔ هفتگی مستقل دارد؛ بازگردانی افزودن کلاس انجام نشد. برای حذف، از مسیر حذف کلاس و پشتیبان کامل استفاده کنید.");
+error.code="ACADEMIC_DIRECTORY_CONFLICT";throw error}}model.assertClassRemovable(classroom,[...old].filter(([logical])=>logical.startsWith("session:")).map(([,value])=>value));
+next.delete(key);for(const[slot,value]of Object.entries(peerMeta.masterSchedule||{}))if(value.classId===classroom.id)delete peerMeta.masterSchedule[slot]}for(const plan of directoryPlans){
+const classId=plan.current.id,sourceOwner=owner(currentLayout,classId),targetOwner=owner(peerMeta.layout,classId);if(!sourceOwner||targetOwner!==sourceOwner)throw Error(
+"مالک کلاس در فهرست مشترک سال تحصیلی سازگار نیست.");const target=next.get(plan.key);freeze(old,next,classId);next.set(plan.
+key,model.mirrorClass(plan.previous,plan.current,target,{allowRemoval:true}));repairRecoveredIdentity(next,plan)}for(const plan of coursePlans){const classId=plan.
+current.id;if(!owner(currentLayout,classId)||owner(currentLayout,classId)!==owner(peerMeta.layout,classId))throw Error("مالک کلاس برای اشتراک درس‌های سال تحصیلی\
+ سازگار نیست.");const target=next.get(plan.key),value=courses.mirrorClass(plan.previous,plan.current,target,{sessions:sessionsFrom(old)});if(!keepUndo){
+const surviving=new Set((value.lessons||[]).map(lesson=>lesson.id)),removed2=new Set((target?.lessons||[]).filter(lesson=>!surviving.has(lesson.id)).map(lesson=>lesson.
+id));if(Object.values(old.get("meta").masterSchedule||{}).some(slot=>slot.classId===classId&&removed2.has(slot.lessonId))){const error=Error("این درس در نوبت دی\
+گر برنامهٔ هفتگی دارد؛ برای حذف از مسیر حذف درس و پشتیبان کامل استفاده کنید.");error.code="ACADEMIC\
+_COURSE_CONFLICT";throw error}}pruneLessonSchedule(next,classId,target,value);next.set(plan.key,value)}const sourceKind=live.termKind||academicTermKind(live.term),
+targetKind=period.termKind||academicTermKind(period.term);if(annual&&["first","second"].includes(sourceKind)&&["first","second"].includes(targetKind))for(const plan of classPlans){
+const target=next.get(plan.key);if(target&&owner(currentLayout,plan.current.id)===owner(peerMeta.layout,plan.current.id)&&annual.hasChanges(plan.previous,plan.current)){
+const value=annual.mirrorClass(plan.previous,plan.current,target);if(value)next.set(plan.key,value)}}if(recoveredUndo!==null)restoreRecoveredPeer(old,next,recoveredUndo.
+find(peer=>peer.id===period.id),directoryPlans);validate(next,period.id);prepared.push({period,old,next})}if(prepared.length>1){const layout=JSON.stringify(currentLayout);
+for(const part of prepared){if(JSON.stringify(part.next.get("meta").layout)!==layout){const error=Error("چیدمان مدرسه و کلاس‌ها بین نوبت‌های این سال متفاوت است؛\
+ ابتدا اختلاف فهرست را اصلاح کنید.");error.code="ACADEMIC_DIRECTORY_CONFLICT";throw error}for(const school of currentLayout)for(const id of school.
+classes){const source=sourceNext.get("class:"+id),target=part.next.get("class:"+id);if(!source||!target||JSON.stringify(model.projection(source))!==JSON.stringify(
+model.projection(target))){const error=Error("فهرست کلاس «"+(source?.name||id)+"» بین نوبت‌های سال متفاوت است؛ ابتدا نام، کد و عضویت هنرجویان را یکسان\
+ کنید.");error.code="ACADEMIC_DIRECTORY_CONFLICT";throw error}}}}if(courses&&coursePlans.length&&prepared.length>1)for(const part of prepared)for(const plan of coursePlans){
 const candidate=part.next.get(plan.key);if(!candidate||JSON.stringify(courses.projection(candidate))!==JSON.stringify(courses.projection(plan.current))){const error=Error(
 "تعریف درس‌های کلاس «"+plan.current.name+"» بین نوبت‌های سال یکسان نیست؛ تغییر ثبت نشد.");error.code="ACA\
 DEMIC_COURSE_CONFLICT";throw error}}if(scheduleChanged){for(const part of prepared)if(model.scheduleHasChanges(sourceNext.get("meta"),part.next.get("meta"))){const error=Error(
@@ -200,59 +200,60 @@ return{id:part.period.id,revision:part.nextRevision??part.period.revision,roster
 previousWarnings)}:{}}}):null;const at=new Date().toISOString();for(const part of prepared){const plan=part.plan,isSource=part.period.id===live.id;if(!plan.changed.
 length&&!plan.removed.length)continue;for(const[logical,json]of plan.changed)tx.objectStore("records").put({key:part.period.id+"|"+logical,workspace:part.period.
 id,logical,value:JSON.parse(json)});for(const logical of plan.removed)tx.objectStore("records").delete(part.period.id+"|"+logical);const updated={...part.period,
-...isSource?{year,term,termKind:live.termKind||academicTermKind(live.term)}:{},revision:part.nextRevision,updatedAt:at};tx.objectStore("catalog").put(updated);tx.
-objectStore("events").add({workspace:updated.id,revision:updated.revision,at,action:isSource?action:scheduleChanged?"همگام‌سازی برنامهٔ هفتگی سال تحصیلی":
-"همگام‌سازی فهرست مشترک سال تحصیلی",changes:plan.changes});if(isSource&&keepUndo&&!sharedClassRemoval&&!sharedCourseRemoval)tx.objectStore(
-"undo").put({id:updated.id,action,revision:updated.revision,before:plan.before,...recoveredPeers?{recoveredPeers}:{}});else tx.objectStore("undo").delete(updated.
-id);if(isSource){nextCatalog=updated;sourceUpdates.push(...plan.changed.map(([key,json])=>[key,JSON.parse(json)]))}else peerUpdates.push({workspace:updated.id,revision:updated.
-revision})}}try{await done}catch(error){throw failure||error}for(const[key,value]of sourceUpdates){const index=changed.findIndex(([logical])=>logical===key),entry=[
-key,JSON.stringify(value)];if(index<0)changed.push(entry);else changed[index]=entry}if(directorySourceUpdates)directorySourceUpdates.push(...sourceUpdates);if(annualChanged)
-annualChanged.push(...peerUpdates);return nextCatalog}});"use strict";globalThis.EduRecordTransaction=Object.freeze({async commit({connection,expectedInstallation="",
-workspace,records,changed,removed,before,changes,action,keepUndo,normalizedName,academicTermKind,annualChanged,decodeRecords,historicalRoster,directorySourceUpdates,
-directoryRevisions,recoveredUndo,restoredSessionRecords}){const directoryTransaction=globalThis.EduAcademicDirectoryTransaction;if(directoryTransaction?.hasChanges(
-{records,changed,removed,before}))return directoryTransaction.commit({connection,expectedInstallation,workspace,records,changed,removed,before,changes,action,keepUndo,
-normalizedName,academicTermKind,annualChanged,decodeRecords,historicalRoster,directorySourceUpdates,directoryRevisions,recoveredUndo,restoredSessionRecords});workspace=
-{...workspace};const{transactionDone}=globalThis.EduDataStoreRuntime;const recordKey=logical=>workspace.id+"|"+logical;const tx=connection.transaction(["records",
-"catalog","events","undo"],"readwrite"),done=transactionDone(tx);let conflict=false,labelConflict=false,nextCatalog,queueError;const annualUpdates=[];const abortQueue=error=>{
-queueError=error;try{tx.abort()}catch(ignore){}};try{const epoch=tx.objectStore("records").get("@installation-reset");epoch.onsuccess=()=>{if((epoch.result?.value?.
-token||"")!==expectedInstallation)abortQueue(Object.assign(Error("اطلاعات در پنجرهٔ دیگری جایگزین شده است؛ صفحه را دوباره باز کنید."),
-{code:"INSTALLATION_CHANGED"}))};const catalog=tx.objectStore("catalog"),sessionSlots=globalThis.EduSessionSlots,sessionChanges=sessionSlots?.changes({changed,before,
-removed,restoredRecords:restoredSessionRecords}),sourceMeta=records.get("meta"),meta=sourceMeta?{settings:{...sourceMeta.settings}}:null,sourceLayout=sourceMeta?.
-layout?JSON.parse(JSON.stringify(sourceMeta.layout)):[],annualModel=globalThis.EduAnnualModules,annualPlans=annualModel?changed.flatMap(([logical,json])=>{if(!logical.
-startsWith("class:"))return[];const previous=before.find(row=>row.key===logical)?.value;const current=JSON.parse(json);if(logical!=="class:"+current?.id)throw Error(
-"شناسهٔ کلاس با رکورد ثبت نمره سازگار نیست.");if(!annualModel.hasChanges(previous,current))return[];const owners=sourceLayout.
-filter(school=>school.classes?.includes(current.id));if(owners.length!==1)throw Error("مالک کلاس برای ثبت نمرهٔ سالانه مشخص نیست.");
-return[{logical,previous:previous?JSON.parse(JSON.stringify(previous)):null,current,schoolId:owners[0].id}]}):[],labelChanged=meta&&(meta.settings?.academicYear!==
-workspace.year||meta.settings?.academicTerm!==workspace.term),labels=labelChanged||annualPlans.length||sessionChanges?.guarded.length?catalog.getAll():null,get=catalog.
-get(workspace.id);get.onsuccess=()=>{if(queueError)return;try{const live=get.result;if(!live||live.revision!==workspace.revision){conflict=true;tx.abort();return}
-if(labelChanged&&labels.result.some(row=>row.id!==workspace.id&&row.year===meta.settings.academicYear&&normalizedName(row.term)===normalizedName(meta.settings.academicTerm))){
-labelConflict=true;tx.abort();return}const nextRevision=globalThis.EduRevision.next(live.revision);if(sessionChanges?.guarded.length){sessionSlots.assertScheduled(
-sessionChanges,sourceMeta);const year=meta?.settings?.academicYear??live.year,family=labels.result.filter(row=>row.id===live.id||row.year===year&&["first","seco\
-nd"].includes(row.termKind||academicTermKind(row.term))),parts=[];let pending=family.length;for(const period of family){const request=tx.objectStore("records").
-getAll(IDBKeyRange.bound(period.id+"|session:",period.id+"|session;",false,true));request.onsuccess=()=>{try{parts.push({id:period.id,records:new Map(request.result.
-map(row=>[row.logical,row.value]))});if(!--pending)sessionSlots.assertAvailable(sessionChanges,live.id,parts)}catch(error){abortQueue(error)}}}}for(const[logical,
-json]of changed)tx.objectStore("records").put({key:recordKey(logical),workspace:workspace.id,logical,value:JSON.parse(json)});for(const logical of removed)tx.objectStore(
-"records").delete(recordKey(logical));const next={...live,year:meta?.settings?.academicYear??live.year,term:meta?.settings?.academicTerm??live.term,termKind:live.
-termKind||academicTermKind(live.term),revision:nextRevision,updatedAt:new Date().toISOString()};const annualCompanions=[];if(annualPlans.length&&["first","secon\
-d"].includes(next.termKind)){const roles=new Set;for(const period of labels.result){const candidate=period.id===next.id?next:period;if(candidate.year!==next.year)
-continue;const kind=candidate.termKind||academicTermKind(candidate.term);if(kind!=="first"&&kind!=="second")continue;if(roles.has(kind))throw Error("نوبت‌های سا\
-ل برای ثبت نمرهٔ سالانه تکراری‌اند.");roles.add(kind);if(candidate.id!==next.id)annualCompanions.push(candidate)}}nextCatalog=next;
-catalog.put(next);tx.objectStore("events").add({workspace:workspace.id,at:next.updatedAt,action,revision:next.revision,changes});if(keepUndo)tx.objectStore("und\
-o").put({id:workspace.id,action,revision:next.revision,before});else tx.objectStore("undo").delete(workspace.id);for(const companion of annualCompanions){const companionMeta=tx.
-objectStore("records").get(companion.id+"|meta");companionMeta.onsuccess=()=>{try{const metaRow=companionMeta.result,layout=metaRow?.value?.layout;if(metaRow?.workspace!==
-companion.id||metaRow?.logical!=="meta"||metaRow?.key!==companion.id+"|meta"||!Array.isArray(layout))throw Error("چیدمان نوبت برای ثبت نمرهٔ سالانه معتبر نیست.");
-let pending=0;const companionChanges=[],companionRecords=[];const finishCompanion=()=>{if(pending||!companionChanges.length)return;const synchronized={...companion,
-revision:globalThis.EduRevision.next(companion.revision),updatedAt:next.updatedAt};for(const row of companionRecords)tx.objectStore("records").put(row);catalog.
-put(synchronized);tx.objectStore("events").add({workspace:companion.id,at:synchronized.updatedAt,action:"همگام‌سازی نمرهٔ سالانهٔ پودمان",
-revision:synchronized.revision,changes:companionChanges});tx.objectStore("undo").delete(companion.id);annualUpdates.push({workspace:companion.id,revision:synchronized.
-revision})};for(const plan of annualPlans){const owners=layout.filter(school=>school.classes?.includes(plan.current.id));if(!owners.length)continue;if(owners.length!==
-1)throw Error("کلاس در چیدمان نوبت تکرار شده است.");if(owners[0].id!==plan.schoolId)continue;pending++;const request=tx.objectStore("\
-records").get(companion.id+"|"+plan.logical);request.onsuccess=()=>{try{const row=request.result;if(!row||row.key!==companion.id+"|"+plan.logical||row.workspace!==
-companion.id||row.logical!==plan.logical||row.value?.id!==plan.current.id)throw Error("رکورد کلاس برای ثبت نمرهٔ سالانه معتبر نیست.");
-const value=annualModel.mirrorClass(plan.previous,plan.current,row.value);if(value&&JSON.stringify(value)!==JSON.stringify(row.value)){companionRecords.push({...row,
-value});companionChanges.push({path:plan.logical+".annualModules",before:null,after:"نمره‌های سالانهٔ پودمان همگام شد"})}pending--;
-finishCompanion()}catch(error){abortQueue(error)}}}}catch(error){abortQueue(error)}}}}catch(error){abortQueue(error)}}}catch(error){abortQueue(error)}try{await done}catch(e){
-if(labelConflict)throw Error("ترم دیگری با همین سال و عنوان نوبت وجود دارد؛ عنوان متمایز انتخاب کنید.",
-{cause:e});if(conflict){const error=Error("داده در تب دیگری تغییر کرده است؛ برای جلوگیری از بازنویسی، صفحه را دوباره بارگذاری کنید.",
-{cause:e});error.code="WORKSPACE_CONFLICT";throw error}throw queueError||e}if(annualChanged)annualChanged.push(...annualUpdates);return nextCatalog}});
+...isSource?{year,term,termKind:live.termKind||academicTermKind(live.term)}:{},revision:part.nextRevision,updatedAt:at};if(part.period.scope==="academic-year"){
+delete updated.term;delete updated.termKind}tx.objectStore("catalog").put(updated);tx.objectStore("events").add({workspace:updated.id,revision:updated.revision,
+at,action:isSource?action:scheduleChanged?"همگام‌سازی برنامهٔ هفتگی سال تحصیلی":"همگام‌سازی فهرست مشترک سال تحصیلی",
+changes:plan.changes});if(isSource&&keepUndo&&!sharedClassRemoval&&!sharedCourseRemoval)tx.objectStore("undo").put({id:updated.id,action,revision:updated.revision,
+before:plan.before,...recoveredPeers?{recoveredPeers}:{}});else tx.objectStore("undo").delete(updated.id);if(isSource){nextCatalog=updated;sourceUpdates.push(...plan.
+changed.map(([key,json])=>[key,JSON.parse(json)]))}else peerUpdates.push({workspace:updated.id,revision:updated.revision})}}try{await done}catch(error){throw failure||
+error}for(const[key,value]of sourceUpdates){const index=changed.findIndex(([logical])=>logical===key),entry=[key,JSON.stringify(value)];if(index<0)changed.push(
+entry);else changed[index]=entry}if(directorySourceUpdates)directorySourceUpdates.push(...sourceUpdates);if(annualChanged)annualChanged.push(...peerUpdates);return nextCatalog}});
+"use strict";globalThis.EduRecordTransaction=Object.freeze({async commit({connection,expectedInstallation="",workspace,records,changed,removed,before,changes,action,
+keepUndo,normalizedName,academicTermKind,annualChanged,decodeRecords,historicalRoster,directorySourceUpdates,directoryRevisions,recoveredUndo,restoredSessionRecords}){
+const directoryTransaction=globalThis.EduAcademicDirectoryTransaction;if(directoryTransaction?.hasChanges({records,changed,removed,before}))return directoryTransaction.
+commit({connection,expectedInstallation,workspace,records,changed,removed,before,changes,action,keepUndo,normalizedName,academicTermKind,annualChanged,decodeRecords,
+historicalRoster,directorySourceUpdates,directoryRevisions,recoveredUndo,restoredSessionRecords});workspace={...workspace};const{transactionDone}=globalThis.EduDataStoreRuntime;
+const recordKey=logical=>workspace.id+"|"+logical;const tx=connection.transaction(["records","catalog","events","undo"],"readwrite"),done=transactionDone(tx);let conflict=false,
+labelConflict=false,nextCatalog,queueError;const annualUpdates=[];const abortQueue=error=>{queueError=error;try{tx.abort()}catch(ignore){}};try{const epoch=tx.objectStore(
+"records").get("@installation-reset");epoch.onsuccess=()=>{if((epoch.result?.value?.token||"")!==expectedInstallation)abortQueue(Object.assign(Error("اطلاعات در\
+ پنجرهٔ دیگری جایگزین شده است؛ صفحه را دوباره باز کنید."),{code:"INSTALLATION_CHANGED"}))};const catalog=tx.objectStore(
+"catalog"),sessionSlots=globalThis.EduSessionSlots,sessionChanges=sessionSlots?.changes({changed,before,removed,restoredRecords:restoredSessionRecords}),sourceMeta=records.
+get("meta"),meta=sourceMeta?{settings:{...sourceMeta.settings}}:null,sourceLayout=sourceMeta?.layout?JSON.parse(JSON.stringify(sourceMeta.layout)):[],annualModel=globalThis.
+EduAnnualModules,annualPlans=annualModel?changed.flatMap(([logical,json])=>{if(!logical.startsWith("class:"))return[];const previous=before.find(row=>row.key===
+logical)?.value;const current=JSON.parse(json);if(logical!=="class:"+current?.id)throw Error("شناسهٔ کلاس با رکورد ثبت نمره سازگار نیست.");
+if(!annualModel.hasChanges(previous,current))return[];const owners=sourceLayout.filter(school=>school.classes?.includes(current.id));if(owners.length!==1)throw Error(
+"مالک کلاس برای ثبت نمرهٔ سالانه مشخص نیست.");return[{logical,previous:previous?JSON.parse(JSON.stringify(previous)):null,current,
+schoolId:owners[0].id}]}):[],labelChanged=meta&&(meta.settings?.academicYear!==workspace.year||meta.settings?.academicTerm!==workspace.term),labels=labelChanged||
+annualPlans.length||sessionChanges?.guarded.length?catalog.getAll():null,get=catalog.get(workspace.id);get.onsuccess=()=>{if(queueError)return;try{const live=get.
+result;if(!live||live.revision!==workspace.revision){conflict=true;tx.abort();return}if(labelChanged&&labels.result.some(row=>row.id!==workspace.id&&row.year===
+meta.settings.academicYear&&normalizedName(row.term)===normalizedName(meta.settings.academicTerm))){labelConflict=true;tx.abort();return}const nextRevision=globalThis.
+EduRevision.next(live.revision);if(sessionChanges?.guarded.length){sessionSlots.assertScheduled(sessionChanges,sourceMeta);const year=meta?.settings?.academicYear??
+live.year,family=labels.result.filter(row=>row.id===live.id||row.year===year&&["first","second"].includes(row.termKind||academicTermKind(row.term))),parts=[];let pending=family.
+length;for(const period of family){const request=tx.objectStore("records").getAll(IDBKeyRange.bound(period.id+"|session:",period.id+"|session;",false,true));request.
+onsuccess=()=>{try{parts.push({id:period.id,records:new Map(request.result.map(row=>[row.logical,row.value]))});if(!--pending)sessionSlots.assertAvailable(sessionChanges,
+live.id,parts)}catch(error){abortQueue(error)}}}}for(const[logical,json]of changed)tx.objectStore("records").put({key:recordKey(logical),workspace:workspace.id,
+logical,value:JSON.parse(json)});for(const logical of removed)tx.objectStore("records").delete(recordKey(logical));const next={...live,year:meta?.settings?.academicYear??
+live.year,term:meta?.settings?.academicTerm??live.term,termKind:live.termKind||academicTermKind(live.term),revision:nextRevision,updatedAt:new Date().toISOString()};
+if(live.scope==="academic-year"){delete next.term;delete next.termKind}const annualCompanions=[];if(annualPlans.length&&["first","second"].includes(next.termKind)){
+const roles=new Set;for(const period of labels.result){const candidate=period.id===next.id?next:period;if(candidate.year!==next.year)continue;const kind=candidate.
+termKind||academicTermKind(candidate.term);if(kind!=="first"&&kind!=="second")continue;if(roles.has(kind))throw Error("نوبت‌های سال برای ثبت نمرهٔ سالانه تکراری\
+‌اند.");roles.add(kind);if(candidate.id!==next.id)annualCompanions.push(candidate)}}nextCatalog=next;catalog.put(next);tx.objectStore("events").add({workspace:workspace.
+id,at:next.updatedAt,action,revision:next.revision,changes});if(keepUndo)tx.objectStore("undo").put({id:workspace.id,action,revision:next.revision,before});else
+tx.objectStore("undo").delete(workspace.id);for(const companion of annualCompanions){const companionMeta=tx.objectStore("records").get(companion.id+"|meta");companionMeta.
+onsuccess=()=>{try{const metaRow=companionMeta.result,layout=metaRow?.value?.layout;if(metaRow?.workspace!==companion.id||metaRow?.logical!=="meta"||metaRow?.key!==
+companion.id+"|meta"||!Array.isArray(layout))throw Error("چیدمان نوبت برای ثبت نمرهٔ سالانه معتبر نیست.");let pending=0;const companionChanges=[],
+companionRecords=[];const finishCompanion=()=>{if(pending||!companionChanges.length)return;const synchronized={...companion,revision:globalThis.EduRevision.next(
+companion.revision),updatedAt:next.updatedAt};for(const row of companionRecords)tx.objectStore("records").put(row);catalog.put(synchronized);tx.objectStore("eve\
+nts").add({workspace:companion.id,at:synchronized.updatedAt,action:"همگام‌سازی نمرهٔ سالانهٔ پودمان",revision:synchronized.revision,
+changes:companionChanges});tx.objectStore("undo").delete(companion.id);annualUpdates.push({workspace:companion.id,revision:synchronized.revision})};for(const plan of annualPlans){
+const owners=layout.filter(school=>school.classes?.includes(plan.current.id));if(!owners.length)continue;if(owners.length!==1)throw Error("کلاس در چیدمان نوبت ت\
+کرار شده است.");if(owners[0].id!==plan.schoolId)continue;pending++;const request=tx.objectStore("records").get(companion.id+"|"+plan.logical);request.
+onsuccess=()=>{try{const row=request.result;if(!row||row.key!==companion.id+"|"+plan.logical||row.workspace!==companion.id||row.logical!==plan.logical||row.value?.
+id!==plan.current.id)throw Error("رکورد کلاس برای ثبت نمرهٔ سالانه معتبر نیست.");const value=annualModel.mirrorClass(plan.previous,
+plan.current,row.value);if(value&&JSON.stringify(value)!==JSON.stringify(row.value)){companionRecords.push({...row,value});companionChanges.push({path:plan.logical+
+".annualModules",before:null,after:"نمره‌های سالانهٔ پودمان همگام شد"})}pending--;finishCompanion()}catch(error){abortQueue(error)}}}}catch(error){
+abortQueue(error)}}}}catch(error){abortQueue(error)}}}catch(error){abortQueue(error)}try{await done}catch(e){if(labelConflict)throw Error("ترم دیگری با همین سال\
+ و عنوان نوبت وجود دارد؛ عنوان متمایز انتخاب کنید.",{cause:e});if(conflict){const error=Error("داده در تب دیگری تغییر کر\
+ده است؛ برای جلوگیری از بازنویسی، صفحه را دوباره بارگذاری کنید.",{cause:e});error.code="WORKSPACE_CONFLICT";
+throw error}throw queueError||e}if(annualChanged)annualChanged.push(...annualUpdates);return nextCatalog}});
 //# sourceMappingURL=record-transaction.js.map

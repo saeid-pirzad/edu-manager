@@ -80,7 +80,7 @@ test("settings shows the current password state without exposing its stored valu
   await enabled.context.openSettingsV24();
   assert.match(enabled.calls[0], /رمز ورود فعال است/);
   assert.match(enabled.calls[0], /تغییر رمز/);
-  assert.match(enabled.calls[0], /ترم اول/);
+  assert.match(enabled.calls[0], /سال تحصیلی/);
   assert.doesNotMatch(enabled.calls[0], /عنوان قدیمی|دوره/);
   assert.doesNotMatch(enabled.calls[0], /private-stored-hash/);
   const disabled = fixture();

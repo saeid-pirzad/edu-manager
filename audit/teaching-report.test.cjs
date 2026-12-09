@@ -349,7 +349,7 @@ test("teaching report projects only one lesson's meaningful saved content in dat
     done: 2,
     remaining: 1,
   });
-  assert.equal(model.academicTerm, "اول");
+  assert.equal(model.academicTerm, undefined);
   assert.equal(model.sessions[2].note, source.sessions[0].teachingLog.note);
   assert.doesNotMatch(
     JSON.stringify(model),

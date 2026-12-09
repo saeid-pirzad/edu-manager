@@ -19,7 +19,7 @@ function assertWorkspaceReadable() {
       "اطلاعات این پنجره قدیمی است؛ صفحه را دوباره بارگذاری و گزارش یا فرم را دوباره تهیه کنید.",
     );
   if (db.settings.password && !isAuthenticated)
-    throw Error("ابتدا وارد نوبت شوید.");
+    throw Error("ابتدا وارد سال تحصیلی شوید.");
 }
 function assertWorkspaceContext(context, { write = false } = {}) {
   assertWorkspaceReadable();
@@ -41,7 +41,7 @@ function markWorkspaceConflict() {
   }
   if (drafts.size) storeDrafts();
   const message =
-    "اطلاعات این نوبت در تب دیگری تغییر کرد. پیش‌نویس محفوظ است؛ صفحه را دوباره بارگذاری کنید.";
+    "اطلاعات این سال تحصیلی در تب دیگری تغییر کرد. پیش‌نویس محفوظ است؛ صفحه را دوباره بارگذاری کنید.";
   setStatus(message, "error");
   lockControls();
   window.EduPeriodicReports?.invalidate(message);
@@ -92,7 +92,9 @@ function assertReportCatalogSnapshot(context, catalog) {
         (period) => !context.members.some((member) => member.id === period.id),
       )
     )
-      throw Error("نوبت‌های سال تغییر کرده‌اند؛ کارنامه را دوباره تهیه کنید.");
+      throw Error(
+        "اطلاعات سال تحصیلی تغییر کرده‌اند؛ کارنامه را دوباره تهیه کنید.",
+      );
   }
 }
 async function assertReportSnapshot(context) {
@@ -112,6 +114,10 @@ async function assertReportSnapshot(context) {
   return true;
 }
 function selectAnnualPeriods(catalog, periodIds, active) {
+  if (active.scope === "academic-year")
+    return [
+      catalog.find((row) => row.id === active.id && row.year === active.year),
+    ].filter(Boolean);
   let periods;
   if (periodIds.first || periodIds.second) {
     if (
@@ -145,14 +151,14 @@ function selectAnnualPeriods(catalog, periodIds, active) {
       );
     else
       throw Error(
-        "نوبت اول و دوم این سال مشخص نیست؛ بخش «نوبت‌های سال تحصیلی» را بررسی کنید.",
+        "سال تحصیلی این سال مشخص نیست؛ بخش «اطلاعات سال تحصیلی تحصیلی» را بررسی کنید.",
       );
     if (periods.some((row) => !row)) {
       const missing = !periods[0] ? "اول" : "دوم";
       throw Error(
         "نوبت " +
           missing +
-          " هنوز شروع نشده است؛ گزارش سالانه پس از شروع هر دو نوبت همین سال آماده می‌شود. بخش «نوبت‌های سال تحصیلی» را باز کنید.",
+          " هنوز شروع نشده است؛ گزارش سالانه پس از شروع هر دو نوبت همین سال آماده می‌شود. بخش «اطلاعات سال تحصیلی تحصیلی» را باز کنید.",
       );
     }
   }
@@ -161,7 +167,7 @@ function selectAnnualPeriods(catalog, periodIds, active) {
   for (let i = 0; i < periods.length; i++) {
     const kind = periods[i].termKind || academicTermKind(periods[i].term);
     if (kind !== ["first", "second"][i])
-      throw Error("نوبت انتخاب‌شده با نوبت اول/دوم مطابقت ندارد.");
+      throw Error("سال تحصیلی انتخاب‌شده با نوبت اول/دوم مطابقت ندارد.");
   }
   return periods;
 }
@@ -214,6 +220,8 @@ function selectYearActivityPeriods(catalog, unused, active) {
   return selectKarnamehPeriods(catalog, unused, active);
 }
 function selectKarnamehPeriods(catalog, unused, active) {
+  if (active.scope === "academic-year")
+    return selectAnnualPeriods(catalog, {}, active);
   const groups = ["first", "second"].map((kind) =>
     catalog.filter(
       (row) =>
@@ -231,6 +239,7 @@ function selectKarnamehPeriods(catalog, unused, active) {
   return periods;
 }
 async function prepareKarnamehSnapshot() {
+  if (workspace.scope === "academic-year") return prepareAcademicYearSnapshot();
   assertWorkspaceReadable();
   const origin = workspace.id;
   await flushDrafts({ strict: true });
@@ -260,7 +269,7 @@ async function prepareKarnamehSnapshot() {
     const password = prompt(
       "برای نمایش نمرات نوبت " +
         part.period.term +
-        "، رمز همان نوبت را وارد کنید:",
+        "، رمز همان درس را وارد کنید:",
     );
     if (
       password === null ||
@@ -316,6 +325,7 @@ async function prepareAnnualReportSnapshot(
   periodIds = {},
   { partial = false, interactive = true } = {},
 ) {
+  if (workspace.scope === "academic-year") return prepareAcademicYearSnapshot();
   assertWorkspaceReadable();
   const origin = workspace.id;
   await flushDrafts({ strict: true });
@@ -420,6 +430,8 @@ async function listAnnualReportPeriods() {
   assertWorkspaceReadable();
   const context = captureWorkspaceContext();
   const rows = await allFrom("catalog");
+  if (workspace.scope === "academic-year")
+    return rows.filter((row) => row.id === workspace.id);
   assertLiveWorkspace(
     rows.find((row) => row.id === context.id),
     context,
@@ -448,6 +460,7 @@ async function prepareReportSnapshot({
   yearWide = false,
   periodIds,
 } = {}) {
+  if (workspace.scope === "academic-year") return prepareAcademicYearSnapshot();
   if (yearWide)
     return prepareAnnualReportSnapshot(periodIds, { partial: true });
   if (annual) return prepareAnnualReportSnapshot(periodIds);
@@ -481,4 +494,34 @@ async function prepareReportSnapshot({
     { first: "اول", second: "دوم" }[live.termKind] ||
     data.settings.academicTerm;
   return { context, data };
+}
+
+async function prepareAcademicYearSnapshot() {
+  assertWorkspaceReadable();
+  const origin = workspace.id;
+  await flushDrafts({ strict: true });
+  await writer.catch(() => {});
+  assertWorkspaceReadable();
+  if (workspace.id !== origin)
+    throw Error("سال تحصیلی تغییر کرده است؛ گزارش را دوباره تهیه کنید.");
+  const context = captureWorkspaceContext(),
+    snapshot = await readWorkspaceSnapshot(origin);
+  assertLiveWorkspace(snapshot.period, context);
+  if (snapshot.period.scope !== "academic-year")
+    throw Error("ساختار سالانه آماده نیست.");
+  const parts = [{ period: snapshot.period, data: snapshot.data }],
+    data = clone(snapshot.data);
+  data.sessions = snapshot.data.sessions.map((session) => {
+    const row = annualSessionCopy(parts[0], session);
+    row.id = session.id;
+    delete row.academicTerm;
+    return row;
+  });
+  const guarded = {
+    ...context,
+    yearScope: workspace.year,
+    members: [{ id: snapshot.period.id, revision: snapshot.period.revision }],
+  };
+  await assertReportSnapshot(guarded);
+  return { context: guarded, data, parts };
 }

@@ -567,7 +567,7 @@ async function markAttendanceReminderNotHeld() {
     const existingLocalMarker = (db.notHeldSessions || []).find(matchesMarker);
     if (alreadyMarked && !existingLocalMarker)
       throw Error(
-        "این زنگ در نوبت دیگری برگزارنشده ثبت شده است؛ علت را در همان نوبت اصلاح کنید.",
+        "این زنگ در نوبت دیگری برگزارنشده ثبت شده است؛ علت را در همان درس اصلاح کنید.",
       );
     const previousData = db,
       previousWorkspace = workspace,

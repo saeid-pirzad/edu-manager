@@ -333,6 +333,11 @@
   }
   function hasGrades(l) {
     return (
+      Object.values(l.assessmentScores || {}).some((bank) =>
+        Object.values(bank).some(
+          (g) => g.practical != null || g.theory != null,
+        ),
+      ) ||
       Object.values(l.kardaneshScores || {}).some(
         (g) =>
           g.practical != null ||
@@ -379,6 +384,12 @@
     const next = clone(l);
     next.id = id;
     next.kardaneshScores = {};
+    if (next.assessmentScores) {
+      next.assessmentScores = Object.fromEntries(
+        Object.keys(next.assessmentScores).map((slot) => [slot, {}]),
+      );
+      delete next.kardaneshScores;
+    }
     next.courseInfo = identity(l, newYear);
     for (const p of next.poudmans) {
       p.id = newId();

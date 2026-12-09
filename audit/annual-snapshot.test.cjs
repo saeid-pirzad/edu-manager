@@ -409,7 +409,7 @@ test("karnameh snapshot rejects a newly created second term before printing", as
       members: [{ id: "first", revision: 2 }],
       karnamehYear: "1405-1406",
     }),
-    /نوبت‌های سال تغییر/,
+    /اطلاعات سال تحصیلی تغییر/,
   );
 });
 
@@ -486,7 +486,7 @@ test("unstarted second-term annual reports direct users to the same-year term hu
   catalog.splice(1, 1);
   assert.throws(
     () => c.selectAnnualPeriods(catalog, {}, c.workspace),
-    /نوبت دوم هنوز شروع نشده.*نوبت‌های سال تحصیلی/,
+    /نوبت دوم هنوز شروع نشده.*اطلاعات سال تحصیلی تحصیلی/,
   );
 });
 

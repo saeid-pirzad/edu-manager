@@ -52,7 +52,6 @@ async function setup() {
     settings: {
       ...db.settings,
       academicYear: year,
-      academicTerm: "اول",
       password: "",
     },
     periods: 2,
@@ -117,8 +116,7 @@ async function setup() {
   fixture.stores.catalog.push({
     id: ids.period,
     year,
-    term: "اول",
-    termKind: "first",
+    scope: "academic-year",
     closed: false,
     revision: 1,
     createdAt: new Date().toISOString(),

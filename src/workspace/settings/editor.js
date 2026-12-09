@@ -16,21 +16,13 @@ async function openSettingsV24() {
       await writer.catch(() => {});
     }
     if (origin !== workspace?.id || connection !== sourceConnection)
-      throw Error("ترم تغییر کرده است؛ تنظیمات را دوباره باز کنید.");
+      throw Error("سال تحصیلی تغییر کرده است؛ تنظیمات را دوباره باز کنید.");
     const context = captureWorkspaceContext();
     const opened = showModal(
       "تنظیمات ورود",
       '<form id="settingsEditor" class="record-editor settings-editor" novalidate>' +
         '<div class="record-editor-context settings-context"><span class="settings-eyebrow">ورود به کارتابل دبیر</span><h4>رمز ورود</h4><p>' +
-        esc(
-          (workspace?.year || "") +
-            " / " +
-            ({ first: "ترم اول", second: "ترم دوم" }[
-              workspace?.termKind || academicTermKind(workspace?.term || "")
-            ] ||
-              workspace?.term ||
-              ""),
-        ) +
+        esc(workspace?.year || "") +
         '</p><span class="settings-password-state' +
         (db.settings.password ? " is-enabled" : "") +
         '">' +
@@ -38,7 +30,7 @@ async function openSettingsV24() {
         "</span></div>" +
         '<section class="settings-section" aria-labelledby="settingsPasswordTitle"><h5 id="settingsPasswordTitle">' +
         (db.settings.password ? "تغییر رمز" : "افزودن رمز") +
-        "</h5><p>فقط ورود به ترم انتخاب‌شده تغییر می‌کند؛ رمز ترم دیگر و کارتابل معاون تغییری نمی‌کند.</p>" +
+        "</h5><p>رمز ورود همین سال تحصیلی تغییر می‌کند؛ سال‌های دیگر و کارتابل معاون مستقل‌اند.</p>" +
         '<label class="course-field" for="newPass">رمز جدید<input type="password" id="newPass" autocomplete="new-password" maxlength="256" spellcheck="false" autocapitalize="none" dir="auto" aria-describedby="settingsHint settingsError" placeholder="رمز دلخواه خود را بنویسید"></label>' +
         '<label class="settings-show-password"><input type="checkbox" data-settings-show-password aria-controls="newPass">نمایش رمز</label>' +
         '<p id="settingsHint" class="settings-field-hint">خالی بگذارید تا تغییری ایجاد نشود. از رمز قابل‌حدس استفاده نکنید.</p></section>' +
@@ -149,7 +141,9 @@ async function saveSettingsV24() {
       db.settings.password = nextPassword;
       passwordWritePending = true;
       await saveDBV24({
-        action: remove ? "حذف رمز ورود ترم" : "تغییر رمز ورود ترم",
+        action: remove
+          ? "حذف رمز ورود سال تحصیلی"
+          : "تغییر رمز ورود سال تحصیلی",
       });
       passwordWritePending = false;
     }

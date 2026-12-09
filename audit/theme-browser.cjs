@@ -64,7 +64,6 @@ async function settleThemePaint({ timeoutMs = 2000, target = document } = {}) {
 async function prepareThemeFixture() {
   closeModal();
   await EduV24.test.settle();
-  await EduV24.test.prepareLegacyPeriodFixture();
   const snapshot = await EduV24.snapshotInstallation();
   let first = 1431;
   while (
@@ -74,9 +73,18 @@ async function prepareThemeFixture() {
   )
     first++;
   const year = `${first}-${first + 1}`;
-  document.getElementById("periodYear").value = year;
-  document.getElementById("periodTerm").value = "اول";
-  await EduV24.test.createLegacyPeriod();
+  await EduV24.openAcademicYear();
+  document.getElementById("academicYearValue").value = year;
+  document.getElementById("academicYearCopy").checked = false;
+  document.getElementById("academicYearCreate").requestSubmit();
+  for (let i = 0; i < 200; i++) {
+    if (
+      EduV24.getReportContext().year === year &&
+      EduV24.getReportContext().ready
+    )
+      break;
+    await new Promise((r) => setTimeout(r, 25));
+  }
   const date = jalaliToGregorian(first, 7, 12)
     .map((part, index) => (index ? String(part).padStart(2, "0") : part))
     .join("-");
@@ -102,10 +110,17 @@ async function prepareThemeFixture() {
       confirmed: true,
     },
     poudmans: [],
-    kardaneshScores: {
-      theme_student_0: { practical: 18, theory: 16 },
-      theme_student_1: { practical: 0, theory: 12 },
-    },
+    assessmentScores: Object.fromEntries(
+      ["assessment-1", "assessment-2", "assessment-3", "assessment-4"].map(
+        (slot) => [
+          slot,
+          {
+            theme_student_0: { practical: 18, theory: 16 },
+            theme_student_1: { practical: 0, theory: 12 },
+          },
+        ],
+      ),
+    ),
   };
   const modular = {
     id: "theme_modular",
@@ -137,7 +152,6 @@ async function prepareThemeFixture() {
   base.settings = {
     ...db.settings,
     academicYear: year,
-    academicTerm: "اول",
     password: "",
     weekStartDate: date,
   };
@@ -1292,7 +1306,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     ],
     [
       "grades-final",
-      "closeModal();goSchool('theme_school');goClass('theme_class');goLesson('theme_lesson');setTab('grades');document.querySelector('[data-workspace-action=\"assessment-stage\"][data-term=\"اول\"][data-stage=\"final\"]').click();await new Promise(resolve=>setTimeout(resolve,200))",
+      "closeModal();goSchool('theme_school');goClass('theme_class');goLesson('theme_lesson');setTab('grades');document.querySelector('[data-workspace-action=\"assessment-stage\"][data-stage=\"assessment-2\"]').click();await new Promise(resolve=>setTimeout(resolve,200))",
     ],
     [
       "modular-grades",

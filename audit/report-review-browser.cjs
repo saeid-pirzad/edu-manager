@@ -21,9 +21,9 @@ async function prepareReviewFixture() {
     projectedSource = structuredClone(snapshot.data),
     a = projectedSource.schools[0].classes.find((c) => c.id === ids.a),
     b = projectedSource.schools[0].classes.find((c) => c.id === ids.b);
-  delete projectedSource.sessions.find((s) => s.classId === ids.a).attendance[
-    a.students[2].id
-  ];
+  delete projectedSource.sessions.find(
+    (s) => s.classId === ids.a && s.date === "2026-11-02",
+  ).attendance[a.students[2].id];
   const model = EduPeriodicReports.build(projectedSource, {
     mode: "daily",
     date: "2026-11-02",

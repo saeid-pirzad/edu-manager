@@ -9,7 +9,7 @@ function legacyBackupReplacement(parsed) {
   const validVersion = (value, label) => {
     if (
       value !== undefined &&
-      (!Number.isInteger(value) || value < 1 || value > 26)
+      (!Number.isInteger(value) || value < 1 || value > 27)
     )
       throw Error("نسخهٔ " + label + " پشتیبانی نمی‌شود.");
   };
@@ -84,6 +84,13 @@ function legacyBackupReplacement(parsed) {
       reportDrafts: {},
       gradeDrafts: [],
     };
+  if (normalized.schemaVersion === 27) {
+    catalog.scope = "academic-year";
+    delete catalog.term;
+    delete catalog.termKind;
+    replacement.version = 3;
+    replacement.schemaVersion = 27;
+  }
   validateFullBackup(replacement);
   return replacement;
 }

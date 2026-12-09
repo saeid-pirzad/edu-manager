@@ -26,6 +26,8 @@ const {
 
 async function main({
   runExtra,
+  runBaseline = true,
+  legacyBaseline = false,
   stage = "3-simple-workflow-mobile-and-four-assessments",
 } = {}) {
   if (process.argv.includes("--help")) {
@@ -193,126 +195,173 @@ async function main({
           ")",
       );
     }
-    const data = await evaluate("(" + matrix.toString() + ")()");
-    const grades = await evaluate("(" + assessmentChecks.toString() + ")()");
-    const backup = await evaluate("(" + backupMatrix.toString() + ")()");
-    const integration = await evaluate("(" + orphanRestore.toString() + ")()");
-    const frozenReport = await evaluate(
-      "(" + malformedFrozenReport.toString() + ")()",
-    );
-    const flows = await evaluate("(" + refactorFlows.toString() + ")()");
-    for (const failure of flows.filter((row) => !row.pass))
-      console.error("Integration failure: " + JSON.stringify(failure));
-    const cases = [
-      ...data,
-      ...grades,
-      ...backup,
-      integration,
-      frozenReport,
-      ...flows,
-    ];
-    for (let i = 0; i < 100; i++) {
-      if (
-        await evaluate(
-          "!!(window.EduPWA?.getStatus().offlineReady && navigator.serviceWorker.controller)",
-        )
-      )
-        break;
-      await delay(100);
-    }
-    await cdp("Network.enable");
-    await cdp("Network.emulateNetworkConditions", {
-      offline: true,
-      latency: 0,
-      downloadThroughput: 0,
-      uploadThroughput: 0,
-    });
-    await cdp("Page.reload");
-    await delay(500);
-    for (let i = 0; i < 100; i++) {
-      if (
-        await evaluate(
-          "!!(window.EduV24?.test?.getState().ready && window.EduPWA?.getStatus().offlineReady)",
-        )
-      )
-        break;
-      await delay(100);
-    }
-    const reload = await evaluate(
-      "({ready:!!window.EduV24?.test?.getState().ready,offline:!navigator.onLine,closed:window.EduV24?.getReportContext().closed,grade:db.schools[0]?.classes[0]?.lessons[0]?.kardaneshScores.student_b?.theory})",
-    );
-    cases.push({
-      id: "F12",
-      name: "restored data and closed period survive an offline reload",
-      pass:
-        reload.ready && reload.offline && reload.closed && reload.grade === 12,
-      ...reload,
-    });
-    await cdp("Network.emulateNetworkConditions", {
-      offline: false,
-      latency: 0,
-      downloadThroughput: -1,
-      uploadThroughput: -1,
-    });
-    cases.push(...(await evaluate("(" + monthlyChecks.toString() + ")()")));
-    for (const width of [360, 390, 768, 1280]) {
-      await cdp("Emulation.setDeviceMetricsOverride", {
-        width,
-        height: 850,
-        deviceScaleFactor: 1,
-        mobile: false,
-      });
+    const cases = [];
+    if (runBaseline && !legacyBaseline) {
+      cases.push(...(await evaluate("(" + matrix.toString() + ")()")));
       cases.push(
-        ...(await evaluate(
-          "(" + workflowChecks.toString() + ")(" + width + ")",
-        )),
+        ...(await evaluate("(" + assessmentChecks.toString() + ")()")),
       );
-      if (width === 390) {
-        await evaluate(
-          'openSessionModal(db.sessions[0]);showSessionPanel("activity")',
-        );
-        await delay(100);
-        const shot = await cdp("Page.captureScreenshot", { format: "png" });
-        fs.writeFileSync(
-          path.join(profile, "mobile-session.png"),
-          Buffer.from(shot.data, "base64"),
-        );
-        await evaluate(
-          'closeModal();goSchool("school_a");goClass("class_a");goLesson("lesson_dual");setTab("grades")',
-        );
-        await delay(100);
-        const gradesShot = await cdp("Page.captureScreenshot", {
-          format: "png",
+      const { annualFlow } = require("./academic-year-browser.cjs");
+      await evaluate(
+        fs.readFileSync(
+          path.join(root, "assets/scripts/deputy-exchange-legacy.js"),
+          "utf8",
+        ),
+      );
+      cases.push(...(await evaluate("(" + annualFlow.toString() + ")()")));
+      cases.push(...(await evaluate("(" + backupMatrix.toString() + ")()")));
+      cases.push(await evaluate("(" + orphanRestore.toString() + ")()"));
+      cases.push(
+        await evaluate("(" + malformedFrozenReport.toString() + ")()"),
+      );
+      for (const width of [320, 390, 768, 1280]) {
+        await cdp("Emulation.setDeviceMetricsOverride", {
+          width,
+          height: 850,
+          deviceScaleFactor: 1,
+          mobile: false,
         });
-        fs.writeFileSync(
-          path.join(profile, "mobile-grades.png"),
-          Buffer.from(gradesShot.data, "base64"),
-        );
-        await evaluate('setTab("sessions")');
-        await delay(100);
-        const sessionsShot = await cdp("Page.captureScreenshot", {
-          format: "png",
-        });
-        fs.writeFileSync(
-          path.join(profile, "mobile-sessions.png"),
-          Buffer.from(sessionsShot.data, "base64"),
-        );
-        await evaluate("goSchools()");
-        await delay(100);
-        const homeShot = await cdp("Page.captureScreenshot", { format: "png" });
-        fs.writeFileSync(
-          path.join(profile, "mobile-home.png"),
-          Buffer.from(homeShot.data, "base64"),
+        cases.push(
+          ...(await evaluate(
+            "(" + workflowChecks.toString() + ")(" + width + ")",
+          )),
         );
       }
+      cases.push(
+        ...(await evaluate(
+          "(" + require("./data-store-browser.cjs").toString() + ")()",
+        )),
+      );
     }
-    cases.push(...(await evaluate("(" + annualChecks.toString() + ")()")));
-    cases.push(...(await evaluate("(" + contextFlows.toString() + ")()")));
-    cases.push(
-      ...(await evaluate(
-        "(" + require("./data-store-browser.cjs").toString() + ")()",
-      )),
-    );
+    if (runBaseline && legacyBaseline) {
+      const data = await evaluate("(" + matrix.toString() + ")()");
+      const grades = await evaluate("(" + assessmentChecks.toString() + ")()");
+      const backup = await evaluate("(" + backupMatrix.toString() + ")()");
+      const integration = await evaluate(
+        "(" + orphanRestore.toString() + ")()",
+      );
+      const frozenReport = await evaluate(
+        "(" + malformedFrozenReport.toString() + ")()",
+      );
+      const flows = await evaluate("(" + refactorFlows.toString() + ")()");
+      for (const failure of flows.filter((row) => !row.pass))
+        console.error("Integration failure: " + JSON.stringify(failure));
+      cases.push(
+        ...data,
+        ...grades,
+        ...backup,
+        integration,
+        frozenReport,
+        ...flows,
+      );
+      for (let i = 0; i < 100; i++) {
+        if (
+          await evaluate(
+            "!!(window.EduPWA?.getStatus().offlineReady && navigator.serviceWorker.controller)",
+          )
+        )
+          break;
+        await delay(100);
+      }
+      await cdp("Network.enable");
+      await cdp("Network.emulateNetworkConditions", {
+        offline: true,
+        latency: 0,
+        downloadThroughput: 0,
+        uploadThroughput: 0,
+      });
+      await cdp("Page.reload");
+      await delay(500);
+      for (let i = 0; i < 100; i++) {
+        if (
+          await evaluate(
+            "!!(window.EduV24?.test?.getState().ready && window.EduPWA?.getStatus().offlineReady)",
+          )
+        )
+          break;
+        await delay(100);
+      }
+      const reload = await evaluate(
+        "({ready:!!window.EduV24?.test?.getState().ready,offline:!navigator.onLine,closed:window.EduV24?.getReportContext().closed,grade:db.schools[0]?.classes[0]?.lessons[0]?.kardaneshScores.student_b?.theory})",
+      );
+      cases.push({
+        id: "F12",
+        name: "restored data and closed period survive an offline reload",
+        pass:
+          reload.ready &&
+          reload.offline &&
+          reload.closed &&
+          reload.grade === 12,
+        ...reload,
+      });
+      await cdp("Network.emulateNetworkConditions", {
+        offline: false,
+        latency: 0,
+        downloadThroughput: -1,
+        uploadThroughput: -1,
+      });
+      cases.push(...(await evaluate("(" + monthlyChecks.toString() + ")()")));
+      for (const width of [360, 390, 768, 1280]) {
+        await cdp("Emulation.setDeviceMetricsOverride", {
+          width,
+          height: 850,
+          deviceScaleFactor: 1,
+          mobile: false,
+        });
+        cases.push(
+          ...(await evaluate(
+            "(" + workflowChecks.toString() + ")(" + width + ")",
+          )),
+        );
+        if (width === 390) {
+          await evaluate(
+            'openSessionModal(db.sessions[0]);showSessionPanel("activity")',
+          );
+          await delay(100);
+          const shot = await cdp("Page.captureScreenshot", { format: "png" });
+          fs.writeFileSync(
+            path.join(profile, "mobile-session.png"),
+            Buffer.from(shot.data, "base64"),
+          );
+          await evaluate(
+            'closeModal();goSchool("school_a");goClass("class_a");goLesson("lesson_dual");setTab("grades")',
+          );
+          await delay(100);
+          const gradesShot = await cdp("Page.captureScreenshot", {
+            format: "png",
+          });
+          fs.writeFileSync(
+            path.join(profile, "mobile-grades.png"),
+            Buffer.from(gradesShot.data, "base64"),
+          );
+          await evaluate('setTab("sessions")');
+          await delay(100);
+          const sessionsShot = await cdp("Page.captureScreenshot", {
+            format: "png",
+          });
+          fs.writeFileSync(
+            path.join(profile, "mobile-sessions.png"),
+            Buffer.from(sessionsShot.data, "base64"),
+          );
+          await evaluate("goSchools()");
+          await delay(100);
+          const homeShot = await cdp("Page.captureScreenshot", {
+            format: "png",
+          });
+          fs.writeFileSync(
+            path.join(profile, "mobile-home.png"),
+            Buffer.from(homeShot.data, "base64"),
+          );
+        }
+      }
+      cases.push(...(await evaluate("(" + annualChecks.toString() + ")()")));
+      cases.push(...(await evaluate("(" + contextFlows.toString() + ")()")));
+      cases.push(
+        ...(await evaluate(
+          "(" + require("./data-store-browser.cjs").toString() + ")()",
+        )),
+      );
+    }
     if (runExtra) await runExtra({ cdp, evaluate, cases, root, ws, delay });
     const hash = crypto.createHash("sha256");
     for (const file of [

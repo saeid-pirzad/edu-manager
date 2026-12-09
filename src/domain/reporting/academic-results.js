@@ -25,9 +25,15 @@
     stage = "final",
     { fallbackPolicy = null } = {},
   ) {
-    if (!["midterm", "final"].includes(stage))
+    const annualStage = /^assessment-[1-4]$/.test(stage);
+    if (!["midterm", "final"].includes(stage) && !annualStage)
       throw Error("مرحله ارزشیابی نامعتبر است.");
-    const grade = ownScoreRecord(lesson?.kardaneshScores, studentId),
+    const grade = ownScoreRecord(
+        annualStage
+          ? lesson?.assessmentScores?.[stage]
+          : lesson?.kardaneshScores,
+        studentId,
+      ),
       policy = lesson.gradingPolicy || fallbackPolicy,
       practical =
         policy?.subjectType === "general"
@@ -107,6 +113,19 @@
   }
 
   root.EduReportGrades = Object.freeze({
+    stages: (annual = true) =>
+      [
+        { term: "اول", stage: "midterm", label: "میان‌ترم اول" },
+        { term: "اول", stage: "final", label: "پایان‌ترم اول" },
+        { term: "دوم", stage: "midterm", label: "میان‌ترم دوم" },
+        { term: "دوم", stage: "final", label: "پایان‌ترم دوم" },
+      ].map((item, index) => ({
+        ...item,
+        assessmentId: "assessment-" + (index + 1),
+        label: annual
+          ? "ارزشیابی " + (index + 1).toLocaleString("fa-IR")
+          : item.label,
+      })),
     settings,
     weights,
     assessment,

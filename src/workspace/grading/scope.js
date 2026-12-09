@@ -10,7 +10,10 @@ function deriveDualGrades(lesson) {
   }
 }
 function deriveClass(c) {
-  for (const lesson of c.lessons) deriveDualGrades(lesson);
+  for (const lesson of c.lessons) {
+    if (db.schemaVersion === 27) EduAcademicYearModel.initializeLesson(lesson);
+    deriveDualGrades(lesson);
+  }
 }
 
 function checkScope(scope) {
@@ -37,6 +40,7 @@ function checkScope(scope) {
     ...db,
     schools: [{ id: school.id, name: school.name, classes: [selected] }],
     masterSchedule: {},
+    notHeldSessions: [],
     sessions: scope.sessionId
       ? db.sessions.filter((x) => x.id === scope.sessionId)
       : [],

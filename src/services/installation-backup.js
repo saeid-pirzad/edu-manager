@@ -206,7 +206,7 @@
         )
           throw Object.assign(
             Error(
-              "بانک یا ترم هنگام تهیه پشتیبان آماده نیست؛ پس از پایان جابه‌جایی دوباره تلاش کنید.",
+              "بانک یا سال تحصیلی هنگام تهیه پشتیبان آماده نیست؛ پس از پایان جابه‌جایی دوباره تلاش کنید.",
             ),
             {
               code:
@@ -297,8 +297,14 @@
       delete stores.drafts;
       return {
         format: "EduManager.FullBackup",
-        version: 2,
-        schemaVersion: 26,
+        version: stores.catalog.every((row) => row.scope === "academic-year")
+          ? 3
+          : 2,
+        schemaVersion: stores.catalog.every(
+          (row) => row.scope === "academic-year",
+        )
+          ? 27
+          : 26,
         exportedAt: new Date().toISOString(),
         activeWorkspace,
         snapshotNotes,

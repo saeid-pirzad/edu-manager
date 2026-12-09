@@ -4,10 +4,10 @@
 item)||!["k","u","pod","unit"].includes(item.kind)||typeof item.value!=="string")return false;const validId=value=>typeof value==="string"&&/^[A-Za-z0-9_-]{1,120}$/.
 test(value)&&!["__proto__","prototype","constructor"].includes(value)&&!Object.getOwnPropertyNames(Object.prototype).includes(value);for(const key of["classId",
 "lid","sid"])if(item[key]!==void 0&&!validId(item[key]))return false;for(const key of["pid","uid"])if(item[key]!==void 0&&item[key]!==""&&!validId(item[key]))return false;
-if(item.field!==void 0&&!(item.kind==="k"?["practical","theory","midtermPractical","midtermTheory"]:item.kind==="u"?["m","p"]:["m","c"]).includes(item.field))return false;
-for(const key of["remove","review"])if(item[key]!==void 0&&typeof item[key]!=="boolean")return false;return true}function assertEntries(entries){if(!Array.isArray(
-entries))throw invalidDraft("فهرست ورودی‌های پیش‌نویس نمره معتبر نیست.");if(!entries.every(isSupportedGradeDraft))throw invalidDraft(
-"نوع یا مقدار یکی از ورودی‌های پیش‌نویس نمره پشتیبانی نمی‌شود؛ هیچ ورودی کنار گذاشته نشد.");
+if(item.field!==void 0&&!(item.kind==="k"?["practical","theory","midtermPractical","midtermTheory",...[1,2,3,4].flatMap(n=>["assessment"+n+"Practical","assessme\
+nt"+n+"Theory"])]:item.kind==="u"?["m","p"]:["m","c"]).includes(item.field))return false;for(const key of["remove","review"])if(item[key]!==void 0&&typeof item[key]!==
+"boolean")return false;return true}function assertEntries(entries){if(!Array.isArray(entries))throw invalidDraft("فهرست ورودی‌های پیش‌نویس نمره معتبر نیست.");
+if(!entries.every(isSupportedGradeDraft))throw invalidDraft("نوع یا مقدار یکی از ورودی‌های پیش‌نویس نمره پشتیبانی نمی‌شود؛ هیچ ورودی کنار گذاشته نشد.");
 return entries}function portableGradeDrafts(rows,periods,storedRows=[]){const ids=new Set(periods.map(p=>p.id)),byKey=new Map;const add=(key,raw)=>{if(typeof key!==
 "string")return;const parts=key.split(".");if(parts[0]!=="Edu24"||parts[1]!=="drafts"||!ids.has(parts[2]))return;const match=key.match(/^Edu24\.drafts\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_-]+)*$/);
 if(!match)throw invalidDraft("کلید پیش‌نویس نمره معتبر نیست.");if(!Array.isArray(raw)&&(!raw||typeof raw!=="object"))throw invalidDraft(

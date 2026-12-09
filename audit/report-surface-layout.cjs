@@ -22,6 +22,8 @@ async function setup() {
     fixture = structuredClone(original);
   globalThis.__reportSurfaceCleanup = () => restore(original);
   globalThis.__reportSurfaceIds = ids;
+  fixture.version = 2;
+  fixture.schemaVersion = 26;
   fixture.activeWorkspace = ids.second;
   fixture.gradeDrafts = [];
   fixture.reportDrafts = {};
@@ -72,6 +74,7 @@ async function setup() {
       })),
       data = EduV24.normalizeDB({
         ...defaultDB(),
+        schemaVersion: 26,
         settings: {
           ...db.settings,
           academicYear: year,

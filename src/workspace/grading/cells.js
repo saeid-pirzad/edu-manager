@@ -40,7 +40,9 @@ function gradeCell(
     esc(
       st.name +
         " " +
-        (field === "practical" || field === "midtermPractical"
+        (field === "practical" ||
+        field === "midtermPractical" ||
+        field.endsWith("Practical")
           ? "عملی"
           : field === "theory" || field === "midtermTheory"
             ? "تئوری"

@@ -30,6 +30,7 @@ globalThis.EduSingleFilePolicy = (() => {
         if (
           [
             "kardaneshScores",
+            "assessmentScores",
             "podScores",
             "unitScores",
             "competencyScores",

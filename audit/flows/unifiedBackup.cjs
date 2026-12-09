@@ -54,14 +54,14 @@ module.exports = async function unifiedBackup() {
   for (const name of Object.keys(fixture.stores)) fixture.stores[name] = [];
   fixture.reportDrafts = {};
   fixture.gradeDrafts = [];
-  for (const [i, term] of ["اول", "دوم", "تابستان"].entries()) {
+  for (const i of [0, 1, 2]) {
+    const year = 1403 + i + "-" + (1404 + i);
     const id = "unified-period-" + i;
     fixture.stores.catalog.push({
       ...structuredClone(base),
       id,
-      year: base.year,
-      term,
-      termKind: ["first", "second", "summer"][i],
+      year,
+      scope: "academic-year",
       closed: i < 2,
       revision: 1,
       reportNotesRecovery: {},
@@ -73,22 +73,21 @@ module.exports = async function unifiedBackup() {
       row.workspace = id;
       row.key = id + "|" + row.logical;
       if (row.logical === "meta") {
-        row.value.settings.academicYear = base.year;
-        row.value.settings.academicTerm = term;
+        row.value.settings.academicYear = year;
+        delete row.value.settings.academicTerm;
       }
       if (row.logical.startsWith("class:"))
-        for (const lesson of row.value.lessons || [])
+        for (const lesson of row.value.lessons || []) {
+          for (const policy of [lesson.gradingPolicy, lesson.courseInfo])
+            if (policy) policy.year = year;
           if (lesson.gradeMode === "kardanesh") {
-            for (const score of Object.values(lesson.kardaneshScores || {})) {
-              for (const key of [
-                "practical",
-                "theory",
-                "midtermPractical",
-                "midtermTheory",
-              ])
-                score[key] = 10 + i * 4;
+            for (const score of Object.values(
+              lesson.assessmentScores || {},
+            ).flatMap((bank) => Object.values(bank))) {
+              for (const key of Object.keys(score)) score[key] = 10 + i * 4;
             }
           }
+        }
       fixture.stores.records.push(row);
     }
   }

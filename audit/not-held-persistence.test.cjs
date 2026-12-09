@@ -286,7 +286,7 @@ test("single-class assessment reads and saves preserve markers for other class i
       schoolId: "school",
       classId: "class",
     });
-  assert.deepEqual(plain(decoded.data.notHeldSessions), f.data.notHeldSessions);
+  assert.deepEqual(plain(decoded.data.notHeldSessions), []);
   assert.deepEqual(
     JSON.parse(decoded.records.get("meta")).notHeldSessions,
     f.data.notHeldSessions,
@@ -441,7 +441,7 @@ function creationFixture() {
   return { ...f, source, installs };
 }
 
-for (const operation of ["assessment", "explicit-term"])
+for (const operation of ["assessment"])
   test(
     operation +
       " creation clears copied marker decisions without clearing annual module scores",

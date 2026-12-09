@@ -1888,21 +1888,22 @@ main({
     check(
       "simple modular course flow uses two fields then module and question without management menus",
       await evaluate(`(async()=>{
+        const settleSave=async()=>{for(let attempt=0;attempt<200;attempt++){if(!document.querySelector('.qb-page[aria-busy="true"],.qb-page .qb-form'))return;await new Promise(resolve=>setTimeout(resolve,25));}throw Error("Question bank save did not settle");};
         __qbClick('بانک سؤال');__qbClick('درس جدید');
         const form=document.querySelector('.qb-form');
         const simple=form.querySelectorAll('input,select,textarea').length===2;
         const type=__qbFill('نوع درس','module');type.dispatchEvent(new Event('change'));
-        __qbFill('عنوان درس','دانش فنی');form.requestSubmit();await new Promise(r=>setTimeout(r,100));
+        __qbFill('عنوان درس','دانش فنی');form.requestSubmit();await settleSave();
         const labels=()=>[...document.querySelectorAll('.qb-page label')];
         const modular=labels().some(l=>l.firstChild.textContent==='پودمان')&&!document.querySelector('.qb-course-tools');
-        __qbClick('پودمان جدید');__qbFill('عنوان پودمان','پودمان اول');document.querySelector('.qb-form').requestSubmit();await new Promise(r=>setTimeout(r,100));
+        __qbClick('پودمان جدید');__qbFill('عنوان پودمان','پودمان اول');document.querySelector('.qb-form').requestSubmit();await settleSave();
         const bank=await EduQuestionBankRepository.read();const unit=bank.units.find(u=>u.title==='پودمان اول'&&bank.courses.find(c=>c.id===u.courseId)?.title==='دانش فنی');
         const selected=labels().find(l=>l.firstChild.textContent==='پودمان').querySelector('select').value===unit.id;
         __qbClick('افزودن سؤال');
         const ready=labels().find(l=>l.firstChild.textContent==='پودمان').querySelector('select').value===unit.id;
         const kind=__qbFill('نوع سؤال','boolean');kind.dispatchEvent(new Event('change'));
-        __qbFill('متن سؤال','سؤال پودمان اول');__qbFill('پاسخ صحیح','false');document.querySelector('.qb-form').requestSubmit();await new Promise(r=>setTimeout(r,100));
-        return simple&&modular&&selected&&ready&&document.querySelectorAll('.qb-question-row').length===1&&(await EduQuestionBankRepository.read()).questions.some(q=>q.unitId===unit.id&&q.answer===false);
+        __qbFill('متن سؤال','سؤال پودمان اول');__qbFill('پاسخ صحیح','false');document.querySelector('.qb-form').requestSubmit();await settleSave();
+        const observed={simple,modular,selected,ready,rows:document.querySelectorAll('.qb-question-row').length,found:(await EduQuestionBankRepository.read()).questions.some(q=>q.unitId===unit.id&&q.answer===false)};if(!simple||!modular||!selected||!ready||observed.rows!==1||!observed.found)throw Error(JSON.stringify(observed));return true;
       })()`),
     );
     check(

@@ -24,7 +24,9 @@ async function flushDrafts({ strict = false } = {}) {
   );
   if (!entries.length) return;
   if (db.settings.password && !isAuthenticated)
-    throw Error("ابتدا وارد ترم شوید؛ پیش‌نویس‌ها بدون ورود ثبت نمی‌شوند.");
+    throw Error(
+      "ابتدا وارد سال تحصیلی شوید؛ پیش‌نویس‌ها بدون ورود ثبت نمی‌شوند.",
+    );
   flushing = (async () => {
     const groups = new Map();
     for (const [key, item] of entries) {
@@ -39,22 +41,39 @@ async function flushDrafts({ strict = false } = {}) {
         if (!l || !c.students.some((st) => st.id === item.sid))
           throw Error("دانش‌آموز یا درس پیش‌نویس فعال نیست.");
         let target;
+        const annualField = globalThis.EduAcademicYearModel?.gradeField(
+          item.field,
+        );
         if (item.kind === "k") {
-          if (
-            l.gradeMode !== "kardanesh" ||
-            ![
-              "practical",
-              "theory",
-              "midtermPractical",
-              "midtermTheory",
-            ].includes(item.field)
-          )
-            throw Error("نوع نمره معتبر نیست.");
-          target = writableScoreRecord(
-            l.kardaneshScores || (l.kardaneshScores = {}),
-            item.sid,
-          );
-          l.kardaneshScores[item.sid] = target;
+          if (db.schemaVersion === 27) {
+            if (
+              !annualField ||
+              l.gradeMode !== "kardanesh" ||
+              (annualField.field === "practical" &&
+                l.gradingPolicy?.subjectType === "general")
+            )
+              throw Error("مرحله یا نوع نمرهٔ سالانه معتبر نیست.");
+            const bank = l.assessmentScores?.[annualField.slot];
+            if (!bank) throw Error("بانک ارزشیابی موجود نیست.");
+            target = writableScoreRecord(bank, item.sid);
+            bank[item.sid] = target;
+          } else {
+            if (
+              l.gradeMode !== "kardanesh" ||
+              ![
+                "practical",
+                "theory",
+                "midtermPractical",
+                "midtermTheory",
+              ].includes(item.field)
+            )
+              throw Error("نوع نمره معتبر نیست.");
+            target = writableScoreRecord(
+              l.kardaneshScores || (l.kardaneshScores = {}),
+              item.sid,
+            );
+            l.kardaneshScores[item.sid] = target;
+          }
         } else if (item.kind === "pod") {
           const pod = l.poudmans.find((p) => p.id === item.pid);
           if (
@@ -95,11 +114,12 @@ async function flushDrafts({ strict = false } = {}) {
           );
           unit.unitScores[item.sid] = target;
         }
-        if (item.remove) delete target[item.field];
+        const targetField = annualField?.field || item.field;
+        if (item.remove) delete target[targetField];
         else {
           const parsed = parseDraft(item);
           if (!parsed.ok) throw Error(parsed.message);
-          target[item.field] = parsed.value;
+          target[targetField] = parsed.value;
         }
       }
       await saveDBV24(

@@ -916,6 +916,10 @@ function stageTableFixture(html, className) {
   const content = table(html, className),
     head = content.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/)?.[1] || "";
   return {
+    querySelectorAll: (selector) =>
+      selector === "thead .karnameh-stage-group"
+        ? [...head.matchAll(/class="karnameh-stage-group"/g)]
+        : [],
     classList: {
       contains: (name) => name === className || name === "karnameh-sheet-table",
     },
@@ -1134,6 +1138,10 @@ function stageControllerFixture() {
           dataset: {},
           tHead: { rows: parseRows(header) },
           tBodies: [{ rows: parseRows(body) }],
+          querySelectorAll: (selector) =>
+            selector === "thead .karnameh-stage-group"
+              ? [...header.matchAll(/class="karnameh-stage-group"/g)]
+              : [],
         },
         allCells = [...node.tHead.rows, ...node.tBodies[0].rows].flatMap(
           (row) => row.cells,

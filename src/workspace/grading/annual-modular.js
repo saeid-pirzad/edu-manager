@@ -22,7 +22,7 @@ async function synchronizeAnnualModularGrades(id) {
       );
       if (members.length > 1) {
         const error = Error(
-          "نوبت‌های سال برای همگام‌سازی نمرات پودمانی تکراری‌اند.",
+          "اطلاعات سال تحصیلی برای همگام‌سازی نمرات پودمانی تکراری‌اند.",
         );
         error.code = "ANNUAL_PERIOD_AMBIGUOUS";
         throw error;

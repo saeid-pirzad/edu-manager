@@ -21,10 +21,12 @@ const noteKey = (f) =>
         : f.mode === "monthly"
           ? "month:" + range("monthly", f.date).start
           : f.mode === "annual"
-            ? "academic-year:" +
-              (f.annualFirstId || "auto") +
-              ":" +
-              (f.annualSecondId || "auto")
+            ? context().scope === "academic-year"
+              ? "academic-year:" + noteYearScopeId()
+              : "academic-year:" +
+                (f.annualFirstId || "auto") +
+                ":" +
+                (f.annualSecondId || "auto")
             : f.date,
     ),
     f.schoolId,

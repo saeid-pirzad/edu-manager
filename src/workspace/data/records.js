@@ -67,7 +67,7 @@ async function readWorkspaceSnapshot(id) {
     requestPromise(tx.objectStore("records").get(RESET_RECORD_KEY)),
     done,
   ]);
-  if (!period) throw Error("ترم موجود نیست.");
+  if (!period) throw Error("سال تحصیلی موجود نیست.");
   return {
     period,
     installationToken: epoch?.value?.token || "",

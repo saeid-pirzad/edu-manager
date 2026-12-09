@@ -5,10 +5,20 @@ module.exports = async function businessConsistency() {
   const origin = EduV24.getReportContext().id;
   try {
     closeModal();
-    await EduV24.test.prepareLegacyPeriodFixture();
-    document.getElementById("periodYear").value = "1415-1416";
-    document.getElementById("periodTerm").value = "اول";
-    await EduV24.test.createLegacyPeriod();
+    const sourceSchool = structuredClone(db.schools[0]);
+    await EduV24.openAcademicYear();
+    document.getElementById("academicYearValue").value = "1415-1416";
+    document.getElementById("academicYearCopy").checked = false;
+    document.getElementById("academicYearCreate").requestSubmit();
+    for (let i = 0; i < 200; i++) {
+      if (
+        EduV24.getReportContext().year === "1415-1416" &&
+        EduV24.getReportContext().ready
+      )
+        break;
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    db.schools = [sourceSchool];
     const isolated = EduV24.getReportContext().id;
     const school = db.schools[0],
       classroom = school.classes[0];
@@ -42,15 +52,15 @@ module.exports = async function businessConsistency() {
       student = classroom.students[0];
     goLesson(lesson.id);
     setTab("grades");
-    for (const stage of ["midterm", "final"]) {
+    for (const stage of [1, 2, 3, 4]) {
       document
         .querySelector(
-          '#app [data-workspace-action="assessment-stage"][data-term="اول"][data-stage="' +
+          '#app [data-workspace-action="assessment-stage"][data-stage="assessment-' +
             stage +
             '"]',
         )
         .click();
-      const field = stage === "midterm" ? "midtermPractical" : "practical";
+      const field = "assessment" + stage + "Practical";
       for (
         let attempt = 0;
         attempt < 100 &&
@@ -60,7 +70,7 @@ module.exports = async function businessConsistency() {
         await new Promise((resolve) => setTimeout(resolve, 10));
       for (const [component, value] of [
         [field, "20"],
-        [stage === "midterm" ? "midtermTheory" : "theory", "0"],
+        ["assessment" + stage + "Theory", "0"],
       ]) {
         const input = document.querySelector(
           '#app [data-grade][data-student="' +
@@ -77,8 +87,10 @@ module.exports = async function businessConsistency() {
     check(
       "BIZ01",
       "configured 60/40 grade entered through native controls is 12 and passes at 12",
-      EduV24.assessmentResult(lesson, student.id).final === 12 &&
-        EduV24.assessmentResult(lesson, student.id).passed === true &&
+      EduV24.assessmentResult(lesson, student.id, "assessment-4").final ===
+        12 &&
+        EduV24.assessmentResult(lesson, student.id, "assessment-4").passed ===
+          true &&
         document.querySelector("[data-assessment-final]").textContent ===
           "12.00",
     );
@@ -112,8 +124,9 @@ module.exports = async function businessConsistency() {
       "BIZ04",
       "restore and historical report preserve custom grades, thresholds and closed state",
       EduV24.getReportContext().closed &&
-        report.classes[0].students[0].lessons[0].assessments.final.threshold ===
-          12 &&
+        report.classes[0].students[0].lessons[0].assessments.stages.every(
+          (stage) => stage.threshold === 12,
+        ) &&
         document.getElementById("modalBody").textContent.includes("12.00"),
     );
   } catch (error) {

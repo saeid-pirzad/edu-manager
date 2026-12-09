@@ -23,13 +23,13 @@ test("async target tolerates own revision changes but rejects workspace drift", 
   context.workspace.revision++;
   assert.doesNotThrow(check);
   context.workspace = { id: "two", revision: 1 };
-  assert.throws(check, /ترم یا کلاس/);
+  assert.throws(check, /سال تحصیلی یا کلاس/);
 });
 test("class-scoped async target rejects selection drift and rechecks readability", () => {
   const context = fixture(),
     check = context.preserveAsyncTarget({ classScoped: true });
   context.state.classId = "another";
-  assert.throws(check, /ترم یا کلاس/);
+  assert.throws(check, /سال تحصیلی یا کلاس/);
   context.state.classId = "class";
   context.assertWorkspaceReadable = () => {
     throw Error("locked");
@@ -51,7 +51,7 @@ test("bulk grade editor cannot open a different class after waiting for drafts",
   context.getLessonObj = (classroom) => classroom.lessons[0];
   context.buildKardaneshEditor = () => "wrong class editor";
   vm.runInContext(read("grading/editors.js"), context);
-  await assert.rejects(context.openBulkV24("lesson"), /ترم یا کلاس/);
+  await assert.rejects(context.openBulkV24("lesson"), /سال تحصیلی یا کلاس/);
   assert.equal(opened, false);
 });
 test("backup dialog rejects workspace navigation while waiting for pending writes", async () => {
@@ -74,7 +74,7 @@ test("backup dialog rejects workspace navigation while waiting for pending write
   const pending = context.openBackups();
   context.workspace = { id: "two" };
   release();
-  await assert.rejects(pending, /ترم یا کلاس/);
+  await assert.rejects(pending, /سال تحصیلی یا کلاس/);
   assert.equal(opened, false);
 });
 
@@ -117,7 +117,7 @@ test("period dialog rejects a switch between catalog and report reads", async ()
       context.workspace.id !== expected.id ||
       context.workspace.revision !== expected.revision
     )
-      throw Error("ترم یا کلاس هنگام آماده‌سازی تغییر کرد");
+      throw Error("سال تحصیلی یا کلاس هنگام آماده‌سازی تغییر کرد");
   };
   context.esc = String;
   context.allFrom = async (store) => {
@@ -127,7 +127,9 @@ test("period dialog rejects a switch between catalog and report reads", async ()
   context.showModal = () => {
     opened = true;
   };
+  context.document = { getElementById: () => null };
+  vm.runInContext(read("periods/year-management.js"), context);
   vm.runInContext(read("periods/switch-create.js"), context);
-  await assert.rejects(context.openPeriods(), /ترم یا کلاس/);
+  await assert.rejects(context.openPeriods(), /سال تحصیلی یا کلاس/);
   assert.equal(opened, false);
 });

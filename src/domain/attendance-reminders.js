@@ -183,7 +183,7 @@
     } = {},
   ) {
     if (!root.EduAcademicYear.validDate(today) || !isSafeRecordId(workspaceId))
-      throw Error("تاریخ یا ترم مبنای یادآوری حضور معتبر نیست.");
+      throw Error("تاریخ یا سال تحصیلی مبنای یادآوری حضور معتبر نیست.");
     year = root.EduAcademicYear.normalize(year);
     const bounds = root.EduAcademicYear.range(year),
       yesterday = new Date(Date.parse(today + "T00:00:00.000Z") - DAY_MS)
@@ -198,7 +198,7 @@
       const partYear = part.period?.year || part.data?.settings?.academicYear;
       if (partYear !== year || sources.has(part.period.id)) continue;
       if (!isSafeRecordId(part.period.id))
-        throw Error("شناسهٔ ترم سوابق حضور معتبر نیست.");
+        throw Error("شناسهٔ سال تحصیلی سوابق حضور معتبر نیست.");
       sources.set(part.period.id, part.data);
     }
     const actual = new Map(),

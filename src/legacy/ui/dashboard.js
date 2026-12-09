@@ -267,7 +267,7 @@ function renderDashboardWork() {
     {
       count: model.grading.incomplete,
       label: "نمره ناتمام",
-      detail: "هنرجوـدرس در ترم جاری",
+      detail: "هنرجوـدرس در سال تحصیلی جاری",
       tone: "indigo",
       action: model.grading.firstIncompleteClassId ? "grades" : "",
       key: model.grading.firstIncompleteClassId,
@@ -346,7 +346,7 @@ function renderDashboardWork() {
         (item.session
           ? "مشاهده جلسه"
           : model.closed
-            ? "ترم بسته است"
+            ? "سال تحصیلی بسته است"
             : "ثبت جلسه") +
         "</button></article>";
   return html + "</section></section>";
@@ -410,7 +410,7 @@ function renderTodayAgenda() {
     const label = session
       ? "ادامه جلسه"
       : closed
-        ? "ترم بسته است"
+        ? "سال تحصیلی بسته است"
         : "شروع جلسه";
     html +=
       '<article class="today-agenda-row"><span class="today-agenda-period">' +

@@ -6,7 +6,12 @@ async function openAssessmentStage(button) {
   const inModal = !!button.closest?.("#modalBody"),
     term = button.dataset.term,
     stage = button.dataset.stage;
-  if (!["اول", "دوم"].includes(term) || !["midterm", "final"].includes(stage))
+  const annual = workspace.scope === "academic-year";
+  if (
+    annual
+      ? !EduAcademicYearModel.slots.includes(stage)
+      : !["اول", "دوم"].includes(term) || !["midterm", "final"].includes(stage)
+  )
     throw Error("مرحله ارزشیابی نامعتبر است.");
   const ensureCurrent = preserveAsyncTarget({ classScoped: true }),
     origin = { ...state },
@@ -14,11 +19,15 @@ async function openAssessmentStage(button) {
   if (editor?.assessmentLesson) origin.lessonId = editor.assessmentLesson;
   await flushDrafts({ strict: true });
   ensureCurrent();
-  await assessmentContext.select(academicTermKind(term), stage, {
-    schoolId: origin.schoolId,
-    classId: origin.classId,
-    lessonId: origin.lessonId,
-  });
+  await assessmentContext.select(
+    annual ? "annual" : academicTermKind(term),
+    stage,
+    {
+      schoolId: origin.schoolId,
+      classId: origin.classId,
+      lessonId: origin.lessonId,
+    },
+  );
   ensureCurrent();
   assessmentSelectedStage = stage;
   state = { ...origin, view: "lesson", tab: "grades" };
@@ -38,15 +47,34 @@ function buildAssessmentEditor(c, l) {
     l = context.lesson;
   }
   const period = context?.period || workspace;
+  const annual = period.scope === "academic-year";
   const general = l.gradingPolicy?.subjectType === "general";
-  const stage = context?.stage || assessmentSelectedStage;
+  const stage =
+    context?.stage ||
+    (annual
+      ? EduAcademicYearModel.slots.includes(assessmentSelectedStage)
+        ? assessmentSelectedStage
+        : "assessment-1"
+      : assessmentSelectedStage);
   const mid = stage === "midterm";
   const students = getSortedStudents(c);
   const term =
     (period.termKind || academicTermKind(period.term)) === "second"
       ? "دوم"
       : "اول";
-  const stageName = (mid ? "میان‌ترم نوبت " : "پایان‌ترم نوبت ") + term;
+  const stageName = annual
+    ? "ارزشیابی " + Number(stage.slice(-1)).toLocaleString("fa-IR")
+    : (mid ? "میان‌ترم نوبت " : "پایان‌ترم نوبت ") + term;
+  const inputField = (field) =>
+    annual
+      ? "assessment" +
+        stage.slice(-1) +
+        (field === "practical" ? "Practical" : "Theory")
+      : mid
+        ? field === "practical"
+          ? "midtermPractical"
+          : "midtermTheory"
+        : field;
   const weights = assessmentWeights(l);
   let html =
     '<div class="card assessment-editor gradebook" data-assessment-lesson="' +
@@ -58,19 +86,25 @@ function buildAssessmentEditor(c, l) {
     '</span></p></div><span class="gradebook-class-count lesson-count"><strong><bdi>' +
     students.length.toLocaleString("fa-IR") +
     '</bdi></strong> <span>هنرجو</span></span></header><nav class="assessment-navigation assessment-term-navigation" aria-label="انتخاب مرحلهٔ نمره‌دهی">';
-  for (const item of [
-    { term: "اول", stage: "midterm", label: "میان‌ترم اول" },
-    { term: "اول", stage: "final", label: "پایان‌ترم اول" },
-    { term: "دوم", stage: "midterm", label: "میان‌ترم دوم" },
-    { term: "دوم", stage: "final", label: "پایان‌ترم دوم" },
-  ])
+  for (const item of annual
+    ? EduAcademicYearModel.slots.map((slot, index) => ({
+        stage: slot,
+        term: "",
+        label: "ارزشیابی " + (index + 1).toLocaleString("fa-IR"),
+      }))
+    : [
+        { term: "اول", stage: "midterm", label: "میان‌ترم اول" },
+        { term: "اول", stage: "final", label: "پایان‌ترم اول" },
+        { term: "دوم", stage: "midterm", label: "میان‌ترم دوم" },
+        { term: "دوم", stage: "final", label: "پایان‌ترم دوم" },
+      ])
     html +=
       '<button type="button" data-workspace-action="assessment-stage" data-term="' +
       item.term +
       '" data-stage="' +
       item.stage +
       '" aria-pressed="' +
-      (term === item.term && stage === item.stage) +
+      ((annual || term === item.term) && stage === item.stage) +
       '">' +
       item.label +
       "</button>";
@@ -110,15 +144,9 @@ function buildAssessmentEditor(c, l) {
         : '<label><span class="assessment-field-heading"><span>عملی<small class="assessment-field-range">از ۲۰</small></span><small class="assessment-field-weight"><bdi>' +
           weights.practical.toLocaleString("fa-IR") +
           "٪</bdi></small></span>" +
-          assessmentContext.cell(
-            c,
-            l,
-            st,
-            mid ? "midtermPractical" : "practical",
-            {
-              value: r.practical,
-            },
-          ) +
+          assessmentContext.cell(c, l, st, inputField("practical"), {
+            value: r.practical,
+          }) +
           "</label>") +
       '<label><span class="assessment-field-heading"><span>' +
       (general ? "نمره" : "تئوری") +
@@ -129,7 +157,7 @@ function buildAssessmentEditor(c, l) {
           weights.theory.toLocaleString("fa-IR") +
           "٪</bdi></small>") +
       "</span>" +
-      assessmentContext.cell(c, l, st, mid ? "midtermTheory" : "theory", {
+      assessmentContext.cell(c, l, st, inputField("theory"), {
         value: r.theory,
       }) +
       '</label></div><div class="gradebook-result"><span>' +
@@ -155,6 +183,7 @@ function assessmentResultState(result) {
   return result.passed === true ? "passed" : "complete";
 }
 function buildKardaneshSummary(c, l, sid) {
+  if (l.assessmentScores) return annualAssessmentTable(c, l, sid);
   if (l.gradingPolicy) return courseUI.table(c, l, sid, false);
   return (
     '<div class="card"><h3>کاردانش — ' +
@@ -175,6 +204,42 @@ function buildKardaneshSummary(c, l, sid) {
           finalText(r) +
           "</td><td>" +
           gradeStatus(r) +
+          "</td></tr>"
+        );
+      })
+      .join("") +
+    "</tbody></table></div></div>"
+  );
+}
+function annualAssessmentTable(c, lesson, studentId = "", editable = false) {
+  if (editable) return buildAssessmentEditor(c, lesson);
+  const people = getSortedStudents(
+    studentId ? { students: knownStudents(c) } : c,
+  ).filter((student) => !studentId || student.id === studentId);
+  const stages = EduReportGrades.stages(true);
+  return (
+    '<div class="card gradebook"><h3>' +
+    esc(lesson.name) +
+    '</h3><div class="table-scroll"><table><thead><tr><th>هنرجو</th>' +
+    stages.map((stage) => "<th>" + esc(stage.label) + "</th>").join("") +
+    "<th>نتیجهٔ سالانه</th><th>وضعیت</th></tr></thead><tbody>" +
+    people
+      .map((student) => {
+        const result = gradingResults.academicYearAssessmentResult(
+          lesson,
+          student.id,
+        );
+        return (
+          '<tr><th scope="row">' +
+          esc(student.name) +
+          "</th>" +
+          result.components
+            .map((stage) => "<td>" + esc(finalText(stage)) + "</td>")
+            .join("") +
+          "<td><strong>" +
+          esc(finalText(result)) +
+          "</strong></td><td>" +
+          esc(gradeStatus(result)) +
           "</td></tr>"
         );
       })
@@ -275,7 +340,7 @@ async function openBulkV24(lid) {
     l = getLessonObj(c, lid);
   if (!l) return;
   if (l.gradeMode === "kardanesh") {
-    showModal("نمرات میان‌ترم و پایان‌ترم", buildKardaneshEditor(c, l));
+    showModal("نمرات ارزشیابی درس", buildKardaneshEditor(c, l));
     return;
   }
   if (l.gradingPolicy) {

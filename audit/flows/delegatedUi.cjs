@@ -49,14 +49,12 @@ module.exports = async function delegatedUi() {
     await new Promise((resolve) => setTimeout(resolve, 10));
   check(
     "DU04",
-    "workspace year command opens the single-year hub with assessment controls and no multi-year creation",
-    document.getElementById("modalTitle").textContent === "سال تحصیلی" &&
+    "workspace year command opens annual management with creation and locking controls",
+    document.getElementById("modalTitle").textContent === "سال‌های تحصیلی" &&
       !!document.querySelector("#modalBody .academic-year-hub") &&
-      !document.querySelector(
-        '#modalBody form[data-workspace-submit="create-academic-year"]',
-      ) &&
+      !!document.getElementById("academicYearCreate") &&
       !!document.querySelector(
-        '#modalBody [data-workspace-action="term-records"]',
+        '#modalBody [data-workspace-action="finalize-period"],#modalBody [data-workspace-action="reopen-period"]',
       ) &&
       !document.getElementById("newAcademicYear") &&
       !document.getElementById("periodTerm"),

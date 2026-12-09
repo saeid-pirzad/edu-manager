@@ -180,6 +180,21 @@ test("shared periodic projection is deterministic with explicit time and no host
   );
 });
 
+test("annual session ownership survives projection without a semester label", () => {
+  const c = fixture(),
+    source = sourceFixture();
+  for (const session of source.sessions) {
+    session.sourcePeriodId = "annual-year";
+    delete session.academicTerm;
+  }
+  const model = build(c, source);
+  assert.ok(model.sessions.length > 0);
+  for (const session of model.sessions) {
+    assert.equal(session.sourcePeriodId, "annual-year");
+    assert.equal(Object.hasOwn(session, "academicTerm"), false);
+  }
+});
+
 test("teacher public build wrapper preserves the exact shared report DTO and fixed host timestamp", () => {
   const c = fixture({ host: true }),
     source = sourceFixture();
@@ -529,7 +544,7 @@ test("shared reporting APIs are frozen and expose only their explicit host-indep
     ["EduReportModel", ["build"]],
     [
       "EduReportGrades",
-      ["settings", "weights", "assessment", "annual", "modular"],
+      ["settings", "weights", "assessment", "annual", "modular", "stages"],
     ],
   ]) {
     const api = c[name];

@@ -1047,7 +1047,7 @@ async function inspectMobileUx(settlePaint) {
       document.activeElement ===
         deletionForm.querySelector('[data-workspace-action="close"]') &&
       deletionForm.textContent.includes("هنرجویان کلاس حفظ می‌شوند") &&
-      deletionForm.textContent.includes("تمام نوبت‌های همین سال") &&
+      deletionForm.textContent.includes("همین سال تحصیلی") &&
       deletionForm.textContent.includes("نمره یا جلسه") &&
       deletionForm.querySelector(".deletion-target bdi").textContent ===
         deletionLesson.name,

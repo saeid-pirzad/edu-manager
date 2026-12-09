@@ -9,7 +9,7 @@ async function exportBackupV24() {
       workspace.id !== origin
     )
       throw new Error(
-        "ترم هنگام تهیه پشتیبان تغییر کرده است؛ دوباره تلاش کنید.",
+        "سال تحصیلی هنگام تهیه پشتیبان تغییر کرده است؛ دوباره تلاش کنید.",
       );
   };
   ensureSource();
@@ -507,7 +507,7 @@ async function handleImportV24(
     // Retained only for internal compatibility and its regression tests.
     if (fullSystemOnly)
       throw Error(
-        "این فایل پشتیبان کامل مدرسه نیست. فایل کامل شامل اطلاعات سال تحصیلی، هر دو ترم، مدرسه‌ها، کلاس‌ها و هنرجویان را انتخاب کنید؛ اطلاعات فعلی تغییر نکرده است.",
+        "این فایل پشتیبان کامل مدرسه نیست. فایل کامل شامل اطلاعات سال تحصیلی، کل سال تحصیلی، مدرسه‌ها، کلاس‌ها و هنرجویان را انتخاب کنید؛ اطلاعات فعلی تغییر نکرده است.",
       );
     if (
       parsed.version !== undefined &&
@@ -623,9 +623,10 @@ async function confirmImport() {
     }
     if (workspace.closed)
       throw Error(
-        "ترم بسته است؛ برای بازیابی در آن ابتدا ترم را بازگشایی کنید.",
+        "سال تحصیلی بسته است؛ برای بازیابی در آن ابتدا سال تحصیلی را بازگشایی کنید.",
       );
-    if (!confirm("اطلاعات این ترم با نسخه پیش‌نمایش جایگزین شود؟")) return;
+    if (!confirm("اطلاعات این سال تحصیلی با نسخه پیش‌نمایش جایگزین شود؟"))
+      return;
     await flushDrafts({ strict: true });
     await writer.catch(() => {});
     check(true);

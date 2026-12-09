@@ -24,7 +24,6 @@ async function seedReminders() {
       settings: {
         ...defaultDB().settings,
         academicYear: year,
-        academicTerm: "اول",
         password: "",
       },
       schools: [
@@ -78,8 +77,8 @@ async function seedReminders() {
     }),
     seed = {
       format: "EduManager.FullBackup",
-      version: 2,
-      schemaVersion: 26,
+      version: 3,
+      schemaVersion: 27,
       exportedAt: new Date().toISOString(),
       activeWorkspace: "reminder-first",
       stores: {
@@ -99,30 +98,21 @@ async function seedReminders() {
   for (let day = 0; day < 7; day++)
     for (let bell = 0; bell < 2; bell++)
       data.masterSchedule[`${day}-${bell}-all`] = identity;
-  for (const [id, kind, label] of [
-    ["reminder-first", "first", "اول"],
-    ["reminder-second", "second", "دوم"],
-  ]) {
+  for (const id of ["reminder-first"]) {
     const part = structuredClone(data);
-    part.settings.academicTerm = label;
-    part.sessions =
-      kind === "first"
-        ? [
-            makeSession("reminder-incomplete", date, 1, {
-              "reminder-student-a": "late:5",
-            }),
-          ]
-        : [
-            makeSession("reminder-complete-peer", prior, 0, {
-              "reminder-student-a": "present",
-              "reminder-student-b": "leave",
-            }),
-          ];
+    part.sessions = [
+      makeSession("reminder-incomplete", date, 1, {
+        "reminder-student-a": "late:5",
+      }),
+      makeSession("reminder-complete-peer", prior, 0, {
+        "reminder-student-a": "present",
+        "reminder-student-b": "leave",
+      }),
+    ];
     seed.stores.catalog.push({
       id,
       year,
-      term: label,
-      termKind: kind,
+      scope: "academic-year",
       revision: 1,
       closed: false,
       createdAt: seed.exportedAt,
@@ -1327,7 +1317,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     );
     check(
       "NOT_HELD_DURABLE_NO_FAKE_SESSION",
-      marked.sessions === 1 &&
+      marked.sessions === 2 &&
         marked.markers === 1 &&
         marked.backup === 1 &&
         marked.reason === "exam" &&
@@ -1347,7 +1337,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     check(
       "RELOAD",
       durable.markers === 1 &&
-        durable.sessions === 1 &&
+        durable.sessions === 2 &&
         !durable.missing &&
         durable.reason === "exam" &&
         durable.detail === "امتحان پایان نوبت",
@@ -1537,7 +1527,7 @@ async function run({ cdp, evaluate, cases, delay }) {
         emptyHistory.count?.includes("۰") &&
         emptyHistory.hasTitle &&
         emptyHistory.noRestore &&
-        emptyHistory.sessions === 1 &&
+        emptyHistory.sessions === 2 &&
         emptyHistory.markers === 0,
       emptyHistory,
     );
@@ -1547,7 +1537,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     );
     check(
       "RESTORE_REMINDER",
-      await evaluate("db.sessions.length===1&&db.notHeldSessions.length===0"),
+      await evaluate("db.sessions.length===2&&db.notHeldSessions.length===0"),
     );
     const beforeFailure = await evaluate("JSON.stringify(db.sessions)");
     await evaluate(
@@ -1621,7 +1611,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     check(
       "COMPLETE_EXISTING",
       await evaluate(
-        "db.sessions.length===1&&db.sessions[0].attendance['reminder-student-a']==='late:5'",
+        "db.sessions.length===2&&db.sessions.find(s=>s.id==='reminder-incomplete').attendance['reminder-student-a']==='late:5'",
       ),
     );
     await evaluate(
@@ -1632,20 +1622,20 @@ async function run({ cdp, evaluate, cases, delay }) {
     );
     await click("attendance-reminder-record");
     await wait(
-      "!!document.querySelector('.session-workspace')&&db.sessions.length===2&&!EduV24.test.getState().busy",
+      "!!document.querySelector('.session-workspace')&&db.sessions.length===3&&!EduV24.test.getState().busy",
     );
     const created = await evaluate(
-      '({count:db.sessions.length,unknown:db.sessions.find(s=>s.id!=="reminder-incomplete").attendance,roster:db.sessions.find(s=>s.id!=="reminder-incomplete").roster.length})',
+      '({count:db.sessions.length,unknown:db.sessions.find(s=>s.id!=="reminder-incomplete"&&s.id!=="reminder-complete-peer").attendance,roster:db.sessions.find(s=>s.id!=="reminder-incomplete"&&s.id!=="reminder-complete-peer").roster.length})',
     );
     check(
       "RECORD_MISSING_EXACT_SESSION",
-      created.count === 2 &&
+      created.count === 3 &&
         created.roster === 2 &&
         Object.keys(created.unknown).length === 0,
       created,
     );
     await evaluate(`(()=>{
-      const session=db.sessions.find(s=>s.id!=='reminder-incomplete');
+      const session=db.sessions.find(s=>s.id!=='reminder-incomplete'&&s.id!=='reminder-complete-peer');
       globalThis.__emptyReminderAudit={id:session.id,
         key:[session.date,session.period,session.schoolId,session.classId,session.lessonId].join('|'),
         session:structuredClone(session),originalConfirm:window.confirm,confirmations:[]};
@@ -1672,7 +1662,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     // dialog. The route itself may not silently remove a peer session.
     await evaluate(`(async()=>{
       __emptyReminderAudit.peerBefore=JSON.stringify((await EduV24.snapshotInstallation()).stores);
-      await EduV24.switchPeriod('reminder-second');await __attendanceGoFollowup();
+      await EduV24.switchPeriod('reminder-first');await __attendanceGoFollowup();
       window.confirm=message=>{__emptyReminderAudit.confirmations.push(String(message));return false};
     })()`);
     await wait(
@@ -1725,8 +1715,8 @@ async function run({ cdp, evaluate, cases, delay }) {
         canceled.confirmations[0].length > 30,
       canceled,
     );
-    await evaluate(`(()=>{
-      __emptyReminderAudit.before=structuredClone(db);
+    await evaluate(`(async()=>{
+      __emptyReminderAudit.before=structuredClone(EduV24.validateFullBackup(await EduV24.snapshotInstallation()).find(p=>p.period.id==='reminder-first').data);
       window.confirm=message=>{__emptyReminderAudit.confirmations.push(String(message));return true};
       EduV24.test.failNextWrite();
     })()`);
@@ -1788,7 +1778,7 @@ async function run({ cdp, evaluate, cases, delay }) {
         converted.durableSame &&
         converted.markerExact &&
         converted.reasonExact &&
-        converted.count === 1 &&
+        converted.count === 2 &&
         converted.markers === 1 &&
         converted.noFake &&
         converted.reportCount === converted.beforeReportCount - 1 &&
@@ -1829,7 +1819,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     check(
       "PAGE_HISTORY_RESTORE_RETURNS_PENDING_WITHOUT_REVIVING_EMPTY_SESSION",
       await evaluate(
-        "state.view==='attendance-reminders'&&db.sessions.length===1&&db.sessions[0].id==='reminder-incomplete'&&document.querySelector('[data-attendance-followup-tab=not-held]').getAttribute('aria-pressed')==='true'",
+        "state.view==='attendance-reminders'&&db.sessions.length===2&&db.sessions.some(s=>s.id==='reminder-incomplete')&&document.querySelector('[data-attendance-followup-tab=not-held]').getAttribute('aria-pressed')==='true'",
       ),
     );
     await evaluate("closeModal();__attendanceGoFollowup()");
@@ -1839,7 +1829,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     check(
       "EMPTY_MARKER_RESTORE_RETURNS_MISSING_NOT_OLD_SESSION",
       await evaluate(
-        "db.sessions.length===1&&db.sessions[0].id==='reminder-incomplete'&&db.notHeldSessions.length===0&&!document.querySelector('#attendanceReminderRegion .is-empty')",
+        "db.sessions.length===2&&db.sessions.some(s=>s.id==='reminder-incomplete')&&db.notHeldSessions.length===0&&!document.querySelector('#attendanceReminderRegion .is-empty')",
       ),
     );
     // A zero-valued activity is real recorded data, even when no attendance
@@ -1852,7 +1842,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     );
     await click("attendance-reminder-record");
     await wait(
-      "!!document.querySelector('.session-workspace[data-session-mode=edit]')&&db.sessions.length===2&&!EduV24.test.getState().busy",
+      "!!document.querySelector('.session-workspace[data-session-mode=edit]')&&db.sessions.length===3&&!EduV24.test.getState().busy",
     );
     await evaluate(`(()=>{
       const root=document.querySelector('.session-workspace');

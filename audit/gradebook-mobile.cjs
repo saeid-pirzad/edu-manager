@@ -2,10 +2,6 @@
 const { main } = require("./data-integrity.cjs");
 async function gradebookSetup() {
   closeModal();
-  await EduV24.test.prepareLegacyPeriodFixture();
-  document.getElementById("periodYear").value = "1422-1423";
-  document.getElementById("periodTerm").value = "اول";
-  await EduV24.test.createLegacyPeriod();
   const school = db.schools[0];
   const classroom = school.classes[0];
   const lesson = classroom.lessons.find(

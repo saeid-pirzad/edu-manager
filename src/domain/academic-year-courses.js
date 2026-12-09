@@ -86,6 +86,7 @@
     checkStructure(lesson);
     const result = copy(lesson);
     delete result.kardaneshScores;
+    delete result.assessmentScores;
     result.gradeMode ||= "standard";
     result.weightMostamar ??= 40;
     result.weightPayani ??= 60;
@@ -162,6 +163,11 @@
   }
   function hasGrades(lesson, sessions) {
     if (
+      Object.values(lesson.assessmentScores || {}).some((bank) =>
+        Object.values(bank).some(
+          (g) => g.practical != null || g.theory != null,
+        ),
+      ) ||
       Object.values(lesson.kardaneshScores || {}).some((grade) =>
         ["practical", "theory", "midtermPractical", "midtermTheory"].some(
           (field) => grade?.[field] != null,
@@ -233,6 +239,14 @@
       else delete result[key];
     };
     scoreMap(result, target, "kardaneshScores");
+    if (current.assessmentScores || target?.assessmentScores) {
+      result.assessmentScores = target?.assessmentScores
+        ? copy(target.assessmentScores)
+        : Object.fromEntries(
+            Object.keys(current.assessmentScores).map((slot) => [slot, {}]),
+          );
+      delete result.kardaneshScores;
+    }
     for (const pod of result.poudmans || []) {
       const old = pods.get(pod.id);
       scoreMap(pod, old, "podScores");

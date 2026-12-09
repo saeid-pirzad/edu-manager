@@ -17,49 +17,21 @@ module.exports = async function workspaceScale() {
   let seeded = false;
   try {
     closeModal();
-    const annualIds = {};
-    for (const [role, term] of [
-      ["first", "اول"],
-      ["second", "دوم"],
-    ]) {
-      await EduV24.test.prepareLegacyPeriodFixture();
-      document.getElementById("periodYear").value = "1419-1420";
-      document.getElementById("periodTerm").value = term;
-      await EduV24.test.createLegacyPeriod();
-      annualIds[role] = EduV24.getReportContext().id;
-      if (role === "first") {
-        for (const school of db.schools)
-          for (const classroom of school.classes)
-            for (const lesson of classroom.lessons)
-              for (const student of classroom.students) {
-                if (lesson.gradeMode === "kardanesh")
-                  lesson.kardaneshScores[student.id] = {
-                    practical: 18,
-                    theory: 12,
-                    midtermPractical: 18,
-                    midtermTheory: 12,
-                  };
-                else
-                  for (const pod of lesson.poudmans) {
-                    if (!EduPolicy.unitBased(lesson.gradingPolicy))
-                      pod.podScores[student.id] = { m: 2, c: 2 };
-                    for (const unit of pod.units) {
-                      if (EduPolicy.unitBased(lesson.gradingPolicy))
-                        (unit.competencyScores ||= {})[student.id] = {
-                          m: 2,
-                          c: 2,
-                        };
-                      unit.unitScores[student.id] = { m: 18, p: 18 };
-                    }
-                  }
-              }
-        await saveDB();
-        await EduV24.finalizePeriod();
-        if (!EduV24.getReportContext().closed)
-          throw Error("Scale fixture first term did not close");
-        closeModal();
-      }
+    await EduV24.openAcademicYear();
+    document.getElementById("academicYearValue").value = "1419-1420";
+    document.getElementById("academicYearCreate").requestSubmit();
+    for (let i = 0; i < 200; i++) {
+      if (
+        EduV24.getReportContext().year === "1419-1420" &&
+        EduV24.getReportContext().ready
+      )
+        break;
+      await new Promise((r) => setTimeout(r, 25));
     }
+    const annualIds = {
+      first: EduV24.getReportContext().id,
+      second: EduV24.getReportContext().id,
+    };
     await EduV24.test.switchLegacyPeriod(origin);
     closeModal();
     const catalog = await new Promise((resolve, reject) => {
@@ -102,6 +74,15 @@ module.exports = async function workspaceScale() {
     await EduV24.test.switchLegacyPeriod(other.id);
     await EduV24.test.switchLegacyPeriod(origin);
     const snapshot = await EduV24.prepareReportSnapshot();
+    const projected = structuredClone(snapshot.data);
+    for (const session of projected.sessions)
+      for (const key of [
+        "annualMetadata",
+        "sourcePeriodId",
+        "sourceSessionId",
+        "academicTerm",
+      ])
+        delete session[key];
     const elapsedMs = Math.round(performance.now() - start);
     cases.push({
       id: "SCALE01",
@@ -119,7 +100,7 @@ module.exports = async function workspaceScale() {
       pass:
         EduV24.getReportContext().id === origin &&
         JSON.stringify(db) === before &&
-        JSON.stringify(snapshot.data) === before,
+        JSON.stringify(projected) === before,
     });
     await EduV24.test.switchLegacyPeriod(annualIds.second);
     const annualStart = queries.length;
@@ -130,14 +111,14 @@ module.exports = async function workspaceScale() {
     const annualQueries = queries.slice(annualStart);
     cases.push({
       id: "SCALE03",
-      name: "annual report reads only its two selected periods despite 10000 unrelated records",
+      name: "annual report reads only its selected academic year despite 10000 unrelated records",
       pass:
-        annualQueries.length === 2 &&
+        annualQueries.length === 1 &&
         annualQueries.every(
           (query) => query.bounded && !query.unrelated && query.count < size,
         ) &&
         annual.parts[0].period.id === annualIds.first &&
-        annual.parts[1].period.id === annualIds.second,
+        annual.parts.length === 1,
       observed: { unrelatedRecords: size, queries: annualQueries },
     });
   } catch (error) {

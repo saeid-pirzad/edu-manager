@@ -187,6 +187,8 @@ test("full-backup preview also preserves the accepted source when modal replacem
     showModal: () => accepted,
     esc: (value) => String(value),
   });
+  c.prepareAcademicYearReplacement = (value) =>
+    vm.runInContext("validateFullBackup", c).prepare(value);
   for (const source of ["domain/calendar.js", "domain/academic-year.js"])
     vm.runInContext(
       fs.readFileSync(path.join(__dirname, "../src", source), "utf8"),

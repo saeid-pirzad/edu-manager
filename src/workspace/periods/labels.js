@@ -10,7 +10,7 @@ async function editPeriodLabel() {
   const opened = showModal(
     "اصلاح عنوان نوبت",
     '<form id="periodLabelEditor" class="record-editor" novalidate><div class="record-editor-context"><span>دوره فعال</span><h4>' +
-      esc(workspace.year + " / " + workspace.term) +
+      esc(workspace.year + (workspace.term ? " / " + workspace.term : "")) +
       '</h4><p>کلاس‌ها، نمرات و سوابق این دوره حفظ می‌شوند.</p></div><label class="course-field">سال تحصیلی<input id="editYear" value="' +
       esc(workspace.year) +
       '" readonly aria-describedby="periodYearHint"></label><p id="periodYearHint" class="muted">سال این دوره ثابت است؛ برای سال دیگر از «دوره جدید» استفاده کنید تا سوابق و قواعد سالانه مستقل بمانند.</p><label class="course-field">عنوان نوبت<input id="editTerm" value="' +

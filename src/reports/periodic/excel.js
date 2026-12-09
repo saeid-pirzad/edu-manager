@@ -84,7 +84,7 @@ function excelReportSheets(m) {
     ["هنرجو", m.student?.name || "همه هنرجویان محدوده"],
     ["کد هنرجو", m.student?.code == null ? "" : String(m.student.code)],
     ["سال تحصیلی", m.academicYear],
-    ["ترم", m.academicTerm || "هر دو ترم"],
+    ["دامنهٔ ثبت", "سال تحصیلی"],
     ["از تاریخ", date(m.start)],
     ["تا تاریخ", date(m.end)],
     ...(m.studentReport
@@ -166,7 +166,7 @@ function excelReportSheets(m) {
       ? [
           [
             "ارزشیابی مستقل واحدهای کار",
-            "در روش ثبت نمره برای واحد کار، نمرهٔ هر واحد از مستمر و شایستگی خودش محاسبه می‌شود؛ پودمان و درس نمرهٔ تجمیعی ندارند. این نمرات در هر دو نوبت سال مشترک‌اند.",
+            "در روش ثبت نمره برای واحد کار، نمرهٔ هر واحد از مستمر و شایستگی خودش محاسبه می‌شود؛ پودمان و درس نمرهٔ تجمیعی ندارند. این نمرات در تمام سال تحصیلی مشترک‌اند.",
           ],
         ]
       : []),
@@ -290,7 +290,7 @@ function excelReportSheets(m) {
     const prefix = [
       date(s.date),
       weekday(s.date),
-      s.academicTerm || m.academicTerm || "",
+      m.academicYear,
       s.period + 1,
       s.className,
       s.lessonName,
@@ -327,7 +327,7 @@ function excelReportSheets(m) {
   const contextHeaders = [
     "تاریخ شمسی",
     "روز هفته",
-    "ترم",
+    "سال تحصیلی",
     "زنگ",
     "کلاس",
     "درس",
@@ -375,8 +375,10 @@ function excelReportSheets(m) {
       for (const c of g.components)
         rows.push([
           ...identity,
-          c.term,
-          c.stage === "midterm" ? "میان‌ترم" : "پایان‌ترم",
+          m.academicYear,
+          c.assessmentId
+            ? "ارزشیابی " + c.assessmentId.slice(-1)
+            : (c.stage === "midterm" ? "میان‌ترم " : "پایان‌ترم ") + c.term,
           c.practical,
           c.theory,
           g.general ? null : c.practicalWeight,
@@ -397,7 +399,7 @@ function excelReportSheets(m) {
       "امتحانات چهار مرحله",
       [
         ...identityHeaders,
-        "ترم",
+        "سال تحصیلی",
         "مرحله",
         "عملی",
         "نظری",
@@ -412,10 +414,10 @@ function excelReportSheets(m) {
       "نتیجه سالانه",
       [
         ...identityHeaders,
-        "میان‌ترم اول",
-        "پایان‌ترم اول",
-        "میان‌ترم دوم",
-        "پایان‌ترم دوم",
+        "ارزشیابی ۱",
+        "ارزشیابی ۲",
+        "ارزشیابی ۳",
+        "ارزشیابی ۴",
         "میانگین چهار مرحله",
         "وضعیت",
       ],
@@ -487,7 +489,14 @@ function excelReportSheets(m) {
           u.final,
         ]);
     }
-    const headers = ["کلاس", "کد دانش‌آموزی", "هنرجو", "درس", "نوبت", "روش"];
+    const headers = [
+      "کلاس",
+      "کد دانش‌آموزی",
+      "هنرجو",
+      "درس",
+      "دامنهٔ ثبت",
+      "روش",
+    ];
     sheet(
       "نتیجه فنی",
       [...headers, "نمره درس", "وضعیت", "میانگین موقت روش قدیمی"],
@@ -552,9 +561,7 @@ function excelReportSheets(m) {
     " تا " +
     date(m.end) +
     "  |  سال تحصیلی: " +
-    m.academicYear +
-    "  |  ترم: " +
-    (m.academicTerm || "اول و دوم");
+    m.academicYear;
   const audience =
     m.audience === "parent" ? "ویژه اولیا؛ یک هنرجو" : "مدیریت مدرسه";
   for (const item of sheets)

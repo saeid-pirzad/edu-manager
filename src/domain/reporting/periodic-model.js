@@ -243,8 +243,9 @@
         moduleName: historical?.moduleName ?? pod?.name ?? "",
         unitName: historical?.unitName ?? unit?.name ?? "",
         teacher: historical?.teacher ?? lesson?.teacher ?? "",
+        ...(x.sourcePeriodId ? { sourcePeriodId: x.sourcePeriodId } : {}),
         ...(f.mode === "annual" && x.academicTerm
-          ? { academicTerm: x.academicTerm, sourcePeriodId: x.sourcePeriodId }
+          ? { academicTerm: x.academicTerm }
           : {}),
         counts: sessionCounts,
         participants,

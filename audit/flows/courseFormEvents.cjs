@@ -155,7 +155,7 @@ module.exports = async function courseFormEvents() {
   const originalLesson = classroom.lessons[0];
   const originalName = originalLesson.name;
   const originalScores = JSON.stringify({
-    direct: originalLesson.kardaneshScores,
+    direct: originalLesson.assessmentScores,
     pods: originalLesson.poudmans,
     policy: originalLesson.gradingPolicy,
   });
@@ -229,7 +229,7 @@ module.exports = async function courseFormEvents() {
     saved.name === originalName + " — آزمون ویرایش" &&
       classroom.lessons.length === count &&
       JSON.stringify({
-        direct: saved.kardaneshScores,
+        direct: saved.assessmentScores,
         pods: saved.poudmans,
         policy: saved.gradingPolicy,
       }) === originalScores &&

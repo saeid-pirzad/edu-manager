@@ -49,7 +49,7 @@ function preserveCourseAction(message) {
 async function copy(lid) {
   writable();
   const assertCurrent = preserveCourseAction(
-    "ترم یا کلاس هنگام آماده‌سازی کپی تغییر کرد؛ دوباره درس را انتخاب کنید.",
+    "سال تحصیلی یا کلاس هنگام آماده‌سازی کپی تغییر کرد؛ دوباره درس را انتخاب کنید.",
   );
   await api.flushDrafts({ strict: true });
   assertCurrent();
@@ -71,7 +71,7 @@ async function gate(lid, pid, sid, value) {
   if (!["", "yes", "no"].includes(value))
     throw Error("وضعیت معیار نامعتبر است.");
   const assertCurrent = preserveCourseAction(
-    "ترم یا کلاس هنگام ذخیره معیار تغییر کرد؛ دوباره جدول را باز کنید.",
+    "سال تحصیلی یا کلاس هنگام ذخیره معیار تغییر کرد؛ دوباره جدول را باز کنید.",
   );
   await api.flushDrafts({ strict: true });
   assertCurrent();

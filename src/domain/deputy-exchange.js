@@ -250,7 +250,7 @@
       }
     }
   }
-  function course(value, students, academicYear, seen) {
+  function course(value, students, academicYear, seen, annual = false) {
     object(value, [
       "id",
       "name",
@@ -261,8 +261,16 @@
       "gradingPolicy",
       "courseInfo",
       "kardaneshScores",
+      "assessmentScores",
       "poudmans",
     ]);
+    if (
+      annual
+        ? value.kardaneshScores !== undefined ||
+          value.assessmentScores === undefined
+        : value.assessmentScores !== undefined
+    )
+      fail("نسخهٔ فایل با ساختار نمرات درس سازگار نیست.");
     id(value.id);
     text(value.name, 1000, true);
     if (value.teacher !== undefined) text(value.teacher, 1000);
@@ -302,10 +310,20 @@
         fail("قواعد درس با سال و روش آن یکسان نیست.");
     }
     scoreMap(
-      value.kardaneshScores,
+      value.kardaneshScores || {},
       ["practical", "theory", "midtermPractical", "midtermTheory"],
       students,
     );
+    if (value.assessmentScores !== undefined) {
+      const slots = [1, 2, 3, 4].map((n) => "assessment-" + n);
+      object(value.assessmentScores, slots);
+      for (const slot of slots)
+        scoreMap(
+          value.assessmentScores[slot],
+          ["practical", "theory"],
+          students,
+        );
+    }
     unique(
       array(value.poudmans, 20),
       (pod) => {
@@ -381,6 +399,8 @@
     object(value, [
       "id",
       "termKind",
+      "scope",
+      "previousSources",
       "revision",
       "closed",
       "school",
@@ -389,10 +409,22 @@
     id(value.id);
     integer(value.revision);
     if (
-      !["first", "second"].includes(value.termKind) ||
+      (packet.version === 2
+        ? value.scope !== "academic-year" || value.termKind !== undefined
+        : !["first", "second"].includes(value.termKind) ||
+          value.scope !== undefined ||
+          value.previousSources !== undefined) ||
       typeof value.closed !== "boolean"
     )
       fail("ترم فایل نامعتبر است.");
+    if (value.previousSources !== undefined)
+      unique(array(value.previousSources, 2), (source) => {
+        object(source, ["id", "role", "revision"]);
+        id(source.id);
+        integer(source.revision);
+        if (!["first", "second", "unscoped"].includes(source.role))
+          fail("شناسهٔ سابقهٔ انتقال معتبر نیست.");
+      });
     object(value.school, ["id", "name", "classes"]);
     if (id(value.school.id) !== packet.school.id)
       fail("مدرسهٔ ترم متفاوت است.");
@@ -426,7 +458,13 @@
         unique(
           array(classroom.lessons, 1000),
           (lesson) => {
-            course(lesson, students, packet.academicYear, seen);
+            course(
+              lesson,
+              students,
+              packet.academicYear,
+              seen,
+              packet.version === 2,
+            );
             lessons.set(lesson.id, { classId: classroom.id, lesson });
           },
           seen,
@@ -636,7 +674,7 @@
     ]);
     if (
       input.format !== FORMAT ||
-      input.version !== 1 ||
+      ![1, 2].includes(input.version) ||
       input.scope !== "school-year"
     )
       fail("این فایل، خروجی مخصوص معاون نیست.", "DEPUTY_FORMAT");
@@ -654,6 +692,8 @@
     id(input.school.id);
     text(input.school.name, 1000, true);
     const periods = array(input.periods, 2);
+    if (input.version === 2 && periods.length !== 1)
+      fail("خروجی سالانه باید یک منبع سال داشته باشد.");
     if (!periods.length) fail("هیچ ترمی در فایل وجود ندارد.");
     unique(periods, (term) => period(term, input));
     if (new Set(periods.map((term) => term.termKind)).size !== periods.length)
@@ -696,12 +736,26 @@
                 ]),
               }
             : {}),
-          kardaneshScores: sanitizeScores(lesson.kardaneshScores, [
-            "practical",
-            "theory",
-            "midtermPractical",
-            "midtermTheory",
-          ]),
+          ...(lesson.assessmentScores
+            ? {
+                assessmentScores: Object.fromEntries(
+                  [1, 2, 3, 4].map((n) => [
+                    "assessment-" + n,
+                    sanitizeScores(lesson.assessmentScores["assessment-" + n], [
+                      "practical",
+                      "theory",
+                    ]),
+                  ]),
+                ),
+              }
+            : {
+                kardaneshScores: sanitizeScores(lesson.kardaneshScores, [
+                  "practical",
+                  "theory",
+                  "midtermPractical",
+                  "midtermTheory",
+                ]),
+              }),
           poudmans: (lesson.poudmans || []).map((pod) => ({
             ...pick(pod, ["id", "name"]),
             podScores: sanitizeScores(pod.podScores, ["m", "c", "gate"]),
@@ -763,11 +817,20 @@
         if (!source) fail("مدرسه در یکی از ترم‌های انتخاب‌شده وجود ندارد.");
         return {
           id: metadata.id,
-          termKind:
-            metadata.termKind ||
-            { اول: "first", دوم: "second" }[
-              String(metadata.term || "").split(" — بازیابی ")[0]
-            ],
+          ...(metadata.scope === "academic-year"
+            ? {
+                scope: "academic-year",
+                ...(metadata.legacySources
+                  ? { previousSources: structuredClone(metadata.legacySources) }
+                  : {}),
+              }
+            : {
+                termKind:
+                  metadata.termKind ||
+                  { اول: "first", دوم: "second" }[
+                    String(metadata.term || "").split(" — بازیابی ")[0]
+                  ],
+              }),
           revision: metadata.revision,
           closed: metadata.closed === true,
           school: sanitizeSchool(source),
@@ -811,7 +874,7 @@
       fail("خروجی چند سال مجاز نیست.");
     return validate({
       format: FORMAT,
-      version: 1,
+      version: periods[0].scope === "academic-year" ? 2 : 1,
       id: packetId || root.crypto.randomUUID(),
       exportedAt: exportedAt || new Date().toISOString(),
       sender: {
@@ -946,13 +1009,30 @@
                 );
             }
           } else if (lesson.gradeMode === "kardanesh") {
-            numbers(
-              base,
-              lesson.kardaneshScores,
-              lesson.gradingPolicy?.subjectType === "general"
-                ? ["theory", "midtermTheory"]
-                : ["practical", "theory", "midtermPractical", "midtermTheory"],
-            );
+            if (lesson.assessmentScores) {
+              for (const [slot, bank] of Object.entries(
+                lesson.assessmentScores,
+              ))
+                numbers(
+                  [...base, slot],
+                  bank,
+                  lesson.gradingPolicy?.subjectType === "general"
+                    ? ["theory"]
+                    : ["practical", "theory"],
+                );
+            } else
+              numbers(
+                base,
+                lesson.kardaneshScores,
+                lesson.gradingPolicy?.subjectType === "general"
+                  ? ["theory", "midtermTheory"]
+                  : [
+                      "practical",
+                      "theory",
+                      "midtermPractical",
+                      "midtermTheory",
+                    ],
+              );
           } else {
             for (const pod of lesson.poudmans)
               for (const unit of pod.units)
@@ -990,7 +1070,27 @@
           "این کد به منبع دیگری تعلق دارد؛ ادغام خودکار مجاز نیست.",
           "DEPUTY_COLLISION",
         );
-      for (const old of previous.periods) {
+      const annualUpgrade = previous.version === 1 && incoming.version === 2;
+      if (annualUpgrade) {
+        const next = incoming.periods[0];
+        for (const old of previous.periods) {
+          const provenance = next.previousSources?.find(
+            (source) => source.id === old.id && source.role === old.termKind,
+          );
+          if (
+            !provenance ||
+            provenance.revision < old.revision ||
+            next.revision <= provenance.revision
+          )
+            fail(
+              "منبع سالانه با سابقهٔ قبلی قابل تطبیق نیست؛ فایل جدیدتر از دبیر بگیرید.",
+              "DEPUTY_STALE",
+            );
+        }
+        status = "update";
+        updatedPeriods.push("academic-year");
+      }
+      for (const old of annualUpgrade ? [] : previous.periods) {
         const next = incoming.periods.find(
           (term) => term.termKind === old.termKind,
         );
@@ -1017,7 +1117,7 @@
           updatedPeriods.push(next.termKind);
         }
       }
-      for (const next of incoming.periods)
+      for (const next of annualUpgrade ? [] : incoming.periods)
         if (!previous.periods.some((old) => old.termKind === next.termKind)) {
           status = "update";
           updatedPeriods.push(next.termKind);
@@ -1126,7 +1226,9 @@
                 for (const unit of pod.units) {
                   const grade = unit.unitScores[student.id] || {};
                   row.units.push({
-                    termKind: term.termKind,
+                    ...(term.scope === "academic-year"
+                      ? { scope: "academic-year" }
+                      : { termKind: term.termKind }),
                     poudmanId: pod.id,
                     poudmanName: pod.name,
                     unitId: unit.id,
@@ -1140,9 +1242,13 @@
                 ...root.EduPolicy.defaults("dual", packet.academicYear),
                 dualConfigurable: false,
               };
-              for (const stage of ["midterm", "final"]) {
+              for (const stage of lesson.assessmentScores
+                ? [1, 2, 3, 4].map((n) => "assessment-" + n)
+                : ["midterm", "final"]) {
                 row.stages.push({
-                  termKind: term.termKind,
+                  ...(term.scope === "academic-year"
+                    ? { assessmentId: stage }
+                    : { termKind: term.termKind }),
                   stage,
                   ...root.EduReportGrades.assessment(
                     lesson,

@@ -300,7 +300,7 @@ test("unknown container formats and malformed wrappers are rejected without prod
   }
 });
 test("future, negative, fractional and nonnumeric version metadata is rejected", () => {
-  for (const value of [27, 0, -1, 1.5, "25", null]) {
+  for (const value of [28, 0, -1, 1.5, "25", null]) {
     const f = fixture();
     assert.throws(() => f.convert({ version: value, db: database() }));
     const source = database();

@@ -48,7 +48,7 @@ async function openBackupShare() {
     EduIcons.html("shield") +
     "</span><div><h4>اطلاعات مدرسه، در یک فایل</h4><p>ابتدا فایل آماده می‌شود؛ سپس روش ارسال و گیرنده را خودتان انتخاب می‌کنید.</p></div></header>" +
     '<div class="backup-share-file" data-backup-share-file hidden></div><p class="backup-share-status" data-backup-share-status role="status" aria-live="polite">در حال آماده‌سازی و بررسی پشتیبان کامل…</p>' +
-    '<p class="backup-share-note">این فایل اطلاعات مدرسه، هر دو ترم و سوابق قدیمیِ موجود را دارد؛ بانک سؤال و آزمون‌ها در فایل جدا هستند. آن را فقط برای گیرنده مورداعتماد بفرستید.</p>' +
+    '<p class="backup-share-note">این فایل اطلاعات مدرسه، کل سال تحصیلی و سوابق قدیمیِ موجود را دارد؛ بانک سؤال و آزمون‌ها در فایل جدا هستند. آن را فقط برای گیرنده مورداعتماد بفرستید.</p>' +
     '<div class="backup-share-actions"><button type="button" data-workspace-action="share-backup-file" disabled hidden>انتخاب برنامه و ارسال فایل</button><button type="button" class="ghost" data-workspace-action="download-share-backup" disabled hidden>دریافت فایل برای ارسال دستی</button><button type="button" class="ghost" data-workspace-action="prepare-share-backup" hidden>آماده‌سازی دوباره</button><button type="button" class="ghost" data-workspace-action="close-backup-share">بستن</button></div></section>';
   if (inline) {
     if (backupShareSession?.inline) closeBackupShare();
@@ -120,7 +120,7 @@ async function openBackupShare() {
       esc(session.file?.name || session.name) +
       "</strong><span>" +
       content.stores.catalog.length.toLocaleString("fa-IR") +
-      " پروندهٔ ترم · " +
+      " پروندهٔ سال تحصیلی · " +
       Math.max(1, Math.ceil(session.blob.size / 1024)).toLocaleString("fa-IR") +
       " کیلوبایت</span><span>زمان تهیه: " +
       esc(new Date(content.exportedAt).toLocaleString("fa-IR")) +

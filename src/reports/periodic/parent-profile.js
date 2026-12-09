@@ -474,7 +474,7 @@ function parentPerformanceExcelSheets(m, date) {
           "درس",
           "تاریخ شمسی",
           "زنگ",
-          "ترم",
+          "سال تحصیلی",
           "پودمان",
           "واحد کار",
           "نوع ثبت",

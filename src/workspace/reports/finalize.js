@@ -8,17 +8,24 @@ function finalReportData() {
           const result = calcV24(c, l, st.id);
           const assessments =
             l.gradeMode === "kardanesh"
-              ? {
-                  version: 1,
-                  midterm: assessmentResult(l, st.id, "midterm"),
-                  final: assessmentResult(l, st.id, "final"),
-                }
+              ? workspace.scope === "academic-year"
+                ? { version: 2, stages: result.components }
+                : {
+                    version: 1,
+                    midterm: assessmentResult(l, st.id, "midterm"),
+                    final: assessmentResult(l, st.id, "final"),
+                  }
               : null;
           if (assessments)
-            for (const [stage, r] of [
-              ["میان‌ترم", assessments.midterm],
-              ["پایان‌ترم", assessments.final],
-            ]) {
+            for (const [stage, r] of assessments.version === 2
+              ? assessments.stages.map((r, index) => [
+                  "ارزشیابی " + (index + 1),
+                  r,
+                ])
+              : [
+                  ["میان‌ترم", assessments.midterm],
+                  ["پایان‌ترم", assessments.final],
+                ]) {
               if (
                 l.gradingPolicy?.subjectType !== "general" &&
                 r.practical === null
@@ -146,7 +153,9 @@ async function finalizePeriod() {
   const assertInstallation = (token) => {
     if (token !== sourceInstallation)
       throw Object.assign(
-        Error("نوبت یا اتصال بانک هنگام بستن تغییر کرد؛ دوباره تلاش کنید."),
+        Error(
+          "سال تحصیلی یا اتصال بانک هنگام بستن تغییر کرد؛ دوباره تلاش کنید.",
+        ),
         {
           code: "INSTALLATION_CHANGED",
         },
@@ -159,14 +168,16 @@ async function finalizePeriod() {
   await flushDrafts({ strict: true });
   await writer.catch(() => {});
   if (workspace.id !== origin || connection !== database)
-    throw Error("نوبت یا اتصال بانک هنگام بستن تغییر کرد؛ دوباره تلاش کنید.");
+    throw Error(
+      "سال تحصیلی یا اتصال بانک هنگام بستن تغییر کرد؛ دوباره تلاش کنید.",
+    );
   assertInstallation(installationToken);
   const context = captureWorkspaceContext();
   const report = finalReportData();
   if (report.missing.length) {
     handleError(
       Error(
-        "بستن نوبت ممکن نیست؛ نمرات ناقص: " +
+        "بستن سال تحصیلی ممکن نیست؛ نمرات ناقص: " +
           report.missing.slice(0, 10).join(" | ") +
           (report.missing.length > 10 ? " و موارد دیگر" : ""),
       ),
@@ -181,11 +192,13 @@ async function finalizePeriod() {
         : workspace.term;
   if (
     !confirm(
-      "نوبت " +
-        term +
-        " سال تحصیلی " +
-        workspace.year +
-        " بسته و کارنامه ثابت آن ثبت شود؟",
+      workspace.scope === "academic-year"
+        ? "سال تحصیلی " + workspace.year + " بسته و کارنامهٔ ثابت ثبت شود؟"
+        : "نوبت " +
+            term +
+            " سال تحصیلی " +
+            workspace.year +
+            " بسته و کارنامه ثابت آن ثبت شود؟",
     )
   )
     return;
@@ -193,10 +206,12 @@ async function finalizePeriod() {
     assertWorkspaceContext(context, { write: true });
     assertInstallation(installationToken);
     if (connection !== database)
-      throw Error("اتصال بانک هنگام بستن نوبت تغییر کرد؛ دوباره تلاش کنید.");
+      throw Error(
+        "اتصال بانک هنگام بستن سال تحصیلی تغییر کرد؛ دوباره تلاش کنید.",
+      );
     if (busy || drafts.size || assessmentContext.hasDrafts())
       throw Error(
-        "ویرایش تازه‌ای هنگام بستن نوبت ایجاد شد؛ ابتدا آن را ذخیره و دوباره تلاش کنید.",
+        "ویرایش تازه‌ای هنگام بستن سال تحصیلی ایجاد شد؛ ابتدا آن را ذخیره و دوباره تلاش کنید.",
       );
   };
   assertFinalizationCurrent();
@@ -205,7 +220,9 @@ async function finalizePeriod() {
       id: uid(),
       workspace: context.id,
       year: workspace.year,
-      term: workspace.term,
+      ...(workspace.scope === "academic-year"
+        ? { scope: "academic-year" }
+        : { term: workspace.term }),
       at,
       classes: report.classes,
     };
@@ -248,7 +265,7 @@ async function finalizePeriod() {
         workspace: context.id,
         at,
         revision: finalizedWorkspace.revision,
-        action: "بستن نوبت و ثبت کارنامه ثابت",
+        action: "بستن سال تحصیلی و ثبت کارنامه ثابت",
         changes: [],
       });
     } catch (error) {
@@ -284,7 +301,7 @@ async function reopenPeriod() {
   if (!workspace.closed) return;
   if (
     !confirm(
-      "نوبت جاری بازگشایی شود؟ کارنامه ثابت قبلی حفظ می‌شود و تغییرات جدید جدا ثبت می‌شوند.",
+      "سال تحصیلی جاری بازگشایی شود؟ کارنامه ثابت قبلی حفظ می‌شود و تغییرات جدید جدا ثبت می‌شوند.",
     )
   )
     return;
@@ -316,7 +333,7 @@ async function reopenPeriod() {
         workspace: context.id,
         at: new Date().toISOString(),
         revision: reopenedWorkspace.revision,
-        action: "بازگشایی نوبت؛ کارنامه ثابت پیشین محفوظ است",
+        action: "بازگشایی سال تحصیلی؛ کارنامه ثابت پیشین محفوظ است",
         changes: [],
       });
     } catch (error) {

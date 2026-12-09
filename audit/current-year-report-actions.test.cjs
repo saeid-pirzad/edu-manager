@@ -54,7 +54,7 @@ test("reopening messages use the current term and preserve previously issued rep
   context.workspace.closed = true;
   await context.reopenPeriod();
   assert.equal(messages.length, 1);
-  assert.match(messages[0], /نوبت جاری.*کارنامه ثابت قبلی حفظ می‌شود/);
+  assert.match(messages[0], /سال تحصیلی جاری.*کارنامه ثابت قبلی حفظ می‌شود/);
   assert.doesNotMatch(messages[0], /دوره/);
   assert.equal(context.workspace.closed, true);
 });

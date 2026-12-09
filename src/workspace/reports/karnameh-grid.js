@@ -149,12 +149,9 @@ function individualKarnameh(c, options = {}) {
         ]),
       )
     : new Map();
-  const stages = [
-    { term: "اول", stage: "midterm", label: "میان‌ترم اول" },
-    { term: "اول", stage: "final", label: "پایان‌ترم اول" },
-    { term: "دوم", stage: "midterm", label: "میان‌ترم دوم" },
-    { term: "دوم", stage: "final", label: "پایان‌ترم دوم" },
-  ];
+  const stages = EduReportGrades.stages(
+    parts.some((part) => part.period.scope === "academic-year"),
+  );
   const assessmentTable = (items, general) => {
     const fields = general
       ? [["theory", "نمره"]]
@@ -217,9 +214,10 @@ function individualKarnameh(c, options = {}) {
             karnamehLessonName(lesson, index, note) +
             stages
               .map((stage) => {
-                const component = row?.components.find(
-                  (item) =>
-                    item.term === stage.term && item.stage === stage.stage,
+                const component = row?.components.find((item) =>
+                  item.assessmentId
+                    ? item.assessmentId === stage.assessmentId
+                    : item.term === stage.term && item.stage === stage.stage,
                 );
                 return fields
                   .map(([field, title]) =>
@@ -506,8 +504,9 @@ function individualKarnameh(c, options = {}) {
       '<table class="karnameh-sheet-table karnameh-legacy-table" data-mobile-layout="table"><caption class="sr-only">' +
       esc("سوابق نمرات واحدی · " + student.name) +
       '</caption><thead><tr><th rowspan="2" scope="col" class="karnameh-lesson-name">درس</th>' +
-      '<th scope="col" class="karnameh-stage-group"><span>نوبت اول</span></th><th scope="col" class="karnameh-stage-group"><span>نوبت دوم</span></th></tr>' +
-      '<tr><th scope="col">نمرات ثبت‌شده</th><th scope="col">نمرات ثبت‌شده</th></tr></thead><tbody>' +
+      (parts[0]?.period.scope === "academic-year"
+        ? '<th scope="col" class="karnameh-stage-group"><span>سال تحصیلی</span></th></tr><tr><th scope="col">نمرات ثبت‌شده</th></tr></thead><tbody>'
+        : '<th scope="col" class="karnameh-stage-group"><span>نوبت اول</span></th><th scope="col" class="karnameh-stage-group"><span>نوبت دوم</span></th></tr><tr><th scope="col">نمرات ثبت‌شده</th><th scope="col">نمرات ثبت‌شده</th></tr></thead><tbody>') +
       legacy
         .map(
           (lesson, index) =>
@@ -517,7 +516,10 @@ function individualKarnameh(c, options = {}) {
             esc(lesson.id) +
             '" data-grade-mode="legacy">' +
             karnamehLessonName(lesson, index) +
-            ["اول", "دوم"]
+            (parts[0]?.period.scope === "academic-year"
+              ? ["سالانه"]
+              : ["اول", "دوم"]
+            )
               .map((term) => {
                 const row = rows.find(
                   (item) => item.lessonId === lesson.id && item.term === term,
@@ -636,12 +638,9 @@ function classKarnamehLessons(c, options = {}) {
         : "هنرجویی برای نمایش ثبت نشده است.") +
       "</p>"
     );
-  const stages = [
-    { term: "اول", stage: "midterm", label: "میان‌ترم اول" },
-    { term: "اول", stage: "final", label: "پایان‌ترم اول" },
-    { term: "دوم", stage: "midterm", label: "میان‌ترم دوم" },
-    { term: "دوم", stage: "final", label: "پایان‌ترم دوم" },
-  ];
+  const stages = EduReportGrades.stages(
+    parts.some((part) => part.period.scope === "academic-year"),
+  );
   return lessons
     .map((lesson) => {
       const assessment = lesson.gradeMode === "kardanesh";
@@ -691,7 +690,9 @@ function classKarnamehLessons(c, options = {}) {
       const headerGroups =
         modular || assessment
           ? groups
-          : [{ label: "نوبت اول" }, { label: "نوبت دوم" }];
+          : parts[0]?.period.scope === "academic-year"
+            ? [{ label: "سال تحصیلی" }]
+            : [{ label: "نوبت اول" }, { label: "نوبت دوم" }];
       const groupWidth = modular || assessment ? fields.length : 1;
       const headers = headerGroups
         .map(
@@ -729,9 +730,10 @@ function classKarnamehLessons(c, options = {}) {
             );
             cells = stages
               .map((stage) => {
-                const component = row?.components.find(
-                  (item) =>
-                    item.term === stage.term && item.stage === stage.stage,
+                const component = row?.components.find((item) =>
+                  item.assessmentId
+                    ? item.assessmentId === stage.assessmentId
+                    : item.term === stage.term && item.stage === stage.stage,
                 );
                 return fields
                   .map(([field, label]) =>
@@ -800,7 +802,11 @@ function classKarnamehLessons(c, options = {}) {
               c.id,
               student.id,
             ).filter((item) => item.lessonId === lesson.id);
-            cells = ["اول", "دوم"]
+            cells = (
+              parts[0]?.period.scope === "academic-year"
+                ? ["سالانه"]
+                : ["اول", "دوم"]
+            )
               .map((term) => {
                 const row = rows.find((item) => item.term === term);
                 return (
@@ -906,7 +912,12 @@ function karnamehTableStageGroups(table) {
       { key: "first-final", label: "پایان‌ترم اول", width },
       { key: "second-midterm", label: "میان‌ترم دوم", width },
       { key: "second-final", label: "پایان‌ترم دوم", width },
-    ];
+    ].map((group, index) => ({
+      ...group,
+      label:
+        table.tHead.rows[0].cells[index + 1]?.textContent?.trim() ||
+        group.label,
+    }));
   }
   if (table.classList.contains("karnameh-modular-table")) {
     const count = Math.max(0, table.tHead.rows[0].cells.length - 1);
@@ -935,10 +946,12 @@ function karnamehTableStageGroups(table) {
     });
   }
   if (table.classList.contains("karnameh-legacy-table"))
-    return [
-      { key: "first-term", label: "نوبت اول", width: 1 },
-      { key: "second-term", label: "نوبت دوم", width: 1 },
-    ];
+    return table.querySelectorAll("thead .karnameh-stage-group").length === 1
+      ? [{ key: "first-term", label: "سال تحصیلی", width: 1 }]
+      : [
+          { key: "first-term", label: "نوبت اول", width: 1 },
+          { key: "second-term", label: "نوبت دوم", width: 1 },
+        ];
   return [];
 }
 function karnamehTableStageOptions(table) {

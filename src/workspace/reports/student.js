@@ -37,6 +37,7 @@ function validateFrozenReport(report) {
     isSafeRecordId,
     weightedKardanesh,
     gradePolicy: EduPolicy,
+    academicGrades: EduReportGrades,
   });
 }
 
@@ -54,12 +55,19 @@ function frozenLessonRows(lesson) {
       "</td></tr>"
     );
   const dual = lesson.mode === "kardanesh";
-  const stages = dual ? ["midterm", "final"] : ["final"];
+  const annual = lesson.assessments?.version === 2;
+  const stages = annual
+    ? [0, 1, 2, 3]
+    : dual
+      ? ["midterm", "final"]
+      : ["final"];
   return stages
     .map((stage) => {
-      const result = dual
-        ? lesson.assessments?.[stage] || (stage === "final" ? lesson : null)
-        : lesson;
+      const result = annual
+        ? lesson.assessments.stages[stage]
+        : dual
+          ? lesson.assessments?.[stage] || (stage === "final" ? lesson : null)
+          : lesson;
       const practical = result
         ? lesson.policy?.subjectType === "general"
           ? null
@@ -72,7 +80,13 @@ function frozenLessonRows(lesson) {
         "<tr><td>" +
         esc(lesson.name) +
         "</td><td>" +
-        (dual ? (stage === "midterm" ? "میان‌ترم" : "پایان‌ترم") : "—") +
+        (annual
+          ? "ارزشیابی " + (stage + 1).toLocaleString("fa-IR")
+          : dual
+            ? stage === "midterm"
+              ? "میان‌ترم"
+              : "پایان‌ترم"
+            : "—") +
         "</td><td>" +
         esc(practical ?? "—") +
         "</td><td>" +
@@ -107,12 +121,12 @@ async function showFrozenReport(id) {
     throw Error("اتصال بانک هنگام خواندن کارنامه تغییر کرده است.");
   if (!report) throw Error("کارنامه ثابت موجود نیست.");
   if (report.workspace !== origin)
-    throw Error("این کارنامه متعلق به ترم انتخاب‌شده نیست.");
+    throw Error("این کارنامه متعلق به سال تحصیلی انتخاب‌شده نیست.");
   validateFrozenReport(report);
   showModal(
     "کارنامه نهایی ثابت",
     '<div class="frozen-report"><header class="frozen-report-heading"><h2>' +
-      esc(report.year + " / " + report.term) +
+      esc(report.year + (report.term ? " / " + report.term : "")) +
       "</h2><p>نسخه ثابت ثبت‌شده در " +
       esc(new Date(report.at).toLocaleString("fa-IR")) +
       '</p><button data-workspace-action="print">چاپ / PDF</button></header>' +
@@ -232,11 +246,14 @@ function gradeReportStatus(result, label) {
 
 function assessmentOverviewCell(lesson, sid, parts = null, classId = "") {
   const general = lesson.gradingPolicy?.subjectType === "general";
-  const stages = parts
-    ? ["اول", "دوم"].flatMap((term) =>
-        ["midterm", "final"].map((stage) => ({ term, stage })),
-      )
-    : ["midterm", "final"].map((stage) => ({ term: "", stage }));
+  const annual = !!lesson.assessmentScores;
+  const stages = annual
+    ? EduAcademicYearModel.slots.map((stage) => ({ term: "", stage }))
+    : parts
+      ? ["اول", "دوم"].flatMap((term) =>
+          ["midterm", "final"].map((stage) => ({ term, stage })),
+        )
+      : ["midterm", "final"].map((stage) => ({ term: "", stage }));
   return (
     '<div class="report-assessment-stages' +
     (general ? " report-assessment-general" : "") +
@@ -245,20 +262,26 @@ function assessmentOverviewCell(lesson, sid, parts = null, classId = "") {
     "<span>نتیجه</span></div></div>" +
     stages
       .map(({ term, stage }) => {
-        const source = parts
-          ? parts
-              .find((part) => part.period.term === term)
-              ?.data.schools.flatMap((school) => school.classes)
-              .find((classroom) => classroom.id === classId)
-              ?.lessons.find((item) => item.id === lesson.id)
-          : lesson;
+        const source = annual
+          ? lesson
+          : parts
+            ? parts
+                .find((part) => part.period.term === term)
+                ?.data.schools.flatMap((school) => school.classes)
+                .find((classroom) => classroom.id === classId)
+                ?.lessons.find((item) => item.id === lesson.id)
+            : lesson;
         if (source && parts) assertCompatibleTermLessons(lesson, source);
         const result = source
           ? assessmentResult(source, sid, stage)
           : { practical: null, theory: null, final: null, complete: false };
         return (
           '<div class="report-lesson-stage"><span class="report-stage-title">' +
-          (stage === "midterm" ? "میان‌ترم" : "پایان‌ترم") +
+          (annual
+            ? "ارزشیابی " + stage.slice(-1)
+            : stage === "midterm"
+              ? "میان‌ترم"
+              : "پایان‌ترم") +
           (term ? " " + term : "") +
           '</span><div class="report-stage-values">' +
           (general
@@ -383,12 +406,15 @@ function modularOverviewCell(
       result,
     );
   }
-  const terms = parts ? ["اول", "دوم"] : [""];
+  const annual = parts?.[0]?.period.scope === "academic-year";
+  const terms = annual ? ["سالانه"] : parts ? ["اول", "دوم"] : [""];
   return (
     '<div class="report-modular-grades">' +
     terms
       .map((term) => {
-        const part = parts?.find((item) => item.period.term === term);
+        const part = annual
+          ? parts[0]
+          : parts?.find((item) => item.period.term === term);
         const data = parts ? part?.data : source;
         const classroom = data?.schools
           ?.flatMap((school) => school.classes)
@@ -398,12 +424,12 @@ function modularOverviewCell(
           : lesson;
         const title =
           '<section class="report-modular-term"><h4>' +
-          esc("نوبت " + (term || workspace.term)) +
+          esc(annual ? "سال تحصیلی" : "نوبت " + (term || workspace.term)) +
           "</h4>";
         if (!currentLesson)
           return (
             title +
-            '<p class="report-modular-empty" aria-label="درس در این نوبت موجود نیست">—</p></section>'
+            '<p class="report-modular-empty" aria-label="درس در این سال تحصیلی موجود نیست">—</p></section>'
           );
         assertCompatibleTermLessons(lesson, currentLesson);
         const result = calcV24(
@@ -806,7 +832,7 @@ async function renderAcademicKarnameh(out, filter) {
       (karnamehFilter.lessonId || "") === (filter.lessonId || "")) &&
     (classReport || karnamehFilter.studentId === filter.studentId);
   out.innerHTML =
-    '<div class="card" role="status">در حال خواندن نمرات نوبت اول و دوم…</div>';
+    '<div class="card" role="status">در حال خواندن نمرات سال تحصیلی…</div>';
   try {
     const snapshot = await prepareKarnamehSnapshot();
     if (!current()) return;
@@ -935,13 +961,19 @@ function termAssessmentReport(c, lesson, sid = "") {
     (general ? "نمره" : "میانگین وزنی") +
     '</th><th scope="col">وضعیت</th></tr></thead><tbody>';
   for (const st of students)
-    for (const stage of ["midterm", "final"]) {
+    for (const stage of lesson.assessmentScores
+      ? EduAcademicYearModel.slots
+      : ["midterm", "final"]) {
       const r = assessmentResult(lesson, st.id, stage);
       html +=
         "<tr><td>" +
         esc(st.name) +
         "</td><td>" +
-        (stage === "midterm" ? "میان‌ترم" : "پایان‌ترم") +
+        (lesson.assessmentScores
+          ? "ارزشیابی " + stage.slice(-1)
+          : stage === "midterm"
+            ? "میان‌ترم"
+            : "پایان‌ترم") +
         "</td>" +
         (general
           ? ""
@@ -977,9 +1009,9 @@ function detailedV24(c, sid) {
     "</h2><p>کلاس " +
     esc(c.name) +
     " | " +
-    esc(workspace.year + " / " + workspace.term) +
+    esc(workspace.year + (workspace.term ? " / " + workspace.term : "")) +
     " | " +
-    (workspace.closed ? "ترم بسته" : "گزارش در حال کار") +
+    (workspace.closed ? "سال تحصیلی بسته" : "گزارش در حال کار") +
     '</p></div><div class="karnameh-report-actions no-print"><button type="button" class="ghost" data-workspace-action="karnameh-student" data-class="' +
     esc(c.id) +
     '" data-key="">نمای کلی کلاس</button><button data-workspace-action="print">چاپ / PDF</button></div></header><div class="table-scroll"><table class="grade-report-table karnameh-individual"><thead><tr><th>درس</th><th>عملی / پایانی</th><th>تئوری / مستمر</th><th>نتیجه پایان‌ترم / درس</th><th>وضعیت</th><th>حضور و غیاب</th></tr></thead><tbody>' +

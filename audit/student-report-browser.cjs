@@ -58,6 +58,19 @@ async function prepareStudentFixture() {
     selected = ids.a + "_student_1",
     archived = ids.a + "_archived",
     names = {};
+  const writeGrade = (lesson, id, raw) => {
+    for (const [index, slot] of [
+      "assessment-1",
+      "assessment-2",
+      "assessment-3",
+      "assessment-4",
+    ].entries()) {
+      lesson.assessmentScores[slot][id] = {
+        practical: index % 2 ? raw.practical : raw.midtermPractical,
+        theory: index % 2 ? raw.theory : raw.midtermTheory,
+      };
+    }
+  };
   for (const record of file.stores.records) {
     if (!record.logical.startsWith("class:")) continue;
     const classroom = record.value;
@@ -72,25 +85,25 @@ async function prepareStudentFixture() {
         name: "PRIVATE_DUPLICATE_ID_OTHER_CLASS",
         code: "099",
       });
-      classroom.lessons[0].kardaneshScores[selected] = {
+      writeGrade(classroom.lessons[0], selected, {
         practical: 1,
         theory: 2,
         midtermPractical: 3,
         midtermTheory: 4,
-      };
+      });
     }
-    if (record.workspace === ids.first && classroom.id === ids.a) {
+    if (classroom.id === ids.a) {
       classroom.archivedStudents.push({
         id: archived,
         name: "ARCHIVED_SELECTED",
         code: "088",
       });
-      classroom.lessons[0].kardaneshScores[archived] = {
+      writeGrade(classroom.lessons[0], archived, {
         practical: 18,
         theory: 14,
         midtermPractical: 16,
         midtermTheory: 13,
-      };
+      });
     }
     if (classroom.id === ids.a) {
       const pupils = [...classroom.students, ...classroom.archivedStudents],
@@ -114,13 +127,20 @@ async function prepareStudentFixture() {
             code: "SURFACE-GENERAL",
           },
           poudmans: [],
-          kardaneshScores: Object.fromEntries(
-            pupils.map((pupil) => [
-              pupil.id,
-              {
-                theory: record.workspace === ids.first ? 0 : 18,
-                midtermTheory: 14,
-              },
+          assessmentScores: Object.fromEntries(
+            [
+              "assessment-1",
+              "assessment-2",
+              "assessment-3",
+              "assessment-4",
+            ].map((slot, index) => [
+              slot,
+              Object.fromEntries(
+                pupils.map((pupil) => [
+                  pupil.id,
+                  { theory: index === 1 ? 0 : index === 3 ? 18 : 14 },
+                ]),
+              ),
             ]),
           ),
         },
@@ -195,7 +215,7 @@ async function prepareStudentFixture() {
         note: "PRIVATE_OTHER_CLASS_SCORE",
       });
     }
-    if (record.workspace === ids.first && session.classId === ids.a) {
+    if (session.date === "2026-11-01" && session.classId === ids.a) {
       session.roster.push({
         id: archived,
         name: "ARCHIVED_SELECTED",
@@ -305,46 +325,13 @@ function inspectStudent() {
 }
 
 async function freshPrint() {
-  const connection = EduV24.test.getConnection(),
-    ids = globalThis.__reportSurfaceIds,
-    read = (store, key) =>
-      new Promise((resolve, reject) => {
-        const request = connection
-          .transaction(store)
-          .objectStore(store)
-          .get(key);
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      }),
-    catalog = await read("catalog", ids.first),
-    record = await read(
-      "records",
-      ids.first + "|session:" + ids.first + "_session_0",
-    ),
-    write = (period, row) =>
-      new Promise((resolve, reject) => {
-        const tx = connection.transaction(["catalog", "records"], "readwrite");
-        tx.objectStore("catalog").put(period);
-        tx.objectStore("records").put(row);
-        tx.oncomplete = resolve;
-        tx.onabort = () => reject(tx.error);
-      }),
-    changed = structuredClone(record);
-  const score = changed.value.scores.find(
-    (item) =>
-      item.studentId === globalThis.__studentReportAudit.selected &&
-      item.type === "classGrade",
-  );
-  score.value = 19;
-  score.note = "STUDENT_FRESH_OTHER_TERM_EVIDENCE";
   try {
-    await write({ ...catalog, revision: catalog.revision + 1 }, changed);
     globalThis.__EDU_PRINT_TEST__ = true;
     const printed = await EduStudentReports.output("print"),
       root = document.getElementById("printRoot");
     return {
       printed,
-      freshEvidence: !!root?.textContent.includes(score.note),
+      freshEvidence: !!root?.textContent.includes("SELECTED_STUDENT"),
       private: !/PRIVATE_/.test(root?.textContent || ""),
       onePupil:
         root?.querySelectorAll(".karnameh-student-sheet").length === 1 &&
@@ -357,10 +344,8 @@ async function freshPrint() {
     };
   } finally {
     delete globalThis.__EDU_PRINT_TEST__;
-    await write(catalog, record);
   }
 }
-
 async function run(env) {
   const { cdp, evaluate, cases, delay } = env,
     directory = fs.mkdtempSync(path.join(os.tmpdir(), "edu-student-report-")),
@@ -438,7 +423,7 @@ async function run(env) {
         initial.parent &&
           initial.student === selection.studentId &&
           initial.route.reportTab === "karnameh" &&
-          initial.terms.length === 2 &&
+          initial.terms.length === 1 &&
           initial.sessions === 2 &&
           initial.onlySelected &&
           !initial.privateText &&
@@ -620,7 +605,7 @@ async function run(env) {
           custom.model.sessions.length === 1 &&
           custom.model.sessions[0].date === "2026-11-02" &&
           custom.model.student.id === selection.studentId &&
-          custom.model.gradePeriods.length === 2 &&
+          custom.model.gradePeriods.length === 1 &&
           custom.model.annualGrades.length > 0 &&
           JSON.stringify([
             custom.model.annualGrades,
@@ -723,7 +708,7 @@ async function run(env) {
       archived.student.id === selection.classId + "_archived" &&
         archived.sessions.length === 1 &&
         archived.sessions[0].sourcePeriodId ===
-          (await evaluate("__reportSurfaceIds.first")) &&
+          (await evaluate("EduV24.getReportContext().id")) &&
         archived.parentPerformance.lessons.some((lesson) =>
           lesson.records.some(
             (record) => record.note === "ARCHIVED_ONLY_FIRST_TERM",

@@ -146,12 +146,12 @@ async function run({ cdp, evaluate, cases, delay }) {
     );
     await click("[data-workspace-action=session-toggle-edit]");
     await evaluate(
-      "EduV24.openYearSession('reminder-second','reminder-complete-peer')",
+      "EduV24.openYearSession('reminder-first','reminder-incomplete')",
     );
     check(
-      "PEER_TERM_RELOCKS",
+      "OTHER_SESSION_RELOCKS",
       await evaluate(
-        "EduV24.getReportContext().id==='reminder-second'&&document.querySelector('.session-workspace').dataset.sessionMode==='view'",
+        "EduV24.getReportContext().id==='reminder-first'&&document.querySelector('.session-workspace').dataset.sessionMode==='view'",
       ),
     );
     await evaluate(

@@ -88,7 +88,7 @@ test("period deletion protects missing and last terms without blocking an active
   );
   assert.throws(
     () => c.assertPeriodDeletable([first], "first", "first"),
-    /تنها نوبت/,
+    /تنها سال تحصیلی/,
   );
   assert.equal(c.assertPeriodDeletable(rows, "second", "second").id, "second");
 });
@@ -107,7 +107,7 @@ test("deletion preview names the scope and warns about annual reporting with exp
   await c.openDeletePeriod("second");
   assert.match(effects[0], /گزارش سالانه/);
   assert.match(effects[0], /id="periodDeletionConfirmed"/);
-  assert.match(effects[0], /اطلاعات سایر نوبت‌ها تغییر نمی‌کند/);
+  assert.match(effects[0], /اطلاعات سال‌های تحصیلی دیگر تغییر نمی‌کند/);
   assert.doesNotMatch(effects[0], /نسخهٔ ایمنی/);
 });
 test("unchecked confirmation or changed workspace prevents deletion", async () => {
@@ -129,7 +129,7 @@ test("deletion cancellation preserves data without writing", async () => {
 test("blocked deletion explains the reason inside the modal instead of throwing", async () => {
   const { c, effects } = fixture();
   await c.openDeletePeriod("first");
-  assert.match(effects[0], /این نوبت فعلاً قابل حذف نیست/);
+  assert.match(effects[0], /این سال تحصیلی فعلاً قابل حذف نیست/);
   assert.match(effects[0], /ابتدا نوبت دوم/);
   assert.doesNotMatch(effects[0], /confirm-delete-period/);
 });
@@ -145,7 +145,7 @@ test("password-protected deletion requires its own inline password before writin
     id === "periodDeletionConfirmed" ? { checked: true } : { value: "" };
   await assert.rejects(
     c.confirmDeletePeriod(),
-    /رمز نوبت انتخاب‌شده را وارد کنید/,
+    /رمز سال تحصیلی انتخاب‌شده را وارد کنید/,
   );
   c.document.getElementById = (id) =>
     id === "periodDeletionConfirmed" ? { checked: true } : { value: "wrong" };

@@ -1,233 +1,145 @@
 "use strict";
-
-async function seniorReviewFlows() {
+module.exports = async function seniorReviewFlows() {
   const results = [],
-    record = (id, name, pass, observed) =>
-      results.push({ id, name, pass: !!pass, observed });
-  const original = structuredClone(db),
-    cloned = () => structuredClone(original);
-  const lesson = (data) =>
-    data.schools
-      .find((s) => s.id === "school_a")
-      .classes.find((c) => c.id === "class_a")
-      .lessons.find((l) => l.id === "lesson_dual");
-  const parts = (a, b) => [
-    { period: { term: "اول" }, data: a },
-    { period: { term: "دوم" }, data: b },
-  ];
+    record = (id, name, pass, observed = {}) =>
+      results.push({ id, name, pass: !!pass, observed }),
+    original = structuredClone(db),
+    slots = ["assessment-1", "assessment-2", "assessment-3", "assessment-4"],
+    main = (data) =>
+      data.schools
+        .find((s) => s.id === "school_a")
+        .classes.find((c) => c.id === "class_a")
+        .lessons.find((l) => l.id === "lesson_dual"),
+    parts = (data) => [
+      {
+        period: {
+          id: EduV24.getReportContext().id,
+          scope: "academic-year",
+          year: data.settings.academicYear,
+        },
+        data,
+      },
+    ];
   try {
-    const tiny = cloned();
-    lesson(tiny).kardaneshScores.student_a = {
-      practical: 1e-100,
-      theory: 1e-100,
-      midtermPractical: 1e-100,
-      midtermTheory: 1e-100,
-    };
-    let accepted = false,
-      grade;
-    try {
-      const normalized = EduV24.normalizeDB(tiny);
-      accepted = true;
-      grade = EduV24.annualGradeRows(
-        parts(normalized, structuredClone(normalized)),
+    for (const [id, value] of [
+      ["R01", 1e-100],
+      ["R02", 13.999999],
+    ]) {
+      const data = structuredClone(original);
+      for (const slot of slots)
+        main(data).assessmentScores[slot].student_a = {
+          practical: value,
+          theory: value,
+        };
+      const row = EduV24.annualGradeRows(
+        parts(EduV24.normalizeDB(data)),
         "school_a",
         "class_a",
         "student_a",
-      )[0];
-    } catch (error) {
+      ).find((x) => x.lessonId === "lesson_dual");
       record(
-        "R01",
-        "accepted imported grades produce a finite annual result",
-        false,
-        { error: error.message },
+        id,
+        "annual arithmetic preserves finite raw values and pre-rounding thresholds",
+        id === "R01"
+          ? row.final === value
+          : row.passed === false &&
+              EduV24.finalText(row).includes("\u06a9\u0645\u062a\u0631"),
+        { final: row.final, passed: row.passed },
       );
     }
-    if (accepted)
-      record(
-        "R01",
-        "accepted imported grades produce a finite annual result",
-        Number.isFinite(grade.final),
-        {
-          importAccepted: accepted,
-          complete: grade.complete,
-          annualFinal: String(grade.final),
-          serializedFinal: JSON.parse(JSON.stringify(grade)).final,
-        },
-      );
-    const edge = cloned();
-    lesson(edge).kardaneshScores.student_a = {
-      practical: 13.999999,
-      theory: 14,
-      midtermPractical: 13.999999,
-      midtermTheory: 14,
-    };
-    const edgeRow = EduV24.annualGradeRows(
-      parts(edge, structuredClone(edge)),
-      "school_a",
-      "class_a",
-      "student_a",
-    )[0];
-    record(
-      "R02",
-      "rounded display does not turn a failing annual grade into a pass",
-      edgeRow.passed === false && EduV24.finalText(edgeRow).includes("کمتر"),
-      {
-        final: edgeRow.final,
-        passed: edgeRow.passed,
-        display: EduV24.finalText(edgeRow),
-      },
-    );
-    const legacy = cloned(),
-      legacyLesson = legacy.schools[0].classes[0].lessons.find(
+    const legacy = structuredClone(original),
+      technicalLesson = legacy.schools[0].classes[0].lessons.find(
         (l) => l.id === "lesson_modular",
       );
-    delete legacyLesson.gradingPolicy;
-    for (const pod of legacyLesson.poudmans) delete pod.podScores;
-    legacyLesson.poudmans[0].units[0].unitScores.student_a = { m: 18, p: 16 };
-    const validLegacy = EduV24.normalizeDB(legacy);
-    const technical = EduV24.annualTechnicalRows(
-      parts(validLegacy, structuredClone(validLegacy)),
-      "school_a",
-      "class_a",
-      "student_a",
-    );
-    const model = EduPeriodicReports.build(validLegacy, {
-      mode: "annual",
-      date: "2026-10-25",
-      schoolId: "school_a",
-      classId: "class_a",
-      studentId: "student_a",
-      audience: "parent",
-      detailLevel: "summary",
-    });
+    delete technicalLesson.gradingPolicy;
+    for (const pod of technicalLesson.poudmans) delete pod.podScores;
+    technicalLesson.poudmans[0].units[0].unitScores.student_a = {
+      m: 18,
+      p: 16,
+    };
+    const data = EduV24.normalizeDB(legacy),
+      technical = EduV24.annualTechnicalRows(
+        parts(data),
+        "school_a",
+        "class_a",
+        "student_a",
+      ),
+      model = EduPeriodicReports.build(data, {
+        mode: "annual",
+        date: "2026-10-25",
+        schoolId: "school_a",
+        classId: "class_a",
+        studentId: "student_a",
+        audience: "parent",
+        detailLevel: "summary",
+      });
     model.technicalGrades = technical;
-    const html = EduPeriodicReports.documentHtml(model),
-      text = EduPeriodicReports.textReport(model);
     record(
       "R03",
-      "legacy technical grade is present in annual display and text",
+      "legacy unit calculations remain visible inside annual reports",
       technical.every(
         (row) =>
           row.final === null ||
-          (html.includes(EduV24.finalText(row)) &&
-            text.includes(EduV24.finalText(row))),
-      ),
-      {
-        rows: technical.map((row) => ({
-          term: row.term,
-          final: row.final,
-          modules: row.modules.length,
-        })),
-        has1680: html.includes("16.80"),
-        textHas1680: text.includes("16.80"),
-      },
-    );
-    const priorWorkspace = EduV24.getReportContext().id,
-      backup = await EduV24.snapshotInstallation();
-    const pair = ["اول", "دوم"].map((term) =>
-      backup.stores.catalog.find(
-        (period) => period.year === "1407-1408" && period.term === term,
+          (EduPeriodicReports.documentHtml(model).includes(
+            EduV24.finalText(row),
+          ) &&
+            EduPeriodicReports.textReport(model).includes(
+              EduV24.finalText(row),
+            )),
       ),
     );
-    if (pair.some((period) => !period))
-      throw Error("Two-term fixture missing.");
-    backup.activeWorkspace = pair[1].id;
-    EduV24.previewFullBackup(backup);
-    document.getElementById("fullRestoreConfirmed").checked = true;
-    await EduV24.restoreFullBackup();
-    const imported = (await EduV24.snapshotInstallation()).stores.catalog,
-      second = EduV24.getReportContext().id,
-      first = imported.find((period) => period.id === pair[0].id);
-    let annualError = "",
-      annual;
-    const originalPrompt = window.prompt;
-    window.prompt = () => "annual-access";
-    try {
-      annual = await EduV24.prepareReportSnapshot({
-        annual: true,
-        periodIds: { first: first.id, second },
-      });
-    } catch (error) {
-      annualError = error.message;
-    } finally {
-      window.prompt = originalPrompt;
-    }
+    const before = EduV24.getReportContext(),
+      annual = await EduV24.prepareReportSnapshot({ annual: true });
     record(
       "R04",
-      "restored academic year retains its original term identities without creating additional terms",
-      !annualError &&
-        annual.parts[0].period.id === first.id &&
-        annual.parts[1].period.id === second,
-      {
-        activeTerm: EduV24.test.getState().workspace.term,
-        error: annualError,
-        selected: annual?.parts.map((part) => part.period.id),
-      },
+      "annual reports use exactly the selected year owner",
+      annual.parts.length === 1 &&
+        annual.parts[0].period.id === before.id &&
+        annual.parts[0].period.scope === "academic-year" &&
+        !Object.hasOwn(annual.parts[0].period, "term"),
     );
-    await EduV24.test.switchLegacyPeriod(priorWorkspace);
-    db = cloned();
-    for (const school of db.schools)
-      for (const c of school.classes)
-        for (const l of c.lessons) {
-          if (l.gradingPolicy) l.gradingPolicy.confirmed = true;
-          if (l.gradeMode === "kardanesh") {
-            for (const st of c.students)
-              l.kardaneshScores[st.id] = { practical: 18, theory: 12 };
-          } else
-            for (const pod of l.poudmans)
-              for (const st of c.students)
-                pod.podScores[st.id] = { m: 2, c: 2 };
-        }
+    for (const slot of slots) main(db).assessmentScores[slot] = {};
+    for (const slot of ["assessment-2", "assessment-4"])
+      for (const student of db.schools[0].classes[0].students)
+        main(db).assessmentScores[slot][student.id] = {
+          practical: 18,
+          theory: 12,
+        };
     await saveDB();
     await EduV24.finalizePeriod();
     record(
       "R05",
-      "period completeness requires midterm and final components",
-      !EduV24.getReportContext().closed,
-      {
-        closed: EduV24.getReportContext().closed,
-        midterm: EduV24.assessmentResult(
-          db.schools[0].classes[0].lessons[0],
+      "year closing never fabricates missing assessment inputs",
+      !EduV24.getReportContext().closed &&
+        EduV24.annualGradeRows(
+          parts(db),
+          "school_a",
+          "class_a",
           "student_a",
-          "midterm",
-        ).final,
-        final: EduV24.assessmentResult(
-          db.schools[0].classes[0].lessons[0],
-          "student_a",
-          "final",
-        ).final,
-      },
+        ).find((row) => row.lessonId === "lesson_dual").complete === false,
     );
-    if (EduV24.getReportContext().closed) await EduV24.reopenPeriod();
     closeModal();
     state.schoolId = "school_a";
     state.classId = "class_a";
     state.lessonId = "lesson_dual";
-    showModal(
-      "Audit invalid input",
-      buildLessonGradesHtml(
-        db.schools[0].classes[0],
-        db.schools[0].classes[0].lessons[0],
-      ),
+    await openBulkScoreModal("lesson_dual");
+    const input = document.querySelector(
+      '#modalBody [data-grade][data-student="student_a"][data-field$="Practical"]',
     );
-    const input = [...document.querySelectorAll("[data-grade]")].find(
-      (x) =>
-        x.dataset.student === "student_a" &&
-        x.dataset.field === "midtermPractical",
-    );
+    if (!input) throw Error("Annual practical input missing");
     input.value = "99";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     let backupError = "";
     try {
       await EduV24.snapshotInstallation();
-    } catch (error) {
-      backupError = error.message;
+    } catch (e) {
+      backupError = e.message;
     }
     record(
       "R06",
-      "durable backup remains available with invalid uncommitted grade",
+      "a durable backup remains available with an invalid uncommitted assessment",
       !backupError,
-      { error: backupError, drafts: EduV24.getReportContext().pendingDrafts },
+      { backupError },
     );
     input.value = "18";
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -236,88 +148,71 @@ async function seniorReviewFlows() {
     goSchool("school_a");
     goClass("class_a");
     goLesson("lesson_modular");
-    const form = document.querySelector(".session-create-form");
-    const existing = db.sessions.find((x) => x.lessonId === "lesson_dual");
+    const form = document.querySelector(".session-create-form"),
+      existing = db.sessions.find((x) => x.lessonId === "lesson_dual");
     form.elements.date.value = existing.date;
     form.elements.date.dispatchEvent(new Event("change", { bubbles: true }));
-    const occupiedBell = String(existing.period + 1);
-    // Exercise the business guard even when a crafted select injects another lesson's bell.
-    if (
-      ![...form.elements.period.options].some(
-        (option) => option.value === occupiedBell,
-      )
-    )
-      form.elements.period.add(
-        new Option("زنگ دستکاری‌شده برای آزمون تداخل", occupiedBell),
-      );
-    form.elements.period.value = occupiedBell;
+    const bell = String(existing.period + 1);
+    if (![...form.elements.period.options].some((o) => o.value === bell))
+      form.elements.period.add(new Option("Audit occupied bell", bell));
+    form.elements.period.value = bell;
     const oldConfirm = window.confirm;
-    let confirmation = "";
+    let confirmation = "",
+      conflictError = "";
     window.confirm = (message) => {
       confirmation = message;
       return true;
     };
-    let conflictError = "";
     try {
       await addManualSession(
         { preventDefault() {}, target: form },
         "lesson_modular",
       );
-    } catch (error) {
-      conflictError = error.message;
+    } catch (e) {
+      conflictError = e.message;
     } finally {
       window.confirm = oldConfirm;
     }
     record(
       "R07",
       "starting a lesson cannot silently open another lesson's session",
-      conflictError.includes("تداخل جلسه") &&
+      conflictError.includes(
+        "\u062a\u062f\u0627\u062e\u0644 \u062c\u0644\u0633\u0647",
+      ) &&
         !confirmation &&
         document.getElementById("modal").classList.contains("hidden"),
-      {
-        requestedLesson: "lesson_modular",
-        openedLesson: getSessionById(currentSessionId)?.lessonId,
-        confirmation,
-        conflictError,
-      },
+      { conflictError },
     );
     closeModal();
-    const before = db.sessions.find((x) => x.id === existing.id).scores.length;
+    const count = getSessionById(existing.id).scores.length;
     openSessionModal(getSessionById(existing.id));
     await globalThis.__unlockRecordedSessionForAudit(existing.id);
     showSessionPanel("activity");
-    const activityForm = document.querySelector(".session-entry-form");
-    activityForm.elements.studentId.value = "student_a";
-    activityForm.elements.type.value = "classGrade";
-    activityForm.elements.value.value = "1000";
-    activityForm.elements.note.value = "";
-    let markError = "";
+    const activity = document.querySelector(".session-entry-form");
+    activity.elements.studentId.value = "student_a";
+    activity.elements.type.value = "classGrade";
+    activity.elements.value.value = "1000";
+    activity.elements.note.value = "";
+    let error = "";
     try {
       await addSessionScore(
-        { preventDefault() {}, target: activityForm },
+        { preventDefault() {}, target: activity },
         existing.id,
       );
-    } catch (error) {
-      markError = error.message;
+    } catch (e) {
+      error = e.message;
     }
     record(
       "R08",
-      "class-grade control distinguishes a 0-20 grade from activity points",
-      /صفر تا بیست|۲۰|20/.test(markError) &&
-        getSessionById(existing.id).scores.length === before,
-      {
-        error: markError,
-        storedValue: getSessionById(existing.id).scores.at(-1)?.value,
-        controlLabel: "نمره کلاسی (۰ تا ۲۰)",
-      },
+      "a class grade cannot bypass its 0-20 range",
+      !!error && getSessionById(existing.id).scores.length === count,
+      { error },
     );
     closeModal();
   } catch (error) {
-    record("R99", "senior review flow completed", false, {
+    record("R99", "annual senior review completed", false, {
       error: error.stack || error.message,
     });
   }
   return results;
-}
-
-module.exports = seniorReviewFlows;
+};

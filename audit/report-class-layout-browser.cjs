@@ -21,8 +21,10 @@ async function prepareClassScopes() {
       classroom.students[0].name = "SAME_PUPIL_NAME";
       classroom.students[0].code = "CODE_B";
       for (const lesson of classroom.lessons) {
-        lesson.kardaneshScores[sharedId] = lesson.kardaneshScores[oldId];
-        delete lesson.kardaneshScores[oldId];
+        for (const bank of Object.values(lesson.assessmentScores)) {
+          bank[sharedId] = bank[oldId];
+          delete bank[oldId];
+        }
       }
       for (const sessionRecord of file.stores.records) {
         const session = sessionRecord.value;
@@ -60,14 +62,19 @@ async function prepareClassScopes() {
       ];
       gradeOnly.lessons[0].id = "grade_only_lesson";
       gradeOnly.lessons[0].name = "GRADE_ONLY_LESSON";
-      gradeOnly.lessons[0].kardaneshScores = {
-        grade_only_pupil: {
-          practical: 19,
-          theory: 18,
-          midtermPractical: 17,
-          midtermTheory: 16,
-        },
-      };
+      gradeOnly.lessons[0].assessmentScores = Object.fromEntries(
+        ["assessment-1", "assessment-2", "assessment-3", "assessment-4"].map(
+          (slot, index) => [
+            slot,
+            {
+              grade_only_pupil: {
+                practical: index % 2 ? 19 : 17,
+                theory: index % 2 ? 18 : 16,
+              },
+            },
+          ],
+        ),
+      );
       file.stores.records.push({
         key: record.workspace + "|class:" + ids.gradeOnly,
         workspace: record.workspace,

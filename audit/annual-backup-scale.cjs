@@ -105,8 +105,8 @@ async function prepareScale(build) {
     source = await EduV24.snapshotInstallation(),
     snapshotMs = performance.now() - snapshotStart,
     parts = EduV24.validateFullBackup(source),
-    first = parts.find((part) => part.period.termKind === "first"),
-    second = parts.find((part) => part.period.termKind === "second"),
+    first = parts[0],
+    second = parts[0],
     classes = second.data.schools.flatMap((school) => school.classes),
     known = classes.flatMap((classroom) => [
       ...classroom.students,
@@ -186,8 +186,12 @@ async function prepareScale(build) {
     sharedDefinitions: same(shared(first.data), shared(second.data)),
     uniqueSlots: new Set(slotIds).size === slotIds.length,
     independentTermGrades: !same(
-      first.data.schools[0].classes[0].lessons[0].kardaneshScores,
-      second.data.schools[0].classes[0].lessons[0].kardaneshScores,
+      first.data.schools[0].classes[0].lessons[0].assessmentScores[
+        "assessment-1"
+      ],
+      second.data.schools[0].classes[0].lessons[0].assessmentScores[
+        "assessment-3"
+      ],
     ),
     longDraft: draftValues.includes("9".repeat(101)),
     zeroDraft: draftValues.includes("0"),
@@ -250,8 +254,9 @@ async function inspectScale(expectedHash) {
     active = parts.find((part) => part.period.id === value.activeWorkspace),
     sid = active.data.schools[0].classes[0].students[0].id,
     storedPractical =
-      active.data.schools[0].classes[0].lessons[0].kardaneshScores[sid]
-        .practical;
+      active.data.schools[0].classes[0].lessons[0].assessmentScores[
+        "assessment-2"
+      ][sid].practical;
   return {
     equal: actualHash === expectedHash,
     actualHash,
@@ -348,8 +353,8 @@ async function run({ cdp, evaluate, cases, delay }) {
     metrics.setup = setup;
     check(
       "FIXTURE",
-      "One shared academic year has two terms, 100 known students and 512 non-colliding sessions",
-      setup.counts.terms === 2 &&
+      "One academic-year workspace retains four assessments, 100 known students and 512 non-colliding sessions",
+      setup.counts.terms === 1 &&
         setup.counts.schools === 2 &&
         setup.counts.classes === 4 &&
         setup.counts.knownStudents === 100 &&
@@ -357,7 +362,7 @@ async function run({ cdp, evaluate, cases, delay }) {
         setup.counts.lessons === 8 &&
         setup.counts.modules === 20 &&
         setup.counts.units === 40 &&
-        setup.counts.perTermSessions.every((count) => count === 256) &&
+        setup.counts.perTermSessions.every((count) => count === 512) &&
         setup.counts.personSessions === 12800 &&
         setup.counts.sessions === 512 &&
         setup.uniqueSlots &&
@@ -370,7 +375,7 @@ async function run({ cdp, evaluate, cases, delay }) {
       "HISTORY",
       "Source includes frozen report, ordinary backups, real undo, conflicting long and zero drafts",
       setup.counts.frozenReports === 1 &&
-        setup.counts.ordinaryBackups === 2 &&
+        setup.counts.ordinaryBackups === 3 &&
         setup.currentUndo &&
         setup.counts.pendingDrafts === 3 &&
         setup.longDraft &&
@@ -423,7 +428,8 @@ async function run({ cdp, evaluate, cases, delay }) {
       "DISK_FILE",
       "An actual offline JSON download contains the complete source, without semantic loss",
       bytes.length > 0 &&
-        decoded.version === 2 &&
+        decoded.version === 3 &&
+        decoded.schemaVersion === 27 &&
         fileHash === setup.expectedHash,
       { bytes: bytes.length, filePath, hash: fileHash },
     );
@@ -518,10 +524,9 @@ async function run({ cdp, evaluate, cases, delay }) {
     );
     check(
       "REPEATED_RESTORE",
-      "Restoring the same actual file twice produces the same domain data and exactly the same two term IDs",
+      "Restoring the same actual file twice produces the same domain data and exactly the same academic-year ID",
       repeated.equal &&
-        repeated.ids.length === 2 &&
-        repeated.ids.includes("scale-first") &&
+        repeated.ids.length === 1 &&
         repeated.ids.includes("scale-second"),
       repeated,
     );

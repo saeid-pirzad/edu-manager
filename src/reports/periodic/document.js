@@ -344,7 +344,7 @@ function periodicReportBodyHtml(
       (m.annualGrades?.length || m.technicalGrades?.length)
     )
       h +=
-        '<p class="periodic-method">جلسات: ترم و بازهٔ انتخابی · کارنامه: کل سال تحصیلی</p>';
+        '<p class="periodic-method">جلسات: بازهٔ انتخابی از سال تحصیلی · کارنامه: کل سال تحصیلی</p>';
   }
   h += sessionDisclosureHtml(m, m.sessions);
   h += periodicKarnamehSectionHtml(gradeHtml);
@@ -415,7 +415,7 @@ function periodicReportBodyHtml(
   }
   if (!gradeHtml && m.annualGrades?.length) {
     h +=
-      '<section class="annual-grades"><h3>نمرات چهار مرحله سال</h3><p>هر مرحله طبق تنظیمات همان نوبت محاسبه می‌شود؛ نهایی سالانه میانگین برابر چهار مرحله است. نمره ثبت‌نشده، صفر نیست.</p><div class="assessment-students">';
+      '<section class="annual-grades"><h3>نمرات چهار مرحله سال</h3><p>هر مرحله طبق تنظیمات همان درس محاسبه می‌شود؛ نهایی سالانه میانگین برابر چهار مرحله است. نمره ثبت‌نشده، صفر نیست.</p><div class="assessment-students">';
     for (const grade of m.annualGrades) {
       h +=
         '<article class="assessment-student"><h4>' +
@@ -426,8 +426,10 @@ function periodicReportBodyHtml(
       for (const item of grade.components)
         h +=
           "<span>" +
-          (item.stage === "midterm" ? "میان‌ترم " : "پایان‌ترم ") +
-          esc(item.term) +
+          (item.assessmentId
+            ? "ارزشیابی " + item.assessmentId.slice(-1)
+            : (item.stage === "midterm" ? "میان‌ترم " : "پایان‌ترم ") +
+              esc(item.term)) +
           ": <strong>" +
           esc(root.EduV24.finalText(item)) +
           "</strong><br>" +

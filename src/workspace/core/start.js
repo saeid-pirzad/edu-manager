@@ -41,6 +41,7 @@ const courseUI = EduCourseUI({
   knownStudents,
   courseHistory: academicCourseHistory,
   calc: calcV24,
+  assessmentTable: annualAssessmentTable,
   gradeCell,
   finalText,
   status: policyStatus,

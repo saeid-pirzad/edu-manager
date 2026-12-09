@@ -84,7 +84,7 @@ function syncControlLocks() {
     if (note) {
       note.hidden = !readonly || !!existing;
       note.textContent = workspace?.closed
-        ? "ترم بسته است؛ این فرم فقط خواندنی است. گزارش و پشتیبان همچنان در دسترس‌اند."
+        ? "سال تحصیلی بسته است؛ این فرم فقط خواندنی است. گزارش و پشتیبان همچنان در دسترس‌اند."
         : "ویرایش فعلاً متوقف است؛ پیام وضعیت ذخیره‌سازی را بررسی کنید.";
     }
   }
@@ -110,7 +110,7 @@ function syncControlLocks() {
   if (modalNote) {
     modalNote.hidden = !modalReadonly || !modalWrite;
     modalNote.textContent = workspace?.closed
-      ? "ترم بسته است؛ این تنظیمات فقط نمایش داده می‌شوند."
+      ? "سال تحصیلی بسته است؛ این تنظیمات فقط نمایش داده می‌شوند."
       : "ویرایش فعلاً متوقف است؛ پیام وضعیت ذخیره‌سازی را بررسی کنید.";
   }
   syncSessionEditNotice();
@@ -220,7 +220,7 @@ function workspaceToolsHtml() {
       "undo",
       "برگرداندن آخرین تغییر",
       "",
-      "اصلاح آخرین تغییر ثبت‌شده در ترم فعلی",
+      "اصلاح آخرین تغییر ثبت‌شده در سال تحصیلی فعلی",
     ) +
     '<button type="button" class="ghost workspace-tool-button" data-header-action="settings"><span class="workspace-tool-icon" aria-hidden="true">' +
     EduIcons.html("settings") +
@@ -268,7 +268,7 @@ function renderV24() {
   panel.className = "workspace-bar workspace-bar-compact no-print";
   panel.innerHTML =
     (workspace.closed
-      ? '<span class="workspace-closed-note">ترم بسته است؛ فقط مشاهده</span>'
+      ? '<span class="workspace-closed-note">سال تحصیلی بسته است؛ فقط مشاهده</span>'
       : "") +
     '<span id="saveStatus" role="status" aria-live="polite"></span>' +
     workspaceToolsHtml() +

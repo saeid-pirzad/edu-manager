@@ -27,9 +27,15 @@ globalThis.EduKarnamehExcel = function ({
       throw Error("برای دریافت اکسل، سال تحصیلی، مدرسه و کلاس را انتخاب کنید.");
     const scoped = parts.filter(
       (part) =>
-        part.period?.year === year && ["اول", "دوم"].includes(part.period.term),
+        part.period?.year === year &&
+        (part.period.scope === "academic-year" ||
+          ["اول", "دوم"].includes(part.period.term)),
     );
-    if (new Set(scoped.map((part) => part.period.term)).size !== scoped.length)
+    const annual = scoped.some((part) => part.period.scope === "academic-year");
+    if (
+      (annual && scoped.length !== 1) ||
+      new Set(scoped.map((part) => part.period.term)).size !== scoped.length
+    )
       throw Error(
         "اطلاعات نوبت‌های سال تکراری است؛ کارنامه را دوباره باز کنید.",
       );
@@ -135,16 +141,20 @@ globalThis.EduKarnamehExcel = function ({
         ["محدوده", scope],
         ["تعداد هنرجویان انتخاب‌شده", students.length],
         [
-          "نوبت اول",
-          scoped.some((part) => part.period.term === "اول")
-            ? "موجود"
-            : "موجود نیست؛ نمرات این نوبت خالی‌اند",
+          annual ? "محدودهٔ زمانی" : "نوبت اول",
+          annual
+            ? "تمام سال تحصیلی"
+            : scoped.some((part) => part.period.term === "اول")
+              ? "موجود"
+              : "موجود نیست؛ نمرات این نوبت خالی‌اند",
         ],
         [
-          "نوبت دوم",
-          scoped.some((part) => part.period.term === "دوم")
-            ? "موجود"
-            : "موجود نیست؛ نمرات این نوبت خالی‌اند",
+          annual ? "ارزشیابی‌ها" : "نوبت دوم",
+          annual
+            ? "چهار مرحلهٔ مستقل در یک سال"
+            : scoped.some((part) => part.period.term === "دوم")
+              ? "موجود"
+              : "موجود نیست؛ نمرات این نوبت خالی‌اند",
         ],
         ["دبیر", teachers.join("، ") || "ثبت‌نشده"],
         ["زمان تهیه (شمسی)", preparedAt],
@@ -182,12 +192,9 @@ globalThis.EduKarnamehExcel = function ({
     sheets[0].filter = false;
     const headers = ["کد هنرجو", "هنرجو", "وضعیت عضویت", "درس", "دبیر"],
       widths = [17, 27, 17, 35, 24],
-      stages = [
-        { term: "اول", stage: "midterm", label: "میان‌ترم اول" },
-        { term: "اول", stage: "final", label: "پایان‌ترم اول" },
-        { term: "دوم", stage: "midterm", label: "میان‌ترم دوم" },
-        { term: "دوم", stage: "final", label: "پایان‌ترم دوم" },
-      ],
+      stages = EduReportGrades.stages(
+        scoped.some((part) => part.period.scope === "academic-year"),
+      ),
       academic = new Map(
         annualGradeRows(scoped, schoolId, classroom.id, studentId).map(
           (row) => [JSON.stringify([row.studentId, row.lessonId]), row],
@@ -226,9 +233,10 @@ globalThis.EduKarnamehExcel = function ({
           const row = academic.get(JSON.stringify([student.id, lesson.id])),
             isGeneral = lesson.gradingPolicy?.subjectType === "general",
             components = stages.flatMap((stage) => {
-              const value = row?.components.find(
-                (item) =>
-                  item.term === stage.term && item.stage === stage.stage,
+              const value = row?.components.find((item) =>
+                item.assessmentId
+                  ? item.assessmentId === stage.assessmentId
+                  : item.term === stage.term && item.stage === stage.stage,
               );
               return isGeneral
                 ? [finite(value?.theory)]
@@ -285,8 +293,14 @@ globalThis.EduKarnamehExcel = function ({
               status(value),
             ]);
           }
-          for (const term of grade.unitBased ? [] : ["اول", "دوم"]) {
-            const part = scoped.find((item) => item.period.term === term),
+          for (const term of grade.unitBased
+            ? []
+            : annual
+              ? ["سالانه"]
+              : ["اول", "دوم"]) {
+            const part = annual
+                ? scoped[0]
+                : scoped.find((item) => item.period.term === term),
               course =
                 part &&
                 locate(part)
@@ -302,7 +316,7 @@ globalThis.EduKarnamehExcel = function ({
               }
           }
         } else {
-          for (const term of ["اول", "دوم"]) {
+          for (const term of annual ? ["سالانه"] : ["اول", "دوم"]) {
             const row = legacyIndex.get(
               JSON.stringify([student.id, lesson.id, term]),
             );

@@ -48,6 +48,96 @@ function fixture() {
   return { c, ports };
 }
 
+test("annual assessment banks match legacy four-stage results without requiring semester workspaces", () => {
+  const { c, ports } = fixture(),
+    service = c.EduGradingResults(ports);
+  for (const general of [false, true]) {
+    const policy = c.EduPolicy.defaults("dual", "1405-1406");
+    if (general) policy.subjectType = "general";
+    const course = {
+      id: "lesson",
+      name: "درس",
+      gradeMode: "kardanesh",
+      gradingPolicy: policy,
+      assessmentScores: {
+        "assessment-1": { student: { practical: 0, theory: 18 } },
+        "assessment-2": { student: { practical: 12, theory: 19 } },
+        "assessment-3": { student: { practical: 20, theory: 11 } },
+        "assessment-4": { student: { practical: 16, theory: 15 } },
+      },
+    };
+    const annualClass = {
+        id: "class",
+        name: "کلاس",
+        students: [{ id: "student", name: "هنرجو" }],
+        lessons: [course],
+      },
+      data = { schools: [{ id: "school", classes: [annualClass] }] },
+      parts = ["اول", "دوم"].map((term, index) => {
+        const mid =
+            course.assessmentScores["assessment-" + (index * 2 + 1)].student,
+          final =
+            course.assessmentScores["assessment-" + (index * 2 + 2)].student,
+          legacy = {
+            ...course,
+            kardaneshScores: {
+              student: {
+                midtermPractical: mid.practical,
+                midtermTheory: mid.theory,
+                practical: final.practical,
+                theory: final.theory,
+              },
+            },
+          };
+        delete legacy.assessmentScores;
+        return {
+          period: { id: "part-" + index, term },
+          data: {
+            schools: [
+              {
+                id: "school",
+                classes: [{ ...annualClass, lessons: [legacy] }],
+              },
+            ],
+          },
+        };
+      }),
+      expected = service.annualGradeRows(parts, "school", "class")[0],
+      actual = service.annualGradeRows(
+        [{ period: { scope: "academic-year" }, data }],
+        "school",
+        "class",
+      )[0];
+    for (const field of ["final", "passed", "complete", "threshold"])
+      assert.equal(actual[field], expected[field], general + " / " + field);
+    assert.deepEqual(
+      Array.from(actual.components, (item) => item.assessmentId),
+      ["assessment-1", "assessment-2", "assessment-3", "assessment-4"],
+    );
+    assert.equal(
+      actual.components.some((item) => Object.hasOwn(item, "term")),
+      false,
+    );
+    assert.equal(
+      service.calcV24(annualClass, course, "student", data).final,
+      expected.final,
+    );
+    assert.equal(
+      service.academicYearGradeRows(data, "school", "other").length,
+      0,
+    );
+    assert.equal(
+      service.academicYearGradeRows(data, "school", "class", "other").length,
+      0,
+    );
+    delete course.assessmentScores["assessment-4"].student;
+    const incomplete = service.academicYearAssessmentResult(course, "student");
+    assert.equal(incomplete.complete, false);
+    assert.equal(incomplete.final, null);
+    assert.equal(incomplete.passed, null);
+  }
+});
+
 test("grading factories isolate live data and collaborators while preserving explicit source priority", () => {
   const { c, ports } = fixture();
   let dataA = { value: 1 };

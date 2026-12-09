@@ -10,8 +10,14 @@ async function seedTeachingFixture() {
       (record) =>
         record.workspace === ids.second &&
         record.logical.startsWith("session:") &&
-        record.value.classId === ids.a,
+        record.value.classId === ids.a &&
+        record.value.id.startsWith(ids.second + "_session_"),
     );
+  fixture.stores.records = fixture.stores.records.filter(
+    (record) =>
+      !record.logical.startsWith("session:") ||
+      !record.value.id.startsWith(ids.first + "_session_"),
+  );
   ids.session = row.value.id;
   ids.history = row.value.id + "_teaching_history";
   for (const record of fixture.stores.records) {
@@ -522,7 +528,7 @@ async function run(env) {
     await wait("!!document.querySelector('.teaching-report-controls')");
     await generateReport();
     const defaultReport = await evaluate(
-      "(()=>{const report=document.querySelector('#teachingReportOutput .teaching-report');return {allLessons:report.textContent.includes('PRIVATE_OTHER_LESSON')&&report.textContent.includes('HISTORY_LESSON_TOPIC'),currentTerm:report.textContent.includes('ترم دوم')&&!report.textContent.includes('PRIVATE_OTHER_TERM'),currentYear:!report.textContent.includes('PRIVATE_OTHER_YEAR'),noScores:!report.textContent.includes('PRIVATE_GRADE_NOTE'),explicitScope:document.querySelectorAll('.teaching-report-table tbody tr').length===3};})()",
+      "(()=>{const report=document.querySelector('#teachingReportOutput .teaching-report');return {allLessons:report.textContent.includes('PRIVATE_OTHER_LESSON')&&report.textContent.includes('HISTORY_LESSON_TOPIC'),currentYearScope:report.textContent.includes('1405-1406')&&!report.textContent.includes('PRIVATE_OTHER_TERM'),currentYear:!report.textContent.includes('PRIVATE_OTHER_YEAR'),noScores:!report.textContent.includes('PRIVATE_GRADE_NOTE'),explicitScope:document.querySelectorAll('.teaching-report-table tbody tr').length===3};})()",
     );
     check(
       "REPORT_DEFAULT_ALL_LESSONS_SELECTED_TERM_ONLY",
@@ -609,7 +615,7 @@ async function run(env) {
         JSON.stringify(title) +
         "),selectedNote:report.textContent.includes(" +
         JSON.stringify(note) +
-        "),history:report.textContent.includes('HISTORY_LESSON_TOPIC')&&report.textContent.includes('HISTORY_LESSON_NOTE'),scoped:!report.textContent.includes('PRIVATE_'),escaped:!report.querySelector('img,script')&&!globalThis.__teachingXss,teacherShown:!!report.querySelector('p.teaching-report-teacher bdi'),noStudentData:db.schools.flatMap(school=>school.classes.flatMap(classroom=>classroom.students)).every(student=>!report.textContent.includes(student.name)),currentTerm:report.textContent.includes('ترم دوم')};})()",
+        "),history:report.textContent.includes('HISTORY_LESSON_TOPIC')&&report.textContent.includes('HISTORY_LESSON_NOTE'),scoped:!report.textContent.includes('PRIVATE_'),escaped:!report.querySelector('img,script')&&!globalThis.__teachingXss,teacherShown:!!report.querySelector('p.teaching-report-teacher bdi'),noStudentData:db.schools.flatMap(school=>school.classes.flatMap(classroom=>classroom.students)).every(student=>!report.textContent.includes(student.name)),currentYearScope:report.textContent.includes('1405-1406')};})()",
     );
     check(
       "REPORT_SCOPE_PRIVACY_ESCAPING",

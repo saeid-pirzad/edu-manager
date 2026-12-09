@@ -49,7 +49,7 @@ test("gate cannot retarget a different workspace or class while awaiting drafts"
     vm.runInContext(source, context);
     await assert.rejects(
       context.gate("lesson", "pod", "student", "yes"),
-      /ترم یا کلاس/,
+      /سال تحصیلی یا کلاس/,
     );
     assert.equal(lookedUp, false);
   }
@@ -81,7 +81,7 @@ test("gate rejects a replaced installation, connection or data before changing a
     vm.runInContext(source, context);
     await assert.rejects(
       context.gate("lesson", "pod", "student", "yes"),
-      /ترم یا کلاس/,
+      /سال تحصیلی یا کلاس/,
     );
     assert.equal(lookedUp, false, changed);
   }
@@ -130,7 +130,7 @@ test("a completed gate save cannot reopen a modal after leaving its table", asyn
   vm.runInContext(source, context);
   await assert.rejects(
     context.gate("lesson", "pod", "student", "yes"),
-    /ترم یا کلاس/,
+    /سال تحصیلی یا کلاس/,
   );
   assert.equal(saved, true);
   assert.equal(scores.student.gate, true);

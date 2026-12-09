@@ -1,120 +1,150 @@
 "use strict";
-
-async function postFixFlows() {
+module.exports = async function postFixFlows() {
   const cases = [],
     record = (id, name, pass, observed = {}) =>
-      cases.push({ id, name, pass: !!pass, observed });
-  const readAll = (store) =>
-    new Promise((resolve, reject) => {
-      const q = EduV24.test
-        .getConnection()
-        .transaction(store)
-        .objectStore(store)
-        .getAll();
-      q.onsuccess = () => resolve(q.result);
-      q.onerror = () => reject(q.error);
-    });
-  const put = async (store, value) =>
-    new Promise((resolve, reject) => {
-      const tx = EduV24.test.getConnection().transaction(store, "readwrite");
-      tx.objectStore(store).put(value);
-      tx.oncomplete = resolve;
-      tx.onabort = () => reject(tx.error);
-    });
+      cases.push({ id, name, pass: !!pass, observed }),
+    slots = ["assessment-1", "assessment-2", "assessment-3", "assessment-4"],
+    main = () =>
+      db.schools
+        .find((s) => s.id === "school_a")
+        .classes.find((c) => c.id === "class_a")
+        .lessons.find((l) => l.id === "lesson_dual"),
+    readAll = (store) =>
+      new Promise((resolve, reject) => {
+        const request = EduV24.test
+          .getConnection()
+          .transaction(store)
+          .objectStore(store)
+          .getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      }),
+    put = (store, value) =>
+      new Promise((resolve, reject) => {
+        const tx = EduV24.test.getConnection().transaction(store, "readwrite");
+        tx.objectStore(store).put(value);
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+      });
   try {
     closeModal();
-    const tiny = structuredClone(db),
-      tinyLesson = tiny.schools[0].classes[0].lessons[0];
-    for (const value of [1e-100, Number.MIN_VALUE]) {
-      tinyLesson.kardaneshScores.student_a = {
-        practical: value,
-        theory: value,
-        midtermPractical: value,
-        midtermTheory: value,
-      };
-      const normalized = EduV24.normalizeDB(tiny),
-        rows = EduV24.annualGradeRows(
+    for (const [index, value] of [1e-100, Number.MIN_VALUE].entries()) {
+      const data = structuredClone(db),
+        lesson = data.schools[0].classes[0].lessons[0];
+      for (const slot of slots)
+        lesson.assessmentScores[slot].student_a = {
+          practical: value,
+          theory: value,
+        };
+      const normalized = EduV24.normalizeDB(data),
+        row = EduV24.annualGradeRows(
           [
-            { period: { term: "اول" }, data: normalized },
-            { period: { term: "دوم" }, data: structuredClone(normalized) },
+            {
+              period: {
+                scope: "academic-year",
+                year: data.settings.academicYear,
+              },
+              data: normalized,
+            },
           ],
           "school_a",
           "class_a",
           "student_a",
-        );
+        )[0];
       record(
-        value === Number.MIN_VALUE ? "P02" : "P01",
-        "tiny imported grade retains its finite annual value",
-        rows[0].final === value &&
-          JSON.parse(JSON.stringify(rows[0])).final === value,
-        { value, annual: rows[0].final },
+        "P0" + (index + 1),
+        "tiny imported inputs retain their finite annual result",
+        row.final === value && JSON.parse(JSON.stringify(row)).final === value,
+        { value, final: row.final },
       );
     }
-    const session = db.sessions.find((s) => s.lessonId === "lesson_dual");
+    const session = db.sessions.find((s) => s.lessonId === "lesson_dual"),
+      officialBefore = JSON.stringify(
+        EduV24.annualGradeRows(
+          [
+            {
+              period: {
+                scope: "academic-year",
+                year: db.settings.academicYear,
+              },
+              data: db,
+            },
+          ],
+          "school_a",
+          "class_a",
+          "student_a",
+        ).find((row) => row.lessonId === "lesson_dual"),
+      );
     openSessionModal(session);
     await globalThis.__unlockRecordedSessionForAudit(session.id);
     showSessionPanel("activity");
-    for (const value of ["0", "20"]) {
+    for (const value of ["0", "20", "1000"]) {
       const form = document.querySelector(".session-entry-form");
       form.elements.studentId.value = "student_a";
-      form.elements.type.value = "classGrade";
+      form.elements.type.value = value === "1000" ? "activity" : "classGrade";
       form.elements.value.value = value;
-      form.elements.note.value = "class grade boundary";
+      form.elements.note.value = "annual audit boundary";
       await addSessionScore({ preventDefault() {}, target: form }, session.id);
       record(
-        value === "0" ? "P03" : "P04",
-        "class-grade endpoint persists without changing official grade",
+        value === "1000" ? "P05" : value === "0" ? "P03" : "P04",
+        "session evidence remains distinct from official assessments",
         getSessionById(session.id).scores.some(
-          (score) =>
-            score.type === "classGrade" && score.value === Number(value),
+          (s) =>
+            s.value === Number(value) &&
+            s.type === (value === "1000" ? "activity" : "classGrade"),
         ) &&
-          EduV24.assessmentResult(
-            db.schools[0].classes[0].lessons[0],
-            "student_a",
-            "final",
-          ).final === 16.2,
+          JSON.stringify(
+            EduV24.annualGradeRows(
+              [
+                {
+                  period: {
+                    scope: "academic-year",
+                    year: db.settings.academicYear,
+                  },
+                  data: db,
+                },
+              ],
+              "school_a",
+              "class_a",
+              "student_a",
+            ).find((row) => row.lessonId === "lesson_dual"),
+          ) === officialBefore,
       );
     }
-    const form = document.querySelector(".session-entry-form");
-    form.elements.studentId.value = "student_a";
-    form.elements.type.value = "activity";
-    form.elements.value.value = "1000";
-    form.elements.note.value = "legacy-compatible points";
-    await addSessionScore({ preventDefault() {}, target: form }, session.id);
-    record(
-      "P05",
-      "activity points remain distinct and keep their previous range",
-      getSessionById(session.id).scores.some(
-        (score) => score.type === "activity" && score.value === 1000,
-      ),
-    );
     const corrupt = structuredClone(db);
-    corrupt.sessions[0].scores.push({
-      studentId: "student_a",
-      type: "classGrade",
-      value: 1000,
-      note: "",
-    });
+    corrupt.sessions
+      .find((s) => s.id === session.id)
+      .scores.push({
+        studentId: "student_a",
+        type: "classGrade",
+        value: 1000,
+        note: "",
+      });
     let rejected = false;
     try {
       EduV24.normalizeDB(corrupt);
     } catch {
       rejected = true;
     }
-    record("P06", "import cannot bypass the class-grade limit", rejected);
+    record("P06", "JSON import cannot bypass the class-grade range", rejected);
     const legacy = structuredClone(db);
     legacy.schemaVersion = 25;
+    legacy.settings.academicTerm = "\u0627\u0648\u0644";
+    for (const school of legacy.schools)
+      for (const classroom of school.classes)
+        for (const lesson of classroom.lessons) {
+          delete lesson.assessmentScores;
+          lesson.kardaneshScores = {};
+        }
     for (const row of legacy.sessions)
-      row.scores = row.scores.filter((score) => score.type !== "classGrade");
+      row.scores = row.scores.filter((s) => s.type !== "classGrade");
     const migrated = EduV24.normalizeDB(legacy);
     record(
       "P07",
-      "schema 25 keeps activity semantics during migration to 26",
+      "legacy activity semantics remain readable before annual conversion",
       migrated.schemaVersion === 26 &&
-        migrated.sessions.some((row) =>
-          row.scores.some(
-            (score) => score.type === "activity" && score.value === 1000,
-          ),
+        migrated.sessions.some((s) =>
+          s.scores.some((x) => x.type === "activity" && x.value === 1000),
         ),
     );
     const daily = EduPeriodicReports.build(db, {
@@ -128,301 +158,276 @@ async function postFixFlows() {
     });
     record(
       "P08",
-      "periodic and copied session reports label class grades",
-      daily.sessions.some((row) =>
-        row.marks.some(
-          (mark) => mark.type === "classGrade" && mark.label === "نمره کلاسی",
-        ),
+      "reports distinguish class grades from activity points",
+      daily.sessions.some((s) =>
+        s.marks.some((m) => m.type === "classGrade"),
       ) &&
         generateSessionReportText(
           getSessionById(session.id),
           db.schools[0].classes[0],
-          db.schools[0].classes[0].lessons[0],
-        ).includes("نمره کلاسی"),
+          main(),
+        ).includes("\u0646\u0645\u0631\u0647 \u06a9\u0644\u0627\u0633\u06cc"),
     );
     closeModal();
     for (const school of db.schools)
-      for (const c of school.classes)
-        for (const l of c.lessons) {
-          if (l.gradingPolicy) l.gradingPolicy.confirmed = true;
-          for (const student of c.students)
-            if (l.gradeMode === "kardanesh")
-              l.kardaneshScores[student.id] = {
-                practical: 18,
-                theory: 12,
-                midtermPractical: 18,
-                midtermTheory: 12,
-              };
-            else
-              for (const pod of l.poudmans)
-                pod.podScores[student.id] = { m: 2, c: 2 };
+      for (const classroom of school.classes)
+        for (const lesson of classroom.lessons) {
+          if (lesson.gradingPolicy) lesson.gradingPolicy.confirmed = true;
+          for (const student of [
+            ...classroom.students,
+            ...classroom.archivedStudents,
+          ])
+            if (lesson.gradeMode === "kardanesh") {
+              for (const slot of slots)
+                lesson.assessmentScores[slot][student.id] = {
+                  ...(lesson.gradingPolicy?.subjectType === "general"
+                    ? {}
+                    : { practical: 18 }),
+                  theory: 12,
+                };
+            } else
+              for (const pod of lesson.poudmans) {
+                if (lesson.gradingPolicy?.method === "modular") {
+                  if (EduPolicy.unitBased(lesson.gradingPolicy))
+                    for (const unit of pod.units)
+                      unit.competencyScores[student.id] = { m: 2, c: 2 };
+                  else pod.podScores[student.id] = { m: 2, c: 2 };
+                } else
+                  for (const unit of pod.units)
+                    unit.unitScores[student.id] = { m: 18, p: 16 };
+              }
         }
     await saveDB();
-    const periodId = EduV24.getReportContext().id,
+    const owner = EduV24.getReportContext().id,
+      year = EduV24.getReportContext().year,
       beforeReports = (await readAll("reports")).filter(
-        (row) => row.workspace === periodId,
+        (r) => r.workspace === owner,
       ).length;
     const closes = await Promise.allSettled([
-      EduV24.finalizePeriod(),
-      EduV24.finalizePeriod(),
-    ]);
-    const frozenRows = (await readAll("reports")).filter(
-      (row) => row.workspace === periodId,
-    );
+        EduV24.finalizePeriod(),
+        EduV24.finalizePeriod(),
+      ]),
+      frozenRows = (await readAll("reports")).filter(
+        (r) => r.workspace === owner,
+      );
     record(
       "P09",
-      "concurrent term closing issues exactly one frozen report",
+      "concurrent year closing issues exactly one frozen report",
       EduV24.getReportContext().closed &&
         frozenRows.length === beforeReports + 1,
       {
-        fulfilled: closes.filter((item) => item.status === "fulfilled").length,
+        settled: closes.map((x) => x.status),
         issued: frozenRows.length - beforeReports,
       },
     );
     const frozen = frozenRows.at(-1),
-      frozenGrade = frozen.classes[0].students[0].lessons[0];
+      grade = frozen.classes[0].students[0].lessons[0];
     record(
       "P10",
-      "frozen report preserves both raw assessment pairs",
-      frozenGrade.assessments?.version === 1 &&
-        frozenGrade.assessments.midterm.final === 16.2 &&
-        frozenGrade.assessments.final.final === 16.2,
+      "annual frozen reports preserve all four raw assessment pairs",
+      grade.assessments?.version === 2 &&
+        grade.assessments.stages.length === 4 &&
+        grade.assessments.stages.every((s) => s.final === 16.2),
     );
     await EduV24.showFrozenReport(frozen.id);
     record(
       "P11",
-      "both assessments are visible in the frozen report",
-      document.getElementById("modalBody").textContent.includes("میان‌ترم") &&
+      "annual assessment labels render without undefined semester fields",
+      document
+        .getElementById("modalBody")
+        .textContent.includes(
+          "\u0627\u0631\u0632\u0634\u06cc\u0627\u0628\u06cc",
+        ) &&
         !document.getElementById("modalBody").textContent.includes("undefined"),
     );
     const historical = structuredClone(frozen);
     historical.id = "legacy_report_without_assessments";
-    for (const c of historical.classes)
-      for (const st of c.students)
-        for (const l of st.lessons) delete l.assessments;
+    delete historical.scope;
+    historical.term = "\u0627\u0648\u0644";
+    const oldGrade = {
+      ...structuredClone(grade),
+      practical: 18,
+      theory: 12,
+      final: 16.2,
+      passed: true,
+    };
+    delete oldGrade.assessments;
+    historical.classes = [
+      {
+        ...historical.classes[0],
+        students: [
+          {
+            ...historical.classes[0].students[0],
+            average: 16.2,
+            lessons: [oldGrade],
+          },
+        ],
+      },
+    ];
     await put("reports", historical);
     await EduV24.showFrozenReport(historical.id);
     record(
       "P12",
-      "historical frozen report remains readable without fabricated midterm",
+      "historical frozen reports remain readable without invented assessments",
       document
         .getElementById("modalBody")
-        .textContent.includes("ثبت نشده در نسخه قدیمی"),
+        .textContent.includes(
+          "\u0646\u0633\u062e\u0647 \u0642\u062f\u06cc\u0645\u06cc",
+        ),
     );
-    const badBackup = await EduV24.snapshotInstallation(),
-      badFrozen = badBackup.stores.reports.find((row) => row.id === frozen.id);
-    badFrozen.classes[0].students[0].lessons[0].assessments.midterm.practical = 99;
+    const bad = await EduV24.snapshotInstallation();
+    bad.stores.reports.find(
+      (r) => r.id === frozen.id,
+    ).classes[0].students[0].lessons[0].assessments.stages[0].practical = 99;
     let badRejected = false;
     try {
-      EduV24.validateFullBackup(badBackup);
+      EduV24.validateFullBackup(bad);
     } catch {
       badRejected = true;
     }
     record(
       "P13",
-      "malformed frozen midterm cannot enter a full restore",
+      "malformed annual frozen inputs cannot enter restore",
       badRejected,
     );
     closeModal();
     await EduV24.reopenPeriod();
     closeModal();
-    const immutableBefore = JSON.stringify(
-      (await readAll("reports")).find((row) => row.id === frozen.id),
+    const immutable = JSON.stringify(
+      (await readAll("reports")).find((r) => r.id === frozen.id),
     );
-    db.schools[0].classes[0].lessons[0].kardaneshScores.student_a.midtermPractical = 19;
+    main().assessmentScores["assessment-1"].student_a.practical = 19;
     await saveDB();
     record(
       "P14",
-      "editing reopened term never rewrites its previous frozen assessments",
+      "editing a reopened year does not rewrite issued reports",
       JSON.stringify(
-        (await readAll("reports")).find((row) => row.id === frozen.id),
-      ) === immutableBefore,
+        (await readAll("reports")).find((r) => r.id === frozen.id),
+      ) === immutable,
     );
-    db.schools[0].classes[0].lessons[0].kardaneshScores.student_a.midtermPractical = 18;
+    main().assessmentScores["assessment-1"].student_a.practical = 18;
     await saveDB();
-    const firstId = EduV24.getReportContext().id,
-      year = EduV24.test.getState().workspace.year;
-    await EduV24.finalizePeriod();
-    closeModal();
-    await EduV24.test.prepareLegacyPeriodFixture();
-    document.getElementById("periodYear").value = year;
-    document.getElementById("periodTerm").value = "دوم";
-    await EduV24.test.createLegacyPeriod();
-    const secondId = EduV24.getReportContext().id;
-    for (const school of db.schools)
-      for (const c of school.classes)
-        for (const l of c.lessons)
-          if (l.gradeMode === "kardanesh")
-            for (const st of c.students)
-              l.kardaneshScores[st.id] = {
-                practical: 18,
-                theory: 12,
-                midtermPractical: 18,
-                midtermTheory: 12,
-              };
-    await saveDB();
-    let wrongPair = false;
-    try {
-      await EduV24.prepareReportSnapshot({
-        annual: true,
-        periodIds: { first: firstId, second: firstId },
-      });
-    } catch {
-      wrongPair = true;
-    }
-    record(
-      "P15",
-      "annual report refuses the same period in both roles",
-      wrongPair,
-    );
-    let swapped = false;
-    try {
-      await EduV24.prepareReportSnapshot({
-        annual: true,
-        periodIds: { first: secondId, second: firstId },
-      });
-    } catch {
-      swapped = true;
-    }
-    record(
-      "P16",
-      "known first/second roles cannot be swapped by a dropdown",
-      swapped,
-    );
-    const otherYear = (await EduV24.snapshotInstallation()).stores.catalog.find(
+    const other = (await EduV24.snapshotInstallation()).stores.catalog.find(
       (row) => row.year !== year,
     );
-    let crossYear = false;
-    try {
-      await EduV24.prepareReportSnapshot({
+    for (const [index, periodIds] of [
+      { first: owner, second: owner },
+      { first: other?.id, second: owner },
+      { first: owner, second: other?.id },
+    ].entries()) {
+      const snapshot = await EduV24.prepareReportSnapshot({
         annual: true,
-        periodIds: { first: firstId, second: otherYear.id },
+        periodIds,
       });
-    } catch {
-      crossYear = true;
+      record(
+        "P" + (15 + index),
+        "retired semester options cannot redirect the selected annual scope",
+        snapshot.parts.length === 1 &&
+          snapshot.parts[0].period.id === owner &&
+          snapshot.context.members.length === 1,
+      );
     }
-    record("P17", "annual pair cannot cross academic years", crossYear);
     state.view = "reports";
     state.reportTab = "annual";
     EduPeriodicReports.selectScope("school_a", "class_a");
     render();
-    await new Promise((resolve) => setTimeout(resolve, 80));
+    await new Promise((r) => setTimeout(r, 80));
     const annual = await EduPeriodicReports.generate();
     record(
       "P18",
-      "annual report automatically combines the two terms of its academic year",
-      annual?.periods[0].id === firstId &&
-        annual.periods[1].id === secondId &&
-        annual.annualGrades.find((row) => row.studentId === "student_a")
-          .final === 16.2,
+      "annual reports use one year owner and all four assessments",
+      annual?.periods.length === 1 &&
+        annual.periods[0].id === owner &&
+        annual.annualGrades.find(
+          (row) =>
+            row.studentId === "student_a" && row.lessonId === "lesson_dual",
+        ).final === 16.2,
     );
-    const annualNote = "یادداشت جفت نوبت برای بازیابی";
-    EduPeriodicReports.note(annualNote);
-    await EduV24.switchPeriod(firstId);
-    await EduV24.reopenPeriod();
-    closeModal();
+    const note = "Annual year note retained during restore";
+    EduPeriodicReports.note(note);
+    await EduPeriodicReports.flushNotes?.();
     state.schoolId = "school_a";
     state.classId = "class_a";
     state.lessonId = "lesson_dual";
-    showModal(
-      "Pending grade",
-      buildLessonGradesHtml(
-        db.schools[0].classes[0],
-        db.schools[0].classes[0].lessons[0],
-      ),
+    await openBulkScoreModal("lesson_dual");
+    let input = document.querySelector(
+      '#modalBody [data-grade][data-student="student_a"][data-field$="Practical"]',
     );
-    let input = [...document.querySelectorAll("[data-grade]")].find(
-      (node) =>
-        node.dataset.student === "student_a" &&
-        node.dataset.field === "midtermPractical",
-    );
+    if (!input) throw Error("Annual input missing");
+    const field = input.dataset.field,
+      slot = "assessment-" + field.match(/assessment([1-4])/)[1];
     input.value = "99";
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    const pendingBackup = await EduV24.snapshotInstallation();
-    EduV24.validateFullBackup(pendingBackup);
+    const pending = await EduV24.snapshotInstallation();
+    EduV24.validateFullBackup(pending);
     record(
       "P19",
-      "backup contains invalid draft separately from valid durable grade",
-      pendingBackup.gradeDrafts.some(
+      "backup separates invalid raw drafts from durable annual grades",
+      pending.gradeDrafts.some(
         (row) =>
-          row.workspace === firstId &&
+          row.workspace === owner &&
           row.entries.some(
-            (item) =>
-              item.sid === "student_a" &&
-              item.field === "midtermPractical" &&
-              item.value === "99",
+            (entry) =>
+              entry.sid === "student_a" &&
+              entry.field === field &&
+              entry.value === "99",
           ),
-      ) &&
-        pendingBackup.stores.records.some(
-          (row) =>
-            row.workspace === firstId &&
-            row.value?.lessons?.some(
-              (l) => l.kardaneshScores?.student_a?.midtermPractical === 18,
-            ),
-        ),
+      ) && main().assessmentScores[slot].student_a.practical === 18,
     );
     record(
       "P20",
-      "backup format declares schema 26",
-      pendingBackup.schemaVersion === 26,
+      "backup declares the canonical annual schema",
+      pending.version === 3 && pending.schemaVersion === 27,
     );
     input.value = "18";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await EduV24.flushDrafts({ strict: true });
     closeModal();
-    pendingBackup.activeWorkspace = firstId;
-    EduV24.previewFullBackup(pendingBackup);
+    EduV24.previewFullBackup(pending);
     document.getElementById("fullRestoreConfirmed").checked = true;
     await EduV24.restoreFullBackup();
-    const newFirst = firstId,
-      newSecond = secondId;
     record(
       "P21",
-      "restored invalid draft stays review-only and never becomes a grade",
-      EduV24.getReportContext().id === newFirst &&
+      "restored invalid drafts remain review-only in their original assessment",
+      EduV24.getReportContext().id === owner &&
         EduV24.test
           .getState()
-          .drafts.some((item) => item.value === "99" && item.review) &&
-        db.schools[0].classes[0].lessons[0].kardaneshScores.student_a
-          .midtermPractical === 18,
+          .drafts.some(
+            (entry) =>
+              entry.field === field && entry.value === "99" && entry.review,
+          ) &&
+        main().assessmentScores[slot].student_a.practical === 18,
     );
-    const notes = EduPeriodicReports.getDrafts(newFirst),
-      annualNoteKey = [
-        newFirst,
-        "annual",
-        "year:" + year + ";academic-year:auto:auto",
-        "school_a",
-        "class_a",
-        "management",
-        "",
-      ].join("|");
+    const notes = EduPeriodicReports.getDrafts(owner),
+      entry = Object.entries(notes).find(([, value]) => value === note);
     record(
       "P22",
-      "annual note restores to the shared academic-year owner with its year-scoped key",
-      notes[annualNoteKey] === annualNote &&
-        annualNoteKey.split("|").length === 7 &&
-        EduV24.getReportContext().notesWorkspaceId === newFirst,
+      "report notes retain annual ownership and annual keys",
+      !!entry &&
+        entry[0].includes("year:" + year + ";academic-year:" + year) &&
+        EduV24.getReportContext().notesWorkspaceId === owner,
+      { keys: Object.keys(notes) },
     );
     await EduV24.discardDrafts();
-    await EduV24.switchPeriod(newSecond);
     state.view = "reports";
     state.reportTab = "annual";
     EduPeriodicReports.selectScope("school_a", "class_a");
     render();
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    const restoredAnnual = await EduPeriodicReports.generate();
+    await new Promise((r) => setTimeout(r, 80));
+    const restored = await EduPeriodicReports.generate();
     record(
       "P23",
-      "restored two-term report preserves average and pair-specific note",
-      restoredAnnual?.annualGrades.find((row) => row.studentId === "student_a")
-        .final === 16.2 && restoredAnnual.note === annualNote,
+      "restored annual reports retain grades and year-scoped notes",
+      restored?.annualGrades.find(
+        (row) =>
+          row.studentId === "student_a" && row.lessonId === "lesson_dual",
+      ).final === 16.2 && restored.note === note,
     );
   } catch (error) {
-    record("P99", "post-fix regression flow completed", false, {
+    record("P99", "annual post-fix flow completed", false, {
       error: error.stack || error.message,
     });
   }
+  closeModal();
   return cases;
-}
-
-module.exports = postFixFlows;
+};

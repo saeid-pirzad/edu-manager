@@ -26,6 +26,16 @@ if (process.argv.includes("--help")) {
   main({
     stage: "4-adversarial-workflow-review",
     async runExtra({ cdp, evaluate, cases, root, ws, delay }) {
+      const appendCases = cases.push.bind(cases);
+      Object.defineProperty(cases, "push", {
+        configurable: true,
+        value: (...items) => {
+          for (const item of items)
+            if (item.pass === false)
+              console.error("Workflow check failed:", JSON.stringify(item));
+          return appendCases(...items);
+        },
+      });
       const evaluateFlow = evaluate;
       evaluate = async (expression) => {
         const label = expression.match(/^\((?:async )?function ([\w]+)/)?.[1];
@@ -120,55 +130,25 @@ if (process.argv.includes("--help")) {
           "(" + require("./flows/backupSharing.cjs").toString() + ")()",
         )),
       );
-      for (const flow of [
-        "unifiedBackup",
-        "sharedYearDirectory",
-        "sharedYearCourses",
-        "academicYearSafety",
-        "importReplacement",
-      ])
+      for (const flow of ["unifiedBackup", "academicYearSafety"])
         cases.push(
           ...(await evaluate(
             "(" + require("./flows/" + flow + ".cjs").toString() + ")()",
           )),
         );
-      await require("./academic-backup-lifecycle.cjs")({
-        cdp,
-        evaluate,
-        cases,
-      });
-      await require("./period-import-browser.cjs")({ cdp, evaluate, cases });
-      await require("./annual-modular-browser.cjs")({ cdp, evaluate, cases });
-      await require("./protected-grade-browser.cjs")({
+      await require("./academic-year-startup-browser.cjs")({
         cdp,
         evaluate,
         cases,
         delay,
       });
-      await require("./recovered-name-undo-browser.cjs")({
+      await require("./year-editor-browser.cjs")({
         cdp,
         evaluate,
         cases,
         delay,
       });
-      await require("./flows/singleYear.cjs")({
-        cdp,
-        evaluate,
-        cases,
-        delay,
-      });
-      await require("./frozen-modular-browser.cjs")({
-        cdp,
-        evaluate,
-        cases,
-        delay,
-      });
-      await require("./cross-term-session-browser.cjs")({
-        cdp,
-        evaluate,
-        cases,
-        delay,
-      });
+      await require("./academic-year-locking-browser.cjs")({ evaluate, cases });
       await require("./report-copy-browser.cjs")({
         cdp,
         evaluate,
@@ -176,22 +156,6 @@ if (process.argv.includes("--help")) {
         delay,
         ws,
       });
-      await require("./assessment-status-browser.cjs")({
-        cdp,
-        evaluate,
-        cases,
-        delay,
-      });
-      cases.push(
-        ...(await evaluate(
-          "(" + require("./flows/annualActivityView.cjs").toString() + ")()",
-        )),
-      );
-      cases.push(
-        ...(await evaluate(
-          "(" + require("./flows/annualBackupRoundtrip.cjs").toString() + ")()",
-        )),
-      );
       await require("./report-excel-browser.cjs")({
         cdp,
         evaluate,

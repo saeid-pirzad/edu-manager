@@ -40,7 +40,6 @@ async function seedLessonSessions() {
       settings: {
         ...defaultDB().settings,
         academicYear: year,
-        academicTerm: "اول",
         password: "",
       },
       schools: [
@@ -108,8 +107,8 @@ async function seedLessonSessions() {
     current = meeting(ids.current, today, 1),
     fixture = {
       format: "EduManager.FullBackup",
-      version: 2,
-      schemaVersion: 26,
+      version: 3,
+      schemaVersion: 27,
       exportedAt: new Date().toISOString(),
       activeWorkspace: ids.first,
       stores: {
@@ -147,21 +146,17 @@ async function seedLessonSessions() {
   for (let day = 0; day < 7; day++)
     for (let period = 0; period < 2; period++)
       data.masterSchedule[`${day}-${period}-all`] = identity;
-  for (const [id, term, kind] of [
-    [ids.first, "اول", "first"],
-    [ids.second, "دوم", "second"],
-  ]) {
+  for (const id of [ids.first]) {
     const part = structuredClone(data);
-    part.settings.academicTerm = term;
-    part.sessions =
-      kind === "first"
-        ? [current, meeting(ids.plain, shift(-1), 0)]
-        : [meeting(ids.peer, shift(-2), 0)];
+    part.sessions = [
+      current,
+      meeting(ids.plain, shift(-1), 0),
+      meeting(ids.peer, shift(-2), 0),
+    ];
     fixture.stores.catalog.push({
       id,
       year,
-      term,
-      termKind: kind,
+      scope: "academic-year",
       revision: 1,
       closed: false,
       createdAt: fixture.exportedAt,
@@ -175,6 +170,7 @@ async function seedLessonSessions() {
         value,
       });
   }
+  ids.second = ids.first;
   closeModal();
   EduV24.previewFullBackup(fixture);
   document.getElementById("fullRestoreConfirmed").checked = true;
@@ -255,8 +251,8 @@ async function run({ cdp, evaluate, cases, delay }) {
         content.unsafeElements === 0 &&
         content.today &&
         content.openNames.every((label) => label?.includes("ورود به جلسه")) &&
-        content.currentDeletes === 2 &&
-        !content.peerDelete,
+        content.currentDeletes === 3 &&
+        content.peerDelete,
       content,
     );
     const before = await signature();
@@ -376,12 +372,15 @@ async function run({ cdp, evaluate, cases, delay }) {
     );
     const beforePeer = await signature();
     await evaluate(
-      "window.confirm=globalThis.__compactSessionsOriginalConfirm;document.querySelector('.session-open[data-workspace]').click()",
+      "window.confirm=globalThis.__compactSessionsOriginalConfirm;[...document.querySelectorAll('.session-open')].find(button=>button.dataset.legacyClickArg0===__compactSessionIds.peer).click()",
     );
     await wait(
       "EduV24.getReportContext().id===__compactSessionIds.second&&currentSessionId===__compactSessionIds.peer&&!!document.querySelector('#modal:not(.hidden) .session-workspace[data-session-mode=view]')",
     );
-    check("PEER_OPEN_PRESERVES_OWNER", beforePeer === (await signature()));
+    check(
+      "OLDER_SESSION_OPEN_PRESERVES_YEAR",
+      beforePeer === (await signature()),
+    );
     check(
       "PREVIEWS",
       fs.readdirSync(directory).filter((name) => name.endsWith(".png"))

@@ -126,7 +126,7 @@ async function run({ cdp, evaluate, cases, delay }) {
       }, kind);
       check(
         kind + "_SAVE",
-        persisted.updated && persisted.sessions === 1,
+        persisted.updated && persisted.sessions === 2,
         persisted,
       );
       await open();
@@ -198,7 +198,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     await evaluate("document.querySelector('[data-course-cancel]').click()");
 
     await evaluate(
-      "(async()=>{db.schools[0].classes[0].lessons[0].kardaneshScores['reminder-student-a']={practical:18,theory:16};await saveDB();await openLessonConfig('reminder-lesson');document.querySelector('#courseEditor [data-record-enable-edit]').click()})()",
+      "(async()=>{db.schools[0].classes[0].lessons[0].assessmentScores['assessment-2']['reminder-student-a']={practical:18,theory:16};await saveDB();await openLessonConfig('reminder-lesson');document.querySelector('#courseEditor [data-record-enable-edit]').click()})()",
     );
     check(
       "HISTORICAL_POLICY_LOCK_SURVIVES",

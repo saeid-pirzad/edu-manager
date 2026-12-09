@@ -111,64 +111,68 @@ date,{date:x.date,sessions:0,...emptyCounts(),markCount:0});const day=byDate.get
 sessionCounts))day[key]+=sessionCounts[key];const pod=lesson?.poudmans?.find(p=>p.id===x.poudmanId),unit=pod?.units?.find(u=>u.id===x.unitId);const historical=x.
 annualMetadata||null;sessions.push({id:x.id,date:x.date,period:x.period,classId:c.id,lessonId:x.lessonId,moduleId:x.poudmanId||"",unitId:x.unitId||"",className:historical?.
 className??c.name,lessonName:historical?.lessonName??lesson?.name??"درس فاقد تعریف",moduleName:historical?.moduleName??pod?.name??"",unitName:historical?.
-unitName??unit?.name??"",teacher:historical?.teacher??lesson?.teacher??"",...f.mode==="annual"&&x.academicTerm?{academicTerm:x.academicTerm,sourcePeriodId:x.sourcePeriodId}:
-{},counts:sessionCounts,participants,marks})}const model={format:"EduManager.PeriodicReport",version:1,generatedAt,academicYear:source.settings.academicYear,academicTerm:source.
-settings.academicTerm||"",mode:f.mode,audience:f.audience,detailLevel:f.audience==="parent"?"full":f.detailLevel==="full"?"full":"summary",start:dates.start,end:dates.
-end,school:{id:school.id,name:school.name},class:f.classId?{id:classes[0].id,name:classes[0].name}:null,student:selected?{id:selected.id,name:selected.name,code:selected.
-code||""}:null,author:String(f.author||"").slice(0,200),note:String(f.note||""),summary:{sessions:sessions.length,students:students.size,...total,attendanceRate:attendanceRate(
-total),recordedMarks:sessions.reduce((n,s)=>n+s.marks.length,0)},days:Array.from({length:dayCount},(_,i)=>byDate.get(addDays(dates.start,i))||{date:addDays(dates.
-start,i),sessions:0,...emptyCounts(),markCount:0}),students:[...students.values()],lessons:[...lessons.values()],sessions,currentGrades:[],warnings:[...warnings],
-definitions:["در نمایش گزارش، حاضر شامل هنرجویان با تأخیر است؛ تعداد تأخیر زیرمجموعه حاضر است و جداگانه به مجموع اضافه نمی‌شود.",
-"حضور و غیاب با واحد نفرـجلسه شمارش شده است؛ یک هنرجو در دو زنگ، دو مشاهده دارد.","نرخ حضور = (حاض\
-ر بدون تأخیر + حاضر با تأخیر) تقسیم بر (حاضر بدون تأخیر + حاضر با تأخیر + غایب)؛ مرخصی و موارد تعیین‌نشده در مخرج نیستند.",
+unitName??unit?.name??"",teacher:historical?.teacher??lesson?.teacher??"",...x.sourcePeriodId?{sourcePeriodId:x.sourcePeriodId}:{},...f.mode==="annual"&&x.academicTerm?
+{academicTerm:x.academicTerm}:{},counts:sessionCounts,participants,marks})}const model={format:"EduManager.PeriodicReport",version:1,generatedAt,academicYear:source.
+settings.academicYear,academicTerm:source.settings.academicTerm||"",mode:f.mode,audience:f.audience,detailLevel:f.audience==="parent"?"full":f.detailLevel==="fu\
+ll"?"full":"summary",start:dates.start,end:dates.end,school:{id:school.id,name:school.name},class:f.classId?{id:classes[0].id,name:classes[0].name}:null,student:selected?
+{id:selected.id,name:selected.name,code:selected.code||""}:null,author:String(f.author||"").slice(0,200),note:String(f.note||""),summary:{sessions:sessions.length,
+students:students.size,...total,attendanceRate:attendanceRate(total),recordedMarks:sessions.reduce((n,s)=>n+s.marks.length,0)},days:Array.from({length:dayCount},
+(_,i)=>byDate.get(addDays(dates.start,i))||{date:addDays(dates.start,i),sessions:0,...emptyCounts(),markCount:0}),students:[...students.values()],lessons:[...lessons.
+values()],sessions,currentGrades:[],warnings:[...warnings],definitions:["در نمایش گزارش، حاضر شامل هنرجویان با تأخیر است؛ تعداد تأخیر زیرمجموعه حاضر است و جداگا\
+نه به مجموع اضافه نمی‌شود.","حضور و غیاب با واحد نفرـجلسه شمارش شده است؛ یک هنرجو در دو زنگ، دو مشاهده دارد.",
+"نرخ حضور = (حاضر بدون تأخیر + حاضر با تأخیر) تقسیم بر (حاضر بدون تأخیر + حاضر با تأخیر + غایب)؛ مرخصی و موارد تعیین‌نشده در مخرج نیستند.",
 "گزارش فقط جلسات ثبت‌شده را پوشش می‌دهد؛ نبود جلسه یا نمره به معنی غیبت یا نمره صفر نیست.",
 "نمرات و امتیازهای جلسات این بازه، نمره نهایی درس محسوب نمی‌شوند."]};if(model.audience==="parent")model.parentPerformance=
 root.EduReportParentPerformance.build(model);return model}root.EduReportModel=Object.freeze({build})})(globalThis);(function(root){"use strict";function settings(lesson){
 return lesson.gradingPolicy?.method==="dual"?root.EduPolicy.dualSettings(lesson.gradingPolicy):{practicalWeight:70,theoryMin:0,practicalMin:0,passMin:14}}function weights(lesson){
 const practical=settings(lesson).practicalWeight;return{practical,theory:100-practical}}function assessment(lesson,studentId,stage="final",{fallbackPolicy=null}={}){
-if(!["midterm","final"].includes(stage))throw Error("مرحله ارزشیابی نامعتبر است.");const grade=ownScoreRecord(lesson?.kardaneshScores,studentId),
-policy=lesson.gradingPolicy||fallbackPolicy,practical=policy?.subjectType==="general"?null:grade[stage==="midterm"?"midtermPractical":"practical"]??null,theory=grade[stage===
-"midterm"?"midtermTheory":"theory"]??null;if(policy?.method==="dual"||policy?.subjectType==="general")return{practical,theory,...root.EduPolicy.dual(policy,practical,
-theory)};const{final,passed}=root.EduPolicy.dual({dualConfigurable:false},practical,theory);return{practical,theory,final,passed,complete:practical!==null&&theory!==
-null,threshold:14}}function fraction(value){const[mantissa,exponent="0"]=String(value).toLowerCase().split("e"),negative=mantissa.startsWith("-"),[whole,decimal=""]=mantissa.
-replace("-","").split(".");const n=BigInt(whole+decimal)*(negative?-1n:1n),scale=decimal.length-Number(exponent);return scale>=0?{n,d:10n**BigInt(scale)}:{n:n*10n**
-BigInt(-scale),d:1n}}function annual(components,{general=false,threshold=14}={}){if(!Array.isArray(components)||components.length!==4)throw Error("نتیجهٔ سالانه\
- به چهار مرحلهٔ ارزشیابی نیاز دارد.");const complete=components.every(item=>item.complete);let final=null,passed=null;if(complete){let total={
-n:0n,d:1n};for(const item of components){const p=fraction(general?0:item.practical),t=fraction(item.theory),weight=fraction(item.practicalWeight),n=general?t.n:
-weight.n*p.n*t.d+(100n*weight.d-weight.n)*t.n*p.d,d=general?t.d:100n*weight.d*p.d*t.d;total=reduceGradeFraction(total.n*d+n*total.d,total.d*d)}final=finiteRatio(
-total.n,total.d*4n);const minimum=fraction(threshold);passed=general?null:total.n*minimum.d>=minimum.n*total.d*4n}return{complete,final,passed,threshold:general?
-null:threshold}}function modular(lesson,studentId){return root.EduPolicy.lesson(lesson.gradingPolicy,lesson.poudmans,studentId)}root.EduReportGrades=Object.freeze(
-{settings,weights,assessment,annual,modular})})(globalThis);(function(root){"use strict";function build(model){const statuses=["present","late","absent","leave",
-"unknown"],count=value=>Number.isFinite(value)&&value>0?value:0;let expected=0,unknown=0,partialSessions=0,unrecordedSessions=0,emptyRosterSessions=0;for(const session of model.
-sessions||[]){const total=statuses.reduce((sum,key)=>sum+count(session.counts[key]),0),missing=count(session.counts.unknown);expected+=total;unknown+=missing;if(!total)
-emptyRosterSessions++;else if(missing===total)unrecordedSessions++;else if(missing)partialSessions++}const recorded=expected-unknown,followup=(model.students||[]).
-filter(student=>student.unknown||student.absent||student.late).map(student=>({studentId:student.studentId,classId:student.classId,name:student.name,className:student.
-className,code:student.code,absent:count(student.absent),late:count(student.late),unknown:count(student.unknown),sessions:count(student.sessions)})).sort((a,b)=>b.
-unknown-a.unknown||b.absent-a.absent||b.late-a.late);return{expected,recorded,unknown,completionRate:expected?recorded/expected*100:null,partialSessions,unrecordedSessions,
-emptyRosterSessions,followup}}root.EduReportCompleteness=Object.freeze({build})})(globalThis);(function(root){"use strict";function counts(){return{assessments:0,
-complete:0,incomplete:0,passed:0,needsCompensation:0,unclassified:0}}function rates(row){const eligible=row.passed+row.needsCompensation;return{...row,eligible,
-completionRate:row.assessments?row.complete/row.assessments*100:null,passRate:eligible?row.passed/eligible*100:null}}function assertIdentity(grade,...parts){if([
-grade?.classId,grade?.lessonId,grade?.studentId,...parts.map(part=>part?.id)].some(id=>typeof id!=="string"||!id.trim()))throw Error("شناسهٔ کلاس، درس، هنرجو یا\
- بخش ارزشیابی کامل نیست؛ گزارش را دوباره تهیه کنید.")}function build(model){const groups=new Map,learners=new Set,courses=new Set,
-seen=new Map,excludedLegacyRecords=new Set,unconfiguredRecords=new Set,followupRecords=[],total=counts();const inScope=grade=>(!model.class?.id||grade?.classId===
-model.class.id)&&(model.audience!=="parent"||model.class?.id&&model.student?.id&&grade?.classId===model.class.id&&grade?.studentId===model.student.id);const add=(grade,result,kind,module=null,unit=null)=>{
-assertIdentity(grade,...kind==="annual"?[]:[module],...kind==="unit"?[unit]:[]);const key=JSON.stringify([grade.classId,grade.lessonId,kind,module?.id||"",unit?.
-id||""]),record=JSON.stringify([key,grade.studentId]),status=result.complete!==true?"incomplete":result.passed===true&&!grade.general?"passed":result.passed===false&&
-!grade.general?"needsCompensation":"unclassified";if(seen.has(record)){if(seen.get(record)!==status)throw Error("وضعیت ارزشیابی تکراری و متعارض است؛ گزارش را دو\
-باره تهیه کنید.");return}seen.set(record,status);if(status==="incomplete"||status==="needsCompensation")followupRecords.push({key:record,entry:{studentId:grade.
-studentId,studentName:String(grade.studentName??""),studentCode:String(grade.studentCode??""),classId:grade.classId,className:String(grade.className??""),lessonId:grade.
-lessonId,lessonName:String(grade.lessonName??""),moduleName:String(module?.name??""),unitName:String(unit?.name??""),kind,status}});if(!groups.has(key))groups.set(
-key,{key,kind,classId:grade.classId,className:grade.className,lessonId:grade.lessonId,lessonName:grade.lessonName,moduleId:module?.id||"",moduleName:module?.name||
-"",unitId:unit?.id||"",unitName:unit?.name||"",...counts()});for(const row of[groups.get(key),total]){row.assessments++;row[status]++;if(status!=="incomplete")row.
-complete++}learners.add(JSON.stringify([grade.classId,grade.studentId]));courses.add(JSON.stringify([grade.classId,grade.lessonId]))};for(const grade of model.annualGrades||
-[]){if(!inScope(grade))continue;add(grade,grade,"annual")}for(const grade of model.technicalGrades||[]){if(!inScope(grade))continue;assertIdentity(grade);if(grade.
-method!=="modular"){excludedLegacyRecords.add(JSON.stringify([grade.classId,grade.lessonId,grade.studentId,grade.sourcePeriodId||grade.term||""]));continue}const structureKey=(moduleId="")=>JSON.
-stringify([grade.classId,grade.lessonId,grade.studentId,moduleId]);if(!grade.modules?.length)unconfiguredRecords.add(structureKey());for(const module of grade.modules||
-[]){assertIdentity(grade,module);if(grade.unitBased){if(!module.units?.length)unconfiguredRecords.add(structureKey(module.id));for(const unit of module.units||[])
-add(grade,unit,"unit",module,unit)}else add(grade,module,"module",module)}}const rows=[...groups.values()].map(rates);rows.sort((a,b)=>{for(const field of["clas\
-sName","lessonName","moduleName","unitName","key"]){const difference=String(a[field]||"").localeCompare(String(b[field]||""),"fa",{numeric:true});if(difference)
-return difference}return 0});followupRecords.sort((a,b)=>{for(const field of["className","studentName","lessonName","moduleName","unitName"]){const difference=a.
-entry[field].localeCompare(b.entry[field],"fa",{numeric:true});if(difference)return difference}return a.key.localeCompare(b.key)});return{rows,followup:followupRecords.
-map(record=>record.entry),totals:{...rates(total),students:learners.size,courses:courses.size,excludedLegacyRecords:excludedLegacyRecords.size,unconfiguredRecords:unconfiguredRecords.
+const annualStage=/^assessment-[1-4]$/.test(stage);if(!["midterm","final"].includes(stage)&&!annualStage)throw Error("مرحله ارزشیابی نامعتبر است.");
+const grade=ownScoreRecord(annualStage?lesson?.assessmentScores?.[stage]:lesson?.kardaneshScores,studentId),policy=lesson.gradingPolicy||fallbackPolicy,practical=policy?.
+subjectType==="general"?null:grade[stage==="midterm"?"midtermPractical":"practical"]??null,theory=grade[stage==="midterm"?"midtermTheory":"theory"]??null;if(policy?.
+method==="dual"||policy?.subjectType==="general")return{practical,theory,...root.EduPolicy.dual(policy,practical,theory)};const{final,passed}=root.EduPolicy.dual(
+{dualConfigurable:false},practical,theory);return{practical,theory,final,passed,complete:practical!==null&&theory!==null,threshold:14}}function fraction(value){
+const[mantissa,exponent="0"]=String(value).toLowerCase().split("e"),negative=mantissa.startsWith("-"),[whole,decimal=""]=mantissa.replace("-","").split(".");const n=BigInt(
+whole+decimal)*(negative?-1n:1n),scale=decimal.length-Number(exponent);return scale>=0?{n,d:10n**BigInt(scale)}:{n:n*10n**BigInt(-scale),d:1n}}function annual(components,{
+general=false,threshold=14}={}){if(!Array.isArray(components)||components.length!==4)throw Error("نتیجهٔ سالانه به چهار مرحلهٔ ارزشیابی نیاز دارد.");
+const complete=components.every(item=>item.complete);let final=null,passed=null;if(complete){let total={n:0n,d:1n};for(const item of components){const p=fraction(
+general?0:item.practical),t=fraction(item.theory),weight=fraction(item.practicalWeight),n=general?t.n:weight.n*p.n*t.d+(100n*weight.d-weight.n)*t.n*p.d,d=general?
+t.d:100n*weight.d*p.d*t.d;total=reduceGradeFraction(total.n*d+n*total.d,total.d*d)}final=finiteRatio(total.n,total.d*4n);const minimum=fraction(threshold);passed=
+general?null:total.n*minimum.d>=minimum.n*total.d*4n}return{complete,final,passed,threshold:general?null:threshold}}function modular(lesson,studentId){return root.
+EduPolicy.lesson(lesson.gradingPolicy,lesson.poudmans,studentId)}root.EduReportGrades=Object.freeze({stages:(annual2=true)=>[{term:"اول",stage:"midterm",label:"\
+میان‌ترم اول"},{term:"اول",stage:"final",label:"پایان‌ترم اول"},{term:"دوم",stage:"midterm",label:"میان‌ترم دوم"},{term:"\
+دوم",stage:"final",label:"پایان‌ترم دوم"}].map((item,index)=>({...item,assessmentId:"assessment-"+(index+1),label:annual2?"ارزشیابی "+(index+
+1).toLocaleString("fa-IR"):item.label})),settings,weights,assessment,annual,modular})})(globalThis);(function(root){"use strict";function build(model){const statuses=[
+"present","late","absent","leave","unknown"],count=value=>Number.isFinite(value)&&value>0?value:0;let expected=0,unknown=0,partialSessions=0,unrecordedSessions=0,
+emptyRosterSessions=0;for(const session of model.sessions||[]){const total=statuses.reduce((sum,key)=>sum+count(session.counts[key]),0),missing=count(session.counts.
+unknown);expected+=total;unknown+=missing;if(!total)emptyRosterSessions++;else if(missing===total)unrecordedSessions++;else if(missing)partialSessions++}const recorded=expected-
+unknown,followup=(model.students||[]).filter(student=>student.unknown||student.absent||student.late).map(student=>({studentId:student.studentId,classId:student.
+classId,name:student.name,className:student.className,code:student.code,absent:count(student.absent),late:count(student.late),unknown:count(student.unknown),sessions:count(
+student.sessions)})).sort((a,b)=>b.unknown-a.unknown||b.absent-a.absent||b.late-a.late);return{expected,recorded,unknown,completionRate:expected?recorded/expected*
+100:null,partialSessions,unrecordedSessions,emptyRosterSessions,followup}}root.EduReportCompleteness=Object.freeze({build})})(globalThis);(function(root){"use s\
+trict";function counts(){return{assessments:0,complete:0,incomplete:0,passed:0,needsCompensation:0,unclassified:0}}function rates(row){const eligible=row.passed+
+row.needsCompensation;return{...row,eligible,completionRate:row.assessments?row.complete/row.assessments*100:null,passRate:eligible?row.passed/eligible*100:null}}
+function assertIdentity(grade,...parts){if([grade?.classId,grade?.lessonId,grade?.studentId,...parts.map(part=>part?.id)].some(id=>typeof id!=="string"||!id.trim()))
+throw Error("شناسهٔ کلاس، درس، هنرجو یا بخش ارزشیابی کامل نیست؛ گزارش را دوباره تهیه کنید.")}function build(model){
+const groups=new Map,learners=new Set,courses=new Set,seen=new Map,excludedLegacyRecords=new Set,unconfiguredRecords=new Set,followupRecords=[],total=counts();const inScope=grade=>(!model.
+class?.id||grade?.classId===model.class.id)&&(model.audience!=="parent"||model.class?.id&&model.student?.id&&grade?.classId===model.class.id&&grade?.studentId===
+model.student.id);const add=(grade,result,kind,module=null,unit=null)=>{assertIdentity(grade,...kind==="annual"?[]:[module],...kind==="unit"?[unit]:[]);const key=JSON.
+stringify([grade.classId,grade.lessonId,kind,module?.id||"",unit?.id||""]),record=JSON.stringify([key,grade.studentId]),status=result.complete!==true?"incomplet\
+e":result.passed===true&&!grade.general?"passed":result.passed===false&&!grade.general?"needsCompensation":"unclassified";if(seen.has(record)){if(seen.get(record)!==
+status)throw Error("وضعیت ارزشیابی تکراری و متعارض است؛ گزارش را دوباره تهیه کنید.");return}seen.set(record,status);
+if(status==="incomplete"||status==="needsCompensation")followupRecords.push({key:record,entry:{studentId:grade.studentId,studentName:String(grade.studentName??""),
+studentCode:String(grade.studentCode??""),classId:grade.classId,className:String(grade.className??""),lessonId:grade.lessonId,lessonName:String(grade.lessonName??
+""),moduleName:String(module?.name??""),unitName:String(unit?.name??""),kind,status}});if(!groups.has(key))groups.set(key,{key,kind,classId:grade.classId,className:grade.
+className,lessonId:grade.lessonId,lessonName:grade.lessonName,moduleId:module?.id||"",moduleName:module?.name||"",unitId:unit?.id||"",unitName:unit?.name||"",...counts()});
+for(const row of[groups.get(key),total]){row.assessments++;row[status]++;if(status!=="incomplete")row.complete++}learners.add(JSON.stringify([grade.classId,grade.
+studentId]));courses.add(JSON.stringify([grade.classId,grade.lessonId]))};for(const grade of model.annualGrades||[]){if(!inScope(grade))continue;add(grade,grade,
+"annual")}for(const grade of model.technicalGrades||[]){if(!inScope(grade))continue;assertIdentity(grade);if(grade.method!=="modular"){excludedLegacyRecords.add(
+JSON.stringify([grade.classId,grade.lessonId,grade.studentId,grade.sourcePeriodId||grade.term||""]));continue}const structureKey=(moduleId="")=>JSON.stringify([
+grade.classId,grade.lessonId,grade.studentId,moduleId]);if(!grade.modules?.length)unconfiguredRecords.add(structureKey());for(const module of grade.modules||[]){
+assertIdentity(grade,module);if(grade.unitBased){if(!module.units?.length)unconfiguredRecords.add(structureKey(module.id));for(const unit of module.units||[])add(
+grade,unit,"unit",module,unit)}else add(grade,module,"module",module)}}const rows=[...groups.values()].map(rates);rows.sort((a,b)=>{for(const field of["classNam\
+e","lessonName","moduleName","unitName","key"]){const difference=String(a[field]||"").localeCompare(String(b[field]||""),"fa",{numeric:true});if(difference)return difference}
+return 0});followupRecords.sort((a,b)=>{for(const field of["className","studentName","lessonName","moduleName","unitName"]){const difference=a.entry[field].localeCompare(
+b.entry[field],"fa",{numeric:true});if(difference)return difference}return a.key.localeCompare(b.key)});return{rows,followup:followupRecords.map(record=>record.
+entry),totals:{...rates(total),students:learners.size,courses:courses.size,excludedLegacyRecords:excludedLegacyRecords.size,unconfiguredRecords:unconfiguredRecords.
 size}}}root.EduReportAcademicSummary=Object.freeze({build})})(globalThis);
 //# sourceMappingURL=reporting-core.js.map

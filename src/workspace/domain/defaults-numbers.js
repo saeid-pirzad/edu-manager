@@ -11,10 +11,10 @@ function currentYearLabel() {
 
 function v24DefaultDB() {
   const d = old.defaultDB();
-  d.schemaVersion = 26;
+  d.schemaVersion = 27;
   d.notHeldSessions = [];
   d.settings.academicYear = currentYearLabel();
-  d.settings.academicTerm = "اول";
+  delete d.settings.academicTerm;
   return d;
 }
 

@@ -392,22 +392,27 @@ async function generateStudentReport({ refreshPicker = true } = {}) {
       );
     model.gradePeriods = snapshot.parts.map((part) => ({
       id: part.period.id,
-      term: part.period.term,
-      label: part.period.displayTerm || part.period.term,
+      ...(part.period.scope === "academic-year"
+        ? { scope: "academic-year" }
+        : { term: part.period.term }),
+      label:
+        part.period.scope === "academic-year"
+          ? part.period.year
+          : part.period.displayTerm || part.period.term,
       revision: part.period.revision,
     }));
     model.periods = model.gradePeriods;
     model.definitions.push(
-      "حضور، فعالیت، تکلیف و تذکرها فقط در بازهٔ گزارش و از نوبت‌های موجود همین سال گردآوری شده‌اند؛ نمرات رسمی همیشه وضعیت فعلی کل سال تحصیلی در زمان تهیه گزارش‌اند.",
-      "کلاس و هنرجو با شناسه مشترک بین نوبت‌ها مرتبط می‌شوند؛ شباهت نام، دلیل ادغام افراد نیست.",
+      "حضور، فعالیت، تکلیف و تذکرها فقط در بازهٔ گزارش و از جلسات ثبت‌شدهٔ همین سال گردآوری شده‌اند؛ نمرات رسمی همیشه وضعیت فعلی کل سال تحصیلی در زمان تهیه گزارش‌اند.",
+      "کلاس و هنرجو با شناسه مشترک در سال تحصیلی مرتبط می‌شوند؛ شباهت نام، دلیل ادغام افراد نیست.",
     );
     if (model.annualGrades.length)
       model.definitions.push(
-        "نمره هر مرحله طبق تنظیمات همان نوبت محاسبه می‌شود؛ نهایی سالانه میانگین برابر هر چهار مرحله است و قبولی سالانه فقط با حدنصاب همین میانگین تعیین می‌شود. نمره ناقص، صفر محسوب نمی‌شود.",
+        "نمره هر مرحله طبق تنظیمات همان درس محاسبه می‌شود؛ نهایی سالانه میانگین برابر هر چهار مرحله است و قبولی سالانه فقط با حدنصاب همین میانگین تعیین می‌شود. نمره ناقص، صفر محسوب نمی‌شود.",
       );
     if (model.technicalGrades.some((grade) => grade.unitBased))
       model.definitions.push(
-        "در ارزشیابی واحد کار، مستمر و شایستگی و نتیجهٔ هر واحد مستقل و در دو نوبت سال مشترک‌اند؛ پودمان فقط دسته‌بندی است و نمرهٔ تجمیعی پودمان یا درس محاسبه نمی‌شود. ورودی ناقص، صفر نیست.",
+        "در ارزشیابی واحد کار، مستمر و شایستگی و نتیجهٔ هر واحد مستقل و در تمام سال تحصیلی مشترک‌اند؛ پودمان فقط دسته‌بندی است و نمرهٔ تجمیعی پودمان یا درس محاسبه نمی‌شود. ورودی ناقص، صفر نیست.",
       );
     await assertStudentReportSnapshot(snapshot, scope);
     const gradeView = root.EduV24.createPeriodicKarnamehView(snapshot.parts, {
@@ -626,7 +631,7 @@ root.EduStudentReports = {
     ) {
       studentReportRosterCache = null;
       invalidateStudentReport(
-        "اطلاعات یکی از نوبت‌های سال تغییر کرده است؛ گزارش را دوباره تهیه کنید.",
+        "اطلاعات یکی از اطلاعات سال تحصیلی تغییر کرده است؛ گزارش را دوباره تهیه کنید.",
       );
     }
   },

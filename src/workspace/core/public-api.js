@@ -119,12 +119,16 @@ function installRuntimeAPI() {
       pendingDrafts: drafts.size + assessmentContext.pending,
       closed: !!workspace?.closed,
       year: workspace?.year || "",
-      term:
-        { first: "اول", second: "دوم" }[
-          workspace?.termKind || academicTermKind(workspace?.term || "")
-        ] ||
-        workspace?.term ||
-        "",
+      ...(workspace?.scope === "academic-year"
+        ? { scope: "academic-year" }
+        : {
+            term:
+              { first: "اول", second: "دوم" }[
+                workspace?.termKind || academicTermKind(workspace?.term || "")
+              ] ||
+              workspace?.term ||
+              "",
+          }),
       ready: ready && !periodLoading,
       blocked,
       retired: connectionRetired,

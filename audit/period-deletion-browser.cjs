@@ -30,10 +30,14 @@ async function deletionFlow() {
   const originalConfirm = window.confirm;
   try {
     closeModal();
-    await EduV24.test.prepareLegacyPeriodFixture();
-    document.getElementById("periodYear").value = "1420-1421";
-    document.getElementById("periodTerm").value = "اول";
-    await EduV24.test.createLegacyPeriod();
+    await EduV24.openAcademicYear();
+    document.getElementById("academicYearValue").value = "1420-1421";
+    document.getElementById("academicYearCreate").requestSubmit();
+    await wait(
+      () =>
+        EduV24.getReportContext().year === "1420-1421" &&
+        EduV24.getReportContext().ready,
+    );
     const active = EduV24.getReportContext().id;
     const school = db.schools[0];
     const sourceClass = school.classes[0];
@@ -69,9 +73,11 @@ async function deletionFlow() {
       practicalMin: 0,
       passMin: 14,
     };
-    vocational.kardaneshScores[student.id] = {
-      midtermPractical: 10,
-      midtermTheory: 20,
+    vocational.assessmentScores["assessment-1"][student.id] = {
+      practical: 10,
+      theory: 20,
+    };
+    vocational.assessmentScores["assessment-2"][student.id] = {
       practical: 18,
       theory: 12,
     };
@@ -94,14 +100,12 @@ async function deletionFlow() {
     ];
     check(
       "DUAL_FOUR_STAGE_NAVIGATION",
-      JSON.stringify(
-        stages.map((button) => [button.dataset.term, button.dataset.stage]),
-      ) ===
+      JSON.stringify(stages.map((button) => button.dataset.stage)) ===
         JSON.stringify([
-          ["اول", "midterm"],
-          ["اول", "final"],
-          ["دوم", "midterm"],
-          ["دوم", "final"],
+          "assessment-1",
+          "assessment-2",
+          "assessment-3",
+          "assessment-4",
         ]) &&
         stages.filter(
           (button) => button.getAttribute("aria-pressed") === "true",
@@ -109,14 +113,14 @@ async function deletionFlow() {
     );
     document
       .querySelector(
-        '#modalBody [data-workspace-action="assessment-stage"][data-term="اول"][data-stage="final"]',
+        '#modalBody [data-workspace-action="assessment-stage"][data-stage="assessment-2"]',
       )
       .click();
     await wait(() =>
       document.querySelector(
         '#modalBody [data-assessment-final="' +
           student.id +
-          '"][data-stage="final"]',
+          '"][data-stage="assessment-2"]',
       ),
     );
     check(
@@ -126,17 +130,21 @@ async function deletionFlow() {
       ).textContent === "15.60",
     );
     const practicalInput = document.querySelector(
-      '#modalBody [data-student="' + student.id + '"][data-field="practical"]',
+      '#modalBody [data-student="' +
+        student.id +
+        '"][data-field="assessment2Practical"]',
     );
     practicalInput.value = "۱۹";
     practicalInput.dispatchEvent(new Event("input", { bubbles: true }));
     await EduV24.flushDrafts({ strict: true });
     check(
       "DUAL_PERSISTED_FROM_INPUT",
-      vocational.kardaneshScores[student.id].practical === 19 &&
-        EduV24.assessmentResult(vocational, student.id, "final").final ===
-          16.2 &&
-        EduV24.assessmentResult(vocational, student.id, "midterm").final === 14,
+      vocational.assessmentScores["assessment-2"][student.id].practical ===
+        19 &&
+        EduV24.assessmentResult(vocational, student.id, "assessment-2")
+          .final === 16.2 &&
+        EduV24.assessmentResult(vocational, student.id, "assessment-1")
+          .final === 14,
     );
     closeModal();
     state.view = "class";
@@ -302,7 +310,8 @@ async function deletionFlow() {
     const modularLessons = reportClass.lessons.filter(
       (lesson) =>
         lesson.gradeMode !== "kardanesh" &&
-        lesson.gradingPolicy?.method === "modular",
+        lesson.gradingPolicy?.method === "modular" &&
+        !EduPolicy.unitBased(lesson.gradingPolicy),
     );
     const moduleColumns = Math.max(
       0,
@@ -535,7 +544,7 @@ async function deletionFlow() {
       gradeTable.tHead.rows.length === 2 &&
         same(
           stageHeaders.map((cell) => cell.textContent.trim()),
-          ["میان‌ترم اول", "پایان‌ترم اول", "میان‌ترم دوم", "پایان‌ترم دوم"],
+          ["ارزشیابی ۱", "ارزشیابی ۲", "ارزشیابی ۳", "ارزشیابی ۴"],
         ) &&
         stageHeaders.every((cell) => cell.colSpan === 3) &&
         gradeTable.tHead.rows[1].cells.length === 12,

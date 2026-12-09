@@ -16,26 +16,30 @@ for(const record of stores.records)recordYears(record?.logical,record?.value);if
 before))for(const before of undo.before)recordYears(before?.key,before?.value)}if(Array.isArray(stores.reports))for(const report of stores.reports)pending.push(
 {kind:"report",value:report});if(Array.isArray(stores.backups))for(const backup of stores.backups){if(isDataObject(backup?.db))pending.push({kind:"database",value:backup.
 db});if(backup?.full?.format==="EduManager.FullBackup")pending.push({kind:"installation",value:backup.full})}}return candidate}function validateCanonicalFullBackup(value){
-if(value?.format!=="EduManager.FullBackup"||![1,2].includes(value.version)||![25,26].includes(value.schemaVersion))throw Error("ساختار پشتیبان کامل پشتیبانی نمی\
-‌شود.");assertSafeDataTree(value);for(const name of backupStores)if(!Array.isArray(value.stores?.[name]))throw Error("بخش پشتیبان ناقص است: "+
-name);if(value.reportDrafts!==void 0&&(!value.reportDrafts||typeof value.reportDrafts!=="object"||Array.isArray(value.reportDrafts)))throw Error("فهرست توضیحات \
-پشتیبان معتبر نیست.");const ids=new Set,recordsByWorkspace=new Map,recordSets=new Map,periods=[];for(const row of value.stores.records){if(!isDataObject(
-row)||!isSafeRecordId(row.workspace))throw Error("رکورد داده باید متعلق به یک ترم معتبر باشد.");if(typeof row.logical==="strin\
-g"&&row.logical.startsWith("session:")&&isDataObject(row.value)&&Object.hasOwn(row.value,"teachingLog")){const validateTeachingLog=globalThis.EduTeachingLog?.validate;
-if(typeof validateTeachingLog!=="function")throw Error("اعتبارسنجی برنامه و یادداشت تدریس آماده نیست.");validateTeachingLog(
-row.value.teachingLog)}if(!recordsByWorkspace.has(row.workspace))recordsByWorkspace.set(row.workspace,[]);recordsByWorkspace.get(row.workspace).push(row)}for(const period of value.
-stores.catalog){if(!isDataObject(period)||!isSafeRecordId(period.id)||ids.has(period.id)||!Number.isSafeInteger(period.revision)||period.revision<0||typeof period.
-closed!=="boolean"||typeof period.createdAt!=="string"||!Number.isFinite(Date.parse(period.createdAt)))throw Error("شناسنامه ترم در پشتیبان نامعتبر است.");
-if(period.termKind!=null&&!["first","second","summer"].includes(period.termKind))throw Error("نوع نوبت تحصیلی در پشتیبان معتبر نیست.");
-validateReportNotes(period.reportNotesRecovery,period.id);if(period.reportSource!=null&&!["primary","secondary"].includes(period.reportSource))throw Error("نوع \
-منبع گزارش در پشتیبان معتبر نیست.");validateReportNotes(value.reportDrafts?.[period.id],period.id);ids.add(period.id);const records=recordsByWorkspace.
-get(period.id)||[];const logical=new Map(records.map(r=>[r.logical,r.value]));const meta=logical.get("meta");if(!meta||!Array.isArray(meta.layout)||logical.size!==
-records.length||records.some(r=>r.key!==period.id+"|"+r.logical))throw Error("رکوردهای ترم ناقص یا تکراری است.");const normalized=decodeWorkspaceRecords(
-records,{workspaceId:period.id}).data;recordSets.set(period.id,new Map(records.map(row=>[row.logical,row.value])));if(normalized.settings.academicYear!==period.
-year||normalized.settings.academicTerm!==period.term)throw Error("عنوان ترم با اطلاعات پشتیبان سازگار نیست.");periods.push({period,
-data:normalized})}if(Object.keys(value.reportDrafts||{}).some(id=>!ids.has(id)))throw Error("توضیحات گزارش متعلق به ترم ناموجود است.");
-if(!periods.length||!ids.has(value.activeWorkspace))throw Error("ترم فعال پشتیبان موجود نیست.");const keyToken=key=>{if(typeof key==="str\
-ing"||typeof key==="number"&&Number.isFinite(key))return JSON.stringify([typeof key,key]);if(!Array.isArray(key))return null;const parts=[];for(let index=0;index<
+if(value?.format!=="EduManager.FullBackup"||![1,2,3].includes(value.version)||![25,26,27].includes(value.schemaVersion)||value.version===3!==(value.schemaVersion===
+27))throw Error("ساختار پشتیبان کامل پشتیبانی نمی‌شود.");assertSafeDataTree(value);for(const name of backupStores)if(!Array.isArray(
+value.stores?.[name]))throw Error("بخش پشتیبان ناقص است: "+name);if(value.reportDrafts!==void 0&&(!value.reportDrafts||typeof value.reportDrafts!==
+"object"||Array.isArray(value.reportDrafts)))throw Error("فهرست توضیحات پشتیبان معتبر نیست.");const ids=new Set,recordsByWorkspace=new Map,
+recordSets=new Map,periods=[];for(const row of value.stores.records){if(!isDataObject(row)||!isSafeRecordId(row.workspace))throw Error("رکورد داده باید متعلق به\
+ یک سال تحصیلی معتبر باشد.");if(typeof row.logical==="string"&&row.logical.startsWith("session:")&&isDataObject(row.value)&&Object.hasOwn(row.
+value,"teachingLog")){const validateTeachingLog=globalThis.EduTeachingLog?.validate;if(typeof validateTeachingLog!=="function")throw Error("اعتبارسنجی برنامه و \
+یادداشت تدریس آماده نیست.");validateTeachingLog(row.value.teachingLog)}if(!recordsByWorkspace.has(row.workspace))recordsByWorkspace.set(row.
+workspace,[]);recordsByWorkspace.get(row.workspace).push(row)}for(const period of value.stores.catalog){if(value.schemaVersion===27&&(period.scope!=="academic-y\
+ear"||Object.hasOwn(period,"term")||Object.hasOwn(period,"termKind")||periods.some(part=>part.period.year===period.year)))throw Error("هر سال تحصیلی باید یک شنا\
+سنامهٔ مستقل و یکتا داشته باشد.");if(!isDataObject(period)||!isSafeRecordId(period.id)||ids.has(period.id)||!Number.isSafeInteger(period.
+revision)||period.revision<0||typeof period.closed!=="boolean"||typeof period.createdAt!=="string"||!Number.isFinite(Date.parse(period.createdAt)))throw Error("\
+شناسنامه سال تحصیلی در پشتیبان نامعتبر است.");if(period.termKind!=null&&!["first","second","summer"].includes(period.termKind))
+throw Error("نوع نوبت تحصیلی در پشتیبان معتبر نیست.");validateReportNotes(period.reportNotesRecovery,period.id);if(period.reportSource!=
+null&&!["primary","secondary"].includes(period.reportSource))throw Error("نوع منبع گزارش در پشتیبان معتبر نیست.");validateReportNotes(
+value.reportDrafts?.[period.id],period.id);ids.add(period.id);const records=recordsByWorkspace.get(period.id)||[];const logical=new Map(records.map(r=>[r.logical,
+r.value]));const meta=logical.get("meta");if(!meta||!Array.isArray(meta.layout)||logical.size!==records.length||records.some(r=>r.key!==period.id+"|"+r.logical))
+throw Error("رکوردهای سال تحصیلی ناقص یا تکراری است.");const normalized=decodeWorkspaceRecords(records,{workspaceId:period.id}).
+data;if(normalized.schemaVersion===27!==(value.schemaVersion===27))throw Error("نسخهٔ پشتیبان با ساختار سالانهٔ رکوردها یکسان نیست.");
+recordSets.set(period.id,new Map(records.map(row=>[row.logical,row.value])));if(normalized.settings.academicYear!==period.year||normalized.settings.academicTerm!==
+period.term)throw Error("عنوان سال تحصیلی با اطلاعات پشتیبان سازگار نیست.");periods.push({period,data:normalized})}if(Object.
+keys(value.reportDrafts||{}).some(id=>!ids.has(id)))throw Error("توضیحات گزارش متعلق به سال تحصیلی ناموجود است.");if(!periods.
+length||!ids.has(value.activeWorkspace))throw Error("سال تحصیلی فعال پشتیبان موجود نیست.");const keyToken=key=>{if(typeof key==="st\
+ring"||typeof key==="number"&&Number.isFinite(key))return JSON.stringify([typeof key,key]);if(!Array.isArray(key))return null;const parts=[];for(let index=0;index<
 key.length;index++){if(!Object.hasOwn(key,index))return null;const part=keyToken(key[index]);if(part===null)return null;parts.push(part)}return JSON.stringify([
 "array",parts])};const rowKeys=new Map(["events","reports","backups"].map(name=>[name,new Set]));for(const name of["records","events","undo","reports","backups"])
 for(const row of value.stores[name]){if(!isDataObject(row)||row.workspace!=null&&!ids.has(row.workspace))throw Error("رکورد خارج از ترم‌های پشتیبان است.");
@@ -44,14 +48,14 @@ if(rowKeys.has(name)&&!(name==="events"&&row.id===void 0)){const token=keyToken(
 row.id))throw Error("شناسه بازگردانی نامعتبر است.");if(name==="events"&&(typeof row.action!=="string"||row.action.length>1e4||typeof row.
 at!=="string"||!Number.isFinite(Date.parse(row.at))||row.revision!==void 0&&(!Number.isSafeInteger(row.revision)||row.revision<0)||!Array.isArray(row.changes)||
 row.changes.some(change=>!isDataObject(change)||typeof change.path!=="string"||change.path.length>1e4)))throw Error("ساختار تاریخچه پشتیبان معتبر نیست.");
-if(name==="reports"){if(!ids.has(row.workspace))throw Error("کارنامه ثابت متعلق به ترم موجود نیست.");validateFrozenReport(row)}if(name===
-"backups"&&!row.full)normalizeDB(row.db,{legacy:(row.db?.schemaVersion||23)<24})}const undoIds=new Set;for(const undo of value.stores.undo){if(undoIds.has(undo.
-id))throw Error("رکورد بازگردانی ترم تکراری است.");undoIds.add(undo.id);const period=periods.find(item=>item.period.id===undo.id)?.period;
-validatedUndoCandidate(undo,recordSets.get(undo.id),period);for(const peer of undo.recoveredPeers||[]){const target=periods.find(item=>item.period.id===peer.id)?.
-period;if(!target||target.id===undo.id||target.year!==period.year||!Number.isSafeInteger(peer.revision)||peer.revision<1||peer.revision>target.revision)throw Error(
-"سابقهٔ اصلاح نام در نوبت‌های سال تحصیلی معتبر نیست.")}}if(value.version===2&&!Array.isArray(value.gradeDrafts))throw Error(
-"بخش پیش‌نویس نمره پشتیبان ناقص است.");const draftKeys=new Set;for(const row of value.gradeDrafts||[]){if(!isDataObject(row)||!ids.
-has(row.workspace)||typeof row.key!=="string"||!row.key.startsWith("Edu24.drafts."+row.workspace+".")||!/^Edu24\.drafts\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.
+if(name==="reports"){if(!ids.has(row.workspace))throw Error("کارنامه ثابت متعلق به سال تحصیلی موجود نیست.");validateFrozenReport(
+row)}if(name==="backups"&&!row.full)normalizeDB(row.db,{legacy:(row.db?.schemaVersion||23)<24})}const undoIds=new Set;for(const undo of value.stores.undo){if(undoIds.
+has(undo.id))throw Error("رکورد بازگردانی سال تحصیلی تکراری است.");undoIds.add(undo.id);const period=periods.find(item=>item.period.
+id===undo.id)?.period;validatedUndoCandidate(undo,recordSets.get(undo.id),period);for(const peer of undo.recoveredPeers||[]){const target=periods.find(item=>item.
+period.id===peer.id)?.period;if(!target||target.id===undo.id||target.year!==period.year||!Number.isSafeInteger(peer.revision)||peer.revision<1||peer.revision>target.
+revision)throw Error("سابقهٔ اصلاح نام در نوبت‌های سال تحصیلی معتبر نیست.")}}if(value.version>=2&&!Array.isArray(value.
+gradeDrafts))throw Error("بخش پیش‌نویس نمره پشتیبان ناقص است.");const draftKeys=new Set;for(const row of value.gradeDrafts||[]){if(!isDataObject(
+row)||!ids.has(row.workspace)||typeof row.key!=="string"||!row.key.startsWith("Edu24.drafts."+row.workspace+".")||!/^Edu24\.drafts\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.
 test(row.key)||draftKeys.has(row.key)||!Number.isSafeInteger(row.generation)||row.generation<0||!Array.isArray(row.entries)||!row.entries.every(isSupportedGradeDraft)||
 typeof row.updatedAt!=="string")throw Error("پیش‌نویس نمره پشتیبان نامعتبر است.");draftKeys.add(row.key)}return periods}function prepare(value){
 const candidate=normalizeYears(value);const periods=validateCanonicalFullBackup(candidate);return{value:candidate,periods}}function validateFullBackup(value){return prepare(

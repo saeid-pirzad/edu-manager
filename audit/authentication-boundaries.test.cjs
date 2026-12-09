@@ -48,7 +48,10 @@ test("locked valid drafts remain recoverable and cannot mutate score records", a
       },
     });
   load(context, "workspace/drafts/flush.js");
-  await assert.rejects(context.flushDrafts({ strict: true }), /وارد ترم/);
+  await assert.rejects(
+    context.flushDrafts({ strict: true }),
+    /وارد سال تحصیلی/,
+  );
   assert.equal(drafts.get("grade"), item);
   assert.equal(context.flushing, null);
 });
@@ -67,7 +70,7 @@ test("entity write authorization rejects locked sessions and permits verified on
     isAuthenticated: false,
   });
   load(context, "workspace/entities/edit.js");
-  assert.throws(() => context.assertEntityWritable(), /وارد ترم/);
+  assert.throws(() => context.assertEntityWritable(), /وارد سال تحصیلی/);
   context.isAuthenticated = true;
   assert.doesNotThrow(() => context.assertEntityWritable());
   context.workspace.closed = true;

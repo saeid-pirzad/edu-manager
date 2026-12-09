@@ -207,6 +207,8 @@ function modularGradebook(c, l, students) {
 }
 
 function table(c, l, sid, editable = false) {
+  if (l.assessmentScores && l.gradeMode === "kardanesh")
+    return api.assessmentTable(c, l, sid, editable);
   const policy = l.gradingPolicy;
   if (!policy) return "";
   const students = api

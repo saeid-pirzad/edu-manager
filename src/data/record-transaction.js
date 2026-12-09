@@ -229,6 +229,10 @@ globalThis.EduRecordTransaction = Object.freeze({
             revision: nextRevision,
             updatedAt: new Date().toISOString(),
           };
+          if (live.scope === "academic-year") {
+            delete next.term;
+            delete next.termKind;
+          }
           const annualCompanions = [];
           if (
             annualPlans.length &&

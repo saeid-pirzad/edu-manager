@@ -1,6 +1,6 @@
 function validateAcademicTransition(rows, year, term) {
   if (!["اول", "دوم"].includes(term))
-    throw Error("هر سال تحصیلی فقط نوبت اول و دوم دارد.");
+    throw Error("هر سال تحصیلی فقط سال تحصیلی دارد.");
   const kind = academicTermKind(term);
   const sameYear = rows.filter((row) => row.year === year);
   if (
@@ -8,7 +8,7 @@ function validateAcademicTransition(rows, year, term) {
       (row) => (row.termKind || academicTermKind(row.term)) === kind,
     )
   )
-    throw Error("این نوبت از سال تحصیلی قبلاً شروع شده است.");
+    throw Error("این سال تحصیلی از سال تحصیلی قبلاً شروع شده است.");
   if (kind === "first") {
     if (
       sameYear.some(
@@ -55,6 +55,7 @@ function academicTermKind(term) {
   return { اول: "first", دوم: "second", تابستان: "summer" }[base] || null;
 }
 async function installWorkspace(data, details) {
+  details.assertCurrent?.();
   const id = details.id || uid(),
     now = new Date().toISOString(),
     source = details.source
@@ -74,7 +75,12 @@ async function installWorkspace(data, details) {
   };
   const installed = clone(data);
   installed.settings.academicYear = catalog.year;
-  installed.settings.academicTerm = catalog.term;
+  if (data.schemaVersion === 27) {
+    catalog.scope = "academic-year";
+    delete catalog.term;
+    delete catalog.termKind;
+    delete installed.settings.academicTerm;
+  } else installed.settings.academicTerm = catalog.term;
   validateV24(installed);
   const records = collectRecords(installed);
   const tx = connection.transaction(["records", "catalog"], "readwrite"),
@@ -92,8 +98,9 @@ async function installWorkspace(data, details) {
       existing = store.getAll();
     existing.onsuccess = () => {
       try {
+        details.assertCurrent?.();
         if (
-          details.newAcademicYear &&
+          (details.newAcademicYear || catalog.scope === "academic-year") &&
           existing.result.some((row) => row.year === catalog.year)
         )
           throw Error(

@@ -21,13 +21,25 @@ const assessmentContext = (() => {
     context.lesson.id +
     "-" +
     context.stage;
-  const stageField = (context, field) =>
-    fields.has(field) &&
-    field.startsWith("midterm") === (context.stage === "midterm") &&
-    !(
-      context.lesson.gradingPolicy?.subjectType === "general" &&
-      ["practical", "midtermPractical"].includes(field)
+  const stageField = (context, field) => {
+    const annual = globalThis.EduAcademicYearModel?.gradeField(field);
+    if (context.period.scope === "academic-year")
+      return (
+        annual?.slot === context.stage &&
+        !(
+          annual.field === "practical" &&
+          context.lesson.gradingPolicy?.subjectType === "general"
+        )
+      );
+    return (
+      fields.has(field) &&
+      field.startsWith("midterm") === (context.stage === "midterm") &&
+      !(
+        context.lesson.gradingPolicy?.subjectType === "general" &&
+        ["practical", "midtermPractical"].includes(field)
+      )
     );
+  };
   const owner = (context) => context.owner;
   const storageKey = (context) =>
     "Edu24.drafts." + context.period.id + "." + owner(context);
@@ -375,9 +387,12 @@ const assessmentContext = (() => {
     }
   }
   async function select(kind, stage, identity) {
+    const annual =
+      kind === "annual" && EduAcademicYearModel.slots.includes(stage);
     if (
-      !["first", "second"].includes(kind) ||
-      !["midterm", "final"].includes(stage)
+      !annual &&
+      (!["first", "second"].includes(kind) ||
+        !["midterm", "final"].includes(stage))
     )
       throw Error("مرحلهٔ ارزشیابی معتبر نیست.");
     const expectedInstallation =
@@ -409,12 +424,16 @@ const assessmentContext = (() => {
             "صفحه یا سال هنگام انتخاب مرحله تغییر کرد؛ دوباره تلاش کنید.",
           );
       };
-    const period = await ensureAcademicAssessmentTerm(kind);
+    const period = annual
+      ? clone(workspace)
+      : await ensureAcademicAssessmentTerm(kind);
     assertOrigin();
     if (
       !period ||
       period.year !== origin.year ||
-      (period.termKind || academicTermKind(period.term)) !== kind
+      (annual
+        ? period.scope !== "academic-year"
+        : (period.termKind || academicTermKind(period.term)) !== kind)
     )
       throw Error("نوبت ارزشیابی متعلق به سال فعال نیست.");
     const snapshot = await readAssessmentSnapshot(
@@ -440,10 +459,10 @@ const assessmentContext = (() => {
       const supplied = prompt(
         "برای ورود به نمرات نوبت " +
           (kind === "first" ? "اول" : "دوم") +
-          "، رمز همان نوبت را وارد کنید:",
+          "، رمز همان درس را وارد کنید:",
       );
       if (supplied === null || !(await verifyPassword(supplied, password)))
-        throw Error("دسترسی به نمرات این نوبت تأیید نشد.");
+        throw Error("دسترسی به نمرات این سال تحصیلی تأیید نشد.");
       assertOrigin();
     }
     const context = {
@@ -529,7 +548,9 @@ const assessmentContext = (() => {
       esc(
         student.name +
           " " +
-          (field === "practical" || field === "midtermPractical"
+          (field === "practical" ||
+          field === "midtermPractical" ||
+          field.endsWith("Practical")
             ? "عملی"
             : "تئوری"),
       ) +
@@ -635,14 +656,21 @@ const assessmentContext = (() => {
         !stageField(context, item.field)
       )
         throw Error("هنرجو یا نوع نمرهٔ مرحله تغییر کرده است.");
-      const grades = lesson.kardaneshScores || (lesson.kardaneshScores = {}),
+      const annualField = globalThis.EduAcademicYearModel?.gradeField(
+          item.field,
+        ),
+        grades =
+          snapshot.period.scope === "academic-year"
+            ? lesson.assessmentScores[annualField.slot]
+            : lesson.kardaneshScores || (lesson.kardaneshScores = {}),
         target = writableScoreRecord(grades, item.sid);
       grades[item.sid] = target;
-      if (item.remove) delete target[item.field];
+      const field = annualField?.field || item.field;
+      if (item.remove) delete target[field];
       else {
         const result = parseGrade(item.value);
         if (!result.ok) throw Error(result.message);
-        target[item.field] = result.value;
+        target[field] = result.value;
       }
     }
     deriveClass(classroom);
@@ -658,6 +686,7 @@ const assessmentContext = (() => {
         },
       ],
       masterSchedule: {},
+      notHeldSessions: [],
       sessions: [],
     });
     const records = new Map([
@@ -675,12 +704,14 @@ const assessmentContext = (() => {
       records,
       ...plan,
       action:
-        "ثبت نمرهٔ " +
-        (context.stage === "midterm" ? "میان‌ترم " : "پایان‌ترم ") +
-        ((snapshot.period.termKind ||
-          academicTermKind(snapshot.period.term)) === "first"
-          ? "اول"
-          : "دوم"),
+        snapshot.period.scope === "academic-year"
+          ? "ثبت نمرهٔ ارزشیابی " + context.stage.slice(-1)
+          : "ثبت نمرهٔ " +
+            (context.stage === "midterm" ? "میان‌ترم " : "پایان‌ترم ") +
+            ((snapshot.period.termKind ||
+              academicTermKind(snapshot.period.term)) === "first"
+              ? "اول"
+              : "دوم"),
       keepUndo: true,
       normalizedName,
       academicTermKind,
@@ -702,8 +733,11 @@ const assessmentContext = (() => {
         const liveLesson = liveClass?.lessons.find(
           (item) => item.id === updated.id,
         );
-        if (liveLesson)
-          liveLesson.kardaneshScores = clone(updated.kardaneshScores);
+        if (liveLesson) {
+          if (snapshot.period.scope === "academic-year")
+            liveLesson.assessmentScores = clone(updated.assessmentScores);
+          else liveLesson.kardaneshScores = clone(updated.kardaneshScores);
+        }
       }
       for (const [key, json] of plan.changed) committed.set(key, json);
       for (const key of plan.removed) committed.delete(key);

@@ -72,7 +72,14 @@ function reviewDrafts() {
           const pod = l?.poudmans?.find((p) => p.id === item.pid);
           const source =
             item.kind === "k"
-              ? ownScoreRecord(l?.kardaneshScores, item.sid)
+              ? ownScoreRecord(
+                  EduAcademicYearModel.gradeField(item.field)
+                    ? l?.assessmentScores?.[
+                        EduAcademicYearModel.gradeField(item.field).slot
+                      ]
+                    : l?.kardaneshScores,
+                  item.sid,
+                )
               : item.kind === "pod"
                 ? ownScoreRecord(pod?.podScores, item.sid)
                 : ownScoreRecord(
@@ -81,16 +88,21 @@ function reviewDrafts() {
                     ],
                     item.sid,
                   );
-          const fieldLabel =
-            {
-              practical: "عملی",
-              theory: "نظری",
-              midtermPractical: "عملی میان‌ترم",
-              midtermTheory: "نظری میان‌ترم",
-              m: "مستمر",
-              p: "پایانی",
-              c: "شایستگی",
-            }[item.field] || item.field;
+          const annualField = EduAcademicYearModel.gradeField(item.field);
+          const fieldLabel = annualField
+            ? "ارزشیابی " +
+              annualField.slot.slice(-1) +
+              " / " +
+              (annualField.field === "theory" ? "نظری" : "عملی")
+            : {
+                practical: "عملی",
+                theory: "نظری",
+                midtermPractical: "عملی میان‌ترم",
+                midtermTheory: "نظری میان‌ترم",
+                m: "مستمر",
+                p: "پایانی",
+                c: "شایستگی",
+              }[item.field] || item.field;
           const description = [
             c?.name,
             st?.name || item.sid,
@@ -107,7 +119,7 @@ function reviewDrafts() {
             "<tr><td>" +
             esc(description) +
             '</td><td class="draft-review-current"><strong dir="auto">' +
-            esc(source?.[item.field] ?? "—") +
+            esc(source?.[annualField?.field || item.field] ?? "—") +
             '</strong></td><td class="draft-review-proposed"><strong dir="auto">' +
             esc(item.remove ? "حذف نمره" : item.value) +
             "</strong></td></tr>"

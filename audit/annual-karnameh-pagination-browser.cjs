@@ -18,7 +18,7 @@ async function preparePupils() {
         pupil.id === selected ? "هنرجوی منتخب آزمایشی" : "PRIVATE_" + pupil.id;
       names.set(pupil.id, pupil.name);
     }
-    if (record.workspace === ids.first && record.value.id === ids.a)
+    if (record.value.id === ids.a)
       record.value.archivedStudents.push({
         id: archived,
         name: "PRIVATE_ARCHIVED_PUPIL",

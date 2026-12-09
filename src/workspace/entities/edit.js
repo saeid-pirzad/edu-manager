@@ -10,9 +10,9 @@ function assertEntityWritable() {
     blocked ||
     workspace?.closed
   )
-    throw Error("ترم فعلی قابل ویرایش نیست.");
+    throw Error("سال تحصیلی فعلی قابل ویرایش نیست.");
   if (db.settings.password && !isAuthenticated)
-    throw Error("ابتدا وارد ترم شوید.");
+    throw Error("ابتدا وارد سال تحصیلی شوید.");
 }
 async function openEntityEditor(kind, id, schoolId = "") {
   const requestedContext = {
@@ -32,7 +32,9 @@ async function openEntityEditor(kind, id, schoolId = "") {
     requestedContext.installation !==
       (typeof installationToken === "undefined" ? "" : installationToken)
   )
-    throw Error("ترم هنگام باز شدن فرم تغییر کرد؛ دوباره ویرایش را باز کنید.");
+    throw Error(
+      "سال تحصیلی هنگام باز شدن فرم تغییر کرد؛ دوباره ویرایش را باز کنید.",
+    );
   if (!["school", "class"].includes(kind))
     throw Error("نوع اطلاعات نامعتبر است.");
   const school = kind === "school" ? getSchool(id) : getSchool(schoolId);
@@ -71,7 +73,7 @@ async function openEntityEditor(kind, id, schoolId = "") {
       '<input id="entityEditName" name="name" value="' +
       esc(item.name) +
       '" required maxlength="500" autocomplete="off" aria-describedby="entityEditHint entityEditError"></label>' +
-      '<p id="entityEditHint" class="muted">تغییر نام در همهٔ نوبت‌های این سال تحصیلی اعمال می‌شود؛ نمرات و جلسات هر نوبت حفظ می‌شوند. کارنامه‌های نهایی قبلی تغییر نمی‌کنند.</p><p id="entityEditError" role="alert"></p>' +
+      '<p id="entityEditHint" class="muted">تغییر نام در همین سال تحصیلی اعمال می‌شود؛ نمرات و جلسات حفظ می‌شوند. کارنامه‌های نهایی قبلی تغییر نمی‌کنند.</p><p id="entityEditError" role="alert"></p>' +
       '<div class="record-editor-actions"><button type="submit" data-mutating="1">ذخیره تغییرات</button><button type="button" class="ghost" data-workspace-action="close">انصراف</button></div></form>',
   );
   if (opened === false) {
@@ -135,7 +137,9 @@ async function saveEntityEditor() {
     assertEntityWritable();
     assertRecordEditAccess(document.querySelector("#modal .record-editor"));
     if (!isCurrent() || edit.revision !== workspace.revision)
-      throw Error("ترم یا اطلاعات تغییر کرده است؛ فرم را دوباره باز کنید.");
+      throw Error(
+        "سال تحصیلی یا اطلاعات تغییر کرده است؛ فرم را دوباره باز کنید.",
+      );
     const school = getSchool(edit.schoolId);
     const item =
       edit.kind === "school"

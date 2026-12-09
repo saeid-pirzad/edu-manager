@@ -236,6 +236,8 @@ function fixture({ syncFailure = false, asyncFailure = false } = {}) {
     ),
     c,
   );
+  c.prepareAcademicYearReplacement = (value) =>
+    vm.runInContext("validateFullBackup", c).prepare(value);
   c.previewFullBackup(source);
   return { c, source, stores, committed, aborted: () => aborted };
 }
@@ -588,58 +590,93 @@ test("cleanup failure after commit blocks writes rather than displaying stale da
   assert.equal(c.blocked, true);
   assert.equal(c.ready, false);
 });
-test("a validated full backup can recover failed startup without constructing or storing a raw operation backup", async () => {
-  const { c, committed } = fixture();
-  c.ready = false;
-  c.blocked = true;
-  c.workspace = null;
-  c.captureWorkspaceContext = () => ({ id: "", revision: 0 });
-  c.assertWorkspaceReadable = () => {
-    throw Error("startup is not readable");
-  };
-  c.snapshotInstallation = async () => {
-    throw Error("normal snapshots are unavailable");
-  };
-  c.requestPromise = (request) =>
-    new Promise((resolve) => {
-      request.onsuccess = () => resolve(request.result);
-    });
-  const transaction = c.connection.transaction;
-  c.connection.transaction = (names, mode) =>
-    mode !== "readonly"
-      ? transaction(names, mode)
-      : {
-          done: Promise.resolve(),
-          objectStore: (name) => ({
-            getAll: () => {
-              const request = {
-                result:
-                  name === "catalog"
-                    ? [
-                        {
-                          id: "original",
-                          revision: 4,
-                          year: "1404-1405",
-                          term: "دوم",
-                          closed: true,
-                        },
-                      ]
-                    : name === "records"
-                      ? [{ key: "damaged", value: "original broken record" }]
-                      : [],
-              };
-              queueMicrotask(() => request.onsuccess());
-              return request;
-            },
-          }),
-        };
-  await c.restoreFullBackup();
-  assert.equal(c.ready, true);
-  assert.equal(c.blocked, false);
-  assert.equal(
-    committed.some((row) => row.name === "backups" && row.row),
-    false,
+for (const cachedToken of ["", "obsolete-local-epoch"])
+  test(
+    "a validated full backup recovers failed startup with cached token " +
+      cachedToken,
+    async () => {
+      const { c, committed } = fixture();
+      c.ready = false;
+      c.installationToken = cachedToken;
+      c.blocked = true;
+      c.workspace = null;
+      c.captureWorkspaceContext = () => ({ id: "", revision: 0 });
+      c.assertWorkspaceReadable = () => {
+        throw Error("startup is not readable");
+      };
+      c.snapshotInstallation = async () => {
+        throw Error("normal snapshots are unavailable");
+      };
+      c.requestPromise = (request) =>
+        new Promise((resolve) => {
+          request.onsuccess = () => resolve(request.result);
+        });
+      const transaction = c.connection.transaction;
+      c.connection.transaction = (names, mode) =>
+        mode !== "readonly"
+          ? transaction(names, mode)
+          : {
+              done: Promise.resolve(),
+              objectStore: (name) => ({
+                get: () => {
+                  const request = { result: undefined };
+                  queueMicrotask(() => request.onsuccess());
+                  return request;
+                },
+                getAll: () => {
+                  const request = {
+                    result:
+                      name === "catalog"
+                        ? [
+                            {
+                              id: "original",
+                              revision: 4,
+                              year: "1404-1405",
+                              term: "دوم",
+                              closed: true,
+                            },
+                          ]
+                        : name === "records"
+                          ? [
+                              {
+                                key: "damaged",
+                                value: "original broken record",
+                              },
+                            ]
+                          : [],
+                  };
+                  queueMicrotask(() => request.onsuccess());
+                  return request;
+                },
+              }),
+            };
+      await c.restoreFullBackup();
+      assert.equal(c.ready, true);
+      assert.equal(c.blocked, false);
+      assert.equal(
+        committed.some((row) => row.name === "backups" && row.row),
+        false,
+      );
+    },
   );
+
+test("failed-startup recovery refuses a new durable epoch installed after its guard read", async () => {
+  const f = fixture();
+  f.c.ready = false;
+  f.c.blocked = true;
+  f.c.workspace = null;
+  f.c.captureWorkspaceContext = () => ({ id: "", revision: 0 });
+  const read = f.c.readSystemRestoreGuard;
+  f.c.readSystemRestoreGuard = async (...args) => {
+    const guard = await read(...args);
+    f.c.liveResetMarker = {
+      key: f.c.RESET_RECORD_KEY,
+      value: { token: "concurrent-installation" },
+    };
+    return guard;
+  };
+  await assert.rejects(f.c.restoreFullBackup());
+  assert.equal(f.committed.length, 0);
 });
 
 test("legacy replacement preview names the selected file and lists exactly its own term", () => {
@@ -650,11 +687,11 @@ test("legacy replacement preview names the selected file and lists exactly its o
     return true;
   };
   c.previewFullBackup(source, { sourceName: "مدرسه قدیمی.json", legacy: true });
-  assert.match(html, /نوبت‌های موجود در خود فایل/);
+  assert.match(html, /سال‌های تحصیلی/);
   assert.match(html, /مدرسه قدیمی.json/);
-  assert.match(html, /1405-1406 \/ اول/);
-  assert.match(html, /تمام سال‌ها و نوبت‌های فعلی حذف می‌شوند/);
-  assert.match(html, /فقط محتوای همین فایل باقی می‌ماند/);
+  assert.match(html, /1405-1406/);
+  assert.match(html, /تمام اطلاعات مدرسه با محتوای فایل جایگزین می‌شود/);
+  assert.match(html, /اطلاعات فعلی با فایل ادغام نمی‌شود/);
 });
 
 test("successful complete replacement retires a previously rejected write from the old installation", async () => {

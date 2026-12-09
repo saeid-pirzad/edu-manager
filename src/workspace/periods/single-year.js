@@ -36,6 +36,12 @@ function selectAcademicWorkspace(rows, { year, preferredId } = {}) {
           .sort()
           .at(-1),
     family = catalog.filter((entry) => entry.year === activeYear);
+  const annual = family.filter((entry) => entry.row.scope === "academic-year");
+  if (annual.length === 1 && family.length === 1) return annual[0].row;
+  if (annual.length)
+    throw Error(
+      "برای این سال چند منبع اطلاعات وجود دارد؛ تبدیل باید پیش از انتخاب کامل شود.",
+    );
   // An explicitly selected legacy record is a recovery view, not a newly
   // inferred term. Its identity and data remain exactly as saved.
   if (preferred?.year === activeYear) return preferred.row;
@@ -59,6 +65,7 @@ function selectAcademicWorkspace(rows, { year, preferredId } = {}) {
   return selected.row;
 }
 function academicWorkspaceRecoveryWarning(row, rows = []) {
+  if (row.scope === "academic-year") return "";
   const kind = row.termKind || academicTermKind(row.term);
   if (!["first", "second"].includes(kind))
     return "نمای بازیابی اطلاعات قدیمی باز است؛ عنوان قبلی به نوبت اول یا دوم تبدیل نشده و همهٔ سوابق در پشتیبان کامل محفوظ‌اند.";
@@ -69,7 +76,7 @@ function academicWorkspaceRecoveryWarning(row, rows = []) {
         (item.termKind || academicTermKind(item.term)) === kind,
     ).length > 1
   )
-    return "فایل قدیمی چند نسخه از این نوبت دارد؛ فقط اطلاعات فعالِ صریح باز شده است و هیچ نسخه‌ای خودکار ادغام یا حذف نشده است.";
+    return "فایل قدیمی چند نسخه از این سال تحصیلی دارد؛ فقط اطلاعات فعالِ صریح باز شده است و هیچ نسخه‌ای خودکار ادغام یا حذف نشده است.";
   return "";
 }
 function academicBootstrapPreferences(

@@ -73,7 +73,7 @@ async function addStudentV24(event) {
     await writer.catch(() => {});
     assertEntityWritable();
     if (!sameTarget())
-      throw Error("کلاس یا ترم تغییر کرده است؛ ثبت انجام نشد.");
+      throw Error("کلاس یا سال تحصیلی تغییر کرده است؛ ثبت انجام نشد.");
     const c = getClassObj(target.schoolId, target.classId);
     if (!c) throw Error("کلاس مقصد دیگر وجود ندارد.");
     if (code && knownStudents(c).some((st) => st.code === code))
@@ -127,7 +127,9 @@ async function editStudentV24(studentId) {
       origin.schoolId !== state.schoolId ||
       origin.classId !== state.classId
     )
-      throw Error("کلاس یا ترم تغییر کرده است؛ ویرایش را دوباره باز کنید.");
+      throw Error(
+        "کلاس یا سال تحصیلی تغییر کرده است؛ ویرایش را دوباره باز کنید.",
+      );
     const c = getClassObj(origin.schoolId, origin.classId),
       student = c && getStudentObj(c, studentId);
     if (!student) throw Error("هنرجو دیگر در این کلاس وجود ندارد.");
@@ -148,7 +150,7 @@ async function editStudentV24(studentId) {
       esc(student.name) +
       '"><label for="editStudentCode">کد هنرجو (اختیاری)</label><input id="editStudentCode" name="code" inputmode="numeric" autocomplete="off" aria-describedby="studentEditError" value="' +
       esc(student.code || "") +
-      '"><p>مشخصات هنرجو در همهٔ نوبت‌های این سال تحصیلی اصلاح می‌شود. شناسه، نمرات و نام تاریخی جلسات قبلی حفظ می‌شوند. اصلاح نام موقت بازیابی‌شده، فقط نام‌های نیازمند بررسی همان هنرجو در جلسات این کلاس را نیز اصلاح می‌کند.</p><p id="studentEditError" class="entity-create-error" role="alert"></p><div class="row record-editor-actions"><button type="button" class="ghost" data-workspace-action="close">انصراف</button><button type="submit">ذخیره مشخصات</button></div></form>';
+      '"><p>مشخصات هنرجو در همین سال تحصیلی اصلاح می‌شود. شناسه، نمرات و نام تاریخی جلسات قبلی حفظ می‌شوند. اصلاح نام موقت بازیابی‌شده، فقط نام‌های نیازمند بررسی همان هنرجو در جلسات این کلاس را نیز اصلاح می‌کند.</p><p id="studentEditError" class="entity-create-error" role="alert"></p><div class="row record-editor-actions"><button type="button" class="ghost" data-workspace-action="close">انصراف</button><button type="submit">ذخیره مشخصات</button></div></form>';
     if (showModal("مشاهدهٔ مشخصات هنرجو", html) !== false) {
       studentEditing = context;
       const sourceConnection = connection;
@@ -199,7 +201,7 @@ async function saveStudent(studentId) {
         context.classId !== state.classId
       )
         throw Error(
-          "کلاس، ترم یا اطلاعات تغییر کرده است؛ فرم را دوباره باز کنید.",
+          "کلاس، سال تحصیلی یا اطلاعات تغییر کرده است؛ فرم را دوباره باز کنید.",
         );
       const c = getClassObj(context.schoolId, context.classId),
         student = c && getStudentObj(c, context.studentId);

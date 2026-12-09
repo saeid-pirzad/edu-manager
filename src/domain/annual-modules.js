@@ -173,6 +173,12 @@
   function skeleton(lesson) {
     const result = clone(lesson);
     result.kardaneshScores = {};
+    if (result.assessmentScores) {
+      result.assessmentScores = Object.fromEntries(
+        Object.keys(result.assessmentScores).map((slot) => [slot, {}]),
+      );
+      delete result.kardaneshScores;
+    }
     for (const pod of result.poudmans || []) {
       pod.podScores = {};
       for (const unit of pod.units || []) {

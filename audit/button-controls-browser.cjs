@@ -126,6 +126,8 @@ async function setup() {
     fixture = structuredClone(original);
   globalThis.__buttonSurfaceCleanup = () => restore(original);
   globalThis.__buttonSurfaceIds = ids;
+  fixture.version = 2;
+  fixture.schemaVersion = 26;
   fixture.activeWorkspace = ids.second;
   fixture.gradeDrafts = [];
   fixture.reportDrafts = {};
@@ -208,6 +210,7 @@ async function setup() {
       })),
       data = EduV24.normalizeDB({
         ...defaultDB(),
+        schemaVersion: 26,
         settings: {
           ...db.settings,
           academicYear: year,
@@ -282,6 +285,7 @@ async function setup() {
         value,
       });
   }
+  for (const period of fixture.stores.catalog) delete period.scope;
   await restore(fixture);
 }
 

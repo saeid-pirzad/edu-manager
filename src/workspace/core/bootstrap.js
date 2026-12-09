@@ -5,7 +5,7 @@ async function bootstrapV24() {
     await claimTab();
     connection = await openDatabase();
     connectionRetired = false;
-    const resetMarker = await readRecord("records", RESET_RECORD_KEY);
+    let resetMarker = await readRecord("records", RESET_RECORD_KEY);
     installationToken = resetMarker?.value?.token || "";
     if (!resetMarker)
       try {
@@ -32,8 +32,9 @@ async function bootstrapV24() {
       if (raw) {
         const original = JSON.parse(raw);
         data = normalizeDB(original, { legacy: true });
-        data.settings.academicTerm =
-          original.settings?.academicTerm || "سوابق پیشین";
+        if (data.schemaVersion !== 27)
+          data.settings.academicTerm =
+            original.settings?.academicTerm || "سوابق پیشین";
         await putBackup(original, "انتقال نسخه قبلی", null);
       } else data = v24DefaultDB();
       const initialId = resetMarker
@@ -63,6 +64,13 @@ async function bootstrapV24() {
     if (normalizedYears.changed.length) {
       periods = await allFrom("catalog");
       for (const change of normalizedYears.changed) broadcast(change);
+    }
+    if (
+      periods.some((row) => row.scope !== "academic-year") &&
+      (await migrateStoredAcademicYears())
+    ) {
+      periods = await allFrom("catalog");
+      resetMarker = await readRecord("records", RESET_RECORD_KEY);
     }
     const preferred = preferredPeriod();
     workspace = selectAcademicWorkspace(

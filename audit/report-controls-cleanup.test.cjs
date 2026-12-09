@@ -45,7 +45,7 @@ function fixture(audience, { prepared = false } = {}) {
       localToday: () => "2026-11-03",
       setTimeout() {},
       loadAnnualPeriodChoices() {},
-      annualSourceSummary: () => ({ text: "ترم اول و دوم", tone: "info" }),
+      annualSourceSummary: () => ({ text: "سال تحصیلی و دوم", tone: "info" }),
       modeLabel: (mode) => mode,
       reportSignature: () => "unchanged",
       last: prepared ? { signature: "unchanged", model } : null,
@@ -69,7 +69,10 @@ function fixture(audience, { prepared = false } = {}) {
     ),
     context,
   );
-  context.annualSourceSummary = () => ({ text: "ترم اول و دوم", tone: "info" });
+  context.annualSourceSummary = () => ({
+    text: "سال تحصیلی و دوم",
+    tone: "info",
+  });
   vm.runInContext(
     fs.readFileSync(
       path.join(__dirname, "../src/reports/periodic/render.js"),
@@ -96,6 +99,7 @@ for (const mode of ["daily", "weekly", "monthly", "annual"])
       assert.doesNotMatch(html, /reports-periodic-render:(?:0|5)["']/);
       assert.match(html, /reports-periodic-render:6/);
       assert.match(html, /تب «دانش‌آموز»/);
+      assert.doesNotMatch(html, /ترم|نیم‌سال/);
       assert.deepEqual(JSON.parse(JSON.stringify(filters)), {
         ...before,
         mode,
@@ -138,7 +142,7 @@ for (const audience of ["management", "parent"])
     assert.match(html, /periodic-control-grid periodic-annual-grid/);
     assert.match(
       html,
-      /id="annualSourceStatus" role="status" aria-live="polite" aria-atomic="true" data-tone="info">ترم اول و دوم/,
+      /id="annualSourceStatus" role="status" aria-live="polite" aria-atomic="true" data-tone="info">سال تحصیلی و دوم/,
     );
     assert.doesNotMatch(
       beforeStatus,
@@ -147,7 +151,7 @@ for (const audience of ["management", "parent"])
     assert.match(beforeStatus, /<\/label><\/div>$/);
     assert.match(
       html,
-      /class="ghost periodic-year-manage" data-workspace-action="periods">سال تحصیلی و دو ترم/,
+      /class="ghost periodic-year-manage" data-workspace-action="periods">مدیریت سال تحصیلی/,
     );
     assert.equal((html.match(/class="periodic-year-field"/g) || []).length, 1);
     assert.match(beforeStatus, /reports-periodic-render:6/);
@@ -255,7 +259,7 @@ function annualStatusFixture(rows, fail = null) {
 }
 for (const [kinds, message, tone] of [
   [["first"], "ترم دوم هنوز شروع نشده", "info"],
-  [["first", "second"], "ترم اول و دوم", "info"],
+  [["first", "second"], "کل سال تحصیلی", "info"],
   [["first", "first", "second"], "ثبت تکراری ترم؛ نیازمند بررسی", "warning"],
   [["second"], "ترم اول در دسترس نیست", "warning"],
   [[], "ترم اول در دسترس نیست", "warning"],
@@ -266,7 +270,7 @@ for (const [kinds, message, tone] of [
     );
     assert.equal(
       f.context.annualSourceSummary().text,
-      "در حال بررسی ترم‌های سال",
+      "در حال بررسی سال تحصیلی",
     );
     await f.context.loadAnnualPeriodChoices();
     assert.equal(f.status.textContent, message);
@@ -276,9 +280,20 @@ for (const [kinds, message, tone] of [
     f.changeScope("year-1406");
     assert.equal(
       f.context.annualSourceSummary().text,
-      "در حال بررسی ترم‌های سال",
+      "در حال بررسی سال تحصیلی",
     );
   });
+
+test("one annual workspace exposes a whole-year status without semester choices", async () => {
+  const f = annualStatusFixture([
+    { id: "year-1405", scope: "academic-year", year: "1405-1406" },
+  ]);
+  assert.equal(f.context.annualSourceSummary().text, "در حال بررسی سال تحصیلی");
+  await f.context.loadAnnualPeriodChoices();
+  assert.equal(f.status.textContent, "تمام سال تحصیلی");
+  assert.equal(f.status.dataset.tone, "info");
+  assert.doesNotMatch(f.status.textContent, /ترم|نیم‌سال/);
+});
 
 test("an obsolete annual availability request cannot overwrite another year's status", async () => {
   const f = annualStatusFixture([{ id: "first", termKind: "first" }]),
@@ -286,17 +301,14 @@ test("an obsolete annual availability request cannot overwrite another year's st
   f.changeScope("year-1406");
   await pending;
   assert.equal(f.status.textContent, "");
-  assert.equal(
-    f.context.annualSourceSummary().text,
-    "در حال بررسی ترم‌های سال",
-  );
+  assert.equal(f.context.annualSourceSummary().text, "در حال بررسی سال تحصیلی");
 });
 
 test("annual availability errors remain explicit without claiming either term has no grades", async () => {
   const failure = Error("read failed"),
     f = annualStatusFixture([], failure);
   await f.context.loadAnnualPeriodChoices();
-  assert.equal(f.status.textContent, "وضعیت ترم‌ها خوانده نشد");
+  assert.equal(f.status.textContent, "وضعیت سال تحصیلی خوانده نشد");
   assert.equal(f.status.dataset.tone, "warning");
   assert.equal(f.errors[0], failure);
 });

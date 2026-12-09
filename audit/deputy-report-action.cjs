@@ -109,7 +109,6 @@ async function setup() {
       settings: {
         ...db.settings,
         academicYear: year,
-        academicTerm: "اول",
         password: "",
       },
       schools,
@@ -135,8 +134,7 @@ async function setup() {
   fixture.stores.catalog.push({
     id: workspace,
     year,
-    term: "اول",
-    termKind: "first",
+    scope: "academic-year",
     closed: false,
     revision: 1,
     createdAt: "2026-11-02T00:00:00Z",

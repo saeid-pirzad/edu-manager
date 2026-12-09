@@ -122,7 +122,9 @@ async function backupMatrix() {
       id: "report_bad",
       workspace: period.id,
       year: period.year,
-      term: period.term,
+      ...(period.scope === "academic-year"
+        ? { scope: "academic-year" }
+        : { term: period.term }),
       at: "2026-10-24T00:00:00.000Z",
       classes: [null],
     }),
@@ -147,6 +149,10 @@ async function backupMatrix() {
     badUndo(v, [{ key: "class:class_a", value: c }]);
   });
   test("B20", "supported version-one full backup", "accept", (v) => {
+    if (v.schemaVersion === 27) {
+      for (const key of Object.keys(v)) delete v[key];
+      Object.assign(v, structuredClone(window.auditLegacyInstallation));
+    }
     v.version = 1;
     delete v.gradeDrafts;
   });

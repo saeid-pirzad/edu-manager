@@ -82,8 +82,10 @@
         "src/workspace/data/save.js",
         "src/workspace/periods/install.js",
         "src/workspace/periods/single-year.js",
+        "src/workspace/periods/year-management.js",
         "src/workspace/periods/year-editor.js",
         "src/workspace/periods/academic-years.js",
+        "src/workspace/periods/year-migration.js",
         "src/workspace/core/bootstrap.js",
         "src/workspace/ui/save-status.js",
         "src/workspace/drafts/persistence.js",
@@ -242,7 +244,8 @@
         "src/domain/grade-policy.js",
         "src/domain/annual-modules.js",
         "src/domain/academic-year-directory.js",
-        "src/domain/academic-year-courses.js"
+        "src/domain/academic-year-courses.js",
+        "src/domain/academic-year-model.js"
       ]
     },
     {

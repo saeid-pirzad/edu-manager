@@ -131,7 +131,11 @@ test("copy remains on its original workspace, class and page while drafts settle
   };
   for (const [name, change] of Object.entries(changes)) {
     const f = fixture({ onFlush: () => change(f) });
-    await assert.rejects(f.context.copy("shared-lesson"), /ترم یا کلاس/, name);
+    await assert.rejects(
+      f.context.copy("shared-lesson"),
+      /سال تحصیلی یا کلاس/,
+      name,
+    );
     assert.equal(f.lookups, 0, name);
     assert.equal(f.opened.length, 0, name);
   }
@@ -188,7 +192,7 @@ test("copy guards the second asynchronous flush inside the actual form opener", 
         else f.identity.installation = "restored";
       },
     });
-    await assert.rejects(f.context.copy("shared-lesson"), /ترم یا کلاس/);
+    await assert.rejects(f.context.copy("shared-lesson"), /سال تحصیلی یا کلاس/);
     assert.equal(f.shows, 0, changed);
   }
 });

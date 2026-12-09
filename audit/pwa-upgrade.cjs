@@ -259,14 +259,14 @@ module.exports = async function auditPwaUpgrade({ cdp, debuggerUrl, root }) {
       'document.getElementById("pwaWelcomeLater")?.click();document.getElementById("mobileUpdate").click();true',
     );
     await until(
-      "!!(window.EduV24?.test?.getState().ready&&db.schemaVersion===26&&window.EduPWA?.getStatus().offlineReady)",
-      "new release and schema 26",
+      "!!(window.EduV24?.test?.getState().ready&&db.schemaVersion===27&&window.EduPWA?.getStatus().offlineReady)",
+      "new release and schema 27",
     );
     record(
       "W04",
       "actual update button loads new release and migrates read model",
       await evaluate(
-        "db.schemaVersion===26&&db.schools[0].classes[0].lessons[0].kardaneshScores.upgrade_student.theory===12",
+        'db.schemaVersion===27&&db.schools[0].classes[0].lessons[0].assessmentScores["assessment-2"].upgrade_student.theory===12',
       ),
     );
     await require("./session-edit-test-helpers.cjs").installSessionEditTestHelper(
@@ -298,7 +298,7 @@ module.exports = async function auditPwaUpgrade({ cdp, debuggerUrl, root }) {
       "W06",
       "new release reloads offline with both old and new score types",
       await evaluate(
-        '!navigator.onLine&&db.schemaVersion===26&&db.sessions[0].scores.some(score=>score.type==="classGrade"&&score.value===20)&&db.sessions[0].scores.some(score=>score.type==="activity"&&score.value===1000)',
+        '!navigator.onLine&&db.schemaVersion===27&&db.sessions[0].scores.some(score=>score.type==="classGrade"&&score.value===20)&&db.sessions[0].scores.some(score=>score.type==="activity"&&score.value===1000)',
       ),
       { newVersion },
     );

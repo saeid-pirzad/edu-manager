@@ -521,6 +521,9 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
             const inGrade = (classroom.lessons || []).some(
               (lesson) =>
                 Object.hasOwn(lesson.kardaneshScores || {}, student.id) ||
+                Object.values(lesson.assessmentScores || {}).some((bank) =>
+                  Object.hasOwn(bank, student.id),
+                ) ||
                 (lesson.poudmans || []).some(
                   (pod) =>
                     Object.hasOwn(pod.podScores || {}, student.id) ||
@@ -849,6 +852,10 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
           revision: part.nextRevision,
           updatedAt: at,
         };
+        if (part.period.scope === "academic-year") {
+          delete updated.term;
+          delete updated.termKind;
+        }
         tx.objectStore("catalog").put(updated);
         tx.objectStore("events").add({
           workspace: updated.id,

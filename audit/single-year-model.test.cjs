@@ -60,6 +60,7 @@ function bootstrapFixture(rows, marker = null) {
     RESET_RECORD_KEY: "@installation-reset",
     RESET_EPOCH_KEY: "reset",
     allFrom: async () => rows,
+    migrateStoredAcademicYears: async () => {},
     synchronizeYearNotesScope: async () => {},
     synchronizeAcademicYearsForRead: async () => ({ changed: [] }),
     readWorkspaceSnapshot: async (id) => ({
@@ -264,6 +265,43 @@ test("legacy reset markers and invalid or mismatched anchor fields do not invent
     assert.equal(c.selectAcademicWorkspace(rows, preferences).id, "current");
   }
 });
+test("canonical local data retains its annual scope during initial installation", async () => {
+  const rows = [],
+    { c, storage } = bootstrapFixture(rows),
+    data = {
+      schemaVersion: 27,
+      settings: { academicYear: "1405-1406", password: "" },
+      schools: [],
+      sessions: [],
+    };
+  c.STORAGE_KEY = "canonical-local-data";
+  storage.set(c.STORAGE_KEY, JSON.stringify(data));
+  c.normalizeDB = structuredClone;
+  c.putBackup = async () => {};
+  c.installWorkspace = async (value, details) => {
+    assert.equal(value.settings.academicTerm, undefined);
+    const installed = {
+      id: details.id,
+      year: details.year,
+      revision: 1,
+      scope: "academic-year",
+      closed: false,
+    };
+    rows.push(installed);
+    c.readWorkspaceSnapshot = async () => ({
+      period: installed,
+      data: value,
+      records: new Map(),
+    });
+    return installed;
+  };
+  c.readWorkspace = async () => ({ data });
+  await c.bootstrapV24();
+  assert.equal(c.ready, true);
+  assert.equal(c.workspace.scope, "academic-year");
+  assert.equal(c.db.settings.academicTerm, undefined);
+});
+
 test("first migration of legacy local data without a term keeps the newly installed identity as an explicit recovery view", async () => {
   const rows = [],
     { c, storage, calls } = bootstrapFixture(rows),

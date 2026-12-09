@@ -18,89 +18,70 @@ function previewFullBackup(
   value,
   { sourceName = "", legacy = false, sourceFile = null } = {},
 ) {
-  if (fullRestoreBusy)
-    throw Error("بازیابی کامل در حال انجام است؛ تا پایان آن صبر کنید.");
+  if (fullRestoreBusy) throw Error("بازیابی در حال انجام است؛ صبر کنید.");
   const previous = pendingFullBackup,
     previousSignature = pendingFullBackupSignature,
     previousFile = pendingFullBackupFile;
   pendingFullBackup = null;
   pendingFullBackupSignature = "";
   pendingFullBackupFile = null;
-  const prepared = validateFullBackup.prepare(value);
+  const converted = value?.schemaVersion !== 27,
+    prepared = prepareAcademicYearReplacement(value);
   value = prepared.value;
-  const periods = prepared.periods;
-  const termRole = (period) => {
-    const base = String(period.term).split(" — بازیابی ")[0];
-    return (
-      period.termKind ||
-      { اول: "first", دوم: "second", تابستان: "summer" }[base] ||
-      base
+  const periods = prepared.periods,
+    exported = new Date(value.exportedAt || ""),
+    outside = periods.reduce(
+      (total, { period, data }) =>
+        total +
+        data.sessions.filter(
+          (session) => !EduAcademicYear.contains(period.year, session.date),
+        ).length,
+      0,
     );
-  };
-  const roleKey = ({ period }) =>
-    JSON.stringify([period.year, termRole(period)]);
-  const duplicateTerms = new Set(periods.map(roleKey)).size !== periods.length;
-  const legacyContent =
-    new Set(periods.map(({ period }) => period.year)).size > 1 ||
-    periods.some(
-      ({ period }) => !["first", "second"].includes(termRole(period)),
-    );
-  const outsideSessions = periods.reduce(
-    (total, { period, data }) =>
-      total +
-      data.sessions.filter(
-        (session) => !EduAcademicYear.contains(period.year, session.date),
-      ).length,
-    0,
-  );
-  const date = new Date(value.exportedAt || "");
-  const exportedAt = Number.isFinite(date.getTime())
-    ? date.toLocaleString("fa-IR")
-    : "در فایل ثبت نشده";
-  const fileContinuationMessage = sourceFile
-    ? "<p>پس از بازیابی، ادامهٔ ذخیره در فایل «" +
+  const continuation = sourceFile
+    ? "پس از بازیابی، ادامهٔ ذخیره در فایل «" +
       esc(sourceFile.name) +
-      "» انجام می‌شود. اتصال قبلی کنار گذاشته می‌شود؛ اگر مجوز نوشتن صادر نشود، اطلاعات بازیابی می‌شود و فایل جدید تا دریافت مجوز متوقف می‌ماند.</p>"
-    : "<p>در این روش فقط اطلاعات بازیابی می‌شود؛ فایل ورودی به ذخیرهٔ خودکار وصل نمی‌شود. اتصال قبلی متوقف می‌ماند. برای فایل TXT یا مرورگر بدون پشتیبانی، از پشتیبان‌گیری دستی استفاده کنید.</p>";
+      "» انجام می‌شود. در صورت صادرنشدن مجوز، اطلاعات بازیابی می‌شود و ذخیرهٔ فایل تا تأیید شما متوقف می‌ماند."
+    : "فایل ورودی به ذخیرهٔ خودکار متصل نمی‌شود و اتصال قبلی متوقف می‌ماند؛ برای ادامه، فایل ذخیره را انتخاب کنید.";
   const opened = showModal(
     "بازیابی اطلاعات مدرسه",
-    '<div class="full-restore"><section class="full-restore-file" aria-label="مشخصات پشتیبان"><h4>پشتیبان کامل مدرسه</h4><dl><div><dt>زمان تهیه</dt><dd>' +
-      esc(exportedAt) +
-      "</dd></div><div><dt>اطلاعات موجود</dt><dd>" +
+    '<div class="full-restore"><section class="full-restore-file" aria-label="مشخصات پشتیبان"><h4>پشتیبان مدرسه</h4><dl><div><dt>زمان تهیه</dt><dd>' +
+      esc(
+        Number.isFinite(exported.getTime())
+          ? exported.toLocaleString("fa-IR")
+          : "ثبت نشده",
+      ) +
+      "</dd></div><div><dt>محتوای فایل</dt><dd>" +
       periods.length.toLocaleString("fa-IR") +
-      " نوبت، همراه نمرات، جلسات و کارنامه‌ها</dd></div>" +
+      " سال تحصیلی، نمرات، جلسات، کارنامه‌ها و پیش‌نویس‌ها</dd></div>" +
       (sourceName
-        ? "<div><dt>فایل انتخاب‌شده</dt><dd><bdi>" +
+        ? "<div><dt>نام فایل</dt><dd><bdi>" +
           esc(sourceName) +
           "</bdi></dd></div>"
         : "") +
-      '</dl><div class="full-restore-periods"><strong>نوبت‌های موجود در خود فایل</strong><ul>' +
+      '</dl><div class="full-restore-periods"><strong>سال‌های تحصیلی</strong><ul>' +
       periods
         .map(
           ({ period }) =>
             "<li><bdi>" +
-            esc(period.year + " / " + period.term) +
-            "</bdi></li>",
+            esc(period.year) +
+            "</bdi> · " +
+            (period.closed ? "بسته و فقط خواندنی" : "باز برای ثبت") +
+            "</li>",
         )
         .join("") +
       "</ul></div></section>" +
-      (legacy
-        ? '<p class="full-restore-safety">این فایل با قالب قدیمی ذخیره شده و فقط اطلاعات نوبت درج‌شده در بالا را دارد. پس از تأیید، تمام سال‌ها و نوبت‌های فعلی حذف می‌شوند و فقط محتوای همین فایل باقی می‌ماند.</p>'
+      (converted || legacy
+        ? '<p class="full-restore-safety">فایل قدیمی به ساختار سالانه تبدیل می‌شود. اصل اطلاعات پیش از تبدیل در آرشیو همین پشتیبان نگهداری شده است؛ پیش‌نویس‌های نمره با علامت «نیازمند بررسی» حفظ می‌شوند.</p>'
         : "") +
-      (outsideSessions
-        ? '<section class="full-restore-warning" role="status"><h4>جلسات قدیمی خارج از سال تحصیلی</h4><p>' +
-          outsideSessions.toLocaleString("fa-IR") +
-          " جلسه خارج از بازهٔ سال خود دارد. این جلسات و سوابقشان حفظ می‌شوند؛ در گزارش سالانهٔ آن سال نمایش داده نمی‌شوند. تاریخ آن‌ها را پس از بازیابی بررسی کنید.</p></section>"
+      (outside
+        ? '<section class="full-restore-warning"><h4>سوابق خارج از بازهٔ سال</h4><p>' +
+          outside.toLocaleString("fa-IR") +
+          " جلسهٔ قدیمی خارج از بازهٔ سال خود دارد. این سوابق حذف نمی‌شوند؛ تاریخ آن‌ها را پس از بازیابی بررسی کنید.</p></section>"
         : "") +
-      (duplicateTerms
-        ? '<p class="full-restore-warning" role="status">خود فایل چند ورودی با یک سال و نوبت مشابه دارد. بازیابی، همین ورودی‌های داخل فایل را نگه می‌دارد؛ برنامه آن‌ها را ادغام یا حذف نمی‌کند.</p>'
-        : "") +
-      (legacyContent
-        ? '<p class="full-restore-warning" role="status">این فایل سوابق قدیمی چند سال یا عنوان نوبت قدیمی دارد. همهٔ اطلاعات فایل بدون حذف یا ادغام حفظ می‌شوند؛ رابط برنامه در سالِ اطلاعات فعال داخل همین فایل باز می‌شود. پشتیبان‌گیری مستقل از نوبت اول و دوم است.</p>'
-        : "") +
-      '<section class="full-restore-warning"><h4>اطلاعات مدرسه جایگزین می‌شود</h4><p>تمام اطلاعات مدرسه به وضعیت این فایل برمی‌گردد؛ اطلاعات فایل با داده‌های فعلی ادغام نمی‌شود. بانک سؤال و آزمون‌ها جدا هستند و تغییر نمی‌کنند.</p><p>نوبت جدید یا تکراری ساخته نمی‌شود و وضعیت باز یا بستهٔ نوبت‌ها مطابق فایل خواهد بود.</p>' +
-      fileContinuationMessage +
-      '</section><label class="full-restore-confirm" for="fullRestoreConfirmed"><input type="checkbox" id="fullRestoreConfirmed"><span>می‌دانم تمام اطلاعات فعلی مدرسه با محتوای این فایل جایگزین می‌شود.</span></label><p id="operationError" role="alert"></p><div class="full-restore-actions"><button type="button" class="danger" data-full-restore data-workspace-action="restore-full">' +
+      '<section class="full-restore-warning"><h4>اطلاعات مدرسه جایگزین می‌شود</h4><p>تمام اطلاعات مدرسه با محتوای فایل جایگزین می‌شود. اطلاعات فعلی با فایل ادغام نمی‌شود؛ بانک سؤال و آزمون‌ها مستقل‌اند و تغییر نمی‌کنند.</p><p>' +
+      continuation +
+      '</p></section><label class="full-restore-confirm" for="fullRestoreConfirmed"><input type="checkbox" id="fullRestoreConfirmed"><span>جایگزینی تمام اطلاعات مدرسه با محتوای این فایل را تأیید می‌کنم.</span></label><p id="operationError" role="alert"></p><div class="full-restore-actions"><button type="button" class="danger" data-full-restore data-workspace-action="restore-full">' +
       (sourceFile ? "تأیید بازیابی و ادامه کار" : "تأیید و بازیابی مدرسه") +
       '</button><button type="button" class="ghost" data-workspace-action="close">انصراف</button></div></div>',
   );
@@ -114,6 +95,7 @@ function previewFullBackup(
     pendingFullBackupFile = previousFile;
   }
 }
+
 async function verifyFullRestoreFile(sourceFile, check = () => {}) {
   check();
   assertClassroomFileName(sourceFile.handle.name);
@@ -240,16 +222,27 @@ async function readSystemRestoreGuard(check = () => {}) {
   // Read only the revision and draft guards needed for replacement. Damaged
   // records must not prevent recovery, and no operation backup is constructed.
   const names = ["catalog", "drafts"];
-  const tx = connection.transaction(names, "readonly"),
+  const recovering = !ready;
+  const tx = connection.transaction(
+      recovering ? [...names, "records"] : names,
+      "readonly",
+    ),
     done = transactionDone(tx);
   const values = await Promise.all([
     ...names.map((name) => requestPromise(tx.objectStore(name).getAll())),
+    recovering
+      ? requestPromise(tx.objectStore("records").get(RESET_RECORD_KEY))
+      : Promise.resolve(null),
     done,
   ]);
   const stores = Object.fromEntries(
     names.map((name, index) => [name, values[index]]),
   );
   return {
+    epochToken:
+      typeof values[names.length]?.value?.token === "string"
+        ? values[names.length].value.token
+        : "",
     catalog: stores.catalog,
     identity: stores.drafts.find(
       (row) => row?.key === EduDeputyExportIdentity.key,
@@ -306,7 +299,8 @@ async function restoreFullBackup() {
     sourceFile = pendingFullBackupFile,
     origin = captureWorkspaceContext(),
     sourceConnection = connection,
-    sourceInstallation = installationToken;
+    sourceInstallation = installationToken,
+    sourceReady = ready;
   if (
     !confirm(
       "اطلاعات مدرسه به وضعیت این فایل برگردد؟ بانک سؤال و آزمون‌ها تغییر نمی‌کنند؛ نوبت جدید ساخته نمی‌شود.",
@@ -479,7 +473,14 @@ async function restoreFullBackup() {
           if (--remaining) return;
           try {
             check();
-            if ((epoch.result?.value?.token || "") !== sourceInstallation)
+            const durableToken =
+              typeof epoch.result?.value?.token === "string"
+                ? epoch.result.value.token
+                : "";
+            if (
+              durableToken !==
+              (sourceReady ? sourceInstallation : guard.epochToken)
+            )
               throw Error(
                 "اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پیش از بازیابی دوباره بررسی کنید.",
               );

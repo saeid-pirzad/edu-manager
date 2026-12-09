@@ -202,6 +202,8 @@ module.exports = async function academicYearSafety() {
             (period) => period.id === original.activeWorkspace,
           );
         for (const name of Object.keys(result.stores)) result.stores[name] = [];
+        result.version = 2;
+        result.schemaVersion = 26;
         result.activeWorkspace = ids.period;
         result.reportDrafts = {};
         result.gradeDrafts = [];
@@ -216,6 +218,7 @@ module.exports = async function academicYearSafety() {
           revision: 1,
           reportNotesRecovery: {},
         });
+        delete result.stores.catalog[0].scope;
         const { schools, sessions, ...meta } = structuredClone(source),
           rows = [
             [
@@ -372,8 +375,9 @@ module.exports = async function academicYearSafety() {
           JSON.stringify(legacyData) === sourceBefore &&
           normalized.settings.academicYear === year &&
           canonical(await EduV24.snapshotInstallation()) &&
-          db.schools[0].classes[0].lessons[0].kardaneshScores[ids.student]
-            .practical === 18,
+          db.schools[0].classes[0].lessons[0].assessmentScores["assessment-2"][
+            ids.student
+          ].practical === 18,
       );
     }
     const fullData = structuredClone(data);
@@ -444,7 +448,7 @@ module.exports = async function academicYearSafety() {
       );
     const previewWarning = document
       .getElementById("modalBody")
-      .textContent.includes("خارج از سال تحصیلی");
+      .textContent.includes("خارج از بازهٔ سال");
     if (historicPreview) await approve();
     const warning = (db.migrationWarnings || []).filter((message) =>
       /سال تحصیلی|بازه/.test(message),

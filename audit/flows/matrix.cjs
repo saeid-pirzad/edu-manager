@@ -2,6 +2,9 @@
 
 function matrix() {
   const base = defaultDB();
+  // This matrix deliberately validates the supported legacy JSON contract.
+  base.schemaVersion = 26;
+  base.settings.academicTerm = "اول";
   const year = base.settings.academicYear;
   const policy = (method) => ({
     ...EduPolicy.defaults(method, year),

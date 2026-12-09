@@ -44,10 +44,14 @@ async function reportCopyFlow() {
     let firstYear = 1493;
     while (occupiedYears.has(firstYear + "-" + (firstYear + 1))) firstYear++;
     const year = firstYear + "-" + (firstYear + 1);
-    await EduV24.test.prepareLegacyPeriodFixture();
-    document.getElementById("periodYear").value = year;
-    document.getElementById("periodTerm").value = "اول";
-    await EduV24.test.createLegacyPeriod();
+    await EduV24.openAcademicYear();
+    document.getElementById("academicYearValue").value = year;
+    document.getElementById("academicYearCreate").requestSubmit();
+    await wait(
+      () =>
+        EduV24.getReportContext().year === year &&
+        EduV24.getReportContext().ready,
+    );
     const pupils = [
       { id: ids.student, name: "COPY_GUARD_STUDENT", code: "001" },
       {
@@ -69,7 +73,6 @@ async function reportCopyFlow() {
         ...db.settings,
         password: "",
         academicYear: year,
-        academicTerm: "اول",
       },
       schools: [
         {
@@ -255,7 +258,7 @@ async function reportCopyFlow() {
       deputyText.startsWith("📋 گزارش کلی برای معاون\n") &&
         deputyText.includes("مدرسه: COPY_GUARD_SCHOOL") &&
         deputyText.includes("سال تحصیلی: " + year) &&
-        deputyText.includes("ترم: اول") &&
+        deputyText.includes("سال تحصیلی: " + year) &&
         deputyText.includes("🟢 حاضر: ۲ نفر") &&
         deputyText.includes("🔴 غایب (۱): COPY_GUARD_STUDENT") &&
         deputyText.includes("🟠 تأخیر (۱): COPY_GUARD_LATE (۱۰ دقیقه)") &&

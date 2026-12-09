@@ -366,7 +366,7 @@ test("unit-only report definitions and Excel guide describe official independent
     .rows.flat()
     .join("\n");
   assert.match(metadata, /ارزشیابی مستقل واحدهای کار/);
-  assert.match(metadata, /در هر دو نوبت سال مشترک/);
+  assert.match(metadata, /در تمام سال تحصیلی مشترک/);
   assert.doesNotMatch(
     metadata,
     /واحدهای کار جزئیات آموزشی‌اند|نمرهٔ ترکیبی واحد کار خالی است/,
@@ -391,7 +391,10 @@ test("annual management preparation and a first-term-only year keep one official
     assert.equal(pupil.units[1].final, firstOnly ? null : 7);
     assert.equal(model.summary.sessions, firstOnly ? 1 : 2);
     assert.equal(model.periods.length, firstOnly ? 1 : 2);
-    assert.match(model.definitions.join("\n"), /نوبت‌های موجود همین سال/);
+    assert.match(
+      model.definitions.join("\n"),
+      /جلسات ثبت‌شدهٔ همین سال تحصیلی/,
+    );
   }
 });
 

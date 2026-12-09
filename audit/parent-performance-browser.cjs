@@ -208,7 +208,7 @@ async function run(env) {
           const annualStatus = await evaluate(`(() => {
             const strip = document.querySelector('.student-report-range');
             const model = EduStudentReports.getLast();
-            return { noSourceNote: !document.querySelector('#studentReportSourceStatus,.student-report-range-note'), factualTerms: ['اول','دوم'].every(term => model.gradePeriods.some(period => period.term === term)), fits: !!strip && strip.scrollWidth <= strip.clientWidth + 1, errorsRetained: document.querySelector('#studentReportError')?.getAttribute('role')==='alert' };
+            return { noSourceNote: !document.querySelector('#studentReportSourceStatus,.student-report-range-note'), annualOwner: model.gradePeriods.length===1&&model.gradePeriods[0].id===EduV24.getReportContext().id, fits: !!strip && strip.scrollWidth <= strip.clientWidth + 1, errorsRetained: document.querySelector('#studentReportError')?.getAttribute('role')==='alert' };
           })()`);
           cases.push({
             id: "PARENT_ANNUAL_STATUS_" + width,
@@ -377,12 +377,13 @@ async function run(env) {
         const extra = structuredClone(record);
         extra.value.id += '_second_lesson';
         extra.value.lessonId = lessonId;
-        extra.value.period++;
+        extra.value.period=2;
         extra.logical = 'session:' + extra.value.id;
         extra.key = extra.workspace + '|' + extra.logical;
         for (const score of extra.value.scores) if (score.type === 'classGrade') score.value = 19;
         fixture.stores.records.push(extra);
       }
+      for(const row of fixture.stores.records)if(row.logical==='meta')row.value.periods=Math.max(row.value.periods,3);
       closeModal();
       EduV24.previewFullBackup(fixture);
       document.getElementById('fullRestoreConfirmed').checked = true;
@@ -452,11 +453,10 @@ async function run(env) {
     }
     const missingTerm = await evaluate(`(async () => {
       const fixture = await EduV24.snapshotInstallation();
-      fixture.activeWorkspace = __reportSurfaceIds.first;
-      fixture.stores.catalog = fixture.stores.catalog.filter(row => row.id !== __reportSurfaceIds.second);
-      for (const [name, rows] of Object.entries(fixture.stores)) {
-        if (name !== 'catalog') fixture.stores[name] = rows.filter(row => row.workspace !== __reportSurfaceIds.second);
-      }
+      const owner=EduV24.getReportContext().id;
+      fixture.activeWorkspace=owner;
+      fixture.stores.records=fixture.stores.records.filter(row=>!row.logical.startsWith('session:')||row.value.date!=='2026-11-02');
+      for(const row of fixture.stores.records)if(row.logical.startsWith('class:'))for(const lesson of row.value.lessons)if(lesson.assessmentScores){lesson.assessmentScores['assessment-3']={};lesson.assessmentScores['assessment-4']={};}
       fixture.gradeDrafts = [];
       fixture.reportDrafts = {};
       fixture.snapshotNotes = [];
@@ -467,11 +467,11 @@ async function run(env) {
       await EduV24.test.settle();
       const generated=await __showStudentReport({schoolId:__reportSurfaceIds.school,classId:__reportSurfaceIds.a,studentId:__reportSurfaceIds.a+'_student_1'});
       const sourceStatus = { noSourceNote: !document.querySelector('#studentReportSourceStatus,.student-report-range-note'), errorsRetained: document.querySelector('#studentReportError')?.getAttribute('role') === 'alert' };
-      const honestPartialYear = !!generated && generated.gradePeriods.length === 1 && generated.gradePeriods[0].id === __reportSurfaceIds.first && generated.sessions.every(session => session.sourcePeriodId === __reportSurfaceIds.first) && generated.parentPerformance.lessons[0].records.length === 9 && generated.annualGrades.length > 0 && generated.annualGrades.every(grade => grade.complete !== true);
+      const honestPartialYear = !!generated && generated.gradePeriods.length === 1 && generated.gradePeriods[0].id === owner && generated.sessions.every(session => session.sourcePeriodId === owner) && generated.parentPerformance.lessons[0].records.length === 9 && generated.annualGrades.length > 0 && generated.annualGrades.every(grade => grade.complete !== true);
       return { ...sourceStatus, honestPartialYear };
     })()`);
     cases.push({
-      id: "PARENT_ANNUAL_MISSING_SECOND_TERM",
+      id: "PARENT_ANNUAL_MISSING_ASSESSMENTS",
       name: "Student report preserves honest partial-year results without redundant source notes",
       pass: Object.values(missingTerm).every(Boolean),
       observed: missingTerm,

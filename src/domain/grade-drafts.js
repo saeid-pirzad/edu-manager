@@ -37,7 +37,16 @@ globalThis.EduGradeDrafts = (() => {
       item.field !== undefined &&
       !(
         item.kind === "k"
-          ? ["practical", "theory", "midtermPractical", "midtermTheory"]
+          ? [
+              "practical",
+              "theory",
+              "midtermPractical",
+              "midtermTheory",
+              ...[1, 2, 3, 4].flatMap((n) => [
+                "assessment" + n + "Practical",
+                "assessment" + n + "Theory",
+              ]),
+            ]
           : item.kind === "u"
             ? ["m", "p"]
             : ["m", "c"]

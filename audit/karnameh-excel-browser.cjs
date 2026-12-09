@@ -23,6 +23,8 @@ async function setup() {
     collect = EduWorkspaceRecords.create({
       clone: structuredClone,
     }).collectRecords;
+  fixture.version = 2;
+  fixture.schemaVersion = 26;
   fixture.activeWorkspace = ids.second;
   fixture.gradeDrafts = [];
   fixture.reportDrafts = {};
@@ -120,6 +122,7 @@ async function setup() {
       ],
       data = EduV24.normalizeDB({
         ...defaultDB(),
+        schemaVersion: 26,
         settings: {
           ...db.settings,
           academicYear: year,
@@ -179,6 +182,7 @@ async function setup() {
   globalThis.__karnamehExcelAudit = {
     original,
     fixture,
+    legacyFirst: ids.first,
     ids,
     students,
     teacher,
@@ -196,10 +200,10 @@ async function resetFixture(options = {}) {
   verifyPassword = audit.oldVerify;
   if (partial) {
     fixture.stores.catalog = fixture.stores.catalog.filter(
-      (row) => row.id !== audit.ids.first,
+      (row) => row.id !== audit.legacyFirst,
     );
     fixture.stores.records = fixture.stores.records.filter(
-      (row) => row.workspace !== audit.ids.first,
+      (row) => row.workspace !== audit.legacyFirst,
     );
   }
   closeModal();
@@ -207,6 +211,7 @@ async function resetFixture(options = {}) {
   document.getElementById("fullRestoreConfirmed").checked = true;
   await EduV24.restoreFullBackup();
   await EduV24.test.settle();
+  audit.ids.first = EduV24.getReportContext().id;
   EduV24.openKarnamehStudent(audit.ids.classroom, audit.students[1].id);
   karnamehFilter.lessonId = "";
   setReportTab("class-karnameh");
@@ -260,29 +265,6 @@ async function uiState() {
         ?.querySelector('[data-workspace-action="print"]') &&
       !!entry.closest(".karnameh-class-sheets"),
   };
-}
-
-async function protectPeer() {
-  const audit = globalThis.__karnamehExcelAudit,
-    tx = EduV24.test
-      .getConnection()
-      .transaction(["records", "catalog"], "readwrite"),
-    done = EduDataStoreRuntime.transactionDone(tx),
-    records = tx.objectStore("records"),
-    request = records.get(audit.ids.first + "|meta"),
-    catalog = tx.objectStore("catalog"),
-    current = catalog.get(audit.ids.first);
-  request.onsuccess = () => {
-    const row = request.result;
-    row.value.settings.password = "synthetic-peer-password";
-    records.put(row);
-  };
-  current.onsuccess = () => {
-    const row = current.result;
-    row.revision++;
-    catalog.put(row);
-  };
-  await done;
 }
 
 // Native sharing is replaced only inside the isolated profile. No OS picker,
@@ -767,57 +749,6 @@ async function shareFlow({ cdp, evaluate, cases, delay, directory, fixture }) {
           () => globalThis.__karnamehExcelAudit.share.calls.length,
         )) === peerCalls,
     );
-    await page(resetFixture);
-    await wait(
-      () =>
-        page(
-          () =>
-            !!document.querySelector(
-              "#karnamehTabOutput .karnameh-year-document",
-            ),
-        ),
-      "Peer notification fixture did not render",
-    );
-    await prepare("class");
-    const notifiedBefore = files(),
-      notifiedCalls = await page(
-        () => globalThis.__karnamehExcelAudit.share.calls.length,
-      );
-    await page(async () => {
-      const audit = globalThis.__karnamehExcelAudit,
-        tx = EduV24.test.getConnection().transaction("catalog", "readwrite"),
-        done = EduDataStoreRuntime.transactionDone(tx),
-        store = tx.objectStore("catalog"),
-        request = store.get(audit.ids.first);
-      let revision;
-      request.onsuccess = () => {
-        const row = request.result;
-        revision = ++row.revision;
-        store.put(row);
-      };
-      await done;
-      const peer = new BroadcastChannel("EduManager24");
-      peer.postMessage({ workspace: audit.ids.first, revision });
-      peer.close();
-    });
-    await wait(async () => {
-      const current = await status();
-      return (
-        current.state === "error" &&
-        !current.ready &&
-        current.sendDisabled &&
-        current.saveDisabled
-      );
-    }, "Peer revision notification did not revoke the prepared workbook");
-    check(
-      "PEER_NOTIFICATION",
-      "A normal peer revision notification revokes both native send and cached-file download",
-      files().length === notifiedBefore.length &&
-        (await page(
-          () => globalThis.__karnamehExcelAudit.share.calls.length,
-        )) === notifiedCalls,
-      await status(),
-    );
   } finally {
     await page(() => {
       const share = globalThis.__karnamehExcelAudit?.share;
@@ -1199,6 +1130,23 @@ async function run(env) {
       "All-lessons selection did not restore the full class report",
     );
     await shareFlow({ cdp, evaluate, cases, delay, directory, fixture });
+    if (await page(() => EduV24.getReportContext().blocked)) {
+      const saved = await page(() => {
+        const { original, fixture, legacyFirst, ids, students, teacher } =
+          globalThis.__karnamehExcelAudit;
+        return { original, fixture, legacyFirst, ids, students, teacher };
+      });
+      await require("./browser-ready.cjs")(env);
+      await page((value) => {
+        globalThis.__karnamehExcelAudit = {
+          ...value,
+          oldPrompt: window.prompt,
+          oldVerify: verifyPassword,
+        };
+      }, saved);
+    }
+    await page(resetFixture);
+    await waitSheet();
     await page(() =>
       EduV24.openKarnamehStudent(
         globalThis.__karnamehExcelAudit.ids.classroom,
@@ -1219,131 +1167,6 @@ async function run(env) {
     await close();
     await page(resetFixture);
     await waitSheet();
-    await page(protectPeer);
-    await page(() => {
-      window.prompt = () => null;
-    });
-    await open();
-    const protectedBefore = files().length;
-    await page(() =>
-      document
-        .querySelector('#karnamehExcelPanel [data-scope="class"]')
-        .click(),
-    );
-    await wait(
-      () =>
-        page(() =>
-          /دسترسی|تأیید|رمز/.test(
-            document.querySelector("[data-karnameh-excel-status]")
-              ?.textContent || "",
-          ),
-        ),
-      "Protected peer denial was not shown in the modal",
-    );
-    check(
-      "AUTH_DENIED",
-      "A protected peer term cannot be exported after password cancellation",
-      files().length === protectedBefore,
-    );
-    await page(resetFixture);
-    await waitSheet();
-    await page(protectPeer);
-    await page(() => {
-      const audit = globalThis.__karnamehExcelAudit;
-      audit.entered = false;
-      audit.exited = false;
-      window.prompt = () => "synthetic-peer-password";
-      verifyPassword = async () => {
-        audit.entered = true;
-        await new Promise((resolve) => {
-          audit.release = resolve;
-        });
-        audit.exited = true;
-        return true;
-      };
-    });
-    await open();
-    const staleBefore = files().length;
-    await page(() =>
-      document
-        .querySelector('#karnamehExcelPanel [data-scope="class"]')
-        .click(),
-    );
-    await wait(
-      () => page(() => globalThis.__karnamehExcelAudit.entered),
-      "Expected peer-authentication checkpoint was not reached",
-    );
-    await page(() => {
-      karnamehFilter.lessonId = "karnameh_excel_general";
-      globalThis.__karnamehExcelAudit.release();
-    });
-    await wait(
-      () => page(() => globalThis.__karnamehExcelAudit.exited),
-      "Paused peer authentication did not finish",
-    );
-    await delay(300);
-    check(
-      "STALE_SELECTION",
-      "Changing the selected lesson while authentication waits prevents any download",
-      files().length === staleBefore,
-    );
-    await page(resetFixture);
-    await waitSheet();
-    await page(protectPeer);
-    await page(() => {
-      const audit = globalThis.__karnamehExcelAudit;
-      audit.entered = false;
-      audit.exited = false;
-      window.prompt = () => "synthetic-peer-password";
-      verifyPassword = async () => {
-        audit.entered = true;
-        await new Promise((resolve) => {
-          audit.release = resolve;
-        });
-        audit.exited = true;
-        return true;
-      };
-    });
-    await open();
-    const revisionBefore = files().length;
-    await page(() =>
-      document
-        .querySelector('#karnamehExcelPanel [data-scope="class"]')
-        .click(),
-    );
-    await wait(
-      () => page(() => globalThis.__karnamehExcelAudit.entered),
-      "Expected revision-race checkpoint was not reached",
-    );
-    await page(async () => {
-      const audit = globalThis.__karnamehExcelAudit,
-        tx = EduV24.test.getConnection().transaction("catalog", "readwrite"),
-        done = EduDataStoreRuntime.transactionDone(tx),
-        store = tx.objectStore("catalog"),
-        request = store.get(audit.ids.first);
-      request.onsuccess = () => {
-        const row = request.result;
-        row.revision++;
-        store.put(row);
-      };
-      await done;
-      audit.release();
-    });
-    await wait(
-      () =>
-        page(() =>
-          /تغییر|دوباره/.test(
-            document.querySelector("[data-karnameh-excel-status]")
-              ?.textContent || "",
-          ),
-        ),
-      "Peer revision conflict was not shown",
-    );
-    check(
-      "STALE_PEER_REVISION",
-      "A peer revision changed during authentication cannot produce a stale class workbook",
-      files().length === revisionBefore,
-    );
     await page(resetFixture, { partial: true });
     await waitSheet();
     await open();
@@ -1353,7 +1176,7 @@ async function run(env) {
       "PARTIAL_YEAR",
       "Partial-year export remains available with an explicit missing-first-term explanation",
       validZip(partial) &&
-        /نوبت اول/.test(partialText) &&
+        /assessment|ارزشیابی/i.test(partialText) &&
         /شروع|ثبت|دسترس|موجود|ناقص/.test(partialText),
     );
     check(

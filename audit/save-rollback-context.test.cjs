@@ -62,7 +62,7 @@ test("a protected unauthenticated period cannot queue any data write", async () 
   f.c.isAuthenticated = false;
   let writes = 0;
   f.c.commitRecords = async () => writes++;
-  await assert.rejects(f.c.saveDBV24(), /وارد ترم/);
+  await assert.rejects(f.c.saveDBV24(), /وارد سال تحصیلی/);
   assert.equal(writes, 0);
   assert.equal(f.c.busy, 0);
   assert.equal(f.c.writeFailureGeneration, 0);
@@ -82,7 +82,7 @@ test("queued data writes recheck authentication before touching durable records"
   const saving = f.c.saveDBV24();
   f.c.isAuthenticated = false;
   release();
-  await assert.rejects(saving, /وارد ترم/);
+  await assert.rejects(saving, /وارد سال تحصیلی/);
   assert.equal(writes, 0);
   assert.equal(f.c.busy, 0);
 });

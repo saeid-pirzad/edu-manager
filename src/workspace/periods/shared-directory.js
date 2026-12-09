@@ -198,7 +198,7 @@ async function synchronizeAcademicDirectoryForRead(id) {
         assertConnection();
         if (signature(family(request.result)) !== signature(periods))
           throw Error(
-            "فهرست یا نوبت‌های سال در پنجرهٔ دیگری تغییر کرده‌اند؛ یکپارچه‌سازی انجام نشد.",
+            "فهرست یا اطلاعات سال تحصیلی در پنجرهٔ دیگری تغییر کرده‌اند؛ یکپارچه‌سازی انجام نشد.",
           );
         // Check every changed term before queuing any term's writes.
         const revisions = updates.map(({ period }) =>

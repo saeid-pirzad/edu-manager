@@ -100,8 +100,9 @@ globalThis.EduFullBackupValidator = Object.freeze({
     function validateCanonicalFullBackup(value) {
       if (
         value?.format !== "EduManager.FullBackup" ||
-        ![1, 2].includes(value.version) ||
-        ![25, 26].includes(value.schemaVersion)
+        ![1, 2, 3].includes(value.version) ||
+        ![25, 26, 27].includes(value.schemaVersion) ||
+        (value.version === 3) !== (value.schemaVersion === 27)
       )
         throw Error("ساختار پشتیبان کامل پشتیبانی نمی‌شود.");
       assertSafeDataTree(value);
@@ -121,7 +122,7 @@ globalThis.EduFullBackupValidator = Object.freeze({
         periods = [];
       for (const row of value.stores.records) {
         if (!isDataObject(row) || !isSafeRecordId(row.workspace))
-          throw Error("رکورد داده باید متعلق به یک ترم معتبر باشد.");
+          throw Error("رکورد داده باید متعلق به یک سال تحصیلی معتبر باشد.");
         if (
           typeof row.logical === "string" &&
           row.logical.startsWith("session:") &&
@@ -139,6 +140,16 @@ globalThis.EduFullBackupValidator = Object.freeze({
       }
       for (const period of value.stores.catalog) {
         if (
+          value.schemaVersion === 27 &&
+          (period.scope !== "academic-year" ||
+            Object.hasOwn(period, "term") ||
+            Object.hasOwn(period, "termKind") ||
+            periods.some((part) => part.period.year === period.year))
+        )
+          throw Error(
+            "هر سال تحصیلی باید یک شناسنامهٔ مستقل و یکتا داشته باشد.",
+          );
+        if (
           !isDataObject(period) ||
           !isSafeRecordId(period.id) ||
           ids.has(period.id) ||
@@ -148,7 +159,7 @@ globalThis.EduFullBackupValidator = Object.freeze({
           typeof period.createdAt !== "string" ||
           !Number.isFinite(Date.parse(period.createdAt))
         )
-          throw Error("شناسنامه ترم در پشتیبان نامعتبر است.");
+          throw Error("شناسنامه سال تحصیلی در پشتیبان نامعتبر است.");
         if (
           period.termKind != null &&
           !["first", "second", "summer"].includes(period.termKind)
@@ -171,10 +182,12 @@ globalThis.EduFullBackupValidator = Object.freeze({
           logical.size !== records.length ||
           records.some((r) => r.key !== period.id + "|" + r.logical)
         )
-          throw Error("رکوردهای ترم ناقص یا تکراری است.");
+          throw Error("رکوردهای سال تحصیلی ناقص یا تکراری است.");
         const normalized = decodeWorkspaceRecords(records, {
           workspaceId: period.id,
         }).data;
+        if ((normalized.schemaVersion === 27) !== (value.schemaVersion === 27))
+          throw Error("نسخهٔ پشتیبان با ساختار سالانهٔ رکوردها یکسان نیست.");
         recordSets.set(
           period.id,
           new Map(records.map((row) => [row.logical, row.value])),
@@ -183,13 +196,13 @@ globalThis.EduFullBackupValidator = Object.freeze({
           normalized.settings.academicYear !== period.year ||
           normalized.settings.academicTerm !== period.term
         )
-          throw Error("عنوان ترم با اطلاعات پشتیبان سازگار نیست.");
+          throw Error("عنوان سال تحصیلی با اطلاعات پشتیبان سازگار نیست.");
         periods.push({ period, data: normalized });
       }
       if (Object.keys(value.reportDrafts || {}).some((id) => !ids.has(id)))
-        throw Error("توضیحات گزارش متعلق به ترم ناموجود است.");
+        throw Error("توضیحات گزارش متعلق به سال تحصیلی ناموجود است.");
       if (!periods.length || !ids.has(value.activeWorkspace))
-        throw Error("ترم فعال پشتیبان موجود نیست.");
+        throw Error("سال تحصیلی فعال پشتیبان موجود نیست.");
       // JSON can represent string, numeric and array IndexedDB keys. Keep
       // their types distinct, and reject collisions before any restore prompt.
       const keyToken = (key) => {
@@ -253,7 +266,7 @@ globalThis.EduFullBackupValidator = Object.freeze({
             throw Error("ساختار تاریخچه پشتیبان معتبر نیست.");
           if (name === "reports") {
             if (!ids.has(row.workspace))
-              throw Error("کارنامه ثابت متعلق به ترم موجود نیست.");
+              throw Error("کارنامه ثابت متعلق به سال تحصیلی موجود نیست.");
             validateFrozenReport(row);
           }
           if (name === "backups" && !row.full)
@@ -264,7 +277,7 @@ globalThis.EduFullBackupValidator = Object.freeze({
       const undoIds = new Set();
       for (const undo of value.stores.undo) {
         if (undoIds.has(undo.id))
-          throw Error("رکورد بازگردانی ترم تکراری است.");
+          throw Error("رکورد بازگردانی سال تحصیلی تکراری است.");
         undoIds.add(undo.id);
         const period = periods.find(
           (item) => item.period.id === undo.id,
@@ -285,7 +298,7 @@ globalThis.EduFullBackupValidator = Object.freeze({
             throw Error("سابقهٔ اصلاح نام در نوبت‌های سال تحصیلی معتبر نیست.");
         }
       }
-      if (value.version === 2 && !Array.isArray(value.gradeDrafts))
+      if (value.version >= 2 && !Array.isArray(value.gradeDrafts))
         throw Error("بخش پیش‌نویس نمره پشتیبان ناقص است.");
       const draftKeys = new Set();
       for (const row of value.gradeDrafts || []) {
