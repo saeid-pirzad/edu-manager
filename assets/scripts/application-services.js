@@ -155,28 +155,29 @@ current.connection!==sourceConnection||current.installation!==installation||curr
 Error("Backup source changed"),{code:"BACKUP_CONTEXT_CHANGED"});if((marker?.value?.token||"")!==installation)throw Object.assign(Error("اطلاعات برنامه در پنجره \
 دیگری جایگزین شده است؛ صفحه را بازخوانی کنید."),{code:"INSTALLATION_CHANGED"});return backupSourceSignature({catalog,keys:{
 backups,events,reports:reports2,undo},...backupExtraData({catalog,drafts:durableDrafts}),activeWorkspace:origin,installation})}async function snapshotInstallation({
-onDurableDrafts,onSourceSignature}={}){const initial=getState(),origin=initial.workspaceId,sourceConnection=initial.connection,sourceInstallation=initial.installation;
-const check=()=>{const current=getState();if(!current.ready||current.periodLoading||current.resetBusy||current.connectionRetired||current.workspaceId!==origin||
-current.connection!==sourceConnection||current.installation!==sourceInstallation)throw Object.assign(Error("بانک یا سال تحصیلی هنگام تهیه پشتیبان آماده نیست؛ پس\
- از پایان جابه‌جایی دوباره تلاش کنید."),{code:current.periodLoading||current.workspaceId!==origin?"BACKUP_CONTEXT_CHANGED":"BACKU\
-P_NOT_READY"})};check();const snapshotNotes=[];try{await drafts.flush()}catch(error){snapshotNotes.push("ثبت نمرات ناتمام نشد؛ داده پایدار و پیش‌نویس‌ها جداگانه\
- حفظ شدند: "+error.message)}await drafts.writes().catch(()=>{});check();await drafts.persist().catch(error=>snapshotNotes.push("پیش‌نویس حافظه نیز در فای\
-ل قرار گرفت: "+error.message));await drafts.pending().catch(()=>{});check();const activeWorkspace=getState().workspaceId;const currentDrafts=drafts.current();
-const names=[...storage.storeNames(),"drafts"];const tx=sourceConnection.transaction(names,"readonly"),done=storage.done(tx);const values=await Promise.all(names.
-map(name=>name==="backups"?scanPortableBackups(tx.objectStore(name)):storage.request(tx.objectStore(name).getAll())));await done;const backupRows=values[names.indexOf(
-"backups")];const stores=Object.fromEntries(names.map((name,i)=>[name,name==="backups"?backupRows.rows:values[i]]));check();if((stores.records.find(row=>row.key===
-storage.resetRecordKey())?.value?.token||"")!==sourceInstallation)throw Error("اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پشتیبان را دوباره تهیه کنید.");
-onDurableDrafts?.(stores.drafts);stores.backups=stores.backups.filter(row=>!row.full);stores.records=stores.records.filter(row=>row.key!==storage.resetRecordKey());
-const{gradeDrafts,reportDrafts,deputyExportIdentity}=backupExtraData(stores,snapshotNotes,currentDrafts);onSourceSignature?.(backupSourceSignature({catalog:stores.
-catalog,keys:{backups:backupRows.keys,...Object.fromEntries(["events","reports","undo"].map(name=>[name,stores[name].map(row=>row.id)]))},gradeDrafts,reportDrafts,
-deputyExportIdentity,activeWorkspace,installation:sourceInstallation}));delete stores.drafts;return{format:"EduManager.FullBackup",version:stores.catalog.every(
-row=>row.scope==="academic-year")?3:2,schemaVersion:stores.catalog.every(row=>row.scope==="academic-year")?27:26,exportedAt:new Date().toISOString(),activeWorkspace,
-snapshotNotes,stores,reportDrafts,gradeDrafts,...deputyExportIdentity?{deputyExportIdentity}:{}}}return Object.freeze({snapshot:snapshotInstallation,signature:readBackupSourceSignature})}})(
-globalThis);(function(root){"use strict";root.EduYearNoteScope=function({getState,storage,termKind}){let scope={year:"",periods:[]};const verified=new Set;const accessKey=(id,password)=>JSON.
-stringify([getState().installation,id,password]);function permit(period,data){verified.add(accessKey(period.id,data.settings.password))}function context(){const{
-workspace,password,authenticated}=getState();const periods=scope.year===workspace?.year?scope.periods:[],authorized=periods.filter(period=>(period.id===workspace?.
-id||["first","second"].includes(period.kind))&&(period.id===workspace?.id||period.password===""||authenticated&&period.password===password||verified.has(accessKey(
-period.id,period.password)))),owner=authorized.find(period=>period.kind==="first")||authorized.find(period=>period.id===workspace?.id),ids=authorized.map(period=>period.
+onDurableDrafts,onSourceSignature,omitMigrationArchives=false}={}){const initial=getState(),origin=initial.workspaceId,sourceConnection=initial.connection,sourceInstallation=initial.
+installation;const check=()=>{const current=getState();if(!current.ready||current.periodLoading||current.resetBusy||current.connectionRetired||current.workspaceId!==
+origin||current.connection!==sourceConnection||current.installation!==sourceInstallation)throw Object.assign(Error("بانک یا سال تحصیلی هنگام تهیه پشتیبان آماده \
+نیست؛ پس از پایان جابه‌جایی دوباره تلاش کنید."),{code:current.periodLoading||current.workspaceId!==origin?"BACKUP_CONTEXT_\
+CHANGED":"BACKUP_NOT_READY"})};check();const snapshotNotes=[];try{await drafts.flush()}catch(error){snapshotNotes.push("ثبت نمرات ناتمام نشد؛ داده پایدار و پیش‌\
+نویس‌ها جداگانه حفظ شدند: "+error.message)}await drafts.writes().catch(()=>{});check();await drafts.persist().catch(error=>snapshotNotes.push(
+"پیش‌نویس حافظه نیز در فایل قرار گرفت: "+error.message));await drafts.pending().catch(()=>{});check();const activeWorkspace=getState().
+workspaceId;const currentDrafts=drafts.current();const names=[...storage.storeNames(),"drafts"];const tx=sourceConnection.transaction(names,"readonly"),done=storage.
+done(tx);const values=await Promise.all(names.map(name=>name==="backups"?scanPortableBackups(tx.objectStore(name)):storage.request(tx.objectStore(name).getAll())));
+await done;const backupRows=values[names.indexOf("backups")];const stores=Object.fromEntries(names.map((name,i)=>[name,name==="backups"?backupRows.rows:values[i]]));
+check();if((stores.records.find(row=>row.key===storage.resetRecordKey())?.value?.token||"")!==sourceInstallation)throw Error("اطلاعات سیستم در پنجرهٔ دیگری جایگ\
+زین شده است؛ پشتیبان را دوباره تهیه کنید.");onDurableDrafts?.(stores.drafts);stores.backups=stores.backups.filter(row=>!row.full&&
+(!omitMigrationArchives||!row.migrationArchive));stores.records=stores.records.filter(row=>row.key!==storage.resetRecordKey());const{gradeDrafts,reportDrafts,deputyExportIdentity}=backupExtraData(
+stores,snapshotNotes,currentDrafts);onSourceSignature?.(backupSourceSignature({catalog:stores.catalog,keys:{backups:backupRows.keys,...Object.fromEntries(["even\
+ts","reports","undo"].map(name=>[name,stores[name].map(row=>row.id)]))},gradeDrafts,reportDrafts,deputyExportIdentity,activeWorkspace,installation:sourceInstallation}));
+delete stores.drafts;return{format:"EduManager.FullBackup",version:stores.catalog.every(row=>row.scope==="academic-year")?3:2,schemaVersion:stores.catalog.every(
+row=>row.scope==="academic-year")?27:26,exportedAt:new Date().toISOString(),activeWorkspace,snapshotNotes,stores,reportDrafts,gradeDrafts,...deputyExportIdentity?
+{deputyExportIdentity}:{}}}return Object.freeze({snapshot:snapshotInstallation,signature:readBackupSourceSignature})}})(globalThis);(function(root){"use strict";
+root.EduYearNoteScope=function({getState,storage,termKind}){let scope={year:"",periods:[]};const verified=new Set;const accessKey=(id,password)=>JSON.stringify(
+[getState().installation,id,password]);function permit(period,data){verified.add(accessKey(period.id,data.settings.password))}function context(){const{workspace,
+password,authenticated}=getState();const periods=scope.year===workspace?.year?scope.periods:[],authorized=periods.filter(period=>(period.id===workspace?.id||["f\
+irst","second"].includes(period.kind))&&(period.id===workspace?.id||period.password===""||authenticated&&period.password===password||verified.has(accessKey(period.
+id,period.password)))),owner=authorized.find(period=>period.kind==="first")||authorized.find(period=>period.id===workspace?.id),ids=authorized.map(period=>period.
 id);if(workspace?.id&&!ids.includes(workspace.id))ids.push(workspace.id);return{notesWorkspaceId:owner?.id||workspace?.id||"",notesWorkspaceIds:ids,yearScopeId:workspace?.
 year||""}}async function synchronize(){const state=getState();if(!state.connection||!state.workspace||state.resetBusy||state.connectionRetired)return;const origin={
 connection:state.connection,id:state.workspace.id,year:state.workspace.year},tx=origin.connection.transaction(["catalog","records"],"readonly"),done=storage.done(

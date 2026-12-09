@@ -717,6 +717,7 @@ function syncSingleFile({
       singleFileStatus("در حال ذخیره فایل: " + target.handle.name);
       let snapshotSignature = null;
       const snapshot = await snapshotInstallation({
+        omitMigrationArchives: true,
         onSourceSignature: (signature) => {
           snapshotSignature = signature;
         },

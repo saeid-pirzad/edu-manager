@@ -49,7 +49,7 @@ function readBackupSourceSignature() {
   return installationBackup.signature();
 }
 async function exportFullBackup() {
-  const content = await snapshotInstallation();
+  const content = await snapshotInstallation({ omitMigrationArchives: true });
   validateFullBackup(content);
   downloadJSON(content, "Classyar-Classroom.json");
   recordFullBackupDelivery({

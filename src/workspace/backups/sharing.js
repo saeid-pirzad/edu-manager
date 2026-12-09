@@ -87,7 +87,7 @@ async function openBackupShare() {
   if (inline)
     observer.observe(document.getElementById("app"), { childList: true });
   try {
-    const content = await snapshotInstallation();
+    const content = await snapshotInstallation({ omitMigrationArchives: true });
     checkBackupShare(session);
     validateFullBackup(content);
     const capturedPeriod = content.stores.catalog.find(

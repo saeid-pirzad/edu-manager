@@ -121,11 +121,12 @@ module.exports = async function singleFile() {
     const restoredPeriods = EduV24.validateFullBackup(first);
     cases.push({
       id: "SF01",
-      name: "single JSON contains all periods and excludes the device-only handle",
+      name: "single JSON contains all years and excludes device handles and duplicate migration archives",
       pass:
         first.format === "EduManager.FullBackup" &&
         restoredPeriods.length === first.stores.catalog.length &&
         first.stores.catalog.length > 0 &&
+        !first.stores.backups.some((row) => row.migrationArchive) &&
         !first.stores.drafts &&
         !JSON.stringify(first).includes("EduManager.singleFile"),
       observed: {},

@@ -188,6 +188,7 @@
     async function snapshotInstallation({
       onDurableDrafts,
       onSourceSignature,
+      omitMigrationArchives = false,
     } = {}) {
       const initial = getState(),
         origin = initial.workspaceId,
@@ -268,8 +269,13 @@
       // Restore compares the same durable draft rows inside its replacement lock.
       // The observer is internal metadata and is never serialized into a backup.
       onDurableDrafts?.(stores.drafts);
-      // Never embed a full snapshot inside another full snapshot.
-      stores.backups = stores.backups.filter((row) => !row.full);
+      // Local recovery snapshots retain the migration checkpoint. Delivered
+      // files omit this duplicate of the old installation, while keeping
+      // ordinary backups and every live record. Signatures still cover all
+      // durable backup keys so concurrent changes remain detectable.
+      stores.backups = stores.backups.filter(
+        (row) => !row.full && (!omitMigrationArchives || !row.migrationArchive),
+      );
       stores.records = stores.records.filter(
         (row) => row.key !== storage.resetRecordKey(),
       );

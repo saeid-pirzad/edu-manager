@@ -57,10 +57,20 @@ function backupFixture(id) {
                 getAllKeys: () => snapshot[name].map((row) => row.id),
                 openCursor() {
                   const request = {};
-                  queueMicrotask(() => {
-                    request.result = null;
-                    request.onsuccess();
-                  });
+                  let index = 0;
+                  const advance = () =>
+                    queueMicrotask(() => {
+                      request.result =
+                        index < snapshot[name].length
+                          ? {
+                              primaryKey: snapshot[name][index].id,
+                              value: snapshot[name][index++],
+                              continue: advance,
+                            }
+                          : null;
+                      request.onsuccess();
+                    });
+                  advance();
                   return request;
                 },
               };
@@ -140,6 +150,60 @@ test("full-backup ports read the latest writer and refuse retired state before d
     (await healthy.service.snapshot()).activeWorkspace,
     "independent",
   );
+});
+
+test("delivered files omit migration checkpoints while local snapshots retain them and ordinary backups", async () => {
+  const f = backupFixture("year");
+  f.rows.backups.push(
+    {
+      id: "migration",
+      migrationArchive: { format: "EduManager.FullBackup" },
+      db: { schools: [] },
+    },
+    { id: "ordinary", db: { schools: [] } },
+    { id: "local-checkpoint", full: { format: "EduManager.FullBackup" } },
+  );
+  f.rows.events.push({ id: "event", value: "retained history" });
+  const before = JSON.stringify(f.rows),
+    local = await f.service.snapshot(),
+    file = await f.service.snapshot({ omitMigrationArchives: true });
+  assert.deepEqual(
+    Array.from(local.stores.backups, (row) => row.id),
+    ["migration", "ordinary"],
+  );
+  assert.deepEqual(
+    Array.from(file.stores.backups, (row) => row.id),
+    ["ordinary"],
+  );
+  for (const name of ["records", "catalog", "events", "undo", "reports"])
+    assert.deepEqual(file.stores[name], local.stores[name]);
+  assert.deepEqual(file.gradeDrafts, local.gradeDrafts);
+  assert.deepEqual(file.reportDrafts, local.reportDrafts);
+  assert.equal(JSON.stringify(f.rows), before);
+});
+
+test("a slim file keeps the complete durable source signature and draft observer", async () => {
+  const f = backupFixture("year");
+  f.rows.backups.push({
+    id: "migration",
+    migrationArchive: { format: "EduManager.FullBackup" },
+  });
+  let observedSignature, observedDrafts;
+  const file = await f.service.snapshot({
+    omitMigrationArchives: true,
+    onSourceSignature: (value) => {
+      observedSignature = value;
+    },
+    onDurableDrafts: (value) => {
+      observedDrafts = value;
+    },
+  });
+  assert.equal(file.stores.backups.length, 0);
+  assert.deepEqual(Array.from(JSON.parse(observedSignature).keys.backups), [
+    "migration",
+  ]);
+  assert.equal(observedSignature, await f.service.signature());
+  assert.deepEqual(Array.from(observedDrafts), []);
 });
 
 function noteFixture() {
