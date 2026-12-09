@@ -74,6 +74,96 @@ test("startup waits for the missing, empty and incomplete port file before fetch
   assert.equal(f.browser.listenerCount("exit"), 0);
 });
 
+test("startup retries a temporary Windows port-file lock before fetching", async () => {
+  const f = fixture();
+  let reads = 0;
+  f.options.readFile = () => {
+    if (++reads === 1) throw codedError("EBUSY");
+    return String(port);
+  };
+  assert.equal(await waitForDevToolsPage(f.options), page);
+  assert.equal(reads, 2);
+  assert.deepEqual(f.sleeps, [5]);
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.browser.listenerCount("error"), 0);
+  assert.equal(f.browser.listenerCount("exit"), 0);
+});
+
+test("startup keeps one deadline across locks, missing files and incomplete ports", async () => {
+  const f = fixture();
+  const values = [
+    codedError("EBUSY"),
+    codedError("ENOENT"),
+    "",
+    "43x",
+    codedError("EBUSY"),
+    String(port),
+  ];
+  f.options.readFile = () => {
+    const value = values.shift();
+    if (value instanceof Error) throw value;
+    return value;
+  };
+  assert.equal(await waitForDevToolsPage(f.options), page);
+  assert.deepEqual(f.sleeps, [5, 5, 5, 5, 5]);
+  assert.equal(f.calls.length, 1);
+  assert.equal(values.length, 0);
+});
+
+test("a persistent port-file lock fails at the original deadline and cleans up", async () => {
+  const f = fixture({
+    readFile: () => {
+      throw codedError("EBUSY");
+    },
+    timeoutMs: 12,
+  });
+  await assert.rejects(
+    waitForDevToolsPage(f.options),
+    /within 12 ms: port file is busy \(EBUSY\)/,
+  );
+  assert.deepEqual(f.sleeps, [5, 5, 2]);
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.browser.listenerCount("error"), 0);
+  assert.equal(f.browser.listenerCount("exit"), 0);
+});
+
+test("a file permission error after a temporary lock still fails immediately", async () => {
+  const denied = codedError("EACCES");
+  const f = fixture();
+  let reads = 0;
+  f.options.readFile = () => {
+    throw ++reads === 1 ? codedError("EBUSY") : denied;
+  };
+  await assert.rejects(
+    waitForDevToolsPage(f.options),
+    (caught) => caught === denied,
+  );
+  assert.equal(reads, 2);
+  assert.deepEqual(f.sleeps, [5]);
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.browser.listenerCount("error"), 0);
+  assert.equal(f.browser.listenerCount("exit"), 0);
+});
+
+test("browser exit during a port-file lock stops startup before another read", async () => {
+  let reads = 0;
+  const f = fixture({
+    readFile: () => {
+      reads++;
+      throw codedError("EBUSY");
+    },
+  });
+  f.options.delay = async () => f.browser.emit("exit", 1, null);
+  await assert.rejects(
+    waitForDevToolsPage(f.options),
+    /Browser exited.*code: 1/,
+  );
+  assert.equal(reads, 1);
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.browser.listenerCount("error"), 0);
+  assert.equal(f.browser.listenerCount("exit"), 0);
+});
+
 test("startup retries transient connections, temporary HTTP and pending page targets only", async () => {
   const f = fixture();
   const results = [
@@ -145,6 +235,8 @@ test("startup does not retry malformed JSON, programming or file permission erro
   for (const error of [
     new SyntaxError("invalid JSON"),
     new TypeError("programming failure"),
+    codedError("EBUSY"),
+    new TypeError("fetch failed", { cause: codedError("EBUSY") }),
   ]) {
     const f = fixture({
       fetchImpl: async () => {

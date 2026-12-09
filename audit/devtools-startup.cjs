@@ -66,11 +66,15 @@ async function waitForDevToolsPage({
   try {
     while (now() < deadline) {
       checkBrowser();
-      let rawPort = "";
+      let rawPort = "",
+        portFileError;
       try {
         rawPort = readFile(portFile, "utf8").split(/\r?\n/, 1)[0].trim();
       } catch (error) {
-        if (error.code !== "ENOENT") throw error;
+        // Windows can briefly lock this file while Chromium publishes its port.
+        // Retry only startup absence/lock errors within the existing deadline.
+        if (error.code !== "ENOENT" && error.code !== "EBUSY") throw error;
+        portFileError = error.code;
       }
       const port = /^\d+$/.test(rawPort) ? Number(rawPort) : 0;
       if (Number.isInteger(port) && port > 0 && port <= 65535) {
@@ -154,7 +158,11 @@ async function waitForDevToolsPage({
           request.signal.removeEventListener("abort", onAbort);
           activeRequest = undefined;
         }
-      } else lastReason = "port file is missing, incomplete or invalid";
+      } else
+        lastReason =
+          portFileError === "EBUSY"
+            ? "port file is busy (EBUSY)"
+            : "port file is missing, incomplete or invalid";
       const remaining = deadline - now();
       if (remaining > 0) await delay(Math.min(retryMs, remaining));
     }
