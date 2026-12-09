@@ -1,25 +1,54 @@
 "use strict";
 module.exports = async function periodLabelEvents() {
   const results = [],
-    check = (id, name, pass) =>
-      results.push({ id, name, pass: !!pass, observed: {} });
+    check = (id, name, pass, observed = {}) =>
+      results.push({ id, name, pass: !!pass, observed });
   closeModal();
   await EduV24.test.settle();
   const before = EduV24.getReportContext(),
-    term = db.settings.academicTerm;
-  await EduV24.openPeriods({ notice: "<fixed-term-notice>" });
+    savedData = JSON.stringify(db),
+    catalog = (await EduV24.snapshotInstallation()).stores.catalog,
+    inspectRows = (hub) => {
+      const rows = [...hub.querySelectorAll(".academic-year-list > ul > li")],
+        entries = rows.map((row) => ({
+          id: row.querySelector('[data-workspace-action="switch-period"]')
+            ?.dataset.key,
+          year: row.querySelector(".academic-year-identity bdi")?.textContent,
+          selected: row.dataset.selected === "true",
+          current: !!row.querySelector(
+            '[data-workspace-action="switch-period"][disabled][aria-current="true"]',
+          ),
+        }));
+      return {
+        entries,
+        matches:
+          entries.length === catalog.length &&
+          new Set(entries.map((entry) => entry.id)).size === catalog.length &&
+          catalog.every((period) =>
+            entries.some(
+              (entry) => entry.id === period.id && entry.year === period.year,
+            ),
+          ) &&
+          entries.filter((entry) => entry.selected).length === 1 &&
+          entries.every(
+            (entry) =>
+              entry.selected === (entry.id === before.id) &&
+              entry.current === (entry.id === before.id),
+          ),
+      };
+    };
+  await EduV24.openPeriods({ notice: "<academic-year-notice>" });
   const hub = document.querySelector(".period-hub"),
-    rows = [...hub.querySelectorAll("tbody tr")];
+    initial = inspectRows(hub);
   check(
     "PL01",
-    "the academic-year hub always presents exactly the fixed first and second terms",
-    rows.length ===
-      (await EduV24.snapshotInstallation()).stores.catalog.length &&
-      rows.some((row) => row.cells[0].textContent.includes(before.year)),
+    "the academic-year hub lists every saved year once and identifies the selected year",
+    initial.matches,
+    initial,
   );
   check(
     "PL02",
-    "the hub exposes no independent year, term creation, deletion or custom naming controls",
+    "the annual hub offers year creation without semester or custom-label controls and inline handlers",
     !!hub.querySelector("#academicYearCreate") &&
       !hub.querySelector("#periodTerm, #periodLabelEditor") &&
       ![hub, ...hub.querySelectorAll("*")].some((element) =>
@@ -30,23 +59,25 @@ module.exports = async function periodLabelEvents() {
   );
   check(
     "PL03",
-    "opening the fixed-term hub escapes its notice and never changes saved identities or revisions",
-    hub.textContent.includes("<fixed-term-notice>") &&
-      !hub.querySelector("fixed-term-notice") &&
-      db.settings.academicTerm === term &&
+    "opening the annual hub escapes its notice and preserves saved data, identity and revision",
+    hub.textContent.includes("<academic-year-notice>") &&
+      !hub.querySelector("academic-year-notice") &&
+      JSON.stringify(db) === savedData &&
       EduV24.getReportContext().revision === before.revision &&
       EduV24.getReportContext().id === before.id,
   );
   closeModal();
   await EduV24.openPeriods();
+  const reopened = inspectRows(document.querySelector(".period-hub"));
   check(
     "PL04",
-    "reopening the hub preserves the active term and never reintroduces custom-name editing",
-    document.querySelectorAll(".period-hub tbody tr").length ===
-      (await EduV24.snapshotInstallation()).stores.catalog.length &&
+    "reopening the annual hub preserves its year entries, selection and saved data without custom-label editing",
+    reopened.matches &&
+      JSON.stringify(db) === savedData &&
       !document.getElementById("periodLabelEditor") &&
       EduV24.getReportContext().id === before.id &&
       EduV24.getReportContext().revision === before.revision,
+    reopened,
   );
   closeModal();
   return results;
