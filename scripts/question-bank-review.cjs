@@ -10,7 +10,9 @@ const root = path.resolve(__dirname, "..");
 function createReviewServer({ createBank = createReviewBank } = {}) {
   const files = applicationFiles(root);
   const bank = createBank(globalThis.EduQuestionBank);
-  const initialization = `window.addEventListener('load',async()=>{
+  const initialization = `globalThis.__eduQuestionBankReview={phase:'loading',error:''};
+  window.addEventListener('load',async()=>{
+    const review=globalThis.__eduQuestionBankReview;
     try{
       const R=EduQuestionBankRepository;
       const current=await R.read();
@@ -31,12 +33,23 @@ function createReviewServer({ createBank = createReviewBank } = {}) {
       notice.textContent='محیط نمونهٔ مستقل — تغییرات شما در این نشانی نگه داشته می‌شود. اطلاعات برنامهٔ اصلی در این محیط نیست.';
       notice.style.cssText='padding:12px;margin:0;background:#fff3cd;color:#422006;text-align:center';
       document.body.prepend(notice);
+      const deadline=Date.now()+15000;
+      while(!globalThis.EduV24?.getReportContext?.().ready){
+        if(Date.now()>=deadline)
+          throw Error('Question-bank review timed out waiting for the school workspace to become ready.');
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
       await EduQuestionBankUI.open();
+      if(!document.querySelector('.qb-page'))
+        throw Error('Question-bank review did not mount its page after opening.');
       if(new URLSearchParams(location.search).get('sample-exam')==='1'){
         const buttons=[...document.querySelectorAll('.qb-page button')];
-        buttons.find(button=>button.textContent.trim()==='آزمون‌های من')?.click();
+        const archive=buttons.find(button=>button.textContent.trim()==='آزمون‌های من');
+        if(!archive)throw Error('Question-bank review could not find the sample-exam archive tab.');
+        archive.click();
       }
-    }catch(error){const p=document.createElement('p');p.textContent=error.message;document.body.prepend(p);}
+      review.phase='ready';
+    }catch(error){review.phase='error';review.error=error.message||String(error);const p=document.createElement('p');p.textContent=review.error;document.body.prepend(p);}
   });`;
   return http.createServer((request, response) => {
     if (!["GET", "HEAD"].includes(request.method)) {

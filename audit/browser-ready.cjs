@@ -46,5 +46,17 @@ async function reloadReady(tools, { attempts = 150, ignoreCache = true } = {}) {
   await waitReady(tools, { attempts });
 }
 
+async function navigateReady(tools, { url, attempts = 150 }) {
+  await tools.evaluate("globalThis.__eduAuditBeforeNavigation = true");
+  const navigation = await tools.cdp("Page.navigate", { url });
+  if (navigation.errorText)
+    throw Error("Browser navigation failed: " + navigation.errorText);
+  await waitReady(tools, {
+    attempts,
+    marker: "__eduAuditBeforeNavigation",
+  });
+}
+
 module.exports = reloadReady;
 module.exports.waitReady = waitReady;
+module.exports.navigateReady = navigateReady;

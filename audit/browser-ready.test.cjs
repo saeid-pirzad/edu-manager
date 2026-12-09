@@ -127,6 +127,55 @@ function documentFixture(documents) {
   };
 }
 
+test("navigation marks the old document and waits for a fresh complete application", async () => {
+  const old = documentContext();
+  const loading = documentContext({ readyState: "loading" });
+  const complete = documentContext();
+  const f = documentFixture([old, old, loading, complete]);
+  let navigations = 0;
+  f.tools.cdp = async (method, options) => {
+    navigations++;
+    assert.equal(method, "Page.navigate");
+    assert.deepEqual(options, { url: "http://127.0.0.1:4175/?sample-exam=1" });
+    assert.equal(old.__eduAuditBeforeNavigation, true);
+    return {};
+  };
+  await reloadReady.navigateReady(f.tools, {
+    url: "http://127.0.0.1:4175/?sample-exam=1",
+  });
+  assert.equal(navigations, 1);
+  assert.deepEqual(f.delays, [100, 100]);
+  assert.equal(typeof complete.__unlockRecordedSessionForAudit, "function");
+  assert.equal(old.__unlockRecordedSessionForAudit, undefined);
+  assert.equal(old.__eduAuditBeforeNavigation, true);
+});
+
+test("navigation fails explicitly when the old application never leaves", async () => {
+  const old = documentContext();
+  const f = documentFixture([old]);
+  f.tools.cdp = async () => ({});
+  await assert.rejects(
+    reloadReady.navigateReady(f.tools, {
+      url: "http://127.0.0.1:4175/",
+      attempts: 2,
+    }),
+    /fresh, ready application context/,
+  );
+  assert.equal(f.calls.length, 3);
+  assert.deepEqual(f.delays, [100, 100]);
+});
+
+test("navigation reports a browser navigation error before testing the page", async () => {
+  const f = documentFixture([documentContext()]);
+  f.tools.cdp = async () => ({ errorText: "net::ERR_CONNECTION_REFUSED" });
+  await assert.rejects(
+    reloadReady.navigateReady(f.tools, { url: "http://127.0.0.1:4175/" }),
+    /Browser navigation failed: net::ERR_CONNECTION_REFUSED/,
+  );
+  assert.equal(f.calls.length, 1);
+  assert.deepEqual(f.delays, []);
+});
+
 test("wait-only readiness rejects an old ready document and waits through school-ready parsing and absent bank APIs", async () => {
   const old = documentContext({ old: true });
   const loading = documentContext({ readyState: "loading", read: undefined });

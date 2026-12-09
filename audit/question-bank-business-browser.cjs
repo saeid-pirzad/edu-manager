@@ -4,6 +4,7 @@
 const { main } = require("./data-integrity.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
+const browserReady = require("./browser-ready.cjs");
 
 function inspectConfirmationSpacing() {
   const panel = document.querySelector(".qb-page > .qb-confirm"),
@@ -43,9 +44,35 @@ main({
       }
       throw Error(`Timed out waiting for ${expression}`);
     };
+    const navigateReview = async (url) => {
+      await browserReady.navigateReady({ cdp, evaluate, delay }, { url });
+      let status;
+      for (let attempt = 0; attempt < 150; attempt++) {
+        status = await evaluate(`({
+          phase: globalThis.__eduQuestionBankReview?.phase,
+          error: globalThis.__eduQuestionBankReview?.error,
+          page: !!document.querySelector('.qb-page'),
+          errors: globalThis.__eduStartupErrors || []
+        })`);
+        if (status.phase === "error")
+          throw Error(
+            "Question-bank review initialization failed: " + status.error,
+          );
+        if (status.phase === "ready") {
+          if (!status.page)
+            throw Error("Ready question-bank review has no bank page");
+          return;
+        }
+        await delay(100);
+      }
+      throw Error(
+        "Question-bank review initialization did not finish: " +
+          JSON.stringify(status),
+      );
+    };
     // The shared audit deliberately leaves its classroom view stale. Reload it
     // before exercising the real update guard with a valid current workspace.
-    await require("./browser-ready.cjs")({ cdp, evaluate, delay });
+    await browserReady({ cdp, evaluate, delay });
     await waitFor(
       `!!window.EduQuestionBankUI&&!!window.EduQuestionBankRepository`,
     );
@@ -897,8 +924,7 @@ main({
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     try {
       const url = "http://127.0.0.1:" + server.address().port + "/";
-      await cdp("Page.navigate", { url });
-      await waitFor(`!!document.querySelector('.qb-page')`);
+      await navigateReview(url);
       check(
         "review enters all twenty-four sample questions and three archived exams in independent IndexedDB",
         await evaluate(`(async()=>{
@@ -910,8 +936,7 @@ main({
         const bank=await EduQuestionBankRepository.read();bank.questions[0].text='REVIEW-USER-EDIT';
         await EduQuestionBankRepository.save(bank,bank.revision);
       })()`);
-      await cdp("Page.navigate", { url });
-      await waitFor(`!!document.querySelector('.qb-page')`);
+      await navigateReview(url);
       check(
         "reopening review preserves the reviewer edits without reseeding",
         await evaluate(`(async()=>{
@@ -919,8 +944,7 @@ main({
         return bank.questions.length===24&&bank.questions[0].text==='REVIEW-USER-EDIT'&&bank.revision===2;
       })()`),
       );
-      await cdp("Page.navigate", { url: url + "?sample-exam=1" });
-      await waitFor(`!!document.querySelector('.qb-page')`);
+      await navigateReview(url + "?sample-exam=1");
       check(
         "requested sample exam is saved with eight questions and twenty points",
         await evaluate(`(async()=>{
@@ -932,8 +956,7 @@ main({
           &&document.querySelector('.qb-page').textContent.includes(sample.title);
       })()`),
       );
-      await cdp("Page.navigate", { url: url + "?sample-exam=1" });
-      await waitFor(`!!document.querySelector('.qb-page')`);
+      await navigateReview(url + "?sample-exam=1");
       check(
         "sample registration is idempotent on reload",
         await evaluate(`(async()=>{
