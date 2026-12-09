@@ -786,11 +786,6 @@ async function run(env) {
       }
       throw Error(message);
     },
-    files = () =>
-      fs
-        .readdirSync(directory)
-        .filter((name) => name.endsWith(".xlsx"))
-        .sort(),
     waitSheet = async () => {
       await page(() => {
         if (state.reportTab === "karnameh") setReportTab("class-karnameh");
@@ -827,24 +822,96 @@ async function run(env) {
       );
     },
     download = async (scope) => {
-      const before = files();
-      await page(
-        (value) =>
-          document
-            .querySelector(
-              '#karnamehExcelPanel [data-workspace-action="karnameh-excel-download"][data-scope="' +
-                value +
-                '"]',
-            )
-            .click(),
-        scope,
-      );
-      let name;
-      await wait(() => {
-        name = files().find((file) => !before.includes(file));
-        return !!name;
-      }, "Karnameh XLSX was not downloaded: " + scope);
-      const filename = path.join(directory, name),
+      // Each request owns a destination: repeated class exports may have the
+      // same suggested filename within one second. Observe an actual browser
+      // download, without depending on overwrite/uniquify policy or old files.
+      const target = fs.mkdtempSync(path.join(directory, "dl-"));
+      await cdp("Browser.setDownloadBehavior", {
+        behavior: "allow",
+        downloadPath: target,
+      });
+      let name, lastState;
+      try {
+        // Runtime.evaluate without userGesture synthesizes an unactivated
+        // script click. Hosted Chromium may block later automatic downloads.
+        const click = await cdp("Runtime.evaluate", {
+          expression:
+            "(" +
+            ((value) => {
+              const button = document.querySelector(
+                '#karnamehExcelPanel [data-workspace-action="karnameh-excel-download"][data-scope="' +
+                  value +
+                  '"]',
+              );
+              if (!button || button.disabled)
+                throw Error("Excel download choice is absent or disabled");
+              const activated = navigator.userActivation.isActive;
+              button.click();
+              return activated;
+            }).toString() +
+            ")(" +
+            JSON.stringify(scope) +
+            ")",
+          userGesture: true,
+          awaitPromise: true,
+          returnByValue: true,
+        });
+        if (click.exceptionDetails)
+          throw Error(JSON.stringify(click.exceptionDetails));
+        if (click.result.value !== true)
+          throw Error("Excel download click had no user activation");
+        const deadline = Date.now() + 30000;
+        while (Date.now() < deadline) {
+          lastState = await page(() => {
+            const status = document.querySelector(
+              "#karnamehExcelPanel [data-karnameh-excel-status]",
+            );
+            return {
+              state: status?.dataset.state,
+              message: status?.textContent || "",
+              context: EduV24.getReportContext(),
+            };
+          });
+          if (lastState.state === "error")
+            throw Error(
+              "Karnameh XLSX generation failed: " + lastState.message,
+            );
+          const entries = fs.readdirSync(target);
+          name = entries.find((file) => file.endsWith(".xlsx"));
+          if (name && !entries.some((file) => file.endsWith(".crdownload")))
+            break;
+          name = undefined;
+          await delay(50);
+        }
+        if (!name) throw Error("Karnameh XLSX was not downloaded: " + scope);
+      } catch (error) {
+        const diagnostics = path.join(
+          directory,
+          "download-failure-" + path.basename(target) + ".json",
+        );
+        fs.writeFileSync(
+          diagnostics,
+          JSON.stringify(
+            {
+              scope,
+              error: error.message,
+              lastState,
+              files: fs.readdirSync(target),
+            },
+            null,
+            2,
+          ),
+        );
+        throw Error(error.message + "; diagnostics: " + diagnostics, {
+          cause: error,
+        });
+      } finally {
+        await cdp("Browser.setDownloadBehavior", {
+          behavior: "allow",
+          downloadPath: directory,
+        });
+      }
+      const filename = path.join(target, name),
         bytes = fs.readFileSync(filename),
         workbook = require("./xlsx-reader.cjs")(filename);
       return {

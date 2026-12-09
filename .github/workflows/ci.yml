@@ -37,6 +37,7 @@ jobs:
             ${{ env.EDU_AUDIT_OS_TEMP }}/edu-integrity-audit-*/startup-failure.json
             ${{ env.EDU_AUDIT_OS_TEMP }}/edu-karnameh-student-*/*.pdf
             ${{ env.EDU_AUDIT_OS_TEMP }}/edu-karnameh-student-*/raster-*/*.png
+            ${{ env.EDU_AUDIT_OS_TEMP }}/edu-karnameh-excel-*/download-failure-*.json
             ${{ env.EDU_AUDIT_OS_TEMP }}/edu-session-pdf-*/*.pdf
             ${{ env.EDU_AUDIT_OS_TEMP }}/edu-session-pdf-*/raster-*/*.png
             ${{ env.EDU_AUDIT_OS_TEMP }}/edu-session-preview-*/*.png
