@@ -211,21 +211,58 @@ test("weekday is the first column and spans only lessons on the same calendar da
   assert.equal(JSON.stringify(m), before);
 });
 
-test("attendance pages by Persian month and year without removing records from outputs", () => {
+test("attendance groups Persian months into display ranges without changing source records", () => {
   const { c, m } = fixture("annual");
   m.sessions[0].date = "2026-10-20";
   m.sessions[1].date = "2026-10-24";
   const before = JSON.stringify(m);
   const html = c.studentReportAttendanceHtml(m);
-  assert.match(html, /data-attendance-month-picker/);
+  assert.match(html, /data-attendance-range-choice="first"/);
+  assert.match(html, /data-attendance-range-choice="second"/);
   assert.match(html, /مهر/);
-  assert.match(html, /آبان/);
-  assert.equal((html.match(/<option/g) || []).length, 2);
-  assert.equal((html.match(/data-month-visible="true"/g) || []).length, 1);
-  assert.equal((html.match(/data-month-visible="false"/g) || []).length, 1);
+  assert.match(html, /خرداد/);
+  assert.equal((html.match(/data-attendance-range-choice=/g) || []).length, 2);
+  assert.equal((html.match(/data-range-visible="true"/g) || []).length, 2);
+  assert.equal((html.match(/data-range-visible="false"/g) || []).length, 0);
   assert.equal((html.match(/data-attendance-record=/g) || []).length, 2);
   assert.doesNotMatch(html, /<caption/);
   assert.equal(JSON.stringify(m), before);
+});
+
+test("attendance display ranges respect Dey/Bahman, Nowruz and Khordad/Tir boundaries", () => {
+  const { c, m } = fixture("annual");
+  const dates = [
+    ["2026-09-23", "first"],
+    ["2027-01-20", "first"],
+    ["2027-01-21", "second"],
+    ["2027-03-20", "second"],
+    ["2027-03-21", "second"],
+    ["2027-06-21", "second"],
+    ["2027-06-22", "summer"],
+  ];
+  m.sessions = dates.map(([date], index) => ({
+    ...m.sessions[0],
+    id: "range-" + index,
+    date,
+  }));
+  const html = c.studentReportAttendanceHtml(m);
+  for (const [date, range] of dates) {
+    assert.ok(
+      html.includes(
+        'data-attendance-date="' +
+          date +
+          '" data-attendance-range="' +
+          range +
+          '"',
+      ),
+      date,
+    );
+  }
+  assert.match(html, /data-attendance-range-choice="summer"/);
+  assert.equal(
+    (html.match(/data-attendance-record=/g) || []).length,
+    dates.length,
+  );
 });
 
 test("attendance keeps same-name lesson identities separate and respects configured and historical bells", () => {

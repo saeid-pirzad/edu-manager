@@ -62,15 +62,29 @@ function studentReportAttendanceHtml(m) {
     timeZone: "UTC",
   });
   const bells = Array.from({ length: periodCount }, (_, index) => index);
-  const monthFormat = new Intl.DateTimeFormat("fa-IR", {
-    month: "long",
-    year: "numeric",
+  const monthFormat = new Intl.DateTimeFormat("en-US-u-ca-persian", {
+    month: "numeric",
     timeZone: "UTC",
   });
-  const monthForDate = (date) =>
-    monthFormat.format(new Date(date + "T12:00:00Z"));
-  const months = [...new Set([...days.keys()].map(monthForDate))];
-  const activeMonth = months.at(-1);
+  const rangeForDate = (date) => {
+    const month = Number(monthFormat.format(new Date(date + "T12:00:00Z")));
+    return month >= 7 && month <= 10
+      ? "first"
+      : month >= 11 || month <= 3
+        ? "second"
+        : "summer";
+  };
+  const availableRanges = new Set([...days.keys()].map(rangeForDate));
+  const ranges = [
+    ["first", "نیم‌سال اول", "مهر تا دی"],
+    ["second", "نیم‌سال دوم", "بهمن تا خرداد"],
+    ...(availableRanges.has("summer")
+      ? [["summer", "تابستان", "تیر تا شهریور"]]
+      : []),
+  ];
+  const activeRange = days.size
+    ? rangeForDate([...days.keys()].at(-1))
+    : "first";
   const cellHtml = (items) => {
     if (!items)
       return '<td class="student-attendance-empty" aria-label="جلسه‌ای ثبت نشده" title="جلسه‌ای ثبت نشده">—</td>';
@@ -116,10 +130,10 @@ function studentReportAttendanceHtml(m) {
     ([date, lessons]) =>
       '<tbody data-attendance-date="' +
       esc(date) +
-      '" data-attendance-month="' +
-      esc(monthForDate(date)) +
-      '" data-month-visible="' +
-      (monthForDate(date) === activeMonth ? "true" : "false") +
+      '" data-attendance-range="' +
+      rangeForDate(date) +
+      '" data-range-visible="' +
+      (rangeForDate(date) === activeRange ? "true" : "false") +
       '">' +
       [...lessons.values()]
         .map(
@@ -163,22 +177,24 @@ function studentReportAttendanceHtml(m) {
           "</dd></div>",
       )
       .join("") +
-    '</dl><div class="student-attendance-months no-print"' +
-    (months.length ? "" : " hidden") +
-    '><button type="button" data-attendance-month-step="-1" aria-label="ماه قبل"' +
-    (months.length > 1 ? "" : " disabled") +
-    '>›</button><select data-attendance-month-picker aria-label="ماه حضور‌وغیاب">' +
-    months
+    '</dl><div class="student-attendance-ranges no-print"' +
+    (days.size ? "" : " hidden") +
+    ' role="group" aria-label="بازهٔ نمایش حضور‌وغیاب">' +
+    ranges
       .map(
-        (month) =>
-          "<option" +
-          (month === activeMonth ? " selected" : "") +
-          ">" +
-          esc(month) +
-          "</option>",
+        ([key, title, description]) =>
+          '<button type="button" data-attendance-range-choice="' +
+          key +
+          '" aria-pressed="' +
+          (key === activeRange ? "true" : "false") +
+          '"><strong>' +
+          title +
+          "</strong><small>" +
+          description +
+          "</small></button>",
       )
       .join("") +
-    '</select><button type="button" data-attendance-month-step="1" aria-label="ماه بعد" disabled>‹</button></div><div class="student-attendance-table-wrap"><table class="student-attendance-table' +
+    '</div><p class="student-attendance-range-empty no-print" hidden>در این بازه حضور‌وغیابی ثبت نشده است.</p><div class="student-attendance-table-wrap"><table class="student-attendance-table' +
     (periodCount > 6 ? " student-attendance-wide" : "") +
     '" data-mobile-layout="compact" aria-label="سوابق حضور‌وغیاب دانش‌آموز">' +
     '<colgroup><col class="student-attendance-day-col"><col class="student-attendance-date-col"><col style="width:22%">' +

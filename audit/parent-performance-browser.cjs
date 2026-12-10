@@ -256,7 +256,7 @@ async function run(env) {
             const copy = document.querySelector('#printRoot .report-parent-performance');
             const unifiedEvidence = !copy.querySelector('.report-performance-grade-types') && copy.querySelectorAll('table').length === EduStudentReports.getLast().parentPerformance.lessons.filter(lesson=>lesson.records.length).length;
             const printRoot = document.getElementById('printRoot');
-            const expandedSessions = printRoot.querySelectorAll('.student-attendance-table [data-attendance-record]').length === EduStudentReports.getLast().sessions.length && !printRoot.querySelector('.student-attendance-months') && [...printRoot.querySelectorAll('[data-attendance-month]')].every(body => body.dataset.monthVisible === 'true');
+            const expandedSessions = printRoot.querySelectorAll('.student-attendance-table [data-attendance-record]').length === EduStudentReports.getLast().sessions.length && !printRoot.querySelector('.student-attendance-ranges') && [...printRoot.querySelectorAll('[data-attendance-range]')].every(body => body.dataset.rangeVisible === 'true');
             const expandedDetails = !!printRoot.querySelector('[data-student-section="attendance"][data-print-expanded="true"]') && !printRoot.querySelector('details[data-student-section="attendance"], .report-session-disclosure');
             window.addEventListener('beforeprint', () => {
               const printable = document.querySelector('#printRoot .report-parent-performance');
@@ -275,7 +275,7 @@ async function run(env) {
               headingsCompact: [...root.querySelectorAll('.student-report-toggle')].every(heading => heading.getBoundingClientRect().height < 60),
               allMonthsVisible: bodies.length > 0 && bodies.every(body => getComputedStyle(body).display === 'table-row-group' && body.getBoundingClientRect().height > 0),
               fullStatuses: labels.length > 0 && labels.every(label => getComputedStyle(label).display !== 'none'),
-              noPager: !root.querySelector('.student-attendance-months')
+              noPager: !root.querySelector('.student-attendance-ranges')
             };
           })()`);
           cases.push({

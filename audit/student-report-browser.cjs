@@ -504,6 +504,68 @@ async function run(env) {
         path.join(directory, "student-" + width + ".png"),
         Buffer.from(shot.data, "base64"),
       );
+      const monthNavigation = await page(() => {
+        const section = document.querySelector(
+          '[data-student-section="attendance"]',
+        );
+        section.open = true;
+        const buttons = [
+          ...section.querySelectorAll("[data-attendance-range-choice]"),
+        ];
+        const previous = buttons.find(
+          (button) => button.getAttribute("aria-pressed") === "true",
+        );
+        const switches = buttons.every((button) => {
+          button.click();
+          return (
+            button.getAttribute("aria-pressed") === "true" &&
+            buttons.filter(
+              (item) => item.getAttribute("aria-pressed") === "true",
+            ).length === 1 &&
+            [...section.querySelectorAll("[data-attendance-range]")].every(
+              (body) =>
+                body.dataset.rangeVisible ===
+                String(
+                  body.dataset.attendanceRange ===
+                    button.dataset.attendanceRangeChoice,
+                ),
+            )
+          );
+        });
+        previous?.click();
+        const fits = buttons.every((button) => {
+          const rect = button.getBoundingClientRect();
+          const title = button.querySelector("strong").getBoundingClientRect();
+          const subtitle = button
+            .querySelector("small")
+            .getBoundingClientRect();
+          return (
+            rect.left >= 0 &&
+            rect.right <= innerWidth &&
+            button.scrollWidth <= button.clientWidth + 1 &&
+            rect.height >= 40 &&
+            subtitle.top >= title.bottom
+          );
+        });
+        section
+          .querySelector(".student-attendance-ranges")
+          .scrollIntoView({ block: "center" });
+        return { switches, fits, count: buttons.length };
+      });
+      check(
+        "ATTENDANCE_RANGE_CHOICES_" + width,
+        "Attendance range choices fit and filter only the selected range at " +
+          width,
+        monthNavigation.count >= 2 &&
+          monthNavigation.switches &&
+          monthNavigation.fits,
+        monthNavigation,
+      );
+      const monthShot = await cdp("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(
+        path.join(directory, "attendance-months-" + width + ".png"),
+        Buffer.from(monthShot.data, "base64"),
+      );
       const custom = await page(async () => {
         for (const [key, value] of [
           ["mode", "custom"],

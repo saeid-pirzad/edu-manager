@@ -389,61 +389,107 @@
     margin-top: 16px;
     overflow: auto;
   }
-  .student-attendance-table tbody[data-month-visible="false"] {
+  .student-attendance-table tbody[data-range-visible="false"] {
     display: none;
   }
-  .student-attendance-months {
-    display: flex;
-    justify-content: center;
+  .student-attendance-ranges {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     align-items: center;
-    gap: 6px;
-    width: fit-content;
-    max-width: 100%;
-    margin: 20px auto 0;
-    padding: 5px;
-    border-radius: 12px;
-    background: var(--theme-secondary-soft);
+    gap: 8px;
+    width: 100%;
+    max-width: 380px;
+    margin: 14px 0 0;
+    padding: 0;
   }
-  .student-attendance-months[hidden] {
+  .student-attendance-ranges[hidden] {
     display: none;
   }
-  .student-attendance-months :is(button, select) {
+  .student-attendance-ranges button {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 48px;
     margin: 0;
-    min-height: 36px;
-    height: 36px;
-    border: 1px solid transparent;
-    border-radius: 8px;
+    padding: 7px 14px;
+    border: 1px solid var(--theme-line);
+    border-radius: 4px;
     background: var(--theme-surface);
     color: var(--theme-secondary);
     font-size: 12px;
+    line-height: 1.5;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: none;
+    cursor: pointer;
+    transition:
+      background-color 120ms,
+      color 120ms,
+      border-color 120ms;
   }
-  .student-attendance-months select {
-    width: 140px;
-    max-width: calc(100vw - 160px);
-    padding: 4px 10px;
-    font-weight: 600;
+  .student-attendance-ranges button:hover {
+    background: var(--theme-secondary-soft);
+    border-color: var(--theme-secondary);
+  }
+  #app
+    .student-report-document
+    .student-attendance-ranges
+    button[data-attendance-range-choice] {
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    margin: 0;
+    padding: 6px 10px;
+    border-radius: 4px;
+    box-shadow: none;
+    line-height: 1.5;
+  }
+  .student-attendance-ranges button strong {
+    font-size: inherit;
+  }
+  .student-attendance-ranges button small {
+    font-size: 10px;
+    font-weight: 400;
+    opacity: 0.85;
+  }
+  .student-attendance-range-empty {
+    padding: 12px;
+    font-size: 12px;
+    color: var(--theme-secondary);
     text-align: center;
   }
-  .student-attendance-months button {
-    width: 36px;
-    padding: 0;
-    font-size: 22px;
-  }
-  .student-attendance-months button:not(:disabled) {
+  .student-attendance-ranges button[aria-pressed="true"] {
     background: var(--theme-secondary);
+    border-color: var(--theme-secondary);
     color: var(--theme-surface);
-    cursor: pointer;
+    font-weight: 700;
   }
-  .student-attendance-months button:not(:disabled):hover {
-    background: var(--theme-primary);
-  }
-  .student-attendance-months :is(button, select):focus-visible {
+  .student-attendance-ranges button:focus-visible {
     outline: 2px solid var(--theme-secondary);
     outline-offset: 2px;
   }
-  .student-attendance-months button:disabled {
-    opacity: 0.35;
-    cursor: default;
+  @media (max-width: 480px) {
+    .student-attendance-ranges {
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .student-attendance-ranges button {
+      min-width: 0;
+      padding: 7px 3px;
+      font-size: 11px;
+    }
+    #app
+      .student-report-document
+      .student-attendance-ranges
+      button[data-attendance-range-choice] {
+      padding: 6px 4px;
+    }
   }
 }
 .student-attendance-table {

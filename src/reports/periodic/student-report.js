@@ -559,44 +559,39 @@ async function studentReportOutput(kind) {
   }
 }
 
-function syncAttendanceMonth(picker) {
-  const section = picker.closest('[data-student-section="attendance"]');
+function syncAttendanceRange(choice) {
+  const section = choice.closest('[data-student-section="attendance"]');
   if (!section || !studentReportState.out?.contains(section)) return;
-  section.querySelectorAll("[data-attendance-month]").forEach((body) => {
-    body.dataset.monthVisible = String(
-      body.dataset.attendanceMonth === picker.value,
-    );
+  const range = choice.dataset.attendanceRangeChoice;
+  let visible = 0;
+  section.querySelectorAll("[data-attendance-range]").forEach((body) => {
+    const matches = body.dataset.attendanceRange === range;
+    body.dataset.rangeVisible = String(matches);
+    if (matches) visible++;
   });
-  section.querySelector('[data-attendance-month-step="-1"]').disabled =
-    picker.selectedIndex <= 0;
-  section.querySelector('[data-attendance-month-step="1"]').disabled =
-    picker.selectedIndex >= picker.options.length - 1;
+  section.querySelector(".student-attendance-range-empty").hidden = visible > 0;
+  section
+    .querySelectorAll("[data-attendance-range-choice]")
+    .forEach((button) => {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.attendanceRangeChoice === range),
+      );
+    });
 }
 document.addEventListener("change", (event) => {
-  const monthPicker = event.target.closest?.("[data-attendance-month-picker]");
-  if (monthPicker) syncAttendanceMonth(monthPicker);
   const input = event.target.closest?.("[data-student-report-range]");
   if (input)
     setStudentReportRange(input.dataset.studentReportRange, input.value);
 });
 document.addEventListener("click", (event) => {
-  const monthButton = event.target.closest?.("[data-attendance-month-step]");
+  const rangeButton = event.target.closest?.("[data-attendance-range-choice]");
   if (
-    monthButton &&
-    !monthButton.disabled &&
-    studentReportState.out?.contains(monthButton)
+    rangeButton &&
+    !rangeButton.disabled &&
+    studentReportState.out?.contains(rangeButton)
   ) {
-    const picker = monthButton
-      .closest('[data-student-section="attendance"]')
-      .querySelector("[data-attendance-month-picker]");
-    picker.selectedIndex = Math.max(
-      0,
-      Math.min(
-        picker.options.length - 1,
-        picker.selectedIndex + Number(monthButton.dataset.attendanceMonthStep),
-      ),
-    );
-    syncAttendanceMonth(picker);
+    syncAttendanceRange(rangeButton);
     return;
   }
   const button = event.target.closest?.("[data-student-report-output]");

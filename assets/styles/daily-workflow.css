@@ -878,22 +878,26 @@ color:var(--theme-primary)}.student-report-document .periodic-karnameh-icon{back
 svg{width:18px;height:18px}.student-report-chevron{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:0 0 16px;transition:transform
 160ms ease}.student-report-chevron svg{width:16px;height:16px}.student-report-disclosure[open]>summary .student-report-chevron{transform:rotate(180deg)}.student-report-disclosure:not([open])>
 .student-report-body{display:none}.student-report-body{min-width:0;padding-top:12px}.student-attendance-table-wrap{margin-top:16px;overflow:auto}.student-attendance-table
-tbody[data-month-visible=false]{display:none}.student-attendance-months{display:flex;justify-content:center;align-items:center;gap:6px;width:fit-content;max-width:100%;
-margin:20px auto 0;padding:5px;border-radius:12px;background:var(--theme-secondary-soft)}.student-attendance-months[hidden]{display:none}.student-attendance-months
-:is(button,select){margin:0;min-height:36px;height:36px;border:1px solid transparent;border-radius:8px;background:var(--theme-surface);color:var(--theme-secondary);
-font-size:12px}.student-attendance-months select{width:140px;max-width:calc(100vw - 160px);padding:4px 10px;font-weight:600;text-align:center}.student-attendance-months
-button{width:36px;padding:0;font-size:22px}.student-attendance-months button:not(:disabled){background:var(--theme-secondary);color:var(--theme-surface);cursor:pointer}
-.student-attendance-months button:not(:disabled):hover{background:var(--theme-primary)}.student-attendance-months :is(button,select):focus-visible{outline:2px solid
-var(--theme-secondary);outline-offset:2px}.student-attendance-months button:disabled{opacity:0.35;cursor:default}}.student-attendance-table{width:100%;min-width:0;
-table-layout:fixed;border-collapse:collapse;font-size:12px}.student-attendance-day-col{width:68px}.student-attendance-date-col{width:84px}.student-attendance-table
-:is(th,td){padding:9px 7px;border:1px solid var(--theme-line, #dedce5);text-align:center;vertical-align:middle;overflow-wrap:anywhere;line-height:1.7}.periodic-document
-table.student-attendance-table thead th{background:var(--theme-secondary, #70579b);color:var(--theme-surface, #fff);font-weight:600}.periodic-document table.student-attendance-table
-tbody th{background:var(--theme-secondary, #70579b);color:var(--theme-surface, #fff);font-weight:400;font-variant-numeric:tabular-nums}.student-attendance-table
-tbody:nth-of-type(even){background:var(--theme-surface-subtle, #fafafd)}.student-attendance-table .student-attendance-lesson{text-align:center;text-wrap:pretty}
-.student-attendance-table caption.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.student-attendance-table
-.student-attendance-day{display:table;margin:4px auto 0;padding:1px 5px;border-radius:4px;background:var(--theme-secondary-soft, #f3effa);color:var(--theme-secondary,
-#70579b);font-weight:600}.periodic-document table.student-attendance-table .student-attendance-weekday{padding-inline:2px;background:var(--theme-secondary, #70579b)}
-.student-attendance-table .student-attendance-weekday .student-attendance-day{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+tbody[data-range-visible=false]{display:none}.student-attendance-ranges{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;gap:8px;
+width:100%;max-width:380px;margin:14px 0 0;padding:0}.student-attendance-ranges[hidden]{display:none}.student-attendance-ranges button{display:inline-flex;flex-direction:column;
+align-items:center;justify-content:center;flex:0 1 auto;min-width:0;min-height:48px;margin:0;padding:7px 14px;border:1px solid var(--theme-line);border-radius:4px;
+background:var(--theme-surface);color:var(--theme-secondary);font-size:12px;line-height:1.5;font-weight:500;white-space:nowrap;box-shadow:none;cursor:pointer;transition:background-color
+120ms,color 120ms,border-color 120ms}.student-attendance-ranges button:hover{background:var(--theme-secondary-soft);border-color:var(--theme-secondary)}#app .student-report-document
+.student-attendance-ranges button[data-attendance-range-choice]{flex-direction:column;gap:2px;width:100%;min-width:0;min-height:48px;margin:0;padding:6px 10px;border-radius:4px;
+box-shadow:none;line-height:1.5}.student-attendance-ranges button strong{font-size:inherit}.student-attendance-ranges button small{font-size:10px;font-weight:400;
+opacity:0.85}.student-attendance-range-empty{padding:12px;font-size:12px;color:var(--theme-secondary);text-align:center}.student-attendance-ranges button[aria-pressed=true]{
+background:var(--theme-secondary);border-color:var(--theme-secondary);color:var(--theme-surface);font-weight:700}.student-attendance-ranges button:focus-visible{
+outline:2px solid var(--theme-secondary);outline-offset:2px}@media(max-width:480px){.student-attendance-ranges{gap:6px;margin-top:12px}.student-attendance-ranges
+button{min-width:0;padding:7px 3px;font-size:11px}#app .student-report-document .student-attendance-ranges button[data-attendance-range-choice]{padding:6px 4px}}}
+.student-attendance-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:12px}.student-attendance-day-col{width:68px}.student-attendance-date-col{
+width:84px}.student-attendance-table :is(th,td){padding:9px 7px;border:1px solid var(--theme-line, #dedce5);text-align:center;vertical-align:middle;overflow-wrap:anywhere;
+line-height:1.7}.periodic-document table.student-attendance-table thead th{background:var(--theme-secondary, #70579b);color:var(--theme-surface, #fff);font-weight:600}
+.periodic-document table.student-attendance-table tbody th{background:var(--theme-secondary, #70579b);color:var(--theme-surface, #fff);font-weight:400;font-variant-numeric:tabular-nums}
+.student-attendance-table tbody:nth-of-type(even){background:var(--theme-surface-subtle, #fafafd)}.student-attendance-table .student-attendance-lesson{text-align:center;
+text-wrap:pretty}.student-attendance-table caption.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.student-attendance-table .student-attendance-day{display:table;margin:4px auto 0;padding:1px 5px;border-radius:4px;background:var(--theme-secondary-soft, #f3effa);
+color:var(--theme-secondary, #70579b);font-weight:600}.periodic-document table.student-attendance-table .student-attendance-weekday{padding-inline:2px;background:var(--theme-secondary,
+#70579b)}.student-attendance-table .student-attendance-weekday .student-attendance-day{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
 max-width:100%;min-height:26px;margin:0;padding:3px 5px;border:1px solid transparent;border-radius:8px;background:transparent;color:inherit;font-size:11px;line-height:1.6;
 white-space:nowrap}.student-attendance-entry{display:block}.student-attendance-entry+.student-attendance-entry{margin-top:4px}.student-attendance-symbol{display:none}
 .student-attendance-empty{color:var(--theme-muted, #6b6675)}.student-attendance-table tbody+tbody tr:first-child>:is(th,td){border-top:2px solid var(--theme-secondary-line,

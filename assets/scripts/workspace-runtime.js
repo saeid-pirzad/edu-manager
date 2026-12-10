@@ -2685,11 +2685,11 @@ part);start=end}section.replaceWith(...sections)}}function preparePrint(button){
 getElementById("modal"),isModal=button?button.closest("#modal"):!modal.classList.contains("hidden");let source=isModal?document.getElementById("modalBody"):button?.
 closest(".report-document,#karnamehTabOutput,#periodicReportOutput")||button?.closest(".card")||document.getElementById("karnamehTabOutput")||document.getElementById(
 "periodicReportOutput")||document.getElementById("app");if(!source)throw Error("گزارشی برای چاپ انتخاب نشده است.");const copy=source.cloneNode(
-true);copy.querySelectorAll("[data-attendance-month]").forEach(body=>{body.dataset.monthVisible="true"});const periodic=source.matches(".periodic-document")||!!source.
+true);copy.querySelectorAll("[data-attendance-range]").forEach(body=>{body.dataset.rangeVisible="true"});const periodic=source.matches(".periodic-document")||!!source.
 querySelector(".periodic-document");const karnameh=source.matches(".karnameh-student-sheet");if(periodic){preservePeriodicAppearance(source,copy);const sections=source.
 querySelectorAll("details.periodic-karnameh"),copies=copy.querySelectorAll("details.periodic-karnameh");sections.forEach((section,index)=>{const prepared=periodicKarnamehViews.
 get(section);if(!prepared)return;if(!prepared.validate())throw Error("محدودهٔ کارنامه تغییر کرده است؛ گزارش را دوباره تهیه کنید.");
-copies[index].querySelector(".periodic-karnameh-sheet").innerHTML=prepared.view.renderAll()})}copy.querySelectorAll(".student-attendance-months").forEach(pager=>pager.
+copies[index].querySelector(".periodic-karnameh-sheet").innerHTML=prepared.view.renderAll()})}copy.querySelectorAll(".student-attendance-ranges").forEach(pager=>pager.
 remove());if(karnameh)prepareKarnamehPrint(copy);prepareKarnamehUnitPrintTables(copy);copy.querySelectorAll("details.report-class-group, details.report-class-at\
 tendance, details.report-session-disclosure, details.report-session-compact, details.teaching-report-lesson-group, details.teaching-report-day, details.teaching\
 -report-pending, details.periodic-karnameh, details.student-report-disclosure").forEach(section=>{section.open=true;section.querySelector(".report-class-body, .\

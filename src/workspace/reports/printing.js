@@ -281,9 +281,9 @@ function preparePrint(button) {
       document.getElementById("app");
   if (!source) throw Error("گزارشی برای چاپ انتخاب نشده است.");
   const copy = source.cloneNode(true);
-  // Monthly paging is screen-only: every attendance month belongs in the report.
-  copy.querySelectorAll("[data-attendance-month]").forEach((body) => {
-    body.dataset.monthVisible = "true";
+  // Range filtering is screen-only: all attendance belongs in the report.
+  copy.querySelectorAll("[data-attendance-range]").forEach((body) => {
+    body.dataset.rangeVisible = "true";
   });
   const periodic =
     source.matches(".periodic-document") ||
@@ -306,7 +306,7 @@ function preparePrint(button) {
   }
   // Keep the source/clone node order identical until appearance copying ends.
   copy
-    .querySelectorAll(".student-attendance-months")
+    .querySelectorAll(".student-attendance-ranges")
     .forEach((pager) => pager.remove());
   if (karnameh) prepareKarnamehPrint(copy);
   prepareKarnamehUnitPrintTables(copy);
