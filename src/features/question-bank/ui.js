@@ -206,6 +206,7 @@
     letters,
     fitOptions,
   });
+  let libraryPaper;
   function openBank() {
     root.goQuestionBank();
     return activePage?.ready;
@@ -896,6 +897,80 @@
         ? `افزودن سؤال به ${filter.selectedOptions[0].textContent}`
         : `ابتدا یک ${unitLabel()} انتخاب کنید`;
       controls.prepend(heading);
+      const exportActions = el("div", undefined, "qb-bank-export-actions");
+      exportActions.setAttribute("role", "group");
+      exportActions.setAttribute("aria-label", "خروجی PDF سؤال‌ها همراه پاسخ");
+      exportActions.append(el("span", "خروجی همراه پاسخ"));
+      const exportButtons = el(
+        "div",
+        undefined,
+        "qb-actions qb-bank-export-buttons",
+      );
+      exportActions.append(exportButtons);
+      controls.append(exportActions);
+      let exporting = false;
+      const exportCurrent = () =>
+        alive && entry.isConnected && tab === "questions";
+      const courseHasQuestions = bank.questions.some((q) =>
+        unitMap.has(q.unitId),
+      );
+      const unitHasQuestions = bank.questions.some((q) => q.unitId === unitId);
+      const updateExportButtons = () => {
+        exportCourse.disabled = exporting || !courseHasQuestions;
+        exportUnit.disabled = exporting || !unitId || !unitHasQuestions;
+        exportActions.setAttribute("aria-busy", String(exporting));
+      };
+      const exportQuestions = async (selectedUnit) => {
+        if (exporting || !exportCurrent()) return;
+        const selectedCourse = courseId;
+        exporting = true;
+        updateExportButtons();
+        try {
+          const currentBank = await R.read();
+          if (!exportCurrent()) return;
+          const snapshot = root.EduQuestionBankLibraryExport.create(
+            currentBank,
+            {
+              courseId: selectedCourse,
+              unitId: selectedUnit,
+            },
+          );
+          libraryPaper ||= root.EduQuestionBankLibraryPaper.create({
+            el,
+            number,
+            previewText,
+          });
+          await libraryPaper.print(snapshot, { isCurrent: exportCurrent });
+        } catch (failure) {
+          if (exportCurrent()) error(failure);
+        } finally {
+          exporting = false;
+          if (exportCurrent()) updateExportButtons();
+        }
+      };
+      const exportCourse = button(
+        "PDF کل درس",
+        () => exportQuestions(""),
+        exportButtons,
+      );
+      const exportUnit = button(
+        `PDF این ${unitLabel()}`,
+        () => exportQuestions(unitId),
+        exportButtons,
+      );
+      for (const [control, scope] of [
+        [exportCourse, "course"],
+        [exportUnit, "unit"],
+      ]) {
+        control.dataset.qbLibraryExport = scope;
+        control.dataset.uiTone = "print";
+        control.insertAdjacentHTML("afterbegin", root.EduIcons.html("print"));
+      }
+      exportCourse.title = `همهٔ سؤال‌ها و پاسخ‌های درس، به تفکیک ${unitLabel()}`;
+      exportUnit.title = unitId
+        ? `همهٔ سؤال‌ها و پاسخ‌های ${filter.selectedOptions[0].textContent}`
+        : `ابتدا یک ${unitLabel()} انتخاب کنید`;
+      updateExportButtons();
       const results = el("div", undefined, "qb-results");
       results.tabIndex = 0;
       results.setAttribute("role", "region");

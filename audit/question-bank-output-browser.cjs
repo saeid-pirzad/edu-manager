@@ -334,6 +334,7 @@ async function run(env) {
     await cdp("Emulation.setEmulatedMedia", { media: "" });
     await cdp("Emulation.clearDeviceMetricsOverride");
   }
+  await require("./question-bank-library-browser.cjs").run(env);
 }
 
 module.exports = { run, createOutputExam };

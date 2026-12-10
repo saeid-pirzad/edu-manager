@@ -409,7 +409,8 @@
         "src/styles/question-bank/exam-library-layout.css",
         "src/styles/question-bank/keyboard.css",
         "src/styles/question-bank/builder-responsive.css",
-        "src/styles/question-bank/print.css"
+        "src/styles/question-bank/print.css",
+        "src/styles/question-bank/library-paper.css"
       ]
     },
     {
@@ -513,6 +514,8 @@
         "src/features/question-bank/question-import-ui.js",
         "src/features/question-bank/school-word.js",
         "src/features/question-bank/ui-paper.js",
+        "src/features/question-bank/library-export.js",
+        "src/features/question-bank/library-paper.js",
         "src/features/question-bank/ui-forms.js",
         "src/features/question-bank/ui-builder.js",
         "src/features/question-bank/ui.js"
