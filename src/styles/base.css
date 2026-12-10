@@ -703,6 +703,10 @@ th {
 }
 
 @media print {
+  html,
+  body {
+    background: #fff !important;
+  }
   .topbar,
   .tabs,
   .breadcrumb,
@@ -716,8 +720,5 @@ th {
     box-shadow: none;
     border: 1px solid var(--theme-line);
     page-break-inside: avoid;
-  }
-  body {
-    background: var(--theme-surface);
   }
 }
