@@ -7,6 +7,7 @@
     essay: "تشریحی",
     boolean: "صحیح / غلط",
   };
+  const examQuestionOrder = ["mcq", "boolean", "blank", "essay"];
   const fail = (message) => {
     throw Error(message);
   };
@@ -436,10 +437,14 @@
       teacher: spec.teacher.trim(),
       date: spec.date,
       duration,
-      questions: shuffle(selected, random).map((q) => ({
-        ...structuredClone(q),
-        unitTitle: units.get(q.unitId).title,
-      })),
+      questions: examQuestionOrder
+        .flatMap((type) =>
+          selected.filter((question) => question.type === type),
+        )
+        .map((q) => ({
+          ...structuredClone(q),
+          unitTitle: units.get(q.unitId).title,
+        })),
     };
     validate({ ...bank, exams: [...bank.exams, exam] });
     return exam;

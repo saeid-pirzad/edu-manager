@@ -471,11 +471,19 @@ main({
       for(const label of ['چهارگزینه‌ای','جای‌خالی','تشریحی','صحیح / غلط'])__qbBusiness.fill('تعداد '+label,'1');
       __qbBusiness.fill('نمرهٔ کل آزمون','20');__qbBusiness.fill('عنوان آزمون','هدف ناممکن');__qbBusiness.submit();
     })()`);
-    await waitFor(`!document.querySelector('.qb-message').hidden`);
     check(
-      "an impossible target score shows an error and saves no partial exam",
+      "selected random question marks are summed, compared with the target and not saved when they differ",
       await evaluate(
-        `(async()=>document.querySelector('.qb-message').textContent.includes('ترکیبی')&&JSON.stringify(await EduQuestionBankRepository.read())===__targetBefore)()`,
+        `(async()=>{
+          const summary=document.querySelector('.qb-plan-available');
+          const target=document.querySelector('.qb-target-score input');
+          const match=summary.textContent.match(/جمع بارم سؤال‌های انتخاب‌شده: (.+?) از /);
+          const actual=match?Number(EduQuestionBank.digits(match[1])):NaN;
+          return Number.isFinite(actual)&&actual>=4.75&&actual<=5
+            &&summary.textContent.includes('برابر نیست')
+            &&target.validity.valid===false
+            &&JSON.stringify(await EduQuestionBankRepository.read())===__targetBefore;
+        })()`,
       ),
     );
     await evaluate(

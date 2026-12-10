@@ -2942,7 +2942,8 @@ grid-column:1;grid-row:1;align-self:center;min-width:0;line-height:1.6}.qb-count
 border-radius:20px;color:var(--theme-primary);background:var(--theme-primary-soft);font-size:10px;font-weight:500;white-space:nowrap}.qb-count-field[data-shortage=true]
 .qb-capacity-badge{background:var(--status-danger-soft);border-color:var(--status-danger-line);color:var(--status-danger)}.qb-count-field[data-shortage=true]{border-color:var(--status-danger-line)}
 .qb-count-field[data-shortage=true] small{color:var(--status-danger)}.qb-plan-summary{padding:12px 14px;border-radius:10px;background:var(--theme-primary-soft);
-color:var(--theme-primary);font-size:0.8rem;line-height:1.8}.qb-unit-selection .course-field small{margin-inline-start:auto;font-weight:400}.qb-preview-actions{
+color:var(--theme-primary);font-size:0.8rem;line-height:1.8}.qb-plan-available{color:var(--theme-muted)}.qb-plan-available[data-matches=true]{color:var(--status-success)}
+.qb-plan-available[data-matches=false]{color:var(--status-danger)}.qb-unit-selection .course-field small{margin-inline-start:auto;font-weight:400}.qb-preview-actions{
 justify-content:space-between;margin-top:0}.qb-exam-card{margin:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px;
 padding:10px 12px}.qb-exam-results{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.qb-exam-copy{display:grid;gap:5px;min-width:0}.qb-exam-card .qb-exam-copy>
 h3{margin:0;font-size:14px;line-height:1.8;overflow-wrap:anywhere}.qb-exam-context{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:11px;line-height:1.8;color:var(--theme-muted)}

@@ -141,6 +141,15 @@
   font-size: 0.8rem;
   line-height: 1.8;
 }
+.qb-plan-available {
+  color: var(--theme-muted);
+}
+.qb-plan-available[data-matches="true"] {
+  color: var(--status-success);
+}
+.qb-plan-available[data-matches="false"] {
+  color: var(--status-danger);
+}
 .qb-unit-selection .course-field small {
   margin-inline-start: auto;
   font-weight: 400;

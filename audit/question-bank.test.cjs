@@ -90,6 +90,10 @@ test("random selection respects exact twenty and thirty point targets and per-ty
   const before = JSON.stringify(b);
   for (const target of [20, 30]) {
     const exam = D.generate(b, { ...spec(), totalScore: String(target) });
+    assert.deepEqual(
+      exam.questions.map((question) => question.type),
+      ["mcq", "boolean", "blank", "essay"],
+    );
     assert.equal(
       exam.questions.reduce((n, q) => n + q.score, 0),
       target * 100,
@@ -438,6 +442,10 @@ test("random selection uses scoped types without replacement and immutable snaps
   assert.equal(
     e.questions.reduce((s, q) => s + q.score, 0),
     500,
+  );
+  assert.deepEqual(
+    e.questions.map((question) => question.type),
+    ["mcq", "boolean", "blank", "essay"],
   );
   assert.deepEqual(
     e.questions.find((q) => q.type === "mcq").options,

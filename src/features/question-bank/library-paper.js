@@ -12,7 +12,6 @@
       ltr: ["A", "B", "C", "D"],
     };
 
-
     function textBlock(value, tag, className, fallback = "rtl", prefix) {
       const text = clean(value);
       const textDirection = direction(text, fallback);

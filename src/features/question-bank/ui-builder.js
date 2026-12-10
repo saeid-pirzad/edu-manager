@@ -18,25 +18,48 @@
     render,
   }) {
     function builder(parent) {
+      const selectionSeed = (Math.random() * 0x100000000) >>> 0;
+      const selectionRandom = () => {
+        let value = selectionSeed;
+        return () => {
+          value = (value + 0x6d2b79f5) >>> 0;
+          let next = value;
+          next = Math.imul(next ^ (next >>> 15), next | 1);
+          next ^= next + Math.imul(next ^ (next >>> 7), next | 61);
+          return ((next ^ (next >>> 14)) >>> 0) / 0x100000000;
+        };
+      };
       const f = form(
         parent,
         async () => {
           f.dataset.submitted = "true";
           update();
           if (!f.reportValidity()) return;
-          const exam = D.generate(state.bank, {
-            courseId: state.courseId,
-            unitIds: checks.filter((c) => c.checked).map((c) => c.value),
-            counts: Object.fromEntries(
-              Object.entries(counts).map(([k, n]) => [k, n.value]),
-            ),
-            title: name.value,
-            school: school.value,
-            teacher: teacher.value,
-            date: date.value,
-            duration: duration.value,
-            totalScore: totalScore.value,
-          });
+          const exam = D.generate(
+            state.bank,
+            {
+              courseId: state.courseId,
+              unitIds: checks.filter((c) => c.checked).map((c) => c.value),
+              counts: Object.fromEntries(
+                Object.entries(counts).map(([k, n]) => [k, n.value]),
+              ),
+              title: name.value,
+              school: school.value,
+              teacher: teacher.value,
+              date: date.value,
+              duration: duration.value,
+            },
+            selectionRandom(),
+          );
+          const actualScore = exam.questions.reduce(
+            (sum, question) => sum + question.score,
+            0,
+          );
+          if (actualScore !== D.examScore(totalScore.value)) {
+            update();
+            f.reportValidity();
+            return;
+          }
           const next = structuredClone(state.bank);
           next.exams.push(exam);
           if (await commit(next)) preview(exam);
@@ -49,11 +72,11 @@
       );
       f.classList.add("qb-builder");
       const units = state.bank.units.filter(
-          (u) => u.courseId === state.courseId,
-        ),
-        questionTypes = Object.keys(D.types),
-        questionCounts = questionCountsByUnit(state.bank.questions, units),
-        scope = el("fieldset", undefined, "qb-unit-selection");
+        (u) => u.courseId === state.courseId,
+      );
+      const questionTypes = Object.keys(D.types);
+      const questionCounts = questionCountsByUnit(state.bank.questions, units);
+      const scope = el("fieldset", undefined, "qb-unit-selection");
       scope.append(el("legend", `۱ · درس و ${unitLabel()}‌های آزمون`));
       f.append(scope);
       const coursePicker = parent.querySelector(".qb-toolbar");
@@ -147,6 +170,51 @@
         }
         if (total === 0 || total > 500)
           scoreError = "مجموع سؤال‌های آزمون باید بین ۱ و ۵۰۰ باشد.";
+        let scoreSummary = "جمع بارم سؤال‌های انتخاب‌شده: —";
+        let scoreMatches = null;
+        if (
+          selected.length > 0 &&
+          total > 0 &&
+          total <= 500 &&
+          !scoreError &&
+          Object.values(counts).every((input) => input.validity.valid)
+        ) {
+          try {
+            const selection = D.generate(
+              state.bank,
+              {
+                courseId: state.courseId,
+                unitIds: selected,
+                counts: Object.fromEntries(
+                  Object.entries(counts).map(([type, input]) => [
+                    type,
+                    input.value,
+                  ]),
+                ),
+                title: "selection-preview",
+                school: "",
+                teacher: "",
+                date: "2026-01-01",
+                duration: 1,
+              },
+              selectionRandom(),
+            );
+            const selectedScore = selection.questions.reduce(
+              (sum, question) => sum + question.score,
+              0,
+            );
+            const requestedScore = D.examScore(totalScore.value);
+            scoreMatches = selectedScore === requestedScore;
+            scoreSummary = `جمع بارم سؤال‌های انتخاب‌شده: ${number(selectedScore / 100)} از ${number(requestedScore / 100)}${scoreMatches ? " · برابر است" : " · برابر نیست"}`;
+            if (!scoreMatches)
+              scoreError =
+                "جمع بارم سؤال‌های انتخاب‌شده با نمرهٔ کل آزمون برابر نیست.";
+          } catch {
+            scoreMatches = false;
+            scoreSummary = "امکان محاسبهٔ بارم سؤال‌های انتخاب‌شده نیست.";
+            scoreError = "ترکیب سؤال‌های انتخاب‌شده قابل محاسبه نیست.";
+          }
+        }
         totalScore.setCustomValidity(scoreError);
         totalScore.setAttribute(
           "aria-invalid",
@@ -160,6 +228,12 @@
           input.setAttribute("aria-invalid", String(!input.validity.valid));
         plan.replaceChildren(
           el("span", `${number(selected.length)} بخش انتخاب‌شده`),
+          (() => {
+            const summary = el("span", scoreSummary, "qb-plan-available");
+            if (scoreMatches !== null)
+              summary.dataset.matches = String(scoreMatches);
+            return summary;
+          })(),
           el("strong", `${number(total)} سؤال در آزمون`),
         );
       };
