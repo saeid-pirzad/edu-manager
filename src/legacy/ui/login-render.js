@@ -110,7 +110,9 @@ function legacy_render() {
   else if (state.view === "backups")
     h =
       headerHtml() +
-      '<section class="backup-page"><div class="view-heading"><h2>پشتیبان و بازیابی</h2></div><div id="backupPageHost"></div></section>';
+      '<section class="backup-page"><header class="workspace-page-heading backup-page-heading no-print"><h2>' +
+      EduIcons.html("shield") +
+      'پشتیبان و بازیابی</h2></header><div id="backupPageHost"></div></section>';
   else if (state.view === "question-bank")
     h =
       headerHtml() +

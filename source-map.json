@@ -475,6 +475,7 @@
         "src/styles/surfaces.css",
         "src/styles/lesson-sessions.css",
         "src/styles/tabs.css",
+        "src/styles/workflow/page-heading.css",
         "src/styles/dark-layout.css",
         "src/styles/dark-components.css"
       ]

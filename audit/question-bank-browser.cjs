@@ -8,6 +8,8 @@ const reloadReady = require("./browser-ready.cjs");
 function inspectReportShell() {
   const page = document.querySelector(".qb-page"),
     header = page.querySelector(":scope>.qb-page-header"),
+    title = header.querySelector("#qb-title"),
+    symbol = title.querySelector("svg"),
     body = page.querySelector(":scope>.qb-body"),
     tabs = body.querySelector(":scope>.qb-tabs");
   const plain = (node) => {
@@ -37,7 +39,10 @@ function inspectReportShell() {
       getComputedStyle(page).overflowY === "visible" &&
       getComputedStyle(body).overflowY === "visible",
     heading:
-      getComputedStyle(page.querySelector("#qb-title")).fontSize === "18px" &&
+      header.classList.contains("workspace-page-heading") &&
+      symbol.getBoundingClientRect().width >= 36 &&
+      title.getBoundingClientRect().width <=
+        header.getBoundingClientRect().width &&
       parseFloat(getComputedStyle(header).paddingInlineStart) === 0,
     navigation:
       !tabs ||

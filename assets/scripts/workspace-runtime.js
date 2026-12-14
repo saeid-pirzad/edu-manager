@@ -822,19 +822,19 @@ html(icon)+'</span><span class="workspace-tool-copy"><span>'+esc(title)+"</span>
 pan>":"")+"</span></button>";return'<details class="workspace-tools"><summary id="workspaceToolsToggle"><span class="workspace-tools-symbol" aria-hidden="true">'+
 EduIcons.html("settings")+'</span><span>ابزارها</span><span class="workspace-tools-chevron" aria-hidden="true"></span></summary><div class="workspace-tool-actio\
 ns"><div class="workspace-tool-group">'+button("periods","calendar","سال تحصیلی","","سال فعال، چهار مرحلهٔ ارزشیابی و کارنامه‌های نهایی")+
-button("undo","undo","برگرداندن آخرین تغییر","","اصلاح آخرین تغییر ثبت‌شده در سال تحصیلی فعلی")+'<butto\
-n type="button" class="ghost workspace-tool-button" data-header-action="settings"><span class="workspace-tool-icon" aria-hidden="true">'+EduIcons.html("settings")+
-'</span><span class="workspace-tool-copy"><span>تنظیمات برنامه</span><span class="workspace-tool-description">شخصی‌سازی و تنظیم گزینه‌های برنامه</span></span></\
-button></div></div></details>'}function draftReviewActionHtml(){if(!ready||fileMode||blocked||resetBusy||connectionRetired||periodLoading||db.settings.password&&
-!isAuthenticated||![...drafts.values()].some(item=>item.review))return"";return'<button type="button" class="ghost" data-workspace-action="review-drafts">بررسی \
-نمرات ثبت‌نشده</button>'}function renderV24(){if(!ready)return;const coursePanel=courseUI.preserveEditor();const backupPage=state.view==="backups"?
-document.getElementById("backupHub"):null;if(old.render()===false)return;const backupHost=document.getElementById("backupPageHost");if(backupPage&&backupHost)backupHost.
-replaceChildren(backupPage);if(!backupPage||!backupHost||!backupHubSession?.isCurrent())mountBackupHubPage();courseUI.restoreEditor(coursePanel);paintWeekSettingsAccess();
-const app=document.getElementById("app");if(db.settings.password&&!isAuthenticated){const banner=document.createElement("div");banner.id="saveStatus";banner.setAttribute(
-"role","status");app.prepend(banner);paintStatus();paintFileAccessGate();return}const panel=document.createElement("div");panel.className="workspace-bar workspa\
-ce-bar-compact no-print";panel.innerHTML=(workspace.closed?'<span class="workspace-closed-note">سال تحصیلی بسته است؛ فقط مشاهده</span>':
-"")+'<span id="saveStatus" role="status" aria-live="polite"></span>'+workspaceToolsHtml()+draftReviewActionHtml();app.prepend(panel);const tools=panel.querySelector(
-".workspace-tools");const settings=app.querySelector('.topbar [data-header-action="settings"]');if(settings)settings.replaceWith(tools);const welcome=app.querySelector(
+button("undo","undo","برگرداندن آخرین تغییر","","فقط آخرین تغییر ثبت‌شده در همین سال تحصیلی")+'<button ty\
+pe="button" class="ghost workspace-tool-button" data-header-action="settings"><span class="workspace-tool-icon" aria-hidden="true">'+EduIcons.html("settings")+'\
+</span><span class="workspace-tool-copy"><span>تنظیمات برنامه</span><span class="workspace-tool-description">ظاهر و رمز ورود</span></span></button></div></div><\
+/details>'}function draftReviewActionHtml(){if(!ready||fileMode||blocked||resetBusy||connectionRetired||periodLoading||db.settings.password&&!isAuthenticated||![
+...drafts.values()].some(item=>item.review))return"";return'<button type="button" class="ghost" data-workspace-action="review-drafts">بررسی نمرات ثبت‌نشده</butt\
+on>'}function renderV24(){if(!ready)return;const coursePanel=courseUI.preserveEditor();const backupPage=state.view==="backups"?document.getElementById("backupHu\
+b"):null;if(old.render()===false)return;const backupHost=document.getElementById("backupPageHost");if(backupPage&&backupHost)backupHost.replaceChildren(backupPage);
+if(!backupPage||!backupHost||!backupHubSession?.isCurrent())mountBackupHubPage();courseUI.restoreEditor(coursePanel);paintWeekSettingsAccess();const app=document.
+getElementById("app");if(db.settings.password&&!isAuthenticated){const banner=document.createElement("div");banner.id="saveStatus";banner.setAttribute("role","s\
+tatus");app.prepend(banner);paintStatus();paintFileAccessGate();return}const panel=document.createElement("div");panel.className="workspace-bar workspace-bar-co\
+mpact no-print";panel.innerHTML=(workspace.closed?'<span class="workspace-closed-note">سال تحصیلی بسته است؛ فقط مشاهده</span>':"")+'<s\
+pan id="saveStatus" role="status" aria-live="polite"></span>'+workspaceToolsHtml()+draftReviewActionHtml();app.prepend(panel);const tools=panel.querySelector(".\
+workspace-tools");const settings=app.querySelector('.topbar [data-header-action="settings"]');if(settings)settings.replaceWith(tools);const welcome=app.querySelector(
 ".schools-welcome");if(welcome){welcome.insertAdjacentHTML("beforeend",attendanceReminderBellHtml());const footer=document.createElement("div");footer.className=
 "schools-welcome-footer";footer.innerHTML='<div class="schools-period-context"><span>سال تحصیلی: <bdi>'+esc(String(workspace.year).replace(/\d/g,digit=>"\
 ۰۱۲۳۴۵۶۷۸۹"[digit]))+"</bdi></span></div>";const about=welcome.querySelector(".schools-about");if(about)footer.append(about);welcome.append(footer)}paintQuestionBankFileNotice();

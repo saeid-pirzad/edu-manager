@@ -7,7 +7,9 @@ function renderReports() {
   const periodicContent = periodic ? EduPeriodicReports.render(tab) : "";
   let h =
     headerHtml() +
-    '<header class="report-page-heading"><h2>گزارش‌ها</h2></header>';
+    '<header class="workspace-page-heading report-page-heading no-print"><h2>' +
+    EduIcons.html("report") +
+    "گزارش‌ها</h2></header>";
   h +=
     '<nav class="tabs report-navigation no-print" aria-label="نوع گزارش">' +
     [

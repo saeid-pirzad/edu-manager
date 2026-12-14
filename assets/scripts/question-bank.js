@@ -931,18 +931,18 @@ textContent.split("\n").map(line=>context.measureText(line).width),parseFloat(fo
 -import-line").length>1)||required>(list.clientWidth-gap)/2?"1":required<=(list.clientWidth-3*gap)/4?"4":"2"}}const{sheet,print,previewText}=root.EduQuestionBankPaperUI.
 create({el,number,dateLabel,letters,fitOptions});let libraryPaper;function openBank(){root.goQuestionBank();return activePage?.ready}function mountBank(host){if(!host)
 return Promise.resolve();if(activePage){activePage.mount(host);return activePage.ready}const pageRoot=el("section",void 0,"qb-page");const header=el("header",void 0,
-"qb-page-header"),title=el("h2","بانک سؤال و طراحی آزمون"),message=el("p","در حال خواندن…","qb-message"),content=el("div",void 0,
-"qb-body");title.id="qb-title";title.insertAdjacentHTML("afterbegin",root.EduIcons.html("book"));pageRoot.setAttribute("aria-labelledby",title.id);message.setAttribute(
-"role","status");let persistentMessage="",persistentMessageOrigin="",transientMessage="";const tabScopes=savedView?.tabScopes||{questions:{courseId:"",unitId:""},
-builder:{courseId:null,unitId:""}};let bank,courseId=savedView?.courseId||"",unitId=savedView?.unitId||"",tab=["questions","builder","exams"].includes(savedView?.
-tab)?savedView.tab:"questions",page=savedView?.page||0,search=savedView?.search||"",archiveQuery=savedView?.archiveQuery||"",archiveCourse=savedView?.archiveCourse||
-"",archivePage=savedView?.archivePage||0,questionType=savedView?.questionType||"",dirty=false,busy=false,alive=true,leaving=false,renderSnapshot=null,mountedSnapshot=null,
-restoreRenderFrame=null,confirmation=null,cancelConfirmation=()=>{},refreshSequence=0;pendingChanges=()=>dirty||busy;const error=(e,persistent=false)=>{if(!alive)
-return;const detail=e.message||String(e);if(persistent){persistentMessage=detail;persistentMessageOrigin="data";transientMessage=""}else transientMessage=detail;
-showMessage()};const unsubscribeStorage=F.subscribe(state=>{if(!alive)return;if(persistentMessageOrigin==="file"&&["active","inactive"].includes(state.state)){persistentMessage=
-"";persistentMessageOrigin="";showMessage()}});function showMessage(){const details=[...new Set([transientMessage,persistentMessage])].filter(Boolean).join(" ");
-message.hidden=!details;message.textContent=details;if(details){message.dataset.state="error";message.setAttribute("role","alert")}else{message.setAttribute("ro\
-le","status");delete message.dataset.state}}function clearTransientMessage(){transientMessage="";showMessage()}function confirmAction(label,action,onCancel=()=>{}){
+"workspace-page-heading qb-page-header no-print"),title=el("h2","بانک سؤال و طراحی آزمون"),message=el("p","در حال خواندن…","qb-m\
+essage"),content=el("div",void 0,"qb-body");title.id="qb-title";title.insertAdjacentHTML("afterbegin",root.EduIcons.html("book"));pageRoot.setAttribute("aria-la\
+belledby",title.id);message.setAttribute("role","status");let persistentMessage="",persistentMessageOrigin="",transientMessage="";const tabScopes=savedView?.tabScopes||
+{questions:{courseId:"",unitId:""},builder:{courseId:null,unitId:""}};let bank,courseId=savedView?.courseId||"",unitId=savedView?.unitId||"",tab=["questions","b\
+uilder","exams"].includes(savedView?.tab)?savedView.tab:"questions",page=savedView?.page||0,search=savedView?.search||"",archiveQuery=savedView?.archiveQuery||"",
+archiveCourse=savedView?.archiveCourse||"",archivePage=savedView?.archivePage||0,questionType=savedView?.questionType||"",dirty=false,busy=false,alive=true,leaving=false,
+renderSnapshot=null,mountedSnapshot=null,restoreRenderFrame=null,confirmation=null,cancelConfirmation=()=>{},refreshSequence=0;pendingChanges=()=>dirty||busy;const error=(e,persistent=false)=>{
+if(!alive)return;const detail=e.message||String(e);if(persistent){persistentMessage=detail;persistentMessageOrigin="data";transientMessage=""}else transientMessage=
+detail;showMessage()};const unsubscribeStorage=F.subscribe(state=>{if(!alive)return;if(persistentMessageOrigin==="file"&&["active","inactive"].includes(state.state)){
+persistentMessage="";persistentMessageOrigin="";showMessage()}});function showMessage(){const details=[...new Set([transientMessage,persistentMessage])].filter(
+Boolean).join(" ");message.hidden=!details;message.textContent=details;if(details){message.dataset.state="error";message.setAttribute("role","alert")}else{message.
+setAttribute("role","status");delete message.dataset.state}}function clearTransientMessage(){transientMessage="";showMessage()}function confirmAction(label,action,onCancel=()=>{}){
 if(!alive||!pageRoot.isConnected||confirmation||busy){onCancel();return}closeOwnedCalendar();const box=el("section",void 0,"qb-confirm");box.setAttribute("role",
 "region");box.setAttribute("aria-label",label);box.append(el("h4","تأیید عملیات","qb-editor-title"));box.append(el("p",label));const previous=document.
 activeElement;const previousWindowScroll={left:root.scrollX,top:root.scrollY};const selection=previous?.selectionStart;const selectionEnd=previous?.selectionEnd;

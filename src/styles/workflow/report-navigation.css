@@ -1,12 +1,4 @@
 @media screen {
-  #app .report-page-heading {
-    margin-block: 8px 12px;
-  }
-  #app .report-page-heading h2 {
-    margin: 0;
-    font-size: 18px;
-    line-height: 1.8;
-  }
   #app .report-navigation {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));

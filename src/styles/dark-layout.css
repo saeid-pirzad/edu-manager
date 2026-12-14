@@ -41,10 +41,17 @@
     box-shadow: var(--theme-shadow-lg);
   }
 
-  :root[data-theme="dark"] #app > :is(.workspace-bar, .breadcrumb) {
+  :root[data-theme="dark"] #app > .workspace-bar {
     border: 1px solid var(--theme-line-soft);
     background: var(--theme-surface-muted);
     border-radius: 11px;
+  }
+
+  :root[data-theme="dark"] #app > .breadcrumb {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
 
   :root[data-theme="dark"] #app > .workflow-welcome.schools-welcome {

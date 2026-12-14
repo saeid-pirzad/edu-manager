@@ -1,0 +1,66 @@
+@media screen {
+  #app .workspace-page-heading {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: clamp(12px, 2.4vw, 26px);
+    min-inline-size: 0;
+    margin-block: 0 12px;
+  }
+
+  #app .workspace-page-heading::after {
+    content: "";
+    flex: 1 1 48px;
+    block-size: 1px;
+    background: linear-gradient(
+      to left,
+      var(--page-heading-line),
+      transparent 90%
+    );
+  }
+
+  #app .workspace-page-heading > h2 {
+    display: flex;
+    align-items: center;
+    gap: clamp(9px, 1.4vw, 15px);
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--theme-ink);
+    font-size: clamp(18px, calc(15px + 1vw), 25px);
+    font-weight: 750;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  #app .workspace-page-heading > h2 > .ui-icon {
+    box-sizing: border-box;
+    flex: none;
+    inline-size: clamp(36px, 4.5vw, 48px);
+    block-size: clamp(36px, 4.5vw, 48px);
+    margin: 0;
+    padding: clamp(8px, 0.9vw, 12px);
+    border: 1px solid var(--page-heading-line);
+    border-radius: clamp(10px, 1.2vw, 14px);
+    background: var(--page-heading-soft);
+    color: var(--page-heading-accent);
+  }
+
+  #app .report-page-heading {
+    --page-heading-accent: var(--icon-class-ink);
+    --page-heading-soft: var(--icon-class-soft);
+    --page-heading-line: var(--icon-class-line);
+    margin-block-start: clamp(10px, 1.3vw, 16px);
+  }
+
+  #app .backup-page-heading {
+    --page-heading-accent: var(--status-success);
+    --page-heading-soft: var(--status-success-soft);
+    --page-heading-line: var(--status-success-line);
+  }
+
+  #app .qb-page-header {
+    --page-heading-accent: var(--icon-lesson-ink);
+    --page-heading-soft: var(--icon-lesson-soft);
+    --page-heading-line: var(--icon-lesson-line);
+  }
+}

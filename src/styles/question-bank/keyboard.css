@@ -28,7 +28,7 @@
     height: var(--qb-page-available-height);
     overflow: hidden;
   }
-  .qb-page[data-keyboard-viewport="true"]:has(.qb-form) > .qb-page-header {
+  #app .qb-page[data-keyboard-viewport="true"]:has(.qb-form) > .qb-page-header {
     margin-bottom: 0;
     padding: 4px 10px;
     padding-block-start: max(4px, env(safe-area-inset-top));
@@ -38,9 +38,10 @@
     font-size: 14px;
   }
   .qb-page[data-keyboard-viewport="true"]:has(.qb-form) #qb-title > svg {
-    width: 16px;
-    height: 16px;
-    padding: 5px;
+    inline-size: 26px;
+    block-size: 26px;
+    padding: 4px;
+    border-radius: 8px;
   }
   .qb-page[data-keyboard-viewport="true"] > .qb-body:has(.qb-form) {
     display: block;

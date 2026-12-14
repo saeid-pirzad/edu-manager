@@ -220,11 +220,11 @@ function workspaceToolsHtml() {
       "undo",
       "برگرداندن آخرین تغییر",
       "",
-      "اصلاح آخرین تغییر ثبت‌شده در سال تحصیلی فعلی",
+      "فقط آخرین تغییر ثبت‌شده در همین سال تحصیلی",
     ) +
     '<button type="button" class="ghost workspace-tool-button" data-header-action="settings"><span class="workspace-tool-icon" aria-hidden="true">' +
     EduIcons.html("settings") +
-    '</span><span class="workspace-tool-copy"><span>تنظیمات برنامه</span><span class="workspace-tool-description">شخصی‌سازی و تنظیم گزینه‌های برنامه</span></span></button>' +
+    '</span><span class="workspace-tool-copy"><span>تنظیمات برنامه</span><span class="workspace-tool-description">ظاهر و رمز ورود</span></span></button>' +
     "</div></div></details>"
   );
 }

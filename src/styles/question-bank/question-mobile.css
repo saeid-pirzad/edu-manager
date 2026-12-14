@@ -82,9 +82,6 @@
   .qb-page {
     margin-bottom: calc(8px + var(--qb-keyboard-scroll-space, 0px));
   }
-  .qb-page > .qb-page-header {
-    padding: 0;
-  }
   .qb-page > .qb-body {
     padding: 0;
   }
@@ -349,19 +346,6 @@
   }
 }
 @media screen and (max-width: 700px) {
-  .qb-page > .qb-page-header {
-    padding: 0;
-  }
-  .qb-page #qb-title {
-    gap: 7px;
-    font-size: 18px;
-  }
-  .qb-page #qb-title > svg {
-    width: 16px;
-    height: 16px;
-    padding: 5px;
-    border-radius: 8px;
-  }
   :is(#app, .qb-page) > .qb-page-header button.qb-close {
     width: 40px;
     height: 40px;

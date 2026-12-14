@@ -218,7 +218,11 @@
       return activePage.ready;
     }
     const pageRoot = el("section", undefined, "qb-page");
-    const header = el("header", undefined, "qb-page-header"),
+    const header = el(
+        "header",
+        undefined,
+        "workspace-page-heading qb-page-header no-print",
+      ),
       title = el("h2", "بانک سؤال و طراحی آزمون"),
       message = el("p", "در حال خواندن…", "qb-message"),
       content = el("div", undefined, "qb-body");
