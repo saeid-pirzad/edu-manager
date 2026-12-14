@@ -642,34 +642,52 @@ async function inspectMobileUx(settlePaint) {
       "rgba(0, 0, 0, 0)" && fits(),
   );
   goReports();
-  await settlePaint({ target: document.querySelector(".report-navigation") });
-  const reportHeading = document.querySelector(".report-page-heading");
+  const reportNavigation = document.querySelector(".report-navigation");
+  await settlePaint({ target: reportNavigation });
+  const reportHeading = document.querySelector(".report-page-heading"),
+    reportTitle = reportHeading.querySelector(":scope > h2"),
+    reportIcon = reportTitle.querySelector("svg[aria-hidden='true']"),
+    headingBox = reportHeading.getBoundingClientRect(),
+    titleBox = reportTitle.getBoundingClientRect(),
+    navigationBox = reportNavigation.getBoundingClientRect(),
+    titleSize = parseFloat(getComputedStyle(reportTitle).fontSize),
+    iconWidth = reportIcon?.getBoundingClientRect().width;
   add(
     "report page keeps only a compact title without redundant scope and statistics",
     reportHeading.children.length === 1 &&
-      reportHeading.querySelector("h2").textContent === "گزارش‌ها" &&
-      getComputedStyle(reportHeading.querySelector("h2")).fontSize === "18px" &&
+      reportTitle.textContent === "گزارش‌ها" &&
+      titleSize >= 18 &&
+      titleSize <= 25 &&
+      iconWidth >= 36 &&
+      headingBox.height <= 52 &&
+      titleBox.width <= headingBox.width &&
+      headingBox.bottom < navigationBox.top &&
       !document.querySelector(".report-scope-summary") &&
       !reportHeading.textContent.includes("تصویر روشن"),
+    {
+      titleSize,
+      iconWidth,
+      height: headingBox.height,
+      gapToTabs: navigationBox.top - headingBox.bottom,
+    },
   );
-  const reportNavigation = document.querySelector(".report-navigation"),
-    reportTabMetrics = [...reportNavigation.querySelectorAll("button")].map(
-      (button) => {
-        const rect = button.getBoundingClientRect(),
-          style = getComputedStyle(button),
-          label = button.querySelector(".report-tab-label");
-        return {
-          top: rect.top,
-          height: rect.height,
-          width: rect.width,
-          font: style.fontSize,
-          weight: style.fontWeight,
-          shadow: style.boxShadow,
-          clipped: label.scrollWidth > label.clientWidth + 1,
-          icon: button.querySelector(".ui-icon").getBoundingClientRect().width,
-        };
-      },
-    );
+  const reportTabMetrics = [...reportNavigation.querySelectorAll("button")].map(
+    (button) => {
+      const rect = button.getBoundingClientRect(),
+        style = getComputedStyle(button),
+        label = button.querySelector(".report-tab-label");
+      return {
+        top: rect.top,
+        height: rect.height,
+        width: rect.width,
+        font: style.fontSize,
+        weight: style.fontWeight,
+        shadow: style.boxShadow,
+        clipped: label.scrollWidth > label.clientWidth + 1,
+        icon: button.querySelector(".ui-icon").getBoundingClientRect().width,
+      };
+    },
+  );
   add(
     "report navigation has a neutral light frame distinct from canvas and header",
     getComputedStyle(reportNavigation).backgroundColor ===

@@ -375,7 +375,9 @@ async function main({
     };
     const resultFile = path.join(profile, "data-integrity-results.json");
     fs.writeFileSync(resultFile, JSON.stringify(result, null, 2) + "\n");
-    console.log(JSON.stringify({ ...result, resultFile }, null, 2));
+    // GitHub truncates long step logs. CI uploads the full JSON on failure.
+    if (process.env.GITHUB_ACTIONS !== "true")
+      console.log(JSON.stringify({ ...result, resultFile }, null, 2));
     console.log("AUDIT FINAL SUMMARY (failed checks only):");
     console.log(
       JSON.stringify(
