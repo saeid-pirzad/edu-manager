@@ -1175,7 +1175,7 @@ main({
       })()`),
     );
     await evaluate(
-      `__qbClick('انتخاب همه');for(const label of ['چهارگزینه‌ای','جای‌خالی','تشریحی','صحیح / غلط'])__qbFill('تعداد '+label,'۱');__qbFill('نمرهٔ کل آزمون','4.25');__qbFill('عنوان آزمون','آزمون آزمایشی');document.querySelector('.qb-page form').requestSubmit();`,
+      `__qbClick('انتخاب همه');for(const label of ['چهارگزینه‌ای','جای‌خالی','تشریحی','صحیح / غلط'])__qbFill('تعداد '+label,'۱');__qbFill('نمرهٔ کل آزمون','4.25');__qbFill('عنوان آزمون','آزمون آزمایشی');document.querySelector('.qb-review-generate').click();document.querySelector('.qb-page form').requestSubmit();`,
     );
     await delay(100);
     check(
@@ -1542,7 +1542,7 @@ main({
           check(
             `builder section edges align in the flat form ${width}`,
             await evaluate(
-              `(()=>{const form=document.querySelector('.qb-builder'),fields=form.querySelector('.qb-form-fields'),grid=fields.getBoundingClientRect(),style=getComputedStyle(fields),left=grid.left+parseFloat(style.paddingLeft),right=grid.right-parseFloat(style.paddingRight);const boxes=[...fields.querySelectorAll(':scope>fieldset')].map(n=>n.getBoundingClientRect());const aligned=boxes.length===3&&boxes.every(r=>Math.abs(r.left-left)<1&&Math.abs(r.right-right)<1);if(!aligned)throw Error(JSON.stringify({grid:{left,right},boxes:boxes.map(r=>({left:r.left,right:r.right}))}));return aligned;})()`,
+              `(()=>{const form=document.querySelector('.qb-builder'),fields=form.querySelector('.qb-form-fields'),grid=fields.getBoundingClientRect(),style=getComputedStyle(fields),left=grid.left+parseFloat(style.paddingLeft),right=grid.right-parseFloat(style.paddingRight);const boxes=[...fields.querySelectorAll(':scope>fieldset')].map(n=>n.getBoundingClientRect());const aligned=boxes.length===4&&boxes.every(r=>Math.abs(r.left-left)<1&&Math.abs(r.right-right)<1);if(!aligned)throw Error(JSON.stringify({grid:{left,right},boxes:boxes.map(r=>({left:r.left,right:r.right}))}));return aligned;})()`,
             ),
           );
         if (view === "builder")

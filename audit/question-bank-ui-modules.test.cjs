@@ -96,6 +96,7 @@ function dom() {
         document.activeElement = this;
       },
       select() {},
+      scrollIntoView() {},
       setCustomValidity(value) {
         this.validationMessage = value;
         this.validity.valid = !value;
@@ -133,6 +134,7 @@ function formFixture({ onDiscard } = {}) {
     document: view.document,
     structuredClone,
     TextEncoder,
+    Node: { TEXT_NODE: 3 },
     crypto: { randomUUID: () => "new-id" },
     EduIcons: { html: () => "" },
     initShamsiPickers() {},
@@ -531,6 +533,13 @@ test("builder preserves section selection, capacity validity and generated exam 
   f.input("نمرهٔ کل آزمون").value = "۱";
   f.input("نمرهٔ کل آزمون").oninput();
   f.input("عنوان آزمون").value = "آزمون نمونه";
+  await f.submit();
+  assert.equal(f.saved.length, 0);
+  const generate = f.nodes.find((node) =>
+    node.className.includes("qb-review-generate"),
+  );
+  assert.equal(f.document.activeElement, generate);
+  generate.onclick();
   await f.submit();
   assert.equal(f.errors.length, 0);
   assert.equal(f.saved.length, 1);

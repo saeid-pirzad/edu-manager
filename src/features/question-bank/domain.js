@@ -365,7 +365,7 @@
     }
     return result;
   }
-  function generate(bank, spec, random = Math.random) {
+  function selectQuestions(bank, spec, random = Math.random) {
     if (!spec || typeof spec !== "object" || Array.isArray(spec))
       fail("مشخصات طرح آزمون معتبر نیست.");
     if (
@@ -382,14 +382,6 @@
       Array.isArray(spec.counts)
     )
       fail("تعداد سؤال‌های هر نوع را مشخص کنید.");
-    if (
-      !text(spec.title) ||
-      typeof spec.school !== "string" ||
-      typeof spec.teacher !== "string" ||
-      !validDate(spec.date)
-    )
-      fail("مشخصات آزمون معتبر نیست.");
-    const duration = integer(spec.duration, 1, 600);
     const course = bank.courses.find((c) => c.id === spec.courseId);
     const units = new Map(bank.units.map((u) => [u.id, u]));
     const unitIds = new Set(spec.unitIds);
@@ -429,6 +421,26 @@
         examScore(spec.totalScore),
         random,
       );
+    return examQuestionOrder
+      .flatMap((type) => selected.filter((question) => question.type === type))
+      .map((q) => ({
+        ...structuredClone(q),
+        unitTitle: units.get(q.unitId).title,
+      }));
+  }
+  function buildExam(bank, spec, getQuestions) {
+    if (!spec || typeof spec !== "object" || Array.isArray(spec))
+      fail("مشخصات طرح آزمون معتبر نیست.");
+    if (
+      !text(spec.title) ||
+      typeof spec.school !== "string" ||
+      typeof spec.teacher !== "string" ||
+      !validDate(spec.date)
+    )
+      fail("مشخصات آزمون معتبر نیست.");
+    const duration = integer(spec.duration, 1, 600);
+    const course = bank.courses.find((item) => item.id === spec.courseId);
+    if (!course) fail("درس و بخش‌های معتبر انتخاب کنید.");
     const exam = {
       id: crypto.randomUUID(),
       title: spec.title.trim(),
@@ -437,17 +449,16 @@
       teacher: spec.teacher.trim(),
       date: spec.date,
       duration,
-      questions: examQuestionOrder
-        .flatMap((type) =>
-          selected.filter((question) => question.type === type),
-        )
-        .map((q) => ({
-          ...structuredClone(q),
-          unitTitle: units.get(q.unitId).title,
-        })),
+      questions: getQuestions(),
     };
     validate({ ...bank, exams: [...bank.exams, exam] });
     return exam;
+  }
+  function generate(bank, spec, random = Math.random) {
+    return buildExam(bank, spec, () => selectQuestions(bank, spec, random));
+  }
+  function createReviewedExam(bank, spec, questions) {
+    return buildExam(bank, spec, () => structuredClone(questions));
   }
   root.EduQuestionBank = {
     LIMIT,
@@ -463,6 +474,8 @@
     question,
     parse,
     size,
+    selectQuestions,
+    createReviewedExam,
     generate,
   };
 })(globalThis);

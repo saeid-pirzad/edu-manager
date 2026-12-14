@@ -95,6 +95,10 @@ main({
       }));
       bank.questions[0].options=['ی','ي','A','a'];
       bank.questions.push({
+        id:'business-extra-mcq',unitId:'business-unit-a',type:'mcq',
+        text:'ALT-MCQ-QUESTION',answer:1,options:['one','two','three','four'],
+        explanation:'ALT-MCQ-EXPLANATION',score:125
+      },{
         id:'business-extra',unitId:'business-unit-extra',type:'essay',
         text:'پرسش فصل دوم',answer:'SECRET-EXTRA',explanation:'',score:100
       });
@@ -480,20 +484,173 @@ main({
           const match=summary.textContent.match(/جمع بارم سؤال‌های انتخاب‌شده: (.+?) از /);
           const actual=match?Number(EduQuestionBank.digits(match[1])):NaN;
           return Number.isFinite(actual)&&actual>=4.75&&actual<=5
-            &&summary.textContent.includes('برابر نیست')
-            &&target.validity.valid===false
+            &&summary.dataset.matches==='false'&&summary.textContent.includes('نمره کم')
+            &&target.validity.valid&&target.value==='20'
             &&JSON.stringify(await EduQuestionBankRepository.read())===__targetBefore;
         })()`,
       ),
     );
+    await evaluate(`document.querySelector('.qb-review-generate').click()`);
+    const reviewViewport = await evaluate(
+      "({width:innerWidth,height:innerHeight})",
+    );
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await cdp("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      check(
+        `review toggle shows its mark, fits and exposes choices at ${width}px`,
+        await evaluate(`(()=>{
+          const card=document.querySelector('.qb-review-group[data-question-type="mcq"] .qb-review-question');
+          const summary=card.querySelector('summary'),box=summary.getBoundingClientRect();
+          const parts=[...summary.children].map(node=>node.getBoundingClientRect());
+          const inside=box.left>=0&&box.right<=innerWidth&&parts.every((part,index)=>part.width>0
+            &&part.left>=box.left&&part.right<=box.right&&(index===0||part.right<=parts[index-1].left));
+          const visibleMark=!!summary.querySelector('.qb-review-score')?.textContent.trim();
+          const closed=!card.open;
+          summary.click();
+          const opened=card.open&&!card.querySelector('.qb-review-editor').open
+            &&card.querySelectorAll('.qb-review-choices li').length===4;
+          summary.click();
+          const result={inside,visibleMark,closed,opened,closedAgain:!card.open};
+          return Object.values(result).every(Boolean)||{...result,parts:parts.map(({left,right})=>[left,right]),box:[box.left,box.right]};
+        })()`),
+      );
+    }
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      ...reviewViewport,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    check(
+      "generated questions can be reviewed, edited, added, removed and saved without changing the question bank",
+      await evaluate(`(async()=>{
+        const before=JSON.parse(__targetBefore),repo=EduQuestionBankRepository;
+        let cards=[...document.querySelectorAll('.qb-review-question')];
+        if(cards.length!==4)return {generated:cards.length};
+        const initiallyCollapsed=cards.every(card=>!card.open);
+        cards[0].open=true;
+        const opensOnDemand=cards[0].open;
+        cards[0].open=false;
+        const closesOnDemand=!cards[0].open;
+        cards[0].open=true;
+        const oldPrompt=cards[0].querySelector('.qb-review-prompt').textContent;
+        const replace=cards[0].querySelector('.qb-review-replace'),replaceAvailable=!replace.disabled;replace.click();
+        cards=[...document.querySelectorAll('.qb-review-question')];
+        cards[0].open=true;
+        cards[0].querySelector('.qb-review-editor').open=true;
+        const replacementChanged=replaceAvailable&&cards[0].querySelector('.qb-review-prompt').textContent!==oldPrompt;
+        const firstText=cards[0].querySelector('textarea');firstText.value='Ø³Ø¤Ø§Ù„ ÙˆÛŒØ±Ø§ÛŒØ´â€ŒØ´Ø¯Ù‡ Ø¨Ø±Ø§ÛŒ Ù‡Ù…ÛŒÙ† Ø¢Ø²Ù…ÙˆÙ†';firstText.dispatchEvent(new Event('input',{bubbles:true}));
+        firstText.value='EXAM-EDITED-PROMPT';firstText.dispatchEvent(new Event('input',{bubbles:true}));
+        cards[0].querySelector('.qb-review-question-actions button').click();
+        const afterRemove=document.querySelectorAll('.qb-review-question').length;
+        const countsAfterRemove=[...document.querySelectorAll('.qb-count-field')].every(field=>Number(field.querySelector('input').value)===document.querySelectorAll('.qb-review-group[data-question-type="'+field.dataset.questionType+'"] .qb-review-question').length);
+        const countDiagnostics=()=>[...document.querySelectorAll('.qb-count-field')].map(field=>({type:field.dataset.questionType,value:field.querySelector('input')?.value,reviewed:document.querySelectorAll('.qb-review-group[data-question-type="'+field.dataset.questionType+'"] .qb-review-question').length}));
+        const essay=document.querySelector('.qb-review-group[data-question-type="essay"]');
+        const add=essay?.querySelector('.qb-review-group-heading button');add?.click();const countAfterAdd=document.querySelectorAll('.qb-review-question').length;
+        const countsAfterAdd=[...document.querySelectorAll('.qb-count-field')].every(field=>Number(field.querySelector('input').value)===document.querySelectorAll('.qb-review-group[data-question-type="'+field.dataset.questionType+'"] .qb-review-question').length);
+        cards=[...document.querySelectorAll('.qb-review-question')];
+        cards[0].open=true;
+        cards[0].querySelector('.qb-review-editor').open=true;
+        const retainedText=cards[0].querySelector('textarea');retainedText.value='EXAM-EDITED-PROMPT';retainedText.dispatchEvent(new Event('input',{bubbles:true}));
+        const changeMark=(card,value)=>{
+          const input=card.querySelector('.qb-review-mark input');
+          input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));
+        };
+        for(const card of cards){card.open=true;card.querySelector('.qb-review-editor').open=true;changeMark(card,'۵');}
+        const reviewTotals=document.querySelector('.qb-review-total');
+        const amounts=()=>[...reviewTotals.querySelectorAll('span > strong')].map(n=>Number(EduQuestionBank.digits(n.textContent)));
+        const goal=__qbBusiness.field('نمرهٔ کل آزمون');
+        changeMark(cards[0],'۴٫۷۵');
+        __qbBusiness.submit();
+        const separated=goal.value==='20'&&goal.validity.valid&&amounts()[0]===19.75&&amounts()[1]===20
+          &&reviewTotals.dataset.balance==='mismatch'&&document.activeElement===reviewTotals
+          &&JSON.stringify(await repo.read())===__targetBefore;
+        changeMark(cards[0],'۵');
+        const summary=document.querySelector('.qb-plan-available');
+        const ready=afterRemove===3&&cards.length===4&&EduQuestionBank.digits(summary.textContent).includes('20 Ø§Ø² 20')
+          &&summary.textContent.includes('Ø¨Ø±Ø§Ø¨Ø± Ø§Ø³Øª')
+          &&JSON.stringify(await repo.read())===__targetBefore;
+        const scoreNumbers=(EduQuestionBank.digits(summary.textContent).match(/\\d+/g)||[]).map(Number);
+        const readyFixed=separated&&reviewTotals.dataset.balance==='match'&&afterRemove===3&&cards.length===4&&initiallyCollapsed&&opensOnDemand&&closesOnDemand&&replacementChanged&&countsAfterRemove&&countsAfterAdd&&scoreNumbers.filter(value=>value===20).length===2&&summary.dataset.matches==='true'&&JSON.stringify(await repo.read())===__targetBefore;
+        if(!readyFixed)return {afterRemove,countAfterAdd,count:cards.length,initiallyCollapsed,opensOnDemand,closesOnDemand,replacementChanged,oldPrompt,nowPrompt:cards[0].querySelector('.qb-review-prompt').textContent,replaceWasDisabled:!replaceAvailable,countsAfterRemove,countsAfterAdd,countDiagnostics:countDiagnostics(),summary:summary.textContent,bankUnchanged:JSON.stringify(await repo.read())===__targetBefore,groups:[...document.querySelectorAll('.qb-review-group')].map(group=>({type:group.dataset.questionType,title:group.querySelector('h4')?.textContent,addDisabled:group.querySelector('.qb-review-group-heading button')?.disabled,questions:group.querySelectorAll('.qb-review-question').length}))};
+        __qbBusiness.submit();
+        for(let i=0;i<100&&!document.querySelector('.qb-sheet');i++)await new Promise(r=>setTimeout(r,20));
+        const saved=await repo.read(),exam=saved.exams.at(-1),persisted=!!exam&&exam.questions.length===4
+          &&exam.questions.reduce((sum,q)=>sum+q.score,0)===2000
+          &&exam.questions.some(q=>q.text==='Ø³Ø¤Ø§Ù„ ÙˆÛŒØ±Ø§ÛŒØ´â€ŒØ´Ø¯Ù‡ Ø¨Ø±Ø§ÛŒ Ù‡Ù…ÛŒÙ† Ø¢Ø²Ù…ÙˆÙ†')
+          &&JSON.stringify(saved.questions)===JSON.stringify(before.questions);
+        const persistedFixed=!!exam&&exam.questions.length===4&&exam.questions.reduce((sum,q)=>sum+q.score,0)===2000
+          &&exam.questions.some(q=>q.text.endsWith('EXAM-EDITED-PROMPT'))
+          &&JSON.stringify(saved.questions)===JSON.stringify(before.questions);
+        await repo.save(before,saved.revision);
+        const restoredBank=await repo.read();restoredBank.revision=before.revision;
+        const restored=JSON.stringify(restoredBank)===__targetBefore,result={ready:readyFixed,persisted:persistedFixed,restored,debug:{savedExams:saved.exams.length,examQuestions:exam?.questions.length,examScore:exam?.questions.reduce((sum,q)=>sum+q.score,0),edited:exam?.questions.some(q=>q.text.endsWith('EXAM-EDITED-PROMPT')),builder:!!document.querySelector('.qb-builder'),message:document.querySelector('.qb-message')?.textContent}};
+        if(!readyFixed||!persistedFixed||!restored)throw Error(JSON.stringify(result));
+        return true;
+      })()`),
+    );
+    check(
+      "review keeps an invalid mark across pages, opens its editor, and saves only the entered title and corrected marks",
+      await evaluate(`(async()=>{
+        const repo=EduQuestionBankRepository,before=await repo.read(),fixture=structuredClone(before);
+        const sample=fixture.questions.find(q=>q.type==='essay');
+        const extra=Math.max(0,11-fixture.questions.filter(q=>q.type==='essay').length);
+        fixture.questions.push(...Array.from({length:extra},(_,i)=>({...sample,id:'review-pager-'+i,text:'Additional question '+(i+1)})));
+        const essays=fixture.questions.filter(q=>q.type==='essay');
+        const target=essays.reduce((sum,q)=>sum+q.score,0)/100;
+        await repo.save(fixture,before.revision);
+        goSchools();await EduQuestionBankUI.open();__qbBusiness.chooseCourse('business-a');__qbBusiness.click('طراحی آزمون');
+        const title=__qbBusiness.field('عنوان آزمون');
+        const titleStartsEmpty=title.value===''&&!title.placeholder;
+        __qbBusiness.click('انتخاب همه');
+        __qbBusiness.fill('تعداد تشریحی',String(essays.length));
+        __qbBusiness.fill('نمرهٔ کل آزمون',String(target));
+        document.querySelector('.qb-review-generate').click();
+        const firstCard=()=>document.querySelector('.qb-review-question[data-index="0"]');
+        const mark=()=>firstCard()?.querySelector('.qb-review-mark input');
+        const setMark=value=>{const input=mark();input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));};
+        const realMark=mark().value;
+        const visibleMark=!!firstCard().querySelector('summary .qb-review-score')&&!firstCard().open;
+        setMark('');
+        __qbBusiness.click('بعدی',document.querySelector('.qb-review-pager'));
+        const leftFirstPage=!firstCard();
+        __qbBusiness.submit();
+        const reopened=firstCard()?.open&&firstCard().querySelector('.qb-review-editor').open
+          &&mark().value===''&&!mark().validity.valid&&document.activeElement===mark();
+        const refused=(await repo.read()).exams.length===before.exams.length;
+        setMark(realMark.replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]).replace('.','٫'));
+        __qbBusiness.fill('تعداد تشریحی','10');
+        const wasStale=document.querySelector('.qb-review').dataset.stale==='true';
+        __qbBusiness.fill('تعداد تشریحی',String(essays.length));
+        const recovered=wasStale&&document.querySelector('.qb-review').dataset.stale==='false';
+        __qbBusiness.fill('عنوان آزمون','   ');__qbBusiness.submit();
+        const emptyRefused=!title.validity.valid&&(await repo.read()).exams.length===before.exams.length;
+        __qbBusiness.fill('عنوان آزمون','  مرور چند صفحه  ');__qbBusiness.submit();
+        for(let i=0;i<100&&!document.querySelector('.qb-sheet');i++)await new Promise(r=>setTimeout(r,20));
+        const saved=await repo.read(),exam=saved.exams.at(-1);
+        const savedCorrectly=saved.exams.length===before.exams.length+1&&exam.title==='مرور چند صفحه'
+          &&exam.questions.length===essays.length&&exam.questions.reduce((sum,q)=>sum+q.score,0)/100===target;
+        await repo.save(before,saved.revision);
+        const result={titleStartsEmpty,visibleMark,leftFirstPage,reopened,refused,recovered,emptyRefused,savedCorrectly};
+        if(!Object.values(result).every(Boolean))throw Error(JSON.stringify(result));
+        return true;
+      })()`),
+    );
     await evaluate(
-      `(async()=>{__qbBusiness.click('بستن');__qbBusiness.confirm();await EduQuestionBankUI.open();__qbBusiness.chooseCourse('business-a');__qbBusiness.click('طراحی آزمون');})()`,
+      `(async()=>{__qbBusiness.click('بستن');await EduQuestionBankUI.open();__qbBusiness.chooseCourse('business-a');__qbBusiness.click('طراحی آزمون');})()`,
     );
     check(
       "empty composition does not mark the first type red and cannot create an exam",
       await evaluate(`(()=>{
         const input=document.querySelector('.qb-count-field input');
-        return input.validity.valid&&input.getAttribute('aria-invalid')==='false'&&!document.querySelector('.qb-target-score input').validity.valid;
+        return input.validity.valid&&input.getAttribute('aria-invalid')==='false'
+          &&document.querySelector('.qb-target-score input').validity.valid
+          &&document.querySelector('.qb-plan-available').dataset.matches===undefined
+          &&document.querySelector('.qb-review-total').hidden;
       })()`),
     );
     await evaluate(
