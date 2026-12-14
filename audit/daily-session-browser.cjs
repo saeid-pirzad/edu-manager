@@ -382,6 +382,32 @@ async function dailyFlow() {
         ]),
     { actions: bulkActions },
   );
+  const presentBulkStyles = [
+    '[data-legacy-click="sessions-dialog:6"]',
+    '[data-legacy-click="sessions-dialog:all-present"]',
+  ].map((selector) => {
+    const button = bulk?.querySelector(selector),
+      style = button && getComputedStyle(button);
+    return {
+      action: button?.dataset.legacyClick,
+      variant: button?.dataset.uiVariant,
+      background: style?.backgroundColor,
+      foreground: style?.color,
+      colored:
+        !!style &&
+        (!button.dataset.uiVariant || button.dataset.uiVariant === "soft") &&
+        style.backgroundImage === "none" &&
+        style.backgroundColor !== "rgb(255, 255, 255)" &&
+        style.backgroundColor !== "rgba(0, 0, 0, 0)",
+    };
+  });
+  check(
+    "PRESENT_BULK_COLOR",
+    "Remaining-only and overwrite-all present controls both use a colored soft success treatment",
+    presentBulkStyles.length === 2 &&
+      presentBulkStyles.every((item) => item.colored),
+    { buttons: presentBulkStyles },
+  );
   showSessionPanel("activity");
   let form = setForm({
     studentId: ids.students[0],

@@ -435,6 +435,7 @@
     .session-attendance-bulk
     button:is(.success, [data-legacy-click="sessions-dialog:all-present"]) {
     --button-ink: var(--status-success);
+    --button-soft: var(--status-success-soft);
     --button-line: var(--status-success-line);
     --button-hover: var(--status-success-soft);
   }

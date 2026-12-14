@@ -1150,8 +1150,8 @@ html("attendance")}<span>حضور و غیاب</span></button><button type="butto
 ce-meter aria-label="تکمیل ثبت حضور و غیاب" max="1" value="0"></progress><span data-session-attendance-present role="status" aria-live="polite"></span></div></d\
 iv>
     <div class="session-attendance-bulk" role="group" aria-label="ثبت گروهی حضور و غیاب">
-      <button type="button" class="success" data-mutating="1" data-legacy-click="sessions-dialog:6" aria-label="ثبت حاضر برای هنرجویان تعیین‌نشده" title="فقط وض\
-عیت‌های تعیین‌نشده حاضر می‌شوند؛ ثبت‌های قبلی حفظ می‌شوند.">باقی‌ها حاضر</button>
+      <button type="button" class="success ghost" data-mutating="1" data-legacy-click="sessions-dialog:6" aria-label="ثبت حاضر برای هنرجویان تعیین‌نشده" title="\
+فقط وضعیت‌های تعیین‌نشده حاضر می‌شوند؛ ثبت‌های قبلی حفظ می‌شوند.">باقی‌ها حاضر</button>
       <button type="button" class="danger" data-mutating="1" data-legacy-click="sessions-dialog:remaining-absent" aria-label="ثبت غایب برای هنرجویان تعیین‌نشده"\
  title="فقط وضعیت‌های تعیین‌نشده غایب می‌شوند؛ ثبت‌های قبلی حفظ می‌شوند.">باقی‌ها غایب</button>
       <button type="button" class="ghost" data-mutating="1" data-legacy-click="sessions-dialog:all-present">همه حاضر</button>
