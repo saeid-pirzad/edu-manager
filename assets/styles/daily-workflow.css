@@ -1000,35 +1000,35 @@ tbody tr:nth-child(even) td{background:var(--theme-surface-subtle)}}@media scree
 #app .karnameh-class-lesson .karnameh-sheet-table{min-width:0!important;width:100%!important;max-width:100%!important;table-layout:fixed}#app .karnameh-class-lesson
 .karnameh-sheet-table :is(th,td){min-width:0!important;padding:8px 3px;white-space:normal;overflow-wrap:anywhere}#app .karnameh-class-lesson .karnameh-lesson-name{
 position:static!important;width:38%!important;min-width:0!important;max-width:none!important;font-size:11px}#app .karnameh-class-lesson .karnameh-sheet-value{min-width:0;
-padding-inline:3px;font-size:12px}}@media print{html:has(#printRoot .karnameh-class-sheets),body:has(#printRoot .karnameh-class-sheets){background:white!important}
-#printRoot .karnameh-class-sheets{padding:0!important;border:0!important}#printRoot .karnameh-class-sheets,#printRoot .karnameh-class-lesson,#printRoot .karnameh-class-lesson
-.karnameh-sheet-scroll{min-height:0!important;height:auto!important;background:white!important}#printRoot .karnameh-class-lesson{margin-top:5mm;break-inside:auto}
-#printRoot .karnameh-class-lesson .karnameh-subject-header{break-after:avoid;border-inline-start:0!important}#printRoot .karnameh-class-lesson h4{margin:0 0 2mm;
-font-size:12pt}#printRoot .karnameh-class-lesson .karnameh-sheet-scroll{overflow:visible!important}#printRoot .karnameh-class-teacher{margin:1mm 0 3mm;font-size:9pt}
-#printRoot .karnameh-class-sheets .karnameh-class-lesson .karnameh-lesson-name small{display:block!important;font-size:8pt!important}#printRoot .karnameh-class-lesson
-.karnameh-stage-switcher{display:none!important}#printRoot .karnameh-class-lesson .karnameh-sheet-table [data-karnameh-group]{display:table-cell!important}}@media screen{
-.karnameh-year-document .report-assessment-stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}.karnameh-year-document .report-assessment-stages
-.report-lesson-stage{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:5px;padding:8px;margin:0;border:1px solid var(--theme-line);border-radius:8px;
-background:var(--theme-surface-subtle);min-width:0}.karnameh-year-document .report-lesson-stage>span{color:var(--theme-primary);font-weight:600}.karnameh-year-document
-.report-stage-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0;text-align:center}.karnameh-year-document .report-stage-values>
-span{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}.karnameh-year-document .report-stage-values :is(b,strong){font-size:14px}.karnameh-year-document
-.report-assessment-stages .report-grade-status{grid-column:auto;justify-self:start;margin:0;font-size:10px}#app .karnameh-year-document .karnameh-overview td.report-assessment-cell{
-min-width:300px}}@media screen and (max-width:700px),screen and (max-width:1000px)and (pointer:coarse){#app .karnameh-year-document .karnameh-overview[data-ui-layout=cards]
-td.report-assessment-cell{min-width:0}}@media screen and (max-width:700px){.karnameh-year-document .report-assessment-stages{grid-template-columns:minmax(0,1fr)}
-#app .karnameh-year-document .report-lesson-stage{grid-template-columns:minmax(0,1fr)}#app .karnameh-year-document .report-lesson-stage>:is(.report-stage-values,
-.report-grade-status){grid-column:1 / -1;min-width:0}#app .karnameh-year-document .report-lesson-stage>.report-stage-title{display:block;grid-column:1 / -1;width:100%;
-min-width:0;margin:0;padding-block-end:6px;border-bottom:1px solid var(--theme-line-soft);font-size:12px;line-height:1.8;text-align:start;white-space:normal;word-break:normal;
-overflow-wrap:normal}}@media screen{#app .karnameh-year-document .report-assessment-stages{grid-template-columns:minmax(0,1fr);gap:0;border:0;border-radius:0;min-width:0;
-background:transparent}#app .karnameh-year-document .report-mobile-score-heading,#app .karnameh-year-document .report-assessment-stages .report-lesson-stage{display:grid;
-grid-template-columns:84px minmax(0,1fr);align-items:center;gap:6px;padding:10px 8px;margin:0;border:0;border-radius:0;background:transparent}#app .karnameh-year-document
-.report-mobile-score-heading{background:var(--theme-surface-muted);color:var(--theme-primary);font-size:11px;font-weight:600}#app .karnameh-year-document .report-mobile-score-heading>
-div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}#app .karnameh-year-document .report-lesson-stage+.report-lesson-stage{
-border-top:1px solid var(--theme-line-soft)}#app .karnameh-year-document .report-lesson-stage>.report-stage-title{display:block;grid-column:1;min-width:0;margin:0;
-padding:0;border:0;font-size:11px;font-weight:500;line-height:1.8;text-align:start;white-space:normal;word-break:normal;overflow-wrap:normal}#app .karnameh-year-document
-.report-lesson-stage>.report-stage-values{grid-column:2;min-width:0}#app .karnameh-year-document .report-score-label{position:absolute;width:1px;height:1px;overflow:hidden;
-clip-path:inset(50%);white-space:nowrap}#app .karnameh-year-document .report-assessment-general .report-stage-values,#app .karnameh-year-document .report-assessment-general
-.report-mobile-score-heading>div{grid-template-columns:minmax(0,1fr)}#app .karnameh-year-document .karnameh-overview td[data-report-lesson]::before{font-size:13px;
-font-weight:700;margin-block:8px;color:var(--theme-primary)}}.karnameh-year-document .report-modular-grades{display:grid;gap:10px;min-width:0}.karnameh-year-document
+padding-inline:3px;font-size:12px}}@media print{html:has(#printRoot .karnameh-class-sheets),body:has(>#printRoot .karnameh-class-sheets),body>#printRoot:has(.karnameh-class-sheets){
+color-scheme:only light;forced-color-adjust:none;background:white!important}#printRoot .karnameh-class-sheets{padding:0!important;border:0!important}#printRoot .karnameh-class-sheets,
+#printRoot .karnameh-class-lesson,#printRoot .karnameh-class-lesson .karnameh-sheet-scroll{min-height:0!important;height:auto!important;background:white!important}
+#printRoot .karnameh-class-lesson{margin-top:5mm;break-inside:auto}#printRoot .karnameh-class-lesson .karnameh-subject-header{break-after:avoid;border-inline-start:0!important}
+#printRoot .karnameh-class-lesson h4{margin:0 0 2mm;font-size:12pt}#printRoot .karnameh-class-lesson .karnameh-sheet-scroll{overflow:visible!important}#printRoot
+.karnameh-class-teacher{margin:1mm 0 3mm;font-size:9pt}#printRoot .karnameh-class-sheets .karnameh-class-lesson .karnameh-lesson-name small{display:block!important;
+font-size:8pt!important}#printRoot .karnameh-class-lesson .karnameh-stage-switcher{display:none!important}#printRoot .karnameh-class-lesson .karnameh-sheet-table
+[data-karnameh-group]{display:table-cell!important}}@media screen{.karnameh-year-document .report-assessment-stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+gap:8px;min-width:0}.karnameh-year-document .report-assessment-stages .report-lesson-stage{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;
+gap:5px;padding:8px;margin:0;border:1px solid var(--theme-line);border-radius:8px;background:var(--theme-surface-subtle);min-width:0}.karnameh-year-document .report-lesson-stage>
+span{color:var(--theme-primary);font-weight:600}.karnameh-year-document .report-stage-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+margin:0;text-align:center}.karnameh-year-document .report-stage-values>span{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}.karnameh-year-document
+.report-stage-values :is(b,strong){font-size:14px}.karnameh-year-document .report-assessment-stages .report-grade-status{grid-column:auto;justify-self:start;margin:0;
+font-size:10px}#app .karnameh-year-document .karnameh-overview td.report-assessment-cell{min-width:300px}}@media screen and (max-width:700px),screen and (max-width:1000px)and (pointer:coarse){
+#app .karnameh-year-document .karnameh-overview[data-ui-layout=cards] td.report-assessment-cell{min-width:0}}@media screen and (max-width:700px){.karnameh-year-document
+.report-assessment-stages{grid-template-columns:minmax(0,1fr)}#app .karnameh-year-document .report-lesson-stage{grid-template-columns:minmax(0,1fr)}#app .karnameh-year-document
+.report-lesson-stage>:is(.report-stage-values,.report-grade-status){grid-column:1 / -1;min-width:0}#app .karnameh-year-document .report-lesson-stage>.report-stage-title{
+display:block;grid-column:1 / -1;width:100%;min-width:0;margin:0;padding-block-end:6px;border-bottom:1px solid var(--theme-line-soft);font-size:12px;line-height:1.8;
+text-align:start;white-space:normal;word-break:normal;overflow-wrap:normal}}@media screen{#app .karnameh-year-document .report-assessment-stages{grid-template-columns:minmax(0,1fr);
+gap:0;border:0;border-radius:0;min-width:0;background:transparent}#app .karnameh-year-document .report-mobile-score-heading,#app .karnameh-year-document .report-assessment-stages
+.report-lesson-stage{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:6px;padding:10px 8px;margin:0;border:0;border-radius:0;background:transparent}
+#app .karnameh-year-document .report-mobile-score-heading{background:var(--theme-surface-muted);color:var(--theme-primary);font-size:11px;font-weight:600}#app .karnameh-year-document
+.report-mobile-score-heading>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}#app .karnameh-year-document .report-lesson-stage+
+.report-lesson-stage{border-top:1px solid var(--theme-line-soft)}#app .karnameh-year-document .report-lesson-stage>.report-stage-title{display:block;grid-column:1;
+min-width:0;margin:0;padding:0;border:0;font-size:11px;font-weight:500;line-height:1.8;text-align:start;white-space:normal;word-break:normal;overflow-wrap:normal}
+#app .karnameh-year-document .report-lesson-stage>.report-stage-values{grid-column:2;min-width:0}#app .karnameh-year-document .report-score-label{position:absolute;
+width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#app .karnameh-year-document .report-assessment-general .report-stage-values,#app .karnameh-year-document
+.report-assessment-general .report-mobile-score-heading>div{grid-template-columns:minmax(0,1fr)}#app .karnameh-year-document .karnameh-overview td[data-report-lesson]::before{
+font-size:13px;font-weight:700;margin-block:8px;color:var(--theme-primary)}}.karnameh-year-document .report-modular-grades{display:grid;gap:10px;min-width:0}.karnameh-year-document
 :is(.report-modular-term,.report-modular-course){min-width:0;border:0;border-radius:0;background:transparent}.karnameh-year-document .report-modular-term>h4{margin:0;
 padding:8px;background:var(--theme-primary-soft);color:var(--theme-primary);font-size:12px;font-weight:600;border-bottom:1px solid var(--theme-line-soft)}#app .karnameh-year-document
 :is(.report-modular-term,.report-modular-course)>.report-mobile-score-heading,.karnameh-year-document .report-module-row{display:grid;grid-template-columns:minmax(0,1.25fr)

@@ -1129,7 +1129,8 @@ async function run(env) {
       mobile: false,
     });
     await cdp("Emulation.setEmulatedMedia", { media: "print" });
-    const allPrintGeometry = await page(() => {
+    await paint();
+    function inspectClassPrint() {
       const root = document.getElementById("printRoot"),
         page = root.getBoundingClientRect(),
         cells = [
@@ -1156,13 +1157,19 @@ async function run(env) {
             ],
             width: [cell.clientWidth, cell.scrollWidth],
           }));
+      const bodyBackground = getComputedStyle(document.body).backgroundColor,
+        htmlBackground = getComputedStyle(
+          document.documentElement,
+        ).backgroundColor,
+        rootBackground = getComputedStyle(root).backgroundColor;
       return {
-        whiteBody:
-          getComputedStyle(document.body).backgroundColor ===
-          "rgb(255, 255, 255)",
-        whiteHtml:
-          getComputedStyle(document.documentElement).backgroundColor ===
-          "rgb(255, 255, 255)",
+        whiteBody: bodyBackground === "rgb(255, 255, 255)",
+        whiteHtml: htmlBackground === "rgb(255, 255, 255)",
+        bodyBackground,
+        htmlBackground,
+        rootBackground,
+        printMedia: matchMedia("print").matches,
+        forcedColors: matchMedia("(forced-colors: active)").matches,
         pupilCodesVisible: [
           ...root.querySelectorAll(".karnameh-class-lesson tbody tr"),
         ].every((row) => {
@@ -1178,16 +1185,38 @@ async function run(env) {
         cells: cells.length,
         bad,
       };
-    });
+    }
+    const classPaperFits = (geometry) =>
+      geometry.printMedia &&
+      geometry.whiteBody &&
+      geometry.whiteHtml &&
+      geometry.rootBackground === "rgb(255, 255, 255)" &&
+      geometry.pupilCodesVisible &&
+      geometry.allCellsVisibleAndFit;
+    const allPrintGeometry = await page(inspectClassPrint);
     check(
       "CLASS_ALL_LESSONS_PRINT_GEOMETRY",
       "Actual print media uses a white page and keeps every assessment, module and work-unit cell inside the landscape page width",
-      allPrintGeometry.whiteBody &&
-        allPrintGeometry.whiteHtml &&
-        allPrintGeometry.pupilCodesVisible &&
-        allPrintGeometry.allCellsVisibleAndFit,
+      classPaperFits(allPrintGeometry),
       allPrintGeometry,
     );
+    await cdp("Emulation.setEmulatedMedia", {
+      media: "print",
+      features: [
+        { name: "forced-colors", value: "active" },
+        { name: "prefers-color-scheme", value: "dark" },
+      ],
+    });
+    await paint();
+    const forcedPrintGeometry = await page(inspectClassPrint);
+    check(
+      "CLASS_ALL_LESSONS_PRINT_HIGH_CONTRAST",
+      "The class print canvas stays white with dark high-contrast system colors",
+      forcedPrintGeometry.forcedColors && classPaperFits(forcedPrintGeometry),
+      forcedPrintGeometry,
+    );
+    await cdp("Emulation.setEmulatedMedia", { media: "print", features: [] });
+    await paint();
     const allClassPdf = await cdp("Page.printToPDF", {
         printBackground: true,
         preferCSSPageSize: true,
@@ -1433,7 +1462,7 @@ async function run(env) {
   } finally {
     console.log("Student report artifacts: " + directory);
     await cdp("Browser.setDownloadBehavior", { behavior: "default" });
-    await cdp("Emulation.setEmulatedMedia", { media: "" });
+    await cdp("Emulation.setEmulatedMedia", { media: "", features: [] });
     await cdp("Emulation.clearDeviceMetricsOverride");
     await evaluate(
       "document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove();delete globalThis.__studentReportAudit;globalThis.__reportSurfaceCleanup?.()",

@@ -131,7 +131,11 @@
 }
 @media print {
   html:has(#printRoot .karnameh-class-sheets),
-  body:has(#printRoot .karnameh-class-sheets) {
+  body:has(> #printRoot .karnameh-class-sheets),
+  body > #printRoot:has(.karnameh-class-sheets) {
+    /* A dark system high-contrast palette can otherwise paint the paper black. */
+    color-scheme: only light;
+    forced-color-adjust: none;
     background: white !important;
   }
   #printRoot .karnameh-class-sheets {
