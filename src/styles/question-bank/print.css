@@ -1,4 +1,10 @@
 @media print {
+  html:has(.qb-sheet, .qb-bank-sheet),
+  body:has(.qb-sheet, .qb-bank-sheet) {
+    color-scheme: only light;
+    forced-color-adjust: none;
+    background: white !important;
+  }
   body:has(.qb-page .qb-sheet) > :not(#app),
   body:has(.qb-page .qb-sheet) > #app > :not(#questionBankPageHost),
   body:has(.qb-page .qb-sheet) #questionBankPageHost > :not(.qb-page),

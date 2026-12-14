@@ -220,7 +220,7 @@ body.modal-open {
   z-index: 20000;
   padding: 12px 18px;
   border-radius: 10px;
-  background: var(--theme-primary-hover);
+  background: var(--theme-primary-fill-hover);
   color: white;
   transform: translateY(-200%);
 }

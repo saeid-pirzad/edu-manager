@@ -411,7 +411,7 @@
     .assessment-student[data-result-state="review"]
     .gradebook-result
     :is([data-pod-final], [data-unit-final]) {
-    color: var(--status-danger-fill);
+    color: var(--status-danger-on-surface, var(--status-danger-fill));
   }
   .module-simple
     .assessment-student[data-result-state="incomplete"]

@@ -22,7 +22,7 @@ function beforeReportPrint() {
 }
 
 function preservePeriodicAppearance(source, copy) {
-  const properties = [
+  const layoutProperties = [
     "display",
     "box-sizing",
     "direction",
@@ -32,18 +32,10 @@ function preservePeriodicAppearance(source, copy) {
     "font-style",
     "line-height",
     "letter-spacing",
-    "color",
-    "background-color",
-    "background-image",
     "text-align",
-    "text-decoration",
     "white-space",
     "overflow-wrap",
     "word-break",
-    "border-top",
-    "border-right",
-    "border-bottom",
-    "border-left",
     "border-radius",
     "padding",
     "margin",
@@ -64,61 +56,100 @@ function preservePeriodicAppearance(source, copy) {
     "list-style",
     "font-variant-numeric",
   ];
+  const paletteProperties = [
+    "color",
+    "background-color",
+    "background-image",
+    "border-top",
+    "border-right",
+    "border-bottom",
+    "border-left",
+    "text-decoration",
+  ];
   const originals = [source, ...source.querySelectorAll("*")];
   const clones = [copy, ...copy.querySelectorAll("*")];
-  originals.forEach((original, index) => {
-    // Embedded grade sheets use the same print rules as the standalone karnameh;
-    // copying screen-hidden stage styles would omit the other exam stages.
-    if (
-      original.closest(
-        ".karnameh-student-sheet,.karnameh-class-lesson,.report-session-disclosure,.periodic-karnameh,.student-report-disclosure,.report-class-report,.report-class-attendance",
-      )
-    )
-      return;
-    // Responsive labels and captions must follow print CSS, not stay hidden
-    // because this report was prepared from a narrow phone viewport.
-    if (
-      original.matches(
-        ".report-performance-label-full,.report-performance-label-short,.report-performance-metric > small",
-      )
-    )
-      return;
-    // Print resets absolute positioning. A screen-reader caption constrained
-    // to 1px would then become a tall visible block and create blank pages.
-    if (original.matches(".report-parent-performance caption")) {
-      clones[index].style.setProperty("display", "none", "important");
-      return;
+  // Sample colors from a light clone beside the report so its ancestors still
+  // match the screen rules. Layout always comes from the live report.
+  const palette =
+    document.documentElement.dataset.theme === "dark"
+      ? source.cloneNode(true)
+      : null;
+  try {
+    let paletteNodes = originals;
+    if (palette) {
+      palette.dataset.printPalette = "light";
+      palette.inert = true;
+      palette.setAttribute("aria-hidden", "true");
+      palette.style.setProperty("position", "fixed", "important");
+      palette.style.setProperty("inset", "0 auto auto 0", "important");
+      palette.style.setProperty("visibility", "hidden", "important");
+      palette.style.setProperty("pointer-events", "none", "important");
+      source.after(palette);
+      paletteNodes = [palette, ...palette.querySelectorAll("*")];
     }
-    const target = clones[index],
-      style = getComputedStyle(original);
-    for (const property of properties)
+    originals.forEach((original, index) => {
+      // Embedded grade sheets use the same print rules as the standalone karnameh;
+      // copying screen-hidden stage styles would omit the other exam stages.
+      if (
+        original.closest(
+          ".karnameh-student-sheet,.karnameh-class-lesson,.report-session-disclosure,.periodic-karnameh,.student-report-disclosure,.report-class-report,.report-class-attendance",
+        )
+      )
+        return;
+      // Responsive labels and captions must follow print CSS, not stay hidden
+      // because this report was prepared from a narrow phone viewport.
+      if (
+        original.matches(
+          ".report-performance-label-full,.report-performance-label-short,.report-performance-metric > small",
+        )
+      )
+        return;
+      // Print resets absolute positioning. A screen-reader caption constrained
+      // to 1px would then become a tall visible block and create blank pages.
+      if (original.matches(".report-parent-performance caption")) {
+        clones[index].style.setProperty("display", "none", "important");
+        return;
+      }
+      const target = clones[index],
+        style = getComputedStyle(original),
+        paletteStyle = palette ? getComputedStyle(paletteNodes[index]) : style;
+      for (const property of layoutProperties)
+        target.style.setProperty(
+          property,
+          style.getPropertyValue(property),
+          "important",
+        );
+      for (const property of paletteProperties)
+        target.style.setProperty(
+          property,
+          paletteStyle.getPropertyValue(property),
+          "important",
+        );
+      // Preserve column proportions without fixing a phone/desktop width onto A4.
+      if (style.display === "grid") {
+        const columns = style.gridTemplateColumns;
+        target.style.setProperty(
+          "grid-template-columns",
+          /^\d/.test(columns) &&
+            columns.split(" ").every((value) => /^\d+(\.\d+)?px$/.test(value))
+            ? columns
+                .split(" ")
+                .map((value) => "minmax(0, " + parseFloat(value) + "fr)")
+                .join(" ")
+            : columns,
+          "important",
+        );
+      }
+      target.style.setProperty("print-color-adjust", "exact", "important");
       target.style.setProperty(
-        property,
-        style.getPropertyValue(property),
+        "-webkit-print-color-adjust",
+        "exact",
         "important",
       );
-    // Preserve column proportions without fixing a phone/desktop width onto A4.
-    if (style.display === "grid") {
-      const columns = style.gridTemplateColumns;
-      target.style.setProperty(
-        "grid-template-columns",
-        /^\d/.test(columns) &&
-          columns.split(" ").every((value) => /^\d+(\.\d+)?px$/.test(value))
-          ? columns
-              .split(" ")
-              .map((value) => "minmax(0, " + parseFloat(value) + "fr)")
-              .join(" ")
-          : columns,
-        "important",
-      );
-    }
-    target.style.setProperty("print-color-adjust", "exact", "important");
-    target.style.setProperty(
-      "-webkit-print-color-adjust",
-      "exact",
-      "important",
-    );
-  });
+    });
+  } finally {
+    palette?.remove();
+  }
   copy.style.setProperty("break-inside", "auto", "important");
   copy.style.setProperty("margin", "0", "important");
   copy.style.setProperty("padding", "0", "important");

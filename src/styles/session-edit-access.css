@@ -407,8 +407,8 @@
   }
 
   #modalBody .session-workspace .session-entry-actions > button {
-    --button-fill: var(--theme-primary);
-    --button-hover: var(--theme-primary-hover);
+    --button-fill: var(--theme-primary-fill);
+    --button-hover: var(--theme-primary-fill-hover);
     --button-ink: var(--theme-primary);
     --button-soft: var(--theme-primary-soft);
     --button-line: var(--theme-primary-line);
@@ -729,8 +729,8 @@
   #modalBody
     .record-editor[data-record-kind="class"]
     [data-record-enable-edit] {
-    --button-fill: var(--theme-primary);
-    --button-hover: var(--theme-primary-hover);
+    --button-fill: var(--theme-primary-fill);
+    --button-hover: var(--theme-primary-fill-hover);
     --button-soft: var(--theme-primary);
     --button-ink: var(--theme-surface);
     --button-line: var(--theme-primary);
@@ -744,8 +744,8 @@
     padding: 6px 10px;
     border: 0;
     border-radius: 8px;
-    background: var(--theme-primary) !important;
-    color: var(--theme-surface) !important;
+    background: var(--theme-primary-fill) !important;
+    color: var(--theme-on-fill) !important;
     font-size: 12px;
     font-weight: 500;
     box-shadow: none;
@@ -766,7 +766,7 @@
   #modalBody
     .record-editor[data-record-kind="class"]
     [data-record-enable-edit]:hover:not(:disabled) {
-    background: var(--theme-primary-hover) !important;
+    background: var(--theme-primary-fill-hover) !important;
   }
 }
 

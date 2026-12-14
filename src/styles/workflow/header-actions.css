@@ -24,7 +24,7 @@
       [aria-current="page"],
       [aria-expanded="true"]
     ) {
-    background: var(--theme-primary);
+    background: var(--theme-primary-fill);
     border-color: var(--theme-primary);
     color: var(--theme-nav-ink);
     box-shadow: none;
@@ -33,20 +33,20 @@
     color: currentColor;
   }
   #app .topbar .header-action:active {
-    background: var(--theme-primary-hover);
+    background: var(--theme-primary-fill-hover);
     border-color: var(--theme-primary-hover);
     color: var(--theme-nav-ink);
     box-shadow: none;
     transform: none;
   }
   #app .topbar .header-action:focus-visible {
-    outline: 2px solid var(--theme-heading-surface);
+    outline: 2px solid var(--theme-nav-accent);
     outline-offset: 3px;
   }
 }
 @media screen and (min-width: 701px) {
   #app .topbar .header-actions > .workspace-tools > summary:focus-visible {
-    outline-color: var(--theme-heading-surface);
+    outline-color: var(--theme-nav-accent);
   }
 }
 @media screen and (hover: hover) {
@@ -63,7 +63,7 @@
       [aria-current="page"],
       [aria-expanded="true"]
     ):hover {
-    background: var(--theme-primary-hover);
+    background: var(--theme-primary-fill-hover);
     border-color: var(--theme-primary-hover);
     color: var(--theme-nav-ink);
   }

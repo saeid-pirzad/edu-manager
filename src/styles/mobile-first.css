@@ -41,7 +41,8 @@
     color: var(--theme-muted, #6b6675);
   }
   button.success {
-    background: var(--theme-primary, #c34443);
+    background: var(--theme-primary-fill, #c34443);
+    color: var(--theme-on-fill, #fff);
   }
   button.master-btn,
   button.report-btn {
@@ -91,7 +92,7 @@
   }
   .list-item {
     border: 1px solid var(--ui-line);
-    background: #fff;
+    background: var(--theme-surface, #fff);
     padding: 16px;
     border-radius: 14px;
     margin-block: 10px;
@@ -115,7 +116,7 @@
   .navigation-menu summary {
     border: 1px solid var(--theme-primary-line, #edc3c0);
     border-radius: 12px;
-    background: #fff;
+    background: var(--theme-surface, #fff);
   }
   .navigation-menu[open] .actions {
     padding-block: 12px;
@@ -128,7 +129,7 @@
   .workspace-bar {
     border: 1px solid var(--ui-line);
     border-radius: 16px !important;
-    background: #fff !important;
+    background: var(--theme-surface, #fff) !important;
     padding: 12px !important;
     box-shadow: none !important;
     margin-block: 8px 16px;
@@ -158,7 +159,7 @@
     min-height: 44px;
   }
   .tabs button.active {
-    background: #fff;
+    background: var(--theme-surface, #fff);
     color: var(--theme-primary-hover, #9e3038);
     box-shadow: 0 2px 8px #302c3712;
   }
@@ -212,20 +213,24 @@
   .ui-hero {
     padding: 24px 22px;
     border-radius: 22px;
-    color: white;
+    color: var(--theme-on-fill, #fff);
     background: linear-gradient(
       115deg,
-      var(--theme-primary, #c34443),
-      var(--theme-primary, #c34443) 65%,
-      var(--theme-focus, #c34443)
+      var(--theme-primary-fill, #c34443),
+      var(--theme-primary-fill, #c34443) 65%,
+      var(--ui-hero-gradient-end, var(--theme-focus, #c34443))
     );
     margin-bottom: 16px;
     position: relative;
     overflow: hidden;
   }
+  :root[data-theme="dark"] .ui-hero {
+    --ui-hero-gradient-end: var(--theme-primary-fill-hover);
+    --ui-hero-muted: var(--theme-on-fill);
+  }
   .ui-hero .eyebrow {
     font-size: 0.75rem;
-    color: var(--theme-primary-line, #edc3c0);
+    color: var(--ui-hero-muted, var(--theme-primary-line, #edc3c0));
     margin: 0 0 6px;
   }
   .ui-hero h2 {
@@ -236,7 +241,7 @@
   .ui-hero p {
     font-size: 0.82rem;
     margin: 0;
-    color: var(--theme-primary-line, #edc3c0);
+    color: var(--ui-hero-muted, var(--theme-primary-line, #edc3c0));
   }
   .ui-stats {
     display: grid;
@@ -245,7 +250,7 @@
     margin-bottom: 20px;
   }
   .ui-stat {
-    background: #fff;
+    background: var(--theme-surface, #fff);
     border: 1px solid var(--ui-line);
     border-radius: 16px;
     padding: 14px 12px;
@@ -267,7 +272,8 @@
     bottom: 0;
     inset-inline: 0;
     z-index: 80;
-    background: #ffffffed;
+    background: var(--theme-surface, #fff);
+    background: color-mix(in srgb, var(--theme-surface, #fff) 93%, transparent);
     backdrop-filter: blur(16px);
     border-top: 1px solid var(--theme-line, #dedce5);
     padding: 8px 8px max(8px, env(safe-area-inset-bottom));

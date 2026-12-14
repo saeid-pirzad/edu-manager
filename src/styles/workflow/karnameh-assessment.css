@@ -129,8 +129,8 @@
     line-height: 1.8;
   }
   #app .karnameh-class-overview .karnameh-overview thead th {
-    background: var(--theme-secondary);
-    color: var(--theme-surface);
+    background: var(--theme-secondary-fill);
+    color: var(--theme-on-fill);
     font-weight: 600;
   }
   #app .karnameh-class-overview .report-assessment-cell {

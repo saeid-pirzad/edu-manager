@@ -100,15 +100,15 @@
     --button-ink: var(--theme-primary);
     --button-soft: var(--theme-primary-soft);
     --button-line: var(--theme-primary-line);
-    --button-fill: var(--theme-primary);
-    --button-hover: var(--theme-primary-hover);
+    --button-fill: var(--theme-primary-fill);
+    --button-hover: var(--theme-primary-fill-hover);
   }
   :is(#modalBody, #app) #backupHub .qb-backup .qb-backup-share-entry {
     --button-ink: var(--theme-secondary);
     --button-soft: var(--theme-secondary-soft);
     --button-line: var(--theme-secondary-line);
-    --button-fill: var(--theme-secondary);
-    --button-hover: var(--theme-secondary-hover);
+    --button-fill: var(--theme-secondary-fill);
+    --button-hover: var(--theme-secondary-fill-hover);
   }
   :is(#modalBody, #app) #backupHub .backup-manual .backup-action-grid {
     display: grid;
@@ -139,8 +139,8 @@
     --button-ink: var(--theme-secondary);
     --button-soft: var(--theme-secondary-soft);
     --button-line: var(--theme-secondary-line);
-    --button-fill: var(--theme-secondary);
-    --button-hover: var(--theme-secondary-hover);
+    --button-fill: var(--theme-secondary-fill);
+    --button-hover: var(--theme-secondary-fill-hover);
   }
   :is(#modalBody, #app)
     #backupHub

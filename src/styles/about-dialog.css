@@ -31,8 +31,8 @@
     place-items: center;
     flex: 0 0 56px;
     height: 56px;
-    color: var(--theme-surface);
-    background: var(--workflow-accent);
+    color: var(--theme-on-fill);
+    background: var(--theme-primary-fill);
     border-radius: 16px;
     box-shadow: 0 6px 16px var(--theme-primary-shadow);
   }

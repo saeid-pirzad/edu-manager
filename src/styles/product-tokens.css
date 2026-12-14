@@ -3,15 +3,22 @@
    White labels on the primary fill have 4.97:1 contrast. */
 :root {
   --section-heading-height: 64px;
+}
+:root,
+[data-print-palette="light"] {
   color-scheme: light;
   --theme-brand: #c34443;
   --theme-primary: #c34443;
   --theme-primary-hover: #9e3038;
+  --theme-primary-fill: var(--theme-primary);
+  --theme-primary-fill-hover: var(--theme-primary-hover);
   --theme-primary-soft: #fff5f3;
   --theme-primary-line: #edc3c0;
   --theme-primary-shadow: #c344431a;
   --theme-secondary: #70579b;
   --theme-secondary-hover: #574279;
+  --theme-secondary-fill: var(--theme-secondary);
+  --theme-secondary-fill-hover: var(--theme-secondary-hover);
   --theme-secondary-soft: #f3effa;
   --theme-secondary-line: #d8cbea;
   --theme-heading-surface: #fff5de;
@@ -23,6 +30,9 @@
   --theme-banner-end: #f1eafa;
   --theme-banner-glow: #f5c76959;
   --theme-banner-line: #e7d8c6;
+  --theme-banner-ring: #ffffff70;
+  --theme-banner-shape: #fff5dc66;
+  --theme-banner-shape-line: #c344431a;
   --icon-school-ink: #926211;
   --icon-school-soft: #fff3d4;
   --icon-school-line: #ead4a6;
@@ -42,6 +52,7 @@
   --tab-hover: #e9e5f1;
   --tab-pressed: #ddd5e9;
   --tab-selected-pressed: #832835;
+  --tab-soft-active-ink: var(--tab-selected-pressed);
   --theme-canvas: #f7f7f9;
   --theme-surface: #fff;
   --theme-surface-subtle: #fafafd;
@@ -61,6 +72,9 @@
   --theme-nav-hover: #4b4658;
   --theme-nav-surface: #292632;
   --theme-nav-ink: #fff;
+  --theme-nav-accent: var(--theme-heading-surface);
+  --theme-nav-strong: var(--theme-ink);
+  --theme-on-fill: #fff;
   --theme-nav-muted: #e7e2ee;
   --theme-nav-line: #ffffff26;
   --theme-overlay: #302c3780;
@@ -108,7 +122,7 @@
   --brand-orange: var(--theme-accent);
   --brand-charcoal: var(--theme-nav);
   --brand-canvas: var(--theme-canvas);
-  --brand-hover: var(--theme-primary-hover);
+  --brand-hover: var(--theme-primary-fill-hover);
   --workflow-accent: var(--theme-primary);
   --workflow-soft: var(--theme-primary-soft);
   --workflow-ink: var(--theme-ink);

@@ -106,8 +106,8 @@ textarea {
   min-width: 0;
 }
 button {
-  background: var(--workflow-accent);
-  color: var(--theme-surface);
+  background: var(--theme-primary-fill);
+  color: var(--theme-on-fill);
   border: 0;
   padding: 8px 14px;
   border-radius: 8px;
@@ -140,10 +140,10 @@ button.danger:hover {
   background: var(--status-danger-line);
 }
 button.master-btn {
-  background: var(--theme-primary);
+  background: var(--theme-primary-fill);
 }
 button.master-btn:hover {
-  background: var(--theme-primary-hover);
+  background: var(--theme-primary-fill-hover);
 }
 button.report-btn {
   background: var(--theme-heading-surface);
@@ -156,7 +156,7 @@ button.data-btn {
   background: var(--theme-nav);
 }
 button.data-btn:hover {
-  background: var(--theme-ink);
+  background: var(--theme-nav-strong);
 }
 .list-item {
   display: flex;
@@ -298,8 +298,8 @@ th {
   font-size: 0.85em;
 }
 .sched-day.today {
-  background: var(--theme-primary);
-  color: var(--theme-surface);
+  background: var(--theme-primary-fill);
+  color: var(--theme-on-fill);
 }
 .sched-cell {
   position: relative;
@@ -330,7 +330,7 @@ th {
   font-size: 0.7em;
   padding: 2px 6px;
   border-radius: 4px;
-  color: var(--theme-surface);
+  color: var(--theme-on-fill);
   margin-bottom: 3px;
   font-weight: 600;
 }
@@ -486,17 +486,17 @@ th {
 }
 .att-btns button.present.active {
   background: var(--status-success-fill);
-  color: var(--theme-surface);
+  color: var(--theme-on-fill);
   border-color: var(--status-success-fill);
 }
 .att-btns button.late.active {
   background: var(--status-warning-fill);
-  color: var(--theme-ink);
+  color: var(--status-warning-on-fill, var(--theme-ink));
   border-color: var(--status-warning-fill);
 }
 .att-btns button.absent.active {
   background: var(--status-danger-fill);
-  color: var(--theme-surface);
+  color: var(--theme-on-fill);
   border-color: var(--status-danger-fill);
 }
 .form-row {
@@ -706,6 +706,11 @@ th {
   html,
   body {
     background: #fff !important;
+  }
+  html:has(> body > #printRoot),
+  body:has(> #printRoot) {
+    color-scheme: only light;
+    forced-color-adjust: none;
   }
   .topbar,
   .tabs,

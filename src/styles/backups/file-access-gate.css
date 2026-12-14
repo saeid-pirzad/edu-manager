@@ -203,8 +203,8 @@
     padding: 9px 12px;
     border: 1px solid var(--theme-primary);
     border-radius: 9px;
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
     box-shadow: none;
     font-family: inherit;
     font-size: 12px;
@@ -222,8 +222,8 @@
   }
   #fileAccessDialog .file-access-footer .file-access-settings:enabled {
     border-color: var(--theme-ink);
-    background: var(--theme-ink);
-    color: var(--theme-heading-surface);
+    background: var(--theme-nav-strong);
+    color: var(--theme-nav-accent);
   }
   #fileAccessDialog
     :is(.file-access-permission, .file-access-settings):is(
@@ -261,7 +261,7 @@
 @media screen and (hover: hover) {
   #fileAccessDialog .file-access-permission:enabled:hover {
     border-color: var(--theme-primary-hover);
-    background: var(--theme-primary-hover);
+    background: var(--theme-primary-fill-hover);
   }
   #fileAccessDialog .file-access-settings:enabled:hover {
     border-color: var(--action-share-ink);
@@ -270,8 +270,8 @@
   }
   #fileAccessDialog .file-access-footer .file-access-settings:enabled:hover {
     border-color: var(--theme-nav-surface);
-    background: var(--theme-ink);
-    color: var(--theme-heading-surface);
+    background: var(--theme-nav-strong);
+    color: var(--theme-nav-accent);
   }
 }
 @media screen and (max-width: 420px) {

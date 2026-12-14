@@ -113,8 +113,8 @@
     font-size: 13px;
   }
   .membership-editor .record-editor-actions button[type="submit"] {
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
     border: 1px solid var(--theme-primary);
   }
   .membership-editor .record-editor-actions > button:only-child {

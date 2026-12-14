@@ -109,9 +109,9 @@
     white-space: normal;
   }
   :is(#modalBody, .qb-body) .draft-review-actions > button:first-child {
-    background: var(--theme-primary);
+    background: var(--theme-primary-fill);
     border: 1px solid var(--theme-primary);
-    color: var(--theme-surface);
+    color: var(--theme-on-fill);
   }
   :is(#modalBody, .qb-body) .draft-review-actions > button.ghost {
     background: var(--theme-surface-subtle);

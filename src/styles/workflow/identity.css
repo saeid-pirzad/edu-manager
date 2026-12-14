@@ -61,7 +61,7 @@
   color: var(--theme-nav-ink, #fff);
 }
 #app .header-action.is-active {
-  background: var(--theme-primary, #c34443);
+  background: var(--theme-primary-fill, #c34443);
   color: var(--theme-nav-ink, #fff);
   border-color: var(--theme-primary, #c34443);
 }
@@ -80,7 +80,7 @@
   color: var(--theme-secondary, #70579b);
 }
 #uiBottomNav button[aria-current="page"] {
-  background: var(--theme-primary, #c34443);
+  background: var(--theme-primary-fill, #c34443);
   color: var(--theme-nav-ink, #fff);
   border-radius: 14px;
 }
@@ -110,7 +110,7 @@
   }
   :is(#app, #deputyApp) .topbar .header-action > svg,
   :is(#app, #deputyApp) .topbar .navigation-menu > summary > svg {
-    color: var(--theme-heading-surface, #fff5de);
+    color: var(--theme-nav-accent, #fff5de);
   }
   :is(#app, #deputyApp) .topbar .header-action:hover,
   :is(#app, #deputyApp) .topbar .navigation-menu > summary:hover,
@@ -120,7 +120,7 @@
   }
   :is(#app, #deputyApp) .topbar .header-action.is-active,
   :is(#app, #deputyApp) .topbar .header-action[aria-expanded="true"] {
-    background: var(--theme-primary, #c34443);
+    background: var(--theme-primary-fill, #c34443);
     border-color: var(--theme-primary, #c34443);
     color: var(--theme-nav-ink, #fff);
   }
@@ -130,7 +130,7 @@
   }
   :is(#app, #deputyApp) .topbar .header-action:focus-visible,
   :is(#app, #deputyApp) .topbar .navigation-menu > summary:focus-visible {
-    outline-color: var(--theme-heading-surface, #fff5de);
+    outline-color: var(--theme-nav-accent, #fff5de);
   }
   :is(#app, #deputyApp) .topbar .header-dropdown .data-menu {
     background: var(--theme-nav-surface, #292632);
@@ -141,7 +141,7 @@
     color: var(--theme-nav-ink, #fff);
   }
   :is(#app, #deputyApp) .topbar .header-dropdown .data-menu button svg {
-    color: var(--theme-heading-surface, #fff5de);
+    color: var(--theme-nav-accent, #fff5de);
   }
   :is(#app, #deputyApp) .topbar .header-dropdown .data-menu button:hover {
     background: var(--theme-nav-hover, #4b4658);
@@ -181,17 +181,17 @@
     background: var(--theme-nav-hover, #4b4658);
   }
   #uiBottomNav button svg {
-    color: var(--theme-heading-surface, #fff5de);
+    color: var(--theme-nav-accent, #fff5de);
   }
   #uiBottomNav button[aria-current="page"] {
-    background: var(--theme-primary, #c34443);
+    background: var(--theme-primary-fill, #c34443);
     color: var(--theme-nav-ink, #fff);
   }
   #uiBottomNav button[aria-current="page"] svg {
     color: var(--theme-nav-ink, #fff);
   }
   #uiBottomNav button:focus-visible {
-    outline-color: var(--theme-heading-surface, #fff5de);
+    outline-color: var(--theme-nav-accent, #fff5de);
   }
 }
 @media (hover: hover) {

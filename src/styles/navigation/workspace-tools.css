@@ -302,7 +302,7 @@
     flex: 0 0 44px;
     height: 44px;
     border-radius: 12px;
-    color: var(--status-danger-fill);
+    color: var(--status-danger-on-surface, var(--status-danger-fill));
     background: var(--theme-primary-soft);
   }
   .deletion-symbol svg {
@@ -362,7 +362,7 @@
     white-space: normal;
   }
   #modalBody .deletion-editor button.danger {
-    color: var(--theme-surface);
+    color: var(--theme-on-fill);
     background: var(--status-danger-fill);
     border-color: var(--status-danger-fill);
   }

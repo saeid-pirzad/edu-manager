@@ -1,5 +1,30 @@
 let settingsEditing = null,
   settingsSaving = false;
+function appearanceSettingsHtml() {
+  if (!globalThis.EduAppearance) return "";
+  const mode = EduAppearance.getMode();
+  const options = [
+    ["light", "روشن"],
+    ["dark", "تیره"],
+    ["system", "مطابق سیستم"],
+  ];
+  return (
+    '<fieldset class="appearance-settings no-print"><legend>ظاهر برنامه</legend><div class="appearance-options">' +
+    options
+      .map(
+        ([value, label]) =>
+          '<label><input type="radio" name="appAppearance" data-appearance-mode value="' +
+          value +
+          '"' +
+          (mode === value ? " checked" : "") +
+          "><span>" +
+          label +
+          "</span></label>",
+      )
+      .join("") +
+    "</div></fieldset>"
+  );
+}
 async function openSettingsV24() {
   const origin = workspace?.id,
     sourceConnection = connection;
@@ -19,8 +44,9 @@ async function openSettingsV24() {
       throw Error("سال تحصیلی تغییر کرده است؛ تنظیمات را دوباره باز کنید.");
     const context = captureWorkspaceContext();
     const opened = showModal(
-      "تنظیمات ورود",
-      '<form id="settingsEditor" class="record-editor settings-editor" novalidate>' +
+      "تنظیمات برنامه",
+      appearanceSettingsHtml() +
+        '<form id="settingsEditor" class="record-editor settings-editor" novalidate>' +
         '<div class="record-editor-context settings-context"><span class="settings-eyebrow">ورود به کارتابل دبیر</span><h4>رمز ورود</h4><p>' +
         esc(workspace?.year || "") +
         '</p><span class="settings-password-state' +

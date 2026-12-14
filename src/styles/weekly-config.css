@@ -143,8 +143,8 @@
   }
   .week-config-actions > button:first-child {
     --button-ink: var(--theme-primary);
-    --button-fill: var(--theme-primary);
-    --button-hover: var(--theme-primary-hover);
+    --button-fill: var(--theme-primary-fill);
+    --button-hover: var(--theme-primary-fill-hover);
     --button-soft: var(--theme-primary-soft);
     --button-line: var(--theme-primary-line);
     background: var(--button-fill);
@@ -232,8 +232,8 @@
   }
   #modalBody .week-config-access > button {
     --button-ink: var(--theme-secondary);
-    --button-fill: var(--theme-secondary);
-    --button-hover: var(--theme-secondary-hover);
+    --button-fill: var(--theme-secondary-fill);
+    --button-hover: var(--theme-secondary-fill-hover);
     --button-soft: var(--theme-secondary-soft);
     --button-line: var(--theme-secondary-line);
     flex-shrink: 0;

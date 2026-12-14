@@ -31,7 +31,7 @@
     width: 100%;
     grid-column: auto;
     justify-content: flex-start;
-    background: #fff;
+    background: var(--theme-surface, #fff);
     border: 1px solid var(--theme-line, #dedce5);
   }
   .topbar .header-dropdown .data-menu {

@@ -151,6 +151,11 @@
       ]
     },
     {
+      "output": "assets/scripts/appearance.js",
+      "scope": "global",
+      "sources": ["src/core/appearance.js"]
+    },
+    {
       "output": "assets/scripts/app-shell-ui.js",
       "scope": "global",
       "sources": ["src/ui/app-shell.js"]
@@ -337,6 +342,7 @@
       "sources": [
         "src/styles/fonts.css",
         "src/styles/product-tokens.css",
+        "src/styles/dark-theme.css",
         "src/styles/base.css",
         "src/styles/calendar.css",
         "src/styles/responsive.css",
@@ -468,7 +474,9 @@
         "src/styles/pagination.css",
         "src/styles/surfaces.css",
         "src/styles/lesson-sessions.css",
-        "src/styles/tabs.css"
+        "src/styles/tabs.css",
+        "src/styles/dark-layout.css",
+        "src/styles/dark-components.css"
       ]
     },
     {

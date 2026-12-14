@@ -1,0 +1,211 @@
+/* Spacing and depth for the dark application shell. */
+@media screen {
+  :root[data-theme="dark"] body {
+    background-color: var(--theme-canvas);
+    background-image: radial-gradient(
+      ellipse 760px 440px at 85% 0,
+      #202e4c,
+      transparent 72%
+    );
+    background-repeat: no-repeat;
+  }
+
+  :root[data-theme="dark"] #app > .topbar {
+    border: 1px solid var(--theme-line-soft);
+    border-radius: 14px;
+    background: var(--theme-nav);
+    box-shadow: var(--theme-shadow-md);
+  }
+
+  :root[data-theme="dark"] #app .topbar .header-action.is-active,
+  :root[data-theme="dark"] #app .topbar .header-action[aria-current="page"] {
+    border-color: #e48d90;
+    box-shadow:
+      inset 0 1px 0 #ffffff25,
+      0 3px 8px #11162170;
+  }
+
+  :root[data-theme="dark"] #app .topbar .workspace-tools > summary {
+    border-color: var(--theme-line);
+    background-color: var(--theme-nav-surface);
+  }
+
+  :root[data-theme="dark"]
+    #app
+    .header-actions
+    > .workspace-tools
+    > .workspace-tool-actions {
+    border-color: var(--theme-line);
+    border-radius: 14px;
+    background: var(--theme-nav-surface);
+    box-shadow: var(--theme-shadow-lg);
+  }
+
+  :root[data-theme="dark"] #app > :is(.workspace-bar, .breadcrumb) {
+    border: 1px solid var(--theme-line-soft);
+    background: var(--theme-surface-muted);
+    border-radius: 11px;
+  }
+
+  :root[data-theme="dark"] #app > .workflow-welcome.schools-welcome {
+    border-color: var(--theme-banner-line);
+    box-shadow:
+      0 12px 30px #080e1b60,
+      inset 0 1px 0 #ffffff10;
+  }
+
+  :root[data-theme="dark"] #app .schools-welcome-icon {
+    border-color: #ffd2ca80;
+    box-shadow:
+      0 5px 18px #13152260,
+      inset 0 1px 0 #ffffff30;
+    transform: rotate(-4deg);
+  }
+
+  :root[data-theme="dark"] #app > .schools-welcome h2 {
+    color: var(--theme-ink);
+    letter-spacing: 0;
+  }
+
+  :root[data-theme="dark"] #app > .schools-welcome .schools-product-intro {
+    color: var(--theme-muted);
+  }
+
+  :root[data-theme="dark"] #app .schools-welcome-footer {
+    padding-block-start: 10px;
+    border-block-start: 1px solid var(--theme-banner-line);
+  }
+
+  :root[data-theme="dark"] #app .schools-welcome-footer .schools-about {
+    border-color: var(--theme-secondary-line);
+    background: var(--theme-secondary-soft);
+    color: var(--theme-secondary-hover);
+    box-shadow: none;
+  }
+
+  :root[data-theme="dark"]
+    #app
+    > :is(
+      .dashboard-directory,
+      .class-lessons,
+      .student-directory,
+      .session-directory,
+      .today-agenda
+    ) {
+    border-color: var(--theme-line);
+    background-color: var(--theme-surface-muted);
+    box-shadow: var(--theme-shadow-md);
+  }
+
+  :root[data-theme="dark"]
+    #app
+    :is(.directory-overview-heading, .today-agenda-heading) {
+    border-block-end-color: var(--theme-line);
+    background: linear-gradient(
+      110deg,
+      var(--theme-heading-surface),
+      var(--theme-surface-subtle) 72%,
+      var(--theme-surface)
+    );
+  }
+
+  :root[data-theme="dark"]
+    #app
+    :is(.dashboard-directory-copy, .today-agenda-heading)
+    :is(h2, h3) {
+    letter-spacing: 0;
+  }
+
+  :root[data-theme="dark"]
+    #app
+    :is(
+      .dashboard-entities > .dashboard-entity,
+      .class-lessons .lesson-item,
+      .student-directory .student-profile
+    ) {
+    background-color: var(--theme-surface);
+    border-color: var(--theme-line-soft);
+    box-shadow: var(--theme-shadow-sm);
+  }
+
+  :root[data-theme="dark"] #app .dashboard-entity-info p {
+    color: var(--theme-muted);
+  }
+
+  :root[data-theme="dark"] #app .today-agenda .today-agenda-empty {
+    color: var(--theme-muted);
+  }
+
+  :root[data-theme="dark"] #modal .modal-dialog {
+    border-color: var(--theme-line);
+    box-shadow: var(--theme-shadow-lg);
+  }
+
+  :root[data-theme="dark"] #uiBottomNav {
+    border-block-start-color: var(--theme-line);
+    background: var(--theme-nav-surface);
+    box-shadow: 0 -7px 22px #080e1a70;
+  }
+
+  :root[data-theme="dark"] #uiBottomNav > button[aria-current="page"] {
+    box-shadow: inset 0 1px 0 #ffffff24;
+  }
+}
+
+@media screen and (min-width: 1101px) {
+  :root[data-theme="dark"] #app > .topbar {
+    padding-inline: 16px;
+  }
+
+  :root[data-theme="dark"] #app > .schools-welcome {
+    gap: 14px 20px;
+    padding: 24px 24px 18px;
+  }
+
+  :root[data-theme="dark"]
+    #app
+    .dashboard-directory:not(.class-directory)
+    .dashboard-entities:has(
+      > .dashboard-entity:not([hidden]) ~ .dashboard-entity:not([hidden])
+    ) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  :root[data-theme="dark"]
+    #app
+    .dashboard-directory:not(.class-directory)
+    .dashboard-entities
+    > .dashboard-entity:only-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 20px;
+    padding: 16px;
+  }
+
+  :root[data-theme="dark"]
+    #app
+    .dashboard-directory:not(.class-directory)
+    .dashboard-entity:only-child
+    > :is(.dashboard-entity-info, .dashboard-entity-actions) {
+    align-items: center;
+    padding-block: 0;
+  }
+}
+
+@media screen and (max-width: 700px),
+  screen and (max-width: 1000px) and (pointer: coarse) {
+  :root[data-theme="dark"] #app > .topbar {
+    border-radius: 12px;
+  }
+
+  :root[data-theme="dark"] #app .schools-welcome-footer {
+    gap: 8px;
+    padding-block-start: 8px;
+  }
+
+  :root[data-theme="dark"] #app .schools-welcome-footer .schools-about {
+    padding-inline: 8px;
+  }
+}

@@ -234,7 +234,7 @@
     border-radius: 12px;
     cursor: pointer;
     color: var(--theme-muted);
-    background: #fff;
+    background: var(--theme-surface);
   }
   .lesson-more > summary::-webkit-details-marker {
     display: none;
@@ -251,7 +251,7 @@
     width: min(240px, 75vw);
     padding: 8px;
     border: 1px solid var(--theme-line, #dedce5);
-    background: white;
+    background: var(--theme-surface);
     border-radius: 14px;
     box-shadow: 0 12px 36px #302c3720;
     display: grid;

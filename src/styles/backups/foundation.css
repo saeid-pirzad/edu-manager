@@ -11,10 +11,10 @@
       [data-workspace-action="choose-import"]
     ) {
     --button-ink: var(--theme-primary);
-    --button-fill: var(--theme-primary);
+    --button-fill: var(--theme-primary-fill);
     --button-soft: var(--theme-primary-soft);
     --button-line: var(--theme-primary-line);
-    --button-hover: var(--theme-primary-hover);
+    --button-hover: var(--theme-primary-fill-hover);
   }
   :is(#modalBody, #app)
     .backup-hub
@@ -23,10 +23,10 @@
       [data-workspace-action="single-file-save"]
     ) {
     --button-ink: var(--theme-secondary);
-    --button-fill: var(--theme-secondary);
+    --button-fill: var(--theme-secondary-fill);
     --button-soft: var(--theme-secondary-soft);
     --button-line: var(--theme-secondary-line);
-    --button-hover: var(--theme-secondary-hover);
+    --button-hover: var(--theme-secondary-fill-hover);
   }
   :is(#modalBody, #app) .backup-hub > details {
     --form-cream: var(--theme-surface);

@@ -54,7 +54,7 @@
   margin-inline: 36px 50px;
 }
 .qb-answer-space > span {
-  border-bottom: 1px dotted #c1c5cc;
+  border-bottom: 1px dotted var(--qb-preview-line, #c1c5cc);
 }
 .qb-print-frame {
   position: fixed;

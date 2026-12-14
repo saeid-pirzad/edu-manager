@@ -2647,151 +2647,155 @@ return;try{if(!printAuthorization||!document.getElementById("printRoot"))throw E
 if(!fileMode)assertWorkspaceContext(printAuthorization);if(busy||drafts.size||draftWritesPending||draftRecoveryFailed)throw Error("ثبت اطلاعات کامل نشده است؛ پس\
  از ذخیره، گزارش را دوباره چاپ کنید.");return}catch(error){printAuthorization=null;document.getElementById("printRoot")?.remove();const root=document.
 createElement("div");root.id="printRoot";root.textContent="چاپ انجام نشد: "+error.message;document.body.append(root)}}function preservePeriodicAppearance(source,copy){
-const properties=["display","box-sizing","direction","font-family","font-size","font-weight","font-style","line-height","letter-spacing","color","background-col\
-or","background-image","text-align","text-decoration","white-space","overflow-wrap","word-break","border-top","border-right","border-bottom","border-left","bord\
-er-radius","padding","margin","gap","row-gap","column-gap","flex-direction","flex-wrap","flex-grow","flex-shrink","flex-basis","align-items","align-content","al\
-ign-self","justify-content","grid-column","grid-row","list-style","font-variant-numeric"];const originals=[source,...source.querySelectorAll("*")];const clones=[
-copy,...copy.querySelectorAll("*")];originals.forEach((original,index)=>{if(original.closest(".karnameh-student-sheet,.karnameh-class-lesson,.report-session-dis\
-closure,.periodic-karnameh,.student-report-disclosure,.report-class-report,.report-class-attendance"))return;if(original.matches(".report-performance-label-full\
-,.report-performance-label-short,.report-performance-metric > small"))return;if(original.matches(".report-parent-performance caption")){clones[index].style.setProperty(
-"display","none","important");return}const target=clones[index],style=getComputedStyle(original);for(const property of properties)target.style.setProperty(property,
-style.getPropertyValue(property),"important");if(style.display==="grid"){const columns=style.gridTemplateColumns;target.style.setProperty("grid-template-columns",
-/^\d/.test(columns)&&columns.split(" ").every(value=>/^\d+(\.\d+)?px$/.test(value))?columns.split(" ").map(value=>"minmax(0, "+parseFloat(value)+"fr)").join(" "):
-columns,"important")}target.style.setProperty("print-color-adjust","exact","important");target.style.setProperty("-webkit-print-color-adjust","exact","important")});
-copy.style.setProperty("break-inside","auto","important");copy.style.setProperty("margin","0","important");copy.style.setProperty("padding","0","important");copy.
-style.setProperty("border","0","important")}function prepareKarnamehPrint(copy){const originalHeader=copy.querySelector(".karnameh-report-heading");if(!originalHeader)
-return;const name=originalHeader.querySelector("h3")?.textContent||"",code=copy.dataset.karnamehCode||"—",archived=!!copy.querySelector(".karnameh-archived-ta\
-g"),context=[["مدرسه",copy.dataset.karnamehSchool],["کلاس",copy.dataset.karnamehClass],["سال تحصیلی",copy.dataset.karnamehYear]],header=document.
-createElement("header");header.className="karnameh-print-header";header.innerHTML='<div class="karnameh-print-identity"><span class="karnameh-print-kind">کارنام\
-هٔ تحصیلی</span><h2>'+esc(name)+"</h2><p>کد هنرجو: <bdi>"+esc(code)+"</bdi>"+(archived?' <span class="karnameh-print-archive">بایگانی</span>':
-"")+'</p></div><dl class="karnameh-print-context">'+context.filter(([,value])=>value).map(([label,value])=>"<div><dt>"+esc(label)+"</dt><dd>"+esc(value)+"</dd><\
-/div>").join("")+"</dl>";originalHeader.replaceWith(header);copy.querySelector(".karnameh-student-meta")?.remove()}function prepareKarnamehUnitPrintTables(copy){
-const trimColumns=(row,start,end,fixed)=>{let position=0;for(const cell of[...row.cells].slice(fixed)){const next=position+cell.colSpan;if(next<=start||position>=
-end)cell.remove();position=next}};for(const table of copy.querySelectorAll("table.karnameh-unit-competency-table")){const headers=[...table.tHead?.rows[0]?.cells||
-[]].slice(1),count=headers.length;if(count<=5)continue;const section=table.closest(".karnameh-subject-section");if(!section)continue;const hierarchy=headers.map(
-cell=>({module:Number(cell.dataset.karnamehModulePosition),unit:Number(cell.dataset.karnamehUnitIndex)}));const hasHierarchy=hierarchy.every((group,index)=>Number.
-isInteger(group.module)&&group.module>=0&&Number.isInteger(group.unit)&&group.unit>=0&&(!index||group.module>=hierarchy[index-1].module));const sections=[];for(let start=0;start<
-count;){let end=Math.min(start+5,count);if(hasHierarchy&&end<count&&hierarchy[end-1].module===hierarchy[end].module){let boundary=end;while(boundary>start&&hierarchy[boundary-
-1].module===hierarchy[end].module)boundary--;if(boundary>start)end=boundary}const part=section.cloneNode(true),sheet=part.querySelector("table.karnameh-unit-com\
-petency-table");for(const[index,row]of[...sheet.tHead.rows].entries())trimColumns(row,start*3,end*3,index===0?1:0);for(const body of sheet.tBodies)for(const row of body.
-rows)trimColumns(row,start*3,end*3,1);for(const element of[part,sheet]){element.dataset.karnamehUnitStart=String(start+1);element.dataset.karnamehUnitEnd=String(
-end);element.dataset.karnamehUnitCount=String(end-start);if(hasHierarchy){element.dataset.karnamehModuleStart=String(hierarchy[start].module+1);element.dataset.
-karnamehModuleEnd=String(hierarchy[end-1].module+1)}}const heading=part.querySelector(".karnameh-subject-header h4");if(heading){let range="واحدهای "+karnamehSheetNumber(
-start+1)+" تا "+karnamehSheetNumber(end);if(hasHierarchy){const first=hierarchy[start],last=hierarchy[end-1];range=first.module===last.module?"پودمان "+
-karnamehSheetNumber(first.module+1):"پودمان‌های "+karnamehSheetNumber(first.module+1)+" تا "+karnamehSheetNumber(last.module+1);if(first.module===last.
-module&&(start>0&&hierarchy[start-1].module===first.module||end<count&&hierarchy[end].module===first.module))range+=end-start===1?" · واحد کار "+karnamehSheetNumber(
-first.unit+1):" · واحدهای "+karnamehSheetNumber(first.unit+1)+" تا "+karnamehSheetNumber(last.unit+1)}heading.textContent+=" · "+range}sections.push(
-part);start=end}section.replaceWith(...sections)}}function preparePrint(button){printAuthorization=null;document.getElementById("printRoot")?.remove();const modal=document.
-getElementById("modal"),isModal=button?button.closest("#modal"):!modal.classList.contains("hidden");let source=isModal?document.getElementById("modalBody"):button?.
-closest(".report-document,#karnamehTabOutput,#periodicReportOutput")||button?.closest(".card")||document.getElementById("karnamehTabOutput")||document.getElementById(
-"periodicReportOutput")||document.getElementById("app");if(!source)throw Error("گزارشی برای چاپ انتخاب نشده است.");const copy=source.cloneNode(
-true);copy.querySelectorAll("[data-attendance-range]").forEach(body=>{body.dataset.rangeVisible="true"});const periodic=source.matches(".periodic-document")||!!source.
-querySelector(".periodic-document");const karnameh=source.matches(".karnameh-student-sheet");if(periodic){preservePeriodicAppearance(source,copy);const sections=source.
-querySelectorAll("details.periodic-karnameh"),copies=copy.querySelectorAll("details.periodic-karnameh");sections.forEach((section,index)=>{const prepared=periodicKarnamehViews.
-get(section);if(!prepared)return;if(!prepared.validate())throw Error("محدودهٔ کارنامه تغییر کرده است؛ گزارش را دوباره تهیه کنید.");
-copies[index].querySelector(".periodic-karnameh-sheet").innerHTML=prepared.view.renderAll()})}copy.querySelectorAll(".student-attendance-ranges").forEach(pager=>pager.
-remove());if(karnameh)prepareKarnamehPrint(copy);prepareKarnamehUnitPrintTables(copy);copy.querySelectorAll("details.report-class-group, details.report-class-at\
-tendance, details.report-session-disclosure, details.report-session-compact, details.teaching-report-lesson-group, details.teaching-report-day, details.teaching\
--report-pending, details.periodic-karnameh, details.student-report-disclosure").forEach(section=>{section.open=true;section.querySelector(".report-class-body, .\
-report-class-attendance-body, .report-session-body, .report-session-content, .teaching-report-lesson-body, .teaching-report-day-body, .teaching-report-pending-b\
-ody, .periodic-karnameh-body, .student-report-body")?.style.setProperty("display","block","important");const expanded=document.createElement("section");for(const attr of[
-...section.attributes])expanded.setAttribute(attr.name,attr.value);expanded.dataset.printExpanded="true";expanded.append(...section.childNodes);const summary=expanded.
-querySelector(":scope > summary");if(summary){const heading=document.createElement("header");for(const attr of[...summary.attributes])heading.setAttribute(attr.
-name,attr.value);heading.append(...summary.childNodes);summary.replaceWith(heading)}section.replaceWith(expanded)});copy.querySelectorAll("button,.no-print,form\
-,script,select").forEach(x=>x.remove());copy.querySelectorAll("input,textarea").forEach(input=>{const span=document.createElement("span");span.textContent=input.
-type==="checkbox"?input.checked?"بله":"خیر":input.value;input.replaceWith(span)});copy.querySelectorAll("*").forEach(el=>{for(const attr of[...el.attributes])
-if(attr.name.startsWith("on")||attr.name==="id")el.removeAttribute(attr.name);el.style.removeProperty("overflow");el.style.removeProperty("overflow-x");el.style.
-removeProperty("overflow-y");el.style.removeProperty("max-height");el.style.removeProperty("height")});const root=document.createElement("div");root.id="printRo\
-ot";if(karnameh)root.className="karnameh-print-root";root.innerHTML=periodic||karnameh?"":"<header><h1>گزارش مدرسه</h1><p>"+esc(workspace.year+" / "+workspace.
-term)+" · "+esc(new Date().toLocaleString("fa-IR"))+"</p></header>";root.append(copy);document.body.append(root);const columns=Math.max(0,...[...copy.querySelectorAll(
-"tr")].map(tr=>[...tr.children].reduce((sum,cell)=>sum+(Number(cell.colSpan)||1),0)));document.getElementById("printPageStyle")?.remove();const style=document.createElement(
-"style");style.id="printPageStyle";style.textContent="@page { size: A4 "+(columns>8?"landscape":"portrait")+"; margin: 12mm; }";document.head.append(style);return root}
-async function printReport(button,{context,validate}={}){try{const expected=context||captureWorkspaceContext();const scope=!context&&typeof reportCopyScope==="f\
-unction"?reportCopyScope():null;const sourceConnection=typeof connection==="undefined"?null:connection;await document.fonts?.ready;await flushDrafts({strict:true});
-await writer.catch(()=>{});if(!fileMode)await assertReportSnapshot(expected);if(button?.isConnected===false||sourceConnection&&connection!==sourceConnection||scope!==
-null&&reportCopyScope()!==scope)throw Error("صفحه یا محدودهٔ گزارش تغییر کرد؛ گزارش را دوباره برای چاپ انتخاب کنید.");
-if(validate&&!validate())throw Error("محدوده یا متن گزارش تغییر کرده است؛ گزارش را دوباره تهیه کنید.");preparePrint(
-button);printAuthorization=expected;if(!globalThis.__EDU_PRINT_TEST__)window.print();return true}catch(error){if(context)throw error;handleError(error);return false}}
-function reportCopyScope(){return JSON.stringify({navigation:state,student:karnamehFilter,session:currentSessionId})}async function copyReportV24(buildText,button,formatHTML){
-const origin=workspace?.id,sourceConnection=connection,scope=reportCopyScope();const ensureCurrent=()=>{if(!fileMode)assertWorkspaceReadable();else if(!ready||blocked||
-periodLoading||resetBusy||connectionRetired||db.settings.password&&!isAuthenticated)throw Error("اطلاعات برای تهیهٔ گزارش آماده نیست.");
-if(workspace?.id!==origin||connection!==sourceConnection||reportCopyScope()!==scope||button?.isConnected===false)throw Error("صفحه یا محدودهٔ گزارش تغییر کرد؛ گ\
-زارش را دوباره تهیه کنید.")};try{ensureCurrent();const snapshot=fileMode?null:await prepareReportSnapshot();ensureCurrent();const text=buildText(
-snapshot?.data||db);if(typeof text!=="string"||!text.length)return false;const html=formatHTML?formatHTML(text):void 0;if(snapshot)await assertReportSnapshot(snapshot.
-context);ensureCurrent();copyToClipboard(text,button,html);return true}catch(error){handleError(error);return false}}const STUDENT_CSV_MAX_ROWS=500;function studentCSVLimitError(){
-return Error("هر فایل ورود هنرجویان می‌تواند حداکثر ۵۰۰ ردیف داشته باشد؛ فایل را به بخش‌های کوچک‌تر تقسیم و هر بخش را در کلاس مربوط وارد کنید.")}
-function assertStudentCSVRows(rows){if(!Array.isArray(rows)||rows.length>STUDENT_CSV_MAX_ROWS)throw studentCSVLimitError()}function csvPlan(text,c){let rows;try{
-rows=parseCSV(text,{maxRows:STUDENT_CSV_MAX_ROWS+1})}catch(error){if(error.code==="CSV_ROW_LIMIT")throw studentCSVLimitError();throw error}if(rows.length<2)throw Error(
-"فایل باید سرستون و دست‌کم یک ردیف داشته باشد.");const headers=rows[0].map(normalizedName),nameColumns=headers.flatMap((x,index)=>x.
-includes("نام")?[index]:[]),codeColumns=headers.flatMap((x,index)=>x==="کد"||x.includes("کد")&&(x.includes("دانش")||x.includes("هنرجو"))?[index]:
-[]);if(!nameColumns.length)throw Error("ستون نام یافت نشد.");if(nameColumns.length>1||codeColumns.length>1)throw Error("ستون نام یا کد مبهم است؛ ب\
-رای هرکدام فقط یک ستون در فایل نگه دارید.");const nameIndex=nameColumns[0],codeIndex=codeColumns[0]??-1,known=knownStudents(c),existingCodes=new Map,
-existingNames=new Set(known.map(st=>normalizedName(st.name))),activeIds=new Set(c.students.map(st=>st.id));for(const student of known)if(student.code&&!existingCodes.
-has(student.code))existingCodes.set(student.code,student);const codes=new Set,names=new Set,plan=[];for(let i=1;i<rows.length;i++){const row=rows[i];if(row.length!==
-headers.length)throw Error("تعداد ستون ردیف "+(i+1)+" معتبر نیست.");const name=normalizedName(row[nameIndex]),code=codeIndex<0?"":asciiDigits(
-row[codeIndex]);if(row.every(cell=>!String(cell).trim()))continue;if(name.startsWith("مثال:"))continue;try{studentIdentity(name,code)}catch(error){throw Error(
-"ردیف "+(i+1)+": "+error.message,{cause:error})}if(code&&codes.has(code))throw Error("کد "+code+" در فایل تکراری است.");if(code)codes.add(code);
-const exact=code?existingCodes.get(code):null,sameName=existingNames.has(name)||names.has(name);plan.push({row:i+1,name,code,existingId:exact?.id||null,archived:exact?
-!activeIds.has(exact.id):false,duplicate:!exact&&sameName,choice:exact?"skip":sameName?"skip":"add"});names.add(name)}return plan}function csvPreviewHtml(plan,c,filename){
-assertStudentCSVRows(plan);const fresh=plan.filter(row=>row.choice==="add").length;return'<form id="studentCSVEditor" class="record-editor csv-preview-editor" d\
-ata-review-mode="none" data-workspace-submit="commit-csv" data-mutating="1"><div class="csv-preview-context"><strong><bdi>'+esc(c.name)+"</bdi></strong><span><b\
-di>"+esc(filename||"فایل CSV")+'</bdi></span></div><div class="csv-preview-summary"><span><strong>'+plan.length.toLocaleString("fa-IR")+"</strong> ردیف</spa\
-n><span><strong>"+fresh.toLocaleString("fa-IR")+"</strong> آمادهٔ افزودن</span><span><strong>"+(plan.length-fresh).toLocaleString("fa-IR")+'</strong\
-> نیازمند بررسی</span></div><p class="csv-preview-help">کدهای موجود و افراد هم‌نام خودکار اضافه یا ادغام نمی‌شوند؛ تصمیم هر ردیف را بررسی کنید.</p><ol class="cs\
-v-preview-list">'+plan.map((row,index)=>'<li class="csv-preview-row"><div class="csv-row-identity"><span class="csv-row-number">'+row.row.toLocaleString("fa-IR")+
-"</span><div><strong><bdi>"+esc(row.name)+"</bdi></strong><small>کد: <bdi>"+esc(row.code||"ثبت نشده")+'</bdi></small></div></div><span class="csv-row-s\
-tatus '+(row.choice==="add"?"is-new":"needs-review")+'">'+(row.existingId?row.archived?"کد موجود در بایگانی":"کد موجود در کلاس":row.
-duplicate?"هم‌نام؛ بررسی شود":"هنرجوی جدید")+'</span><label class="csv-row-decision" for="csvDecision'+index+'"><span>تصمیم برای این ر\
-دیف</span><select id="csvDecision'+index+'" data-csv-row="'+index+'"><option value="skip" '+(row.choice==="skip"?"selected":"")+">ثبت نشود</option>"+(!row.
-existingId?'<option value="add" '+(row.choice==="add"?"selected":"")+">"+(row.duplicate?"افزودن به‌عنوان فرد مستقل":"افزودن هنرجو")+
-"</option>":!row.archived?'<option value="update">اصلاح نام صاحب این کد</option>':"")+"</select></label></li>").join("")+'</ol><p id="operation\
-Error" role="alert"></p><div class="record-editor-actions"><button type="submit">ثبت موارد انتخاب‌شده</button><button type="button" class="ghost" data-workspace\
--action="close">انصراف</button></div></form>'}let csvReading=false;async function csvImportV24(e){if(csvReading)return;const file=e.target.files[0];if(!file)
-return;csvReading=true;const panel=document.querySelector(".student-import");const button=panel?.querySelector('[data-legacy-click="ui-school-class:18"]');const status2=panel?.
-querySelector(".csv-import-status");const errorBox=panel?.querySelector(".csv-import-error");if(button)setControlLock(button,"csv-reading",true);if(panel)panel.
-setAttribute("aria-busy","true");if(status2)status2.textContent="در حال بررسی فایل…";if(errorBox)errorBox.textContent="";const origin={workspace:workspace?.
-id,connection,schoolId:state.schoolId,classId:state.classId,revision:workspace?.revision};try{assertEntityWritable();await flushDrafts({strict:true});await writer.
-catch(()=>{});assertEntityWritable();if(origin.workspace!==workspace.id||origin.connection!==connection||origin.schoolId!==state.schoolId||origin.classId!==state.
-classId)throw Error("کلاس یا سال تحصیلی تغییر کرده است؛ فایل را دوباره انتخاب کنید.");origin.revision=workspace.
-revision;if(file.size>5*1024*1024)throw Error("حداکثر حجم CSV پنج مگابایت است.");const c=getClassObj(state.schoolId,state.classId);if(!c)throw Error(
-"کلاس انتخاب نشده است.");const text=await file.text();await writer.catch(()=>{});assertEntityWritable();if(origin.workspace!==workspace.id||origin.
-connection!==connection||origin.schoolId!==state.schoolId||origin.classId!==state.classId||origin.revision!==workspace.revision)throw Error("کلاس، سال تحصیلی یا\
- اطلاعات تغییر کرده است؛ فایل را دوباره انتخاب کنید.");const plan=csvPlan(text,getClassObj(origin.schoolId,origin.classId));
-if(!plan.length)throw Error("فایل ردیف قابل ثبت ندارد.");const opened=showModal("پیش‌نمایش ورود دانش‌آموزان",csvPreviewHtml(
-plan,c,file.name));if(opened!==false){pendingCSV={...origin,plan};rememberRecordEditor()}}catch(error){if(errorBox?.isConnected&&origin.workspace===workspace?.id&&
-origin.classId===state.classId){panel.open=true;errorBox.textContent=error.message||String(error)}else handleError(error)}finally{csvReading=false;if(button)setControlLock(
-button,"csv-reading",false);if(panel)panel.removeAttribute("aria-busy");if(status2)status2.textContent="";e.target.value=""}}let csvSaving=false;async function commitCSV(){
-if(csvSaving)return false;const form=document.querySelector("#modal:not(.hidden) #studentCSVEditor");if(!form)return false;csvSaving=true;const context=pendingCSV;
-const sourceConnection=connection;const choices=[...form.querySelectorAll("[data-csv-row]")].map(el=>el.value);const finish=beginRecordEditorSave(form);try{const check=()=>{
-assertEntityWritable();if(!context||pendingCSV!==context||connection!==sourceConnection||context.connection&&context.connection!==connection||context.workspace!==
-workspace.id||context.revision!==workspace.revision||context.schoolId!==state.schoolId||context.classId!==state.classId)throw Error("کلاس، سال تحصیلی یا اطلاعات\
- تغییر کرده است؛ پیش‌نمایش را دوباره بسازید.");const c2=getClassObj(context.schoolId,context.classId);if(!c2)throw Error("ک\
-لاس دیگر وجود ندارد.");return c2};check();assertStudentCSVRows(context.plan);await flushDrafts({strict:true});await writer.catch(()=>{});const c=check(),
-additions=[],updates=[];const codes=new Set(knownStudents(c).map(st=>st.code).filter(Boolean));const activeById=new Map(c.students.map(student=>[student.id,student]));
-context.plan.forEach((row,i)=>{const choice=choices[i];if(choice==="skip")return;const identity=studentIdentity(row.name,row.code);if(choice==="add"&&!row.existingId){
-if(identity.code&&codes.has(identity.code))throw Error("کد هنرجو در کلاس تکراری است: "+identity.code);if(identity.code)codes.add(identity.
-code);additions.push({id:uid(),...identity})}else if(choice==="update"&&row.existingId&&!row.archived){const student=activeById.get(row.existingId);if(!student||
-student.code!==identity.code)throw Error("هویت هنرجوی مقصد تغییر کرده است؛ فایل را دوباره بررسی کنید.");if(student.
-name!==identity.name||student.recovered)updates.push({student,identity})}else throw Error("تصمیم ردیف "+row.row+" معتبر نیست.")});if(!additions.
-length&&!updates.length)throw Error("تغییری برای ثبت انتخاب نشده است.");freezeClassRosters(c);for(const{student,identity}of updates)applyStudentIdentity(
-c,student,identity);for(const student of additions)c.students.push(student);await saveDBV24({action:"ورود CSV: "+additions.length+" افزوده، "+updates.
-length+" اصلاح"});if(pendingCSV!==context||connection!==sourceConnection||workspace.id!==context.workspace||state.schoolId!==context.schoolId||state.classId!==
-context.classId||periodLoading||resetBusy||connectionRetired)return true;finish();rememberRecordEditor();pendingCSV=null;closeModal();render();setStatus("CSV اع\
-مال شد: "+additions.length+" افزوده و "+updates.length+" اصلاح.","saved");return true}catch(error){if(!showRecordEditorError(error,"operationEr\
-ror"))handleError(error);return false}finally{csvSaving=false;finish()}}function downloadCSVTemplate(){const text="\uFEFFکد دانش‌آموز,نام و نام خانوادگی\n1001,مثال: ع\
-لی رضایی\n1002,مثال: علی رضایی\n";downloadLocalFile(new Blob([text],{type:"text/csv;charset=utf-8"}),"قالب-دانش‌آموزان.csv")}
-let studentCreationBusy=false,studentEditing=null,studentSaving=false;function studentIdentity(nameValue,codeValue,previous=null,nameId="editStudentName",codeId="\
-editStudentCode"){const name=String(nameValue||"").trim(),code=asciiDigits(codeValue);if(!normalizedName(name)||name.length>200&&name!==previous?.name)throw recordFieldError(
-"نام معتبر با حداکثر ۲۰۰ نویسه وارد کنید.",nameId);if(code.length>120&&code!==previous?.code)throw recordFieldError("کد هنرجو با\
-ید حداکثر ۱۲۰ نویسه باشد.",codeId);return{name,code}}function applyStudentIdentity(c,student,{name,code}){student.name=name;student.code=code;
-if(student.recovered&&!name.startsWith("دانش‌آموز بازیابی‌شده")){student.recovered=false;for(const session of db.sessions.filter(x=>x.classId===
-c.id))for(const member of session.roster||[])if(member.id===student.id&&member.recovered){member.name=name;member.recovered=false}const unresolved=db.schools.some(
-s=>s.classes.some(cl=>knownStudents(cl).some(x=>x.id===student.id&&x.recovered)));if(!unresolved)db.migrationWarnings=(db.migrationWarnings||[]).filter(message=>!message.
-startsWith("نام دانش‌آموز "+student.id+" در "))}}async function addStudentV24(event){event.preventDefault();if(studentCreationBusy)return false;const form=event.
-target;const values={name:form.elements.namedItem("name").value,code:form.elements.namedItem("code")?.value||""};const target={workspace:workspace?.id,connection,
-schoolId:state.schoolId,classId:state.classId};const sameTarget=()=>target.workspace===workspace?.id&&target.connection===connection&&target.schoolId===state.schoolId&&
-target.classId===state.classId;studentCreationBusy=true;const finish=beginRecordEditorSave(form);try{assertEntityWritable();const{name,code}=studentIdentity(values.
-name,values.code,null,"studentCreateName","studentCreateCode");await flushDrafts({strict:true});await writer.catch(()=>{});assertEntityWritable();if(!sameTarget())
+const layoutProperties=["display","box-sizing","direction","font-family","font-size","font-weight","font-style","line-height","letter-spacing","text-align","whi\
+te-space","overflow-wrap","word-break","border-radius","padding","margin","gap","row-gap","column-gap","flex-direction","flex-wrap","flex-grow","flex-shrink","f\
+lex-basis","align-items","align-content","align-self","justify-content","grid-column","grid-row","list-style","font-variant-numeric"];const paletteProperties=["\
+color","background-color","background-image","border-top","border-right","border-bottom","border-left","text-decoration"];const originals=[source,...source.querySelectorAll(
+"*")];const clones=[copy,...copy.querySelectorAll("*")];const palette=document.documentElement.dataset.theme==="dark"?source.cloneNode(true):null;try{let paletteNodes=originals;
+if(palette){palette.dataset.printPalette="light";palette.inert=true;palette.setAttribute("aria-hidden","true");palette.style.setProperty("position","fixed","imp\
+ortant");palette.style.setProperty("inset","0 auto auto 0","important");palette.style.setProperty("visibility","hidden","important");palette.style.setProperty("\
+pointer-events","none","important");source.after(palette);paletteNodes=[palette,...palette.querySelectorAll("*")]}originals.forEach((original,index)=>{if(original.
+closest(".karnameh-student-sheet,.karnameh-class-lesson,.report-session-disclosure,.periodic-karnameh,.student-report-disclosure,.report-class-report,.report-cl\
+ass-attendance"))return;if(original.matches(".report-performance-label-full,.report-performance-label-short,.report-performance-metric > small"))return;if(original.
+matches(".report-parent-performance caption")){clones[index].style.setProperty("display","none","important");return}const target=clones[index],style=getComputedStyle(
+original),paletteStyle=palette?getComputedStyle(paletteNodes[index]):style;for(const property of layoutProperties)target.style.setProperty(property,style.getPropertyValue(
+property),"important");for(const property of paletteProperties)target.style.setProperty(property,paletteStyle.getPropertyValue(property),"important");if(style.display===
+"grid"){const columns=style.gridTemplateColumns;target.style.setProperty("grid-template-columns",/^\d/.test(columns)&&columns.split(" ").every(value=>/^\d+(\.\d+)?px$/.
+test(value))?columns.split(" ").map(value=>"minmax(0, "+parseFloat(value)+"fr)").join(" "):columns,"important")}target.style.setProperty("print-color-adjust","e\
+xact","important");target.style.setProperty("-webkit-print-color-adjust","exact","important")})}finally{palette?.remove()}copy.style.setProperty("break-inside",
+"auto","important");copy.style.setProperty("margin","0","important");copy.style.setProperty("padding","0","important");copy.style.setProperty("border","0","impo\
+rtant")}function prepareKarnamehPrint(copy){const originalHeader=copy.querySelector(".karnameh-report-heading");if(!originalHeader)return;const name=originalHeader.
+querySelector("h3")?.textContent||"",code=copy.dataset.karnamehCode||"—",archived=!!copy.querySelector(".karnameh-archived-tag"),context=[["مدرسه",copy.dataset.
+karnamehSchool],["کلاس",copy.dataset.karnamehClass],["سال تحصیلی",copy.dataset.karnamehYear]],header=document.createElement("header");header.className=
+"karnameh-print-header";header.innerHTML='<div class="karnameh-print-identity"><span class="karnameh-print-kind">کارنامهٔ تحصیلی</span><h2>'+esc(name)+
+"</h2><p>کد هنرجو: <bdi>"+esc(code)+"</bdi>"+(archived?' <span class="karnameh-print-archive">بایگانی</span>':"")+'</p></div><dl class="karnameh-p\
+rint-context">'+context.filter(([,value])=>value).map(([label,value])=>"<div><dt>"+esc(label)+"</dt><dd>"+esc(value)+"</dd></div>").join("")+"</dl>";originalHeader.
+replaceWith(header);copy.querySelector(".karnameh-student-meta")?.remove()}function prepareKarnamehUnitPrintTables(copy){const trimColumns=(row,start,end,fixed)=>{
+let position=0;for(const cell of[...row.cells].slice(fixed)){const next=position+cell.colSpan;if(next<=start||position>=end)cell.remove();position=next}};for(const table of copy.
+querySelectorAll("table.karnameh-unit-competency-table")){const headers=[...table.tHead?.rows[0]?.cells||[]].slice(1),count=headers.length;if(count<=5)continue;
+const section=table.closest(".karnameh-subject-section");if(!section)continue;const hierarchy=headers.map(cell=>({module:Number(cell.dataset.karnamehModulePosition),
+unit:Number(cell.dataset.karnamehUnitIndex)}));const hasHierarchy=hierarchy.every((group,index)=>Number.isInteger(group.module)&&group.module>=0&&Number.isInteger(
+group.unit)&&group.unit>=0&&(!index||group.module>=hierarchy[index-1].module));const sections=[];for(let start=0;start<count;){let end=Math.min(start+5,count);if(hasHierarchy&&
+end<count&&hierarchy[end-1].module===hierarchy[end].module){let boundary=end;while(boundary>start&&hierarchy[boundary-1].module===hierarchy[end].module)boundary--;
+if(boundary>start)end=boundary}const part=section.cloneNode(true),sheet=part.querySelector("table.karnameh-unit-competency-table");for(const[index,row]of[...sheet.
+tHead.rows].entries())trimColumns(row,start*3,end*3,index===0?1:0);for(const body of sheet.tBodies)for(const row of body.rows)trimColumns(row,start*3,end*3,1);for(const element of[
+part,sheet]){element.dataset.karnamehUnitStart=String(start+1);element.dataset.karnamehUnitEnd=String(end);element.dataset.karnamehUnitCount=String(end-start);if(hasHierarchy){
+element.dataset.karnamehModuleStart=String(hierarchy[start].module+1);element.dataset.karnamehModuleEnd=String(hierarchy[end-1].module+1)}}const heading=part.querySelector(
+".karnameh-subject-header h4");if(heading){let range="واحدهای "+karnamehSheetNumber(start+1)+" تا "+karnamehSheetNumber(end);if(hasHierarchy){const first=hierarchy[start],
+last=hierarchy[end-1];range=first.module===last.module?"پودمان "+karnamehSheetNumber(first.module+1):"پودمان‌های "+karnamehSheetNumber(first.module+
+1)+" تا "+karnamehSheetNumber(last.module+1);if(first.module===last.module&&(start>0&&hierarchy[start-1].module===first.module||end<count&&hierarchy[end].module===
+first.module))range+=end-start===1?" · واحد کار "+karnamehSheetNumber(first.unit+1):" · واحدهای "+karnamehSheetNumber(first.unit+1)+" تا "+karnamehSheetNumber(
+last.unit+1)}heading.textContent+=" · "+range}sections.push(part);start=end}section.replaceWith(...sections)}}function preparePrint(button){printAuthorization=
+null;document.getElementById("printRoot")?.remove();const modal=document.getElementById("modal"),isModal=button?button.closest("#modal"):!modal.classList.contains(
+"hidden");let source=isModal?document.getElementById("modalBody"):button?.closest(".report-document,#karnamehTabOutput,#periodicReportOutput")||button?.closest(
+".card")||document.getElementById("karnamehTabOutput")||document.getElementById("periodicReportOutput")||document.getElementById("app");if(!source)throw Error("\
+گزارشی برای چاپ انتخاب نشده است.");const copy=source.cloneNode(true);copy.querySelectorAll("[data-attendance-range]").forEach(body=>{body.
+dataset.rangeVisible="true"});const periodic=source.matches(".periodic-document")||!!source.querySelector(".periodic-document");const karnameh=source.matches(".\
+karnameh-student-sheet");if(periodic){preservePeriodicAppearance(source,copy);const sections=source.querySelectorAll("details.periodic-karnameh"),copies=copy.querySelectorAll(
+"details.periodic-karnameh");sections.forEach((section,index)=>{const prepared=periodicKarnamehViews.get(section);if(!prepared)return;if(!prepared.validate())throw Error(
+"محدودهٔ کارنامه تغییر کرده است؛ گزارش را دوباره تهیه کنید.");copies[index].querySelector(".periodic-karnameh-sh\
+eet").innerHTML=prepared.view.renderAll()})}copy.querySelectorAll(".student-attendance-ranges").forEach(pager=>pager.remove());if(karnameh)prepareKarnamehPrint(
+copy);prepareKarnamehUnitPrintTables(copy);copy.querySelectorAll("details.report-class-group, details.report-class-attendance, details.report-session-disclosure\
+, details.report-session-compact, details.teaching-report-lesson-group, details.teaching-report-day, details.teaching-report-pending, details.periodic-karnameh,\
+ details.student-report-disclosure").forEach(section=>{section.open=true;section.querySelector(".report-class-body, .report-class-attendance-body, .report-sessi\
+on-body, .report-session-content, .teaching-report-lesson-body, .teaching-report-day-body, .teaching-report-pending-body, .periodic-karnameh-body, .student-repo\
+rt-body")?.style.setProperty("display","block","important");const expanded=document.createElement("section");for(const attr of[...section.attributes])expanded.setAttribute(
+attr.name,attr.value);expanded.dataset.printExpanded="true";expanded.append(...section.childNodes);const summary=expanded.querySelector(":scope > summary");if(summary){
+const heading=document.createElement("header");for(const attr of[...summary.attributes])heading.setAttribute(attr.name,attr.value);heading.append(...summary.childNodes);
+summary.replaceWith(heading)}section.replaceWith(expanded)});copy.querySelectorAll("button,.no-print,form,script,select").forEach(x=>x.remove());copy.querySelectorAll(
+"input,textarea").forEach(input=>{const span=document.createElement("span");span.textContent=input.type==="checkbox"?input.checked?"بله":"خیر":input.value;
+input.replaceWith(span)});copy.querySelectorAll("*").forEach(el=>{for(const attr of[...el.attributes])if(attr.name.startsWith("on")||attr.name==="id")el.removeAttribute(
+attr.name);el.style.removeProperty("overflow");el.style.removeProperty("overflow-x");el.style.removeProperty("overflow-y");el.style.removeProperty("max-height");
+el.style.removeProperty("height")});const root=document.createElement("div");root.id="printRoot";if(karnameh)root.className="karnameh-print-root";root.innerHTML=
+periodic||karnameh?"":"<header><h1>گزارش مدرسه</h1><p>"+esc(workspace.year+" / "+workspace.term)+" · "+esc(new Date().toLocaleString("fa-IR"))+"</p><\
+/header>";root.append(copy);document.body.append(root);const columns=Math.max(0,...[...copy.querySelectorAll("tr")].map(tr=>[...tr.children].reduce((sum,cell)=>sum+
+(Number(cell.colSpan)||1),0)));document.getElementById("printPageStyle")?.remove();const style=document.createElement("style");style.id="printPageStyle";style.textContent=
+"@page { size: A4 "+(columns>8?"landscape":"portrait")+"; margin: 12mm; }";document.head.append(style);return root}async function printReport(button,{context,validate}={}){
+try{const expected=context||captureWorkspaceContext();const scope=!context&&typeof reportCopyScope==="function"?reportCopyScope():null;const sourceConnection=typeof connection===
+"undefined"?null:connection;await document.fonts?.ready;await flushDrafts({strict:true});await writer.catch(()=>{});if(!fileMode)await assertReportSnapshot(expected);
+if(button?.isConnected===false||sourceConnection&&connection!==sourceConnection||scope!==null&&reportCopyScope()!==scope)throw Error("صفحه یا محدودهٔ گزارش تغیی\
+ر کرد؛ گزارش را دوباره برای چاپ انتخاب کنید.");if(validate&&!validate())throw Error("محدوده یا متن گزارش تغییر کرده است؛ گزار\
+ش را دوباره تهیه کنید.");preparePrint(button);printAuthorization=expected;if(!globalThis.__EDU_PRINT_TEST__)window.print();return true}catch(error){
+if(context)throw error;handleError(error);return false}}function reportCopyScope(){return JSON.stringify({navigation:state,student:karnamehFilter,session:currentSessionId})}
+async function copyReportV24(buildText,button,formatHTML){const origin=workspace?.id,sourceConnection=connection,scope=reportCopyScope();const ensureCurrent=()=>{
+if(!fileMode)assertWorkspaceReadable();else if(!ready||blocked||periodLoading||resetBusy||connectionRetired||db.settings.password&&!isAuthenticated)throw Error(
+"اطلاعات برای تهیهٔ گزارش آماده نیست.");if(workspace?.id!==origin||connection!==sourceConnection||reportCopyScope()!==scope||button?.
+isConnected===false)throw Error("صفحه یا محدودهٔ گزارش تغییر کرد؛ گزارش را دوباره تهیه کنید.")};try{ensureCurrent();
+const snapshot=fileMode?null:await prepareReportSnapshot();ensureCurrent();const text=buildText(snapshot?.data||db);if(typeof text!=="string"||!text.length)return false;
+const html=formatHTML?formatHTML(text):void 0;if(snapshot)await assertReportSnapshot(snapshot.context);ensureCurrent();copyToClipboard(text,button,html);return true}catch(error){
+handleError(error);return false}}const STUDENT_CSV_MAX_ROWS=500;function studentCSVLimitError(){return Error("هر فایل ورود هنرجویان می‌تواند حداکثر ۵۰۰ ردیف داش\
+ته باشد؛ فایل را به بخش‌های کوچک‌تر تقسیم و هر بخش را در کلاس مربوط وارد کنید.")}function assertStudentCSVRows(rows){
+if(!Array.isArray(rows)||rows.length>STUDENT_CSV_MAX_ROWS)throw studentCSVLimitError()}function csvPlan(text,c){let rows;try{rows=parseCSV(text,{maxRows:STUDENT_CSV_MAX_ROWS+
+1})}catch(error){if(error.code==="CSV_ROW_LIMIT")throw studentCSVLimitError();throw error}if(rows.length<2)throw Error("فایل باید سرستون و دست‌کم یک ردیف داشته \
+باشد.");const headers=rows[0].map(normalizedName),nameColumns=headers.flatMap((x,index)=>x.includes("نام")?[index]:[]),codeColumns=headers.flatMap((x,index)=>x===
+"کد"||x.includes("کد")&&(x.includes("دانش")||x.includes("هنرجو"))?[index]:[]);if(!nameColumns.length)throw Error("ستون نام یافت نشد.");
+if(nameColumns.length>1||codeColumns.length>1)throw Error("ستون نام یا کد مبهم است؛ برای هرکدام فقط یک ستون در فایل نگه دارید.");
+const nameIndex=nameColumns[0],codeIndex=codeColumns[0]??-1,known=knownStudents(c),existingCodes=new Map,existingNames=new Set(known.map(st=>normalizedName(st.name))),
+activeIds=new Set(c.students.map(st=>st.id));for(const student of known)if(student.code&&!existingCodes.has(student.code))existingCodes.set(student.code,student);
+const codes=new Set,names=new Set,plan=[];for(let i=1;i<rows.length;i++){const row=rows[i];if(row.length!==headers.length)throw Error("تعداد ستون ردیف "+
+(i+1)+" معتبر نیست.");const name=normalizedName(row[nameIndex]),code=codeIndex<0?"":asciiDigits(row[codeIndex]);if(row.every(cell=>!String(cell).trim()))
+continue;if(name.startsWith("مثال:"))continue;try{studentIdentity(name,code)}catch(error){throw Error("ردیف "+(i+1)+": "+error.message,{cause:error})}if(code&&
+codes.has(code))throw Error("کد "+code+" در فایل تکراری است.");if(code)codes.add(code);const exact=code?existingCodes.get(code):null,sameName=existingNames.
+has(name)||names.has(name);plan.push({row:i+1,name,code,existingId:exact?.id||null,archived:exact?!activeIds.has(exact.id):false,duplicate:!exact&&sameName,choice:exact?
+"skip":sameName?"skip":"add"});names.add(name)}return plan}function csvPreviewHtml(plan,c,filename){assertStudentCSVRows(plan);const fresh=plan.filter(row=>row.
+choice==="add").length;return'<form id="studentCSVEditor" class="record-editor csv-preview-editor" data-review-mode="none" data-workspace-submit="commit-csv" da\
+ta-mutating="1"><div class="csv-preview-context"><strong><bdi>'+esc(c.name)+"</bdi></strong><span><bdi>"+esc(filename||"فایل CSV")+'</bdi></span></div><div \
+class="csv-preview-summary"><span><strong>'+plan.length.toLocaleString("fa-IR")+"</strong> ردیف</span><span><strong>"+fresh.toLocaleString("fa-IR")+"</stron\
+g> آمادهٔ افزودن</span><span><strong>"+(plan.length-fresh).toLocaleString("fa-IR")+'</strong> نیازمند بررسی</span></div><p class="csv-preview-help">\
+کدهای موجود و افراد هم‌نام خودکار اضافه یا ادغام نمی‌شوند؛ تصمیم هر ردیف را بررسی کنید.</p><ol class="csv-preview-list">'+
+plan.map((row,index)=>'<li class="csv-preview-row"><div class="csv-row-identity"><span class="csv-row-number">'+row.row.toLocaleString("fa-IR")+"</span><div><st\
+rong><bdi>"+esc(row.name)+"</bdi></strong><small>کد: <bdi>"+esc(row.code||"ثبت نشده")+'</bdi></small></div></div><span class="csv-row-status '+(row.choice===
+"add"?"is-new":"needs-review")+'">'+(row.existingId?row.archived?"کد موجود در بایگانی":"کد موجود در کلاس":row.duplicate?"هم‌نام؛ بر\
+رسی شود":"هنرجوی جدید")+'</span><label class="csv-row-decision" for="csvDecision'+index+'"><span>تصمیم برای این ردیف</span><select id="csvDecisi\
+on'+index+'" data-csv-row="'+index+'"><option value="skip" '+(row.choice==="skip"?"selected":"")+">ثبت نشود</option>"+(!row.existingId?'<option value="ad\
+d" '+(row.choice==="add"?"selected":"")+">"+(row.duplicate?"افزودن به‌عنوان فرد مستقل":"افزودن هنرجو")+"</option>":!row.archived?
+'<option value="update">اصلاح نام صاحب این کد</option>':"")+"</select></label></li>").join("")+'</ol><p id="operationError" role="alert"></p><d\
+iv class="record-editor-actions"><button type="submit">ثبت موارد انتخاب‌شده</button><button type="button" class="ghost" data-workspace-action="close">انصراف</bu\
+tton></div></form>'}let csvReading=false;async function csvImportV24(e){if(csvReading)return;const file=e.target.files[0];if(!file)return;csvReading=true;const panel=document.
+querySelector(".student-import");const button=panel?.querySelector('[data-legacy-click="ui-school-class:18"]');const status2=panel?.querySelector(".csv-import-s\
+tatus");const errorBox=panel?.querySelector(".csv-import-error");if(button)setControlLock(button,"csv-reading",true);if(panel)panel.setAttribute("aria-busy","tr\
+ue");if(status2)status2.textContent="در حال بررسی فایل…";if(errorBox)errorBox.textContent="";const origin={workspace:workspace?.id,connection,schoolId:state.
+schoolId,classId:state.classId,revision:workspace?.revision};try{assertEntityWritable();await flushDrafts({strict:true});await writer.catch(()=>{});assertEntityWritable();
+if(origin.workspace!==workspace.id||origin.connection!==connection||origin.schoolId!==state.schoolId||origin.classId!==state.classId)throw Error("کلاس یا سال تح\
+صیلی تغییر کرده است؛ فایل را دوباره انتخاب کنید.");origin.revision=workspace.revision;if(file.size>5*1024*1024)throw Error(
+"حداکثر حجم CSV پنج مگابایت است.");const c=getClassObj(state.schoolId,state.classId);if(!c)throw Error("کلاس انتخاب نشده است.");
+const text=await file.text();await writer.catch(()=>{});assertEntityWritable();if(origin.workspace!==workspace.id||origin.connection!==connection||origin.schoolId!==
+state.schoolId||origin.classId!==state.classId||origin.revision!==workspace.revision)throw Error("کلاس، سال تحصیلی یا اطلاعات تغییر کرده است؛ فایل را دوباره انت\
+خاب کنید.");const plan=csvPlan(text,getClassObj(origin.schoolId,origin.classId));if(!plan.length)throw Error("فایل ردیف قابل ثبت ندارد.");
+const opened=showModal("پیش‌نمایش ورود دانش‌آموزان",csvPreviewHtml(plan,c,file.name));if(opened!==false){pendingCSV={...origin,plan};rememberRecordEditor()}}catch(error){
+if(errorBox?.isConnected&&origin.workspace===workspace?.id&&origin.classId===state.classId){panel.open=true;errorBox.textContent=error.message||String(error)}else
+handleError(error)}finally{csvReading=false;if(button)setControlLock(button,"csv-reading",false);if(panel)panel.removeAttribute("aria-busy");if(status2)status2.
+textContent="";e.target.value=""}}let csvSaving=false;async function commitCSV(){if(csvSaving)return false;const form=document.querySelector("#modal:not(.hidden\
+) #studentCSVEditor");if(!form)return false;csvSaving=true;const context=pendingCSV;const sourceConnection=connection;const choices=[...form.querySelectorAll("[\
+data-csv-row]")].map(el=>el.value);const finish=beginRecordEditorSave(form);try{const check=()=>{assertEntityWritable();if(!context||pendingCSV!==context||connection!==
+sourceConnection||context.connection&&context.connection!==connection||context.workspace!==workspace.id||context.revision!==workspace.revision||context.schoolId!==
+state.schoolId||context.classId!==state.classId)throw Error("کلاس، سال تحصیلی یا اطلاعات تغییر کرده است؛ پیش‌نمایش را دوباره بسازید.");
+const c2=getClassObj(context.schoolId,context.classId);if(!c2)throw Error("کلاس دیگر وجود ندارد.");return c2};check();assertStudentCSVRows(context.
+plan);await flushDrafts({strict:true});await writer.catch(()=>{});const c=check(),additions=[],updates=[];const codes=new Set(knownStudents(c).map(st=>st.code).
+filter(Boolean));const activeById=new Map(c.students.map(student=>[student.id,student]));context.plan.forEach((row,i)=>{const choice=choices[i];if(choice==="ski\
+p")return;const identity=studentIdentity(row.name,row.code);if(choice==="add"&&!row.existingId){if(identity.code&&codes.has(identity.code))throw Error("کد هنرجو\
+ در کلاس تکراری است: "+identity.code);if(identity.code)codes.add(identity.code);additions.push({id:uid(),...identity})}else if(choice==="update"&&
+row.existingId&&!row.archived){const student=activeById.get(row.existingId);if(!student||student.code!==identity.code)throw Error("هویت هنرجوی مقصد تغییر کرده ا\
+ست؛ فایل را دوباره بررسی کنید.");if(student.name!==identity.name||student.recovered)updates.push({student,identity})}else throw Error("ت\
+صمیم ردیف "+row.row+" معتبر نیست.")});if(!additions.length&&!updates.length)throw Error("تغییری برای ثبت انتخاب نشده است.");
+freezeClassRosters(c);for(const{student,identity}of updates)applyStudentIdentity(c,student,identity);for(const student of additions)c.students.push(student);await saveDBV24(
+{action:"ورود CSV: "+additions.length+" افزوده، "+updates.length+" اصلاح"});if(pendingCSV!==context||connection!==sourceConnection||workspace.id!==
+context.workspace||state.schoolId!==context.schoolId||state.classId!==context.classId||periodLoading||resetBusy||connectionRetired)return true;finish();rememberRecordEditor();
+pendingCSV=null;closeModal();render();setStatus("CSV اعمال شد: "+additions.length+" افزوده و "+updates.length+" اصلاح.","saved");return true}catch(error){
+if(!showRecordEditorError(error,"operationError"))handleError(error);return false}finally{csvSaving=false;finish()}}function downloadCSVTemplate(){const text="\uFEFF\
+کد دانش‌آموز,نام و نام خانوادگی\n1001,مثال: علی رضایی\n1002,مثال: علی رضایی\n";downloadLocalFile(new Blob([text],
+{type:"text/csv;charset=utf-8"}),"قالب-دانش‌آموزان.csv")}let studentCreationBusy=false,studentEditing=null,studentSaving=false;function studentIdentity(nameValue,codeValue,previous=null,nameId="\
+editStudentName",codeId="editStudentCode"){const name=String(nameValue||"").trim(),code=asciiDigits(codeValue);if(!normalizedName(name)||name.length>200&&name!==
+previous?.name)throw recordFieldError("نام معتبر با حداکثر ۲۰۰ نویسه وارد کنید.",nameId);if(code.length>120&&code!==previous?.code)
+throw recordFieldError("کد هنرجو باید حداکثر ۱۲۰ نویسه باشد.",codeId);return{name,code}}function applyStudentIdentity(c,student,{name,
+code}){student.name=name;student.code=code;if(student.recovered&&!name.startsWith("دانش‌آموز بازیابی‌شده")){student.recovered=false;for(const session of db.
+sessions.filter(x=>x.classId===c.id))for(const member of session.roster||[])if(member.id===student.id&&member.recovered){member.name=name;member.recovered=false}
+const unresolved=db.schools.some(s=>s.classes.some(cl=>knownStudents(cl).some(x=>x.id===student.id&&x.recovered)));if(!unresolved)db.migrationWarnings=(db.migrationWarnings||
+[]).filter(message=>!message.startsWith("نام دانش‌آموز "+student.id+" در "))}}async function addStudentV24(event){event.preventDefault();if(studentCreationBusy)
+return false;const form=event.target;const values={name:form.elements.namedItem("name").value,code:form.elements.namedItem("code")?.value||""};const target={workspace:workspace?.
+id,connection,schoolId:state.schoolId,classId:state.classId};const sameTarget=()=>target.workspace===workspace?.id&&target.connection===connection&&target.schoolId===
+state.schoolId&&target.classId===state.classId;studentCreationBusy=true;const finish=beginRecordEditorSave(form);try{assertEntityWritable();const{name,code}=studentIdentity(
+values.name,values.code,null,"studentCreateName","studentCreateCode");await flushDrafts({strict:true});await writer.catch(()=>{});assertEntityWritable();if(!sameTarget())
 throw Error("کلاس یا سال تحصیلی تغییر کرده است؛ ثبت انجام نشد.");const c=getClassObj(target.schoolId,target.classId);if(!c)
 throw Error("کلاس مقصد دیگر وجود ندارد.");if(code&&knownStudents(c).some(st=>st.code===code))throw recordFieldError("این کد در فهرست فعال ی\
 ا بایگانی کلاس وجود دارد؛ رکورد موجود را بررسی کنید.","studentCreateCode");freezeClassRosters(c);c.students.push({id:uid(),
@@ -3175,35 +3179,39 @@ report.exporting=true;setControlLock(button,"teaching-report-export",true);try{a
 throw Error("گزارش تغییر کرده است؛ فایل را دوباره آماده کنید.");const blob=EduPeriodicReports.createWorkbook(teachingReportSheets(
 report.model));currentTeachingReport(button);downloadLocalFile(blob,teachingReportFilename(report.model));return true}finally{report.exporting=false;setControlLock(
 button,"teaching-report-export",false)}}async function printTeachingReport(button){const report=currentTeachingReport(button);return printReport(button,{context:report.
-context,validate:()=>currentTeachingReport(button)===report})}let settingsEditing=null,settingsSaving=false;async function openSettingsV24(){const origin=workspace?.
-id,sourceConnection=connection;try{if(ready&&!fileMode&&!blocked&&!resetBusy&&!connectionRetired&&!workspace?.closed){await flushDrafts({strict:true});await writer.
-catch(()=>{})}if(origin!==workspace?.id||connection!==sourceConnection)throw Error("سال تحصیلی تغییر کرده است؛ تنظیمات را دوباره باز کنید.");
-const context=captureWorkspaceContext();const opened=showModal("تنظیمات ورود",'<form id="settingsEditor" class="record-editor settings-editor" novali\
-date><div class="record-editor-context settings-context"><span class="settings-eyebrow">ورود به کارتابل دبیر</span><h4>رمز ورود</h4><p>'+
-esc(workspace?.year||"")+'</p><span class="settings-password-state'+(db.settings.password?" is-enabled":"")+'">'+(db.settings.password?"رمز ورود فعال است":
-"ورود بدون رمز")+'</span></div><section class="settings-section" aria-labelledby="settingsPasswordTitle"><h5 id="settingsPasswordTitle">'+(db.settings.
-password?"تغییر رمز":"افزودن رمز")+'</h5><p>رمز ورود همین سال تحصیلی تغییر می‌کند؛ سال‌های دیگر و کارتابل معاون مستقل‌اند.</p><label class="cou\
-rse-field" for="newPass">رمز جدید<input type="password" id="newPass" autocomplete="new-password" maxlength="256" spellcheck="false" autocapitalize="none" dir="a\
-uto" aria-describedby="settingsHint settingsError" placeholder="رمز دلخواه خود را بنویسید"></label><label class="settings-show-password"><input type="checkbox" \
-data-settings-show-password aria-controls="newPass">نمایش رمز</label><p id="settingsHint" class="settings-field-hint">خالی بگذارید تا تغییری ایجاد نشود. از رمز \
-قابل‌حدس استفاده نکنید.</p></section><section class="settings-remove-section"'+(db.settings.password?"":" hidden")+' aria-label="حذف رمز"><\
-label class="settings-remove-option"><input type="checkbox" id="removePassword" aria-describedby="settingsRemoveHint"><span>ورود بدون رمز<small id="settingsRemo\
-veHint">با ذخیره، رمز فعلی حذف می‌شود؛ اطلاعات مدرسه حذف نخواهد شد.</small></span></label></section><p class="settings-privacy-note">این قفل محلی است، نه حساب ک\
-اربری. اطلاعات و فایل‌های پشتیبان رمزگذاری نمی‌شوند؛ رمز در صورت فراموشی از این فرم قابل بازیابی نیست.</p><p id="settingsError" role="alert" class="entity-creat\
-e-error"></p><div class="record-editor-actions"><button type="submit">ذخیره تنظیمات</button><button type="button" class="ghost" data-settings-cancel>انصراف</but\
-ton></div></form>');if(opened!==false){settingsEditing={...context,connection:sourceConnection,form:document.getElementById("settingsEditor")};settingsEditing.form.
-addEventListener("submit",event=>{event.preventDefault();void saveSettingsV24()});settingsEditing.form.querySelector("[data-settings-cancel]").addEventListener(
-"click",()=>closeModal());const form=settingsEditing.form;form.querySelector("[data-settings-show-password]").addEventListener("change",event=>{form.querySelector(
-"#newPass").type=event.target.checked?"text":"password"});form.querySelector("#removePassword").addEventListener("change",event=>{const input=form.querySelector(
-"#newPass");if(event.target.checked){input.value="";input.type="password";form.querySelector("[data-settings-show-password]").checked=false}input.disabled=event.
-target.checked;form.querySelector("[data-settings-show-password]").disabled=event.target.checked});rememberRecordEditor()}}catch(error){handleError(error)}}async function saveSettingsV24(){
-if(settingsSaving)return false;const form=document.querySelector("#modal:not(.hidden) #settingsEditor");if(!form)return false;const context=settingsEditing,sourceConnection=connection,
-sourceData=db,sourcePassword=db.settings.password,sourceAuthentication=isAuthenticated,passwordInput=form.querySelector("#newPass");const password=passwordInput.
-value,remove=form.querySelector("#removePassword").checked;let passwordWritePending=false,temporaryAuthentication=false,assignedPassword;settingsSaving=true;const finish=beginRecordEditorSave(
-form);try{const check=()=>{assertWorkspaceContext(context,{write:true});if(context!==settingsEditing||connection!==sourceConnection||context.connection&&context.
-connection!==sourceConnection||context.form!==form||!form.isConnected)throw Error("فرم تنظیمات عوض شده است؛ آن را دوباره باز کنید.")};
-check();if(remove&&password)throw recordFieldError("برای حذف رمز، کادر رمز جدید را خالی کنید یا گزینه حذف را بردارید.",
-"newPass");if(password&&(!password.trim()||password.length>256))throw recordFieldError("رمز باید بین ۱ تا ۲۵۶ نویسه باشد و فقط از فاصله تشکیل نشده باشد.",
+context,validate:()=>currentTeachingReport(button)===report})}let settingsEditing=null,settingsSaving=false;function appearanceSettingsHtml(){if(!globalThis.EduAppearance)
+return"";const mode=EduAppearance.getMode();const options=[["light","روشن"],["dark","تیره"],["system","مطابق سیستم"]];return'<fieldset class="\
+appearance-settings no-print"><legend>ظاهر برنامه</legend><div class="appearance-options">'+options.map(([value,label])=>'<label><input type="radio" n\
+ame="appAppearance" data-appearance-mode value="'+value+'"'+(mode===value?" checked":"")+"><span>"+label+"</span></label>").join("")+"</div></fieldset>"}async function openSettingsV24(){
+const origin=workspace?.id,sourceConnection=connection;try{if(ready&&!fileMode&&!blocked&&!resetBusy&&!connectionRetired&&!workspace?.closed){await flushDrafts(
+{strict:true});await writer.catch(()=>{})}if(origin!==workspace?.id||connection!==sourceConnection)throw Error("سال تحصیلی تغییر کرده است؛ تنظیمات را دوباره باز\
+ کنید.");const context=captureWorkspaceContext();const opened=showModal("تنظیمات برنامه",appearanceSettingsHtml()+'<form id="settingsEditor" cl\
+ass="record-editor settings-editor" novalidate><div class="record-editor-context settings-context"><span class="settings-eyebrow">ورود به کارتابل دبیر</span><h4\
+>رمز ورود</h4><p>'+esc(workspace?.year||"")+'</p><span class="settings-password-state'+(db.settings.password?" is-enabled":"")+'">'+(db.settings.password?
+"رمز ورود فعال است":"ورود بدون رمز")+'</span></div><section class="settings-section" aria-labelledby="settingsPasswordTitle"><h5 id="se\
+ttingsPasswordTitle">'+(db.settings.password?"تغییر رمز":"افزودن رمز")+'</h5><p>رمز ورود همین سال تحصیلی تغییر می‌کند؛ سال‌های دیگر و کارتابل م\
+عاون مستقل‌اند.</p><label class="course-field" for="newPass">رمز جدید<input type="password" id="newPass" autocomplete="new-password" maxlength="256" spellcheck=\
+"false" autocapitalize="none" dir="auto" aria-describedby="settingsHint settingsError" placeholder="رمز دلخواه خود را بنویسید"></label><label class="settings-sh\
+ow-password"><input type="checkbox" data-settings-show-password aria-controls="newPass">نمایش رمز</label><p id="settingsHint" class="settings-field-hint">خالی ب\
+گذارید تا تغییری ایجاد نشود. از رمز قابل‌حدس استفاده نکنید.</p></section><section class="settings-remove-section"'+
+(db.settings.password?"":" hidden")+' aria-label="حذف رمز"><label class="settings-remove-option"><input type="checkbox" id="removePassword" aria-describedby="se\
+ttingsRemoveHint"><span>ورود بدون رمز<small id="settingsRemoveHint">با ذخیره، رمز فعلی حذف می‌شود؛ اطلاعات مدرسه حذف نخواهد شد.</small></span></label></section>\
+<p class="settings-privacy-note">این قفل محلی است، نه حساب کاربری. اطلاعات و فایل‌های پشتیبان رمزگذاری نمی‌شوند؛ رمز در صورت فراموشی از این فرم قابل بازیابی نیس\
+ت.</p><p id="settingsError" role="alert" class="entity-create-error"></p><div class="record-editor-actions"><button type="submit">ذخیره تنظیمات</button><button \
+type="button" class="ghost" data-settings-cancel>انصراف</button></div></form>');if(opened!==false){settingsEditing={...context,connection:sourceConnection,
+form:document.getElementById("settingsEditor")};settingsEditing.form.addEventListener("submit",event=>{event.preventDefault();void saveSettingsV24()});settingsEditing.
+form.querySelector("[data-settings-cancel]").addEventListener("click",()=>closeModal());const form=settingsEditing.form;form.querySelector("[data-settings-show-\
+password]").addEventListener("change",event=>{form.querySelector("#newPass").type=event.target.checked?"text":"password"});form.querySelector("#removePassword").
+addEventListener("change",event=>{const input=form.querySelector("#newPass");if(event.target.checked){input.value="";input.type="password";form.querySelector("[\
+data-settings-show-password]").checked=false}input.disabled=event.target.checked;form.querySelector("[data-settings-show-password]").disabled=event.target.checked});
+rememberRecordEditor()}}catch(error){handleError(error)}}async function saveSettingsV24(){if(settingsSaving)return false;const form=document.querySelector("#mod\
+al:not(.hidden) #settingsEditor");if(!form)return false;const context=settingsEditing,sourceConnection=connection,sourceData=db,sourcePassword=db.settings.password,
+sourceAuthentication=isAuthenticated,passwordInput=form.querySelector("#newPass");const password=passwordInput.value,remove=form.querySelector("#removePassword").
+checked;let passwordWritePending=false,temporaryAuthentication=false,assignedPassword;settingsSaving=true;const finish=beginRecordEditorSave(form);try{const check=()=>{
+assertWorkspaceContext(context,{write:true});if(context!==settingsEditing||connection!==sourceConnection||context.connection&&context.connection!==sourceConnection||
+context.form!==form||!form.isConnected)throw Error("فرم تنظیمات عوض شده است؛ آن را دوباره باز کنید.")};check();if(remove&&password)
+throw recordFieldError("برای حذف رمز، کادر رمز جدید را خالی کنید یا گزینه حذف را بردارید.","newPass");if(password&&
+(!password.trim()||password.length>256))throw recordFieldError("رمز باید بین ۱ تا ۲۵۶ نویسه باشد و فقط از فاصله تشکیل نشده باشد.",
 "newPass");await flushDrafts({strict:true});await writer.catch(()=>{});check();const nextPassword=remove?"":password?await hashPassword(password):db.settings.password;
 check();if(nextPassword!==db.settings.password){if(!sourcePassword){isAuthenticated=true;temporaryAuthentication=true}assignedPassword=nextPassword;db.settings.
 password=nextPassword;passwordWritePending=true;await saveDBV24({action:remove?"حذف رمز ورود سال تحصیلی":"تغییر رمز ورود سال تحصیلی"});

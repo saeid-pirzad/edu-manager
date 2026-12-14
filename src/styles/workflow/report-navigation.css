@@ -121,8 +121,8 @@
     min-height: 44px;
     padding-inline: 20px;
     border-radius: 10px;
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
     font-size: 13px;
   }
   #app :is(.grade-report, .periodic-document) {
@@ -146,8 +146,8 @@
     margin-bottom: 16px;
     border-radius: 9px;
     font-size: 12px;
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
   }
   #app .grade-report-section {
     margin-top: 18px;

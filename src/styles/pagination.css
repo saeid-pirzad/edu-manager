@@ -4,8 +4,8 @@
     :is(.qb-numbered-pager, .session-history-pager)
     button.ui-button-flat[data-ui-tone] {
     --button-ink: var(--theme-muted);
-    --button-fill: var(--theme-primary);
-    --button-hover: var(--theme-primary-hover);
+    --button-fill: var(--theme-primary-fill);
+    --button-hover: var(--theme-primary-fill-hover);
     --button-soft: var(--theme-surface);
     --button-line: var(--theme-line);
     min-height: 44px;
@@ -40,8 +40,8 @@
     :is(.qb-numbered-pager, .session-history-pager)
     button.ui-button-flat[aria-current="page"] {
     --button-ink: var(--theme-primary);
-    --button-fill: var(--theme-primary);
-    --button-hover: var(--theme-primary-hover);
+    --button-fill: var(--theme-primary-fill);
+    --button-hover: var(--theme-primary-fill-hover);
     box-shadow: 0 3px 10px var(--theme-primary-shadow);
   }
 

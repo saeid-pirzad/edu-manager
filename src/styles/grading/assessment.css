@@ -191,7 +191,7 @@
     color: var(--status-warning);
   }
   .gradebook .grade-note[data-state="error"] {
-    color: var(--status-danger-fill);
+    color: var(--status-danger-on-surface, var(--status-danger-fill));
   }
   :is(#lessonGradesArea, #modalBody) .gradebook .assessment-stage {
     margin: 0;

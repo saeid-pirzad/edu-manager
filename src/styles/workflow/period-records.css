@@ -102,8 +102,8 @@
   }
   :is(#modalBody, .qb-body) .period-actions > button:first-child {
     grid-column: 1 / -1;
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
   }
   :is(#modalBody, .qb-body)
     .period-actions
@@ -167,8 +167,8 @@
     line-height: 1.95;
   }
   :is(#modalBody, .qb-body) .period-create > button {
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
   }
   :is(#modalBody, .qb-body) .frozen-report-heading {
     padding: 18px;
@@ -187,8 +187,8 @@
     line-height: 1.9;
   }
   :is(#modalBody, .qb-body) .frozen-report-heading > button {
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
   }
   :is(#modalBody, .qb-body) .frozen-class {
     min-width: 0;

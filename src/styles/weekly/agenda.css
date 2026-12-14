@@ -34,7 +34,7 @@
     font-size: 10px;
   }
   .week-day-picker button[aria-pressed="true"] {
-    background: #fff;
+    background: var(--theme-surface, #fff);
     border-color: var(--theme-primary-line, #edc3c0);
     color: var(--theme-primary, #c34443);
     box-shadow: 0 2px 6px var(--theme-primary-shadow, #c344431a);
@@ -51,7 +51,7 @@
     padding: 12px 14px;
     border: 1px solid var(--theme-line, #dedce5);
     border-radius: 14px;
-    background: #fff;
+    background: var(--theme-surface, #fff);
   }
   .week-day-identity {
     display: flex;
@@ -132,7 +132,7 @@
     padding: 16px;
     border: 1px solid var(--theme-line, #dedce5);
     border-radius: 12px;
-    background: #fff;
+    background: var(--theme-surface, #fff);
   }
   .week-period {
     display: flex;
@@ -198,7 +198,7 @@
     --button-soft: var(--action-share-soft);
     --button-line: var(--action-share-line);
     background: var(--button-fill) !important;
-    color: #fff !important;
+    color: var(--theme-on-fill, #fff) !important;
     border: 1px solid var(--button-fill) !important;
     box-shadow: none;
     transition:
@@ -385,7 +385,7 @@
     padding: 18px;
     border: 1px solid var(--theme-line, #dedce5);
     border-radius: 12px;
-    background: #fff;
+    background: var(--theme-surface, #fff);
   }
   .week-settings-days {
     grid-column: 1 / -1;
@@ -475,7 +475,7 @@
     margin: 0;
     border: 1px solid var(--theme-line, #dedce5);
     border-radius: 9px;
-    background: #fff;
+    background: var(--theme-surface, #fff);
   }
   .week-period-controls strong {
     text-align: center;
@@ -530,8 +530,8 @@
     margin: 0;
     padding: 9px 12px;
     border-radius: 9px;
-    background: var(--theme-primary, #c34443);
-    color: #fff;
+    background: var(--theme-primary-fill, #c34443);
+    color: var(--theme-on-fill, #fff);
     font-size: 11px;
     white-space: nowrap;
   }

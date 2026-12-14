@@ -67,8 +67,8 @@
     flex-shrink: 0;
     width: 42px;
     height: 42px;
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
     border-radius: 13px;
     box-shadow: 0 4px 10px #c344431a;
   }

@@ -86,8 +86,8 @@
     height: 16px;
   }
   body :is(#mobileBar, #deputyOfflineBar) :is(#mobileUpdate, #deputyUpdate) {
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
     border-color: var(--theme-primary);
   }
   body :is(#mobileBar, #deputyOfflineBar) :is(#mobileHelp, #deputyHelp) {
@@ -113,9 +113,9 @@
   body
     :is(#mobileBar, #deputyOfflineBar)
     :is(#mobileUpdate, #deputyUpdate):not(:disabled):hover {
-    background: var(--theme-primary-hover);
+    background: var(--theme-primary-fill-hover);
     border-color: var(--theme-primary-hover);
-    color: var(--theme-surface);
+    color: var(--theme-on-fill);
   }
   body :is(#mobileBar, #deputyOfflineBar) :is(#mobileHelp, #deputyHelp):hover {
     background: var(--theme-surface-muted);

@@ -35,7 +35,7 @@
   }
   .topbar .header-brand > .header-home.is-active {
     color: var(--theme-nav-ink, #fff);
-    background: var(--theme-primary);
+    background: var(--theme-primary-fill);
     border-color: var(--theme-nav-line, #ffffff26);
   }
 }

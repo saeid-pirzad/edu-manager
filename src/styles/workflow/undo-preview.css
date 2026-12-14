@@ -40,8 +40,8 @@
     .undo-preview
     .full-restore-actions
     button:first-child {
-    background: var(--theme-primary);
+    background: var(--theme-primary-fill);
     border: 1px solid var(--theme-primary);
-    color: var(--theme-surface);
+    color: var(--theme-on-fill);
   }
 }

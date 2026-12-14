@@ -9,8 +9,8 @@
 }
 .qb-question-entry-actions > .qb-add-question {
   --button-ink: var(--theme-teal);
-  --button-fill: var(--theme-teal);
-  --button-hover: var(--theme-secondary-hover);
+  --button-fill: var(--theme-secondary-fill);
+  --button-hover: var(--theme-secondary-fill-hover);
   --button-soft: var(--theme-teal-soft);
   --button-line: var(--theme-teal-line);
 }

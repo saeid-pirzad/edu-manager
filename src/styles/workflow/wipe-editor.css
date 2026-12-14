@@ -115,7 +115,7 @@
   }
   :is(#modalBody, .qb-body) .wipe-actions .danger {
     background: var(--status-danger-fill);
-    color: var(--theme-surface);
+    color: var(--theme-on-fill);
     border-color: var(--status-danger-fill);
   }
   :is(#modalBody, .qb-body) .wipe-actions .danger:hover {

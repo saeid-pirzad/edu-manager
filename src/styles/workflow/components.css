@@ -55,7 +55,7 @@ body {
 .workflow-welcome button,
 .session-create-form > button,
 #app .lesson-enter {
-  background: var(--workflow-accent);
+  background: var(--theme-primary-fill);
 }
 .workflow-welcome button {
   grid-column: 2;
@@ -95,7 +95,7 @@ body {
   gap: 8px;
 }
 .dashboard-entity-actions > button:first-child {
-  background: var(--workflow-accent);
+  background: var(--theme-primary-fill);
   color: #fff;
   min-height: 44px;
 }

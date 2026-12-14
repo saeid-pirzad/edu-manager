@@ -432,7 +432,7 @@
     > button[data-periodic-print] {
     border-color: var(--theme-nav);
     background: var(--theme-nav);
-    color: #fff;
+    color: var(--theme-nav-ink, #fff);
   }
   #app
     .periodic-document

@@ -53,17 +53,17 @@
   }
   #app .week-settings .week-start-date > button {
     --button-ink: var(--theme-primary);
-    --button-fill: var(--theme-primary);
-    --button-hover: var(--theme-primary-hover);
+    --button-fill: var(--theme-primary-fill);
+    --button-hover: var(--theme-primary-fill-hover);
     --button-soft: var(--theme-primary-soft);
     --button-line: var(--theme-primary-line);
-    background: var(--theme-primary) !important;
-    color: #fff !important;
-    border-color: var(--theme-primary) !important;
+    background: var(--button-fill) !important;
+    color: var(--theme-on-fill, #fff) !important;
+    border-color: var(--button-fill) !important;
   }
   #app .week-settings .week-start-date > button:not(:disabled):hover {
-    background: var(--theme-primary-hover) !important;
-    border-color: var(--theme-primary-hover) !important;
+    background: var(--button-hover) !important;
+    border-color: var(--button-hover) !important;
   }
   #app .week-settings button:focus-visible {
     outline: 2px solid var(--button-ink, var(--theme-secondary));
@@ -222,7 +222,11 @@
     background: linear-gradient(
       160deg,
       var(--theme-accent-soft, #fff5dc),
-      color-mix(in srgb, var(--theme-accent, #e7b45b) 30%, #fff)
+      color-mix(
+        in srgb,
+        var(--theme-accent, #e7b45b) 30%,
+        var(--theme-surface, #fff)
+      )
     );
     color: var(--icon-school-ink, #926211);
     box-shadow: 0 2px 5px color-mix(in srgb, currentColor 8%, transparent);

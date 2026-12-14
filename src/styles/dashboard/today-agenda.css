@@ -164,7 +164,7 @@
     width: 16px;
     height: 16px;
     flex-basis: 16px;
-    color: var(--theme-heading-surface);
+    color: var(--theme-nav-accent);
   }
   #app .card.today-agenda .today-agenda-action.ghost > svg {
     color: var(--theme-secondary);

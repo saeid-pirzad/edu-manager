@@ -5,7 +5,7 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  background: #fff;
+  background: var(--theme-surface);
   padding: 12px;
   border-radius: 10px;
   margin: 12px 0;

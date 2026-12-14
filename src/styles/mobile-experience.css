@@ -116,7 +116,7 @@
     min-height: 42px;
     height: 42px;
     padding: 0;
-    background: #fff;
+    background: var(--theme-surface, #fff);
     border: 1px solid var(--theme-line, #dedce5);
     border-radius: 12px;
     font-size: 0;
@@ -144,14 +144,14 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: calc(100% - 24px);
-    background: #fff;
+    background: var(--theme-surface, #fff);
     border: 0;
     border-radius: 18px;
     box-shadow: 0 18px 48px #302c3726;
   }
   .topbar .header-actions > .header-action:last-child {
     grid-column: auto;
-    background: #fff;
+    background: var(--theme-surface, #fff);
     justify-content: flex-start;
     border: 1px solid var(--theme-line, #dedce5);
   }
@@ -437,7 +437,7 @@
     z-index: 80;
     padding-top: 6px;
     box-shadow: 0 -4px 24px #302c3706;
-    background: #fff;
+    background: var(--theme-surface, #fff);
   }
   #uiBottomNav button {
     min-height: 50px;

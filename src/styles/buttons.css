@@ -82,8 +82,8 @@
   [data-ui-tone="create"],
   [data-ui-tone="save"] {
     --button-ink: var(--theme-primary);
-    --button-fill: var(--theme-primary);
-    --button-hover: var(--theme-primary-hover);
+    --button-fill: var(--theme-primary-fill);
+    --button-hover: var(--theme-primary-fill-hover);
     --button-soft: var(--theme-primary-soft);
     --button-line: var(--theme-primary-line);
   }
@@ -116,8 +116,8 @@
   [data-ui-tone="settings"],
   [data-ui-tone="report"] {
     --button-ink: var(--theme-teal);
-    --button-fill: var(--theme-teal);
-    --button-hover: var(--theme-secondary-hover);
+    --button-fill: var(--theme-secondary-fill);
+    --button-hover: var(--theme-secondary-fill-hover);
     --button-soft: var(--theme-teal-soft);
     --button-line: var(--theme-teal-line);
   }

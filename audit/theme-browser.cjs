@@ -2,6 +2,7 @@
 
 // Real application CSS in an isolated Edge profile; synthetic data only.
 // --baseline records the old release for comparison, not theme acceptance.
+// --dark reuses the viewport and contrast checks with the dark palette selected.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -1288,8 +1289,16 @@ async function auditInteractiveThemeControls({
 
 async function run({ cdp, evaluate, cases, delay }) {
   const baseline = process.argv.includes("--baseline");
+  const dark = !baseline && process.argv.includes("--dark");
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), baseline ? "edu-theme-before-" : "edu-theme-after-"),
+    path.join(
+      os.tmpdir(),
+      baseline
+        ? "edu-theme-before-"
+        : dark
+          ? "edu-theme-dark-"
+          : "edu-theme-after-",
+    ),
   );
   await require("./browser-ready.cjs")({ cdp, evaluate, delay });
   await evaluate("(" + prepareThemeFixture.toString() + ")()");
@@ -1308,23 +1317,35 @@ async function run({ cdp, evaluate, cases, delay }) {
   const measurements = [];
   const add = (id, name, pass, observed) =>
     cases.push({ id, name, pass: !!pass, observed });
-  const storageScreenshots = baseline
-    ? 0
-    : await auditWelcomeStorageStatus({
-        cdp,
-        evaluate,
-        cases,
-        directory,
-        delay,
-      });
-  const interactiveScreenshots = baseline
-    ? 0
-    : await auditInteractiveThemeControls({
-        cdp,
-        evaluate,
-        cases,
-        directory,
-      });
+  if (dark) {
+    await evaluate(`(async () => {
+      document.querySelector('#pwaWelcome[open] #pwaWelcomeLater')?.click();
+      closeModal();
+      await openSettingsModal();
+      document.querySelector('[data-appearance-mode][value="dark"]').click();
+      closeModal();
+      if (document.documentElement.dataset.theme !== 'dark') throw Error('Dark appearance did not activate');
+    })()`);
+  }
+  const storageScreenshots =
+    baseline || dark
+      ? 0
+      : await auditWelcomeStorageStatus({
+          cdp,
+          evaluate,
+          cases,
+          directory,
+          delay,
+        });
+  const interactiveScreenshots =
+    baseline || dark
+      ? 0
+      : await auditInteractiveThemeControls({
+          cdp,
+          evaluate,
+          cases,
+          directory,
+        });
   const views = [
     [
       "home",
@@ -1396,6 +1417,17 @@ async function run({ cdp, evaluate, cases, delay }) {
       "closeModal();document.querySelector('[data-header-action=\"settings\"]').click()",
     ],
   ];
+  if (dark)
+    views.push(
+      [
+        "attendance-edit",
+        "closeModal();openSessionModal(getSessionById('theme_session'));document.querySelector('[data-session-edit-control]').click()",
+      ],
+      [
+        "exam-archive",
+        `closeModal();await EduQuestionBankUI.open();document.querySelector('.qb-tabs button[title="آزمون‌های من"]').click()`,
+      ],
+    );
   for (const width of [390, 768, 1280]) {
     await cdp("Emulation.setDeviceMetricsOverride", {
       width,
@@ -1439,6 +1471,28 @@ async function run({ cdp, evaluate, cases, delay }) {
         { width, content: observed.content },
       );
       if (!baseline) {
+        if (name === "attendance-edit") {
+          const late = observed.samples.filter(({ element }) =>
+            /^button\.late\.active(?:\.|$)/.test(element),
+          );
+          add(
+            `THEME_LATE_ACTIVE_${width}`,
+            `The editable attendance screen renders the selected late button with readable text at ${width}px`,
+            late.length > 0 && late.every(({ ratio }) => ratio >= 4.5),
+            late,
+          );
+        }
+        if (name === "exam-archive") {
+          const count = observed.samples.find(
+            ({ element }) => element === "span.qb-library-count",
+          );
+          add(
+            `THEME_EXAM_ARCHIVE_COUNT_${width}`,
+            `The exam archive count is visible and readable at ${width}px`,
+            count?.ratio >= 4.5,
+            count,
+          );
+        }
         if (["backups", "backups-automatic-open"].includes(name)) {
           const expectedOpen = name === "backups-automatic-open",
             automatic = observed.backupAutomatic,
@@ -1576,7 +1630,7 @@ async function run({ cdp, evaluate, cases, delay }) {
       );
     }
   }
-  if (!baseline) {
+  if (!baseline && !dark) {
     const expected = {
       brand: "#c34443",
       primary: "#c34443",
@@ -1678,7 +1732,7 @@ async function run({ cdp, evaluate, cases, delay }) {
   }
   fs.writeFileSync(
     path.join(directory, "measurements.json"),
-    JSON.stringify({ baseline, measurements }, null, 2) + "\n",
+    JSON.stringify({ baseline, dark, measurements }, null, 2) + "\n",
   );
   add(
     "THEME_ARTIFACTS",
@@ -1698,6 +1752,7 @@ async function run({ cdp, evaluate, cases, delay }) {
         storageScreenshots +
         interactiveScreenshots,
       baseline,
+      dark,
     },
   );
   console.log("Theme screenshots: " + directory);
@@ -1713,7 +1768,10 @@ if (require.main === module)
       ? "home-product-introduction"
       : process.argv.includes("--baseline")
         ? "theme-before-comparison"
-        : "theme-reactium-acceptance",
+        : process.argv.includes("--dark")
+          ? "theme-dark-acceptance"
+          : "theme-reactium-acceptance",
+    runBaseline: !process.argv.includes("--dark"),
     runExtra: run,
   }).catch((error) => {
     console.error(error.stack || String(error));

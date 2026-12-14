@@ -66,12 +66,12 @@
     background: var(--theme-nav-line, #ffffff26);
   }
   .topbar .header-action.is-active {
-    background: var(--theme-primary);
+    background: var(--theme-primary-fill);
     border-color: var(--theme-primary);
     color: var(--theme-nav-ink, #fff);
   }
   .topbar .header-action[aria-expanded="true"] {
-    background: var(--theme-primary);
+    background: var(--theme-primary-fill);
     color: var(--theme-nav-ink, #fff);
     border-color: var(--theme-primary);
     box-shadow: 0 4px 12px var(--theme-primary-shadow);
@@ -148,7 +148,7 @@
     line-height: 1;
   }
   .navigation-menu[open] > summary {
-    color: var(--theme-heading-surface, #fff5de);
+    color: var(--theme-nav-accent, #fff5de);
     border-color: var(--theme-nav-line, #ffffff26);
     background: var(--theme-nav-surface, #292632);
   }

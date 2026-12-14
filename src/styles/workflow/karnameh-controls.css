@@ -465,9 +465,9 @@
     text-align: center;
   }
   .student-attendance-ranges button[aria-pressed="true"] {
-    background: var(--theme-secondary);
+    background: var(--theme-secondary-fill);
     border-color: var(--theme-secondary);
-    color: var(--theme-surface);
+    color: var(--theme-on-fill);
     font-weight: 700;
   }
   .student-attendance-ranges button:focus-visible {
@@ -514,13 +514,13 @@
   line-height: 1.7;
 }
 .periodic-document table.student-attendance-table thead th {
-  background: var(--theme-secondary, #70579b);
-  color: var(--theme-surface, #fff);
+  background: var(--theme-secondary-fill, #70579b);
+  color: var(--theme-on-fill, #fff);
   font-weight: 600;
 }
 .periodic-document table.student-attendance-table tbody th {
-  background: var(--theme-secondary, #70579b);
-  color: var(--theme-surface, #fff);
+  background: var(--theme-secondary-fill, #70579b);
+  color: var(--theme-on-fill, #fff);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -552,7 +552,7 @@
 }
 .periodic-document table.student-attendance-table .student-attendance-weekday {
   padding-inline: 2px;
-  background: var(--theme-secondary, #70579b);
+  background: var(--theme-secondary-fill, #70579b);
 }
 .student-attendance-table .student-attendance-weekday .student-attendance-day {
   display: inline-flex;
@@ -731,8 +731,8 @@
     min-height: 44px;
     margin: 0;
     border-radius: 9px;
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
   }
   .karnameh-report-meta {
     display: flex;

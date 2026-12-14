@@ -39,7 +39,7 @@
     .qb-question-entry
     .qb-course-actions
     button.qb-context-action:not(:disabled):is(:hover, [aria-expanded="true"]) {
-    background: var(--theme-secondary) !important;
+    background: var(--theme-secondary-fill) !important;
     color: #fff !important;
   }
   :is(#app, .qb-page)

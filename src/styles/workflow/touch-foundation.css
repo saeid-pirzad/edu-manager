@@ -24,7 +24,7 @@
     box-shadow: 0 3px 0 var(--theme-heading-surface);
   }
   #app .header-brand > .header-home.is-active {
-    background: var(--theme-primary);
+    background: var(--theme-primary-fill);
     border-color: var(--theme-primary);
     color: var(--theme-nav-ink);
   }
@@ -91,10 +91,10 @@
     color: var(--theme-primary-hover);
   }
   #mobileBar button:not(.ghost) {
-    background: var(--workflow-accent);
+    background: var(--theme-primary-fill);
   }
   #uiBottomNav button[aria-current="page"] {
-    background: var(--theme-primary);
+    background: var(--theme-primary-fill);
     color: var(--theme-nav-ink);
   }
   #app .workspace-bar {
@@ -336,7 +336,7 @@
   #app button.lesson-enter,
   #app button.student-report {
     background: var(--brand-charcoal);
-    color: var(--theme-surface);
+    color: var(--theme-on-fill);
     box-shadow: none;
   }
   #app .dashboard-entity-info,
@@ -706,13 +706,13 @@
   }
   #app button.success,
   #modal button.success {
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
   }
   #app button.danger,
   #modal button.danger {
     background: var(--status-danger-fill);
-    color: var(--theme-surface);
+    color: var(--theme-on-fill);
   }
   #app .tabs > button {
     font-weight: 600;

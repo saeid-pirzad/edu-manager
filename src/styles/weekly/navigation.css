@@ -63,7 +63,7 @@
     animation: week-today-pulse 1.8s ease-in-out infinite;
   }
   #app .week-day-picker > button[aria-pressed="true"]:has(small)::after {
-    color: var(--theme-surface);
+    color: var(--theme-on-fill);
   }
 }
 @media screen and (max-width: 360px) {

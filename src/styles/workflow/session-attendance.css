@@ -115,8 +115,8 @@
     .session-workspace
     .session-mode-picker
     > [aria-pressed="true"] {
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
     box-shadow: none;
   }
   :is(#modalBody, .qb-body) .session-workspace [data-session-attendance-meter] {
@@ -241,13 +241,13 @@
     .session-workspace
     .att-btns
     :is(.present, .absent, .late, .leave).active {
-    color: var(--theme-surface);
+    color: var(--theme-on-fill);
     border-color: transparent;
     box-shadow: none;
   }
   :is(#modalBody, .qb-body) .session-workspace .att-btns .late.active {
     background: var(--status-warning-fill);
-    color: var(--theme-ink);
+    color: var(--status-warning-on-fill, var(--theme-ink));
   }
   :is(#modalBody, .qb-body) .session-workspace .session-entry-form {
     margin-block: 12px 20px;

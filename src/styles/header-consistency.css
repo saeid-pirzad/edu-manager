@@ -38,7 +38,7 @@
     white-space: nowrap;
   }
   .topbar .header-brand > .header-home.is-active {
-    background: var(--theme-primary);
+    background: var(--theme-primary-fill);
     color: var(--theme-nav-ink, #fff);
     border-color: var(--theme-nav-line, #ffffff26);
   }

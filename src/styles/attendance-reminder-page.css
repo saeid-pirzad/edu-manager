@@ -50,8 +50,8 @@
     overflow: hidden;
     border: 2px solid var(--theme-surface);
     border-radius: 8px;
-    background: var(--theme-primary);
-    color: var(--theme-surface);
+    background: var(--theme-primary-fill);
+    color: var(--theme-on-fill);
     font-family: inherit;
     font-size: 10px;
     font-weight: 600;
