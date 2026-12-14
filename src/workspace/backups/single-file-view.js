@@ -2,11 +2,18 @@
 function paintSingleFileBanner() {
   paintWelcomeStorageStatus();
   const element = document.getElementById("singleFileSummary");
-  const content = EduBackupAutomaticView.summaryHtml(singleFileViewState());
+  const view = singleFileViewState();
+  const content = EduBackupAutomaticView.summaryHtml(view);
   if (element && element.innerHTML !== content) element.innerHTML = content;
-  const panel = document
-    .getElementById("singleFileSummary")
-    ?.closest?.(".backup-automatic");
+  const notice = document.getElementById("singleFileStatus");
+  if (notice && view.supported) {
+    const html = singleFileNoticeHtml(view.message);
+    if (notice.innerHTML !== html) notice.innerHTML = html;
+    notice.hidden = view.noticeHidden;
+  }
+  const fallback = document.getElementById("singleFileFallback");
+  if (fallback) fallback.hidden = !view.fallback;
+  const panel = element?.closest?.(".backup-automatic");
   if (panel)
     for (const action of ["choose", "save", "stop"]) {
       const button = panel.querySelector(
@@ -48,7 +55,6 @@ function storageFileViews() {
     {
       ...singleFileViewState(),
       scope: "school",
-      message: singleFileMessage,
       needsAttention:
         singleFilePermissionNeeded ||
         singleFileFailure ||
@@ -116,35 +122,37 @@ function singleFileStatus(message, { permission = false, saved = false } = {}) {
   singleFilePermissionNeeded = permission;
   singleFileNoticeSaved = saved;
   paintSingleFileBanner();
-  const element = document.getElementById("singleFileStatus");
-  if (element) {
-    element.innerHTML = singleFileNoticeHtml(singleFileMessage);
-    element.hidden = saved;
-    const panel = element.closest?.("details.backup-automatic");
-    if (permission && panel) panel.open = true;
-  }
+  if (!permission) return;
+  const panel = document
+    .getElementById("singleFileStatus")
+    ?.closest?.("details.backup-automatic");
+  if (panel) panel.open = true;
 }
 function singleFileViewState() {
+  const writing = Boolean(singleFile && singleFileWriting);
   return {
     supported: !!window.showSaveFilePicker,
     purpose: "اطلاعات مدرسه",
     name: singleFile?.handle?.name,
     savedAt: singleFile?.savedAt,
     size: singleFile?.size,
+    message: writing ? "در حال ذخیره و بررسی فایل…" : singleFileMessage,
+    noticeHidden: !writing && singleFileNoticeSaved,
+    fallback: !writing && singleFileFailure,
     needsReview:
       singleFileFailure ||
       singleFilePermissionNeeded ||
       !!singleFile?.suspension,
-    state: singleFilePermissionNeeded
-      ? "permission"
-      : singleFile?.suspension
-        ? "paused"
-        : singleFileFailure
-          ? "error"
-          : !singleFile
-            ? "inactive"
-            : singleFileWriting
-              ? "busy"
+    state: writing
+      ? "busy"
+      : singleFilePermissionNeeded
+        ? "permission"
+        : singleFile?.suspension
+          ? "paused"
+          : singleFileFailure
+            ? "error"
+            : !singleFile
+              ? "inactive"
               : singleFileNoticeSaved
                 ? "active"
                 : "paused",
@@ -154,9 +162,6 @@ function singleFilePanel() {
   return EduBackupAutomaticView.html({
     ...singleFileViewState(),
     open: true,
-    message: singleFileMessage,
-    noticeHidden: singleFileNoticeSaved,
-    fallback: singleFileFailure,
     disabled: { save: !singleFile, stop: !singleFile },
     ids: {
       summary: "singleFileSummary",
@@ -174,7 +179,7 @@ function showSingleFileFallback(visible) {
   singleFileFailure = visible;
   const element = document.getElementById("singleFileFallback");
   if (element) {
-    element.hidden = !visible;
+    element.hidden = !singleFileViewState().fallback;
     const panel = element.closest?.("details.backup-automatic");
     if (visible && panel) panel.open = true;
   }

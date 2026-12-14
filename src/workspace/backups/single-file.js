@@ -781,7 +781,7 @@ function syncSingleFile({
           );
         }
       }
-      singleFileStatus("در حال ذخیره فایل: " + target.handle.name);
+      if (!force) paintSingleFileBanner();
       let snapshotSignature = null;
       const snapshot = await snapshotInstallation({
         omitMigrationArchives: true,
@@ -946,5 +946,6 @@ function syncSingleFile({
         scheduleSingleFile();
       }
     });
+  if (force) paintSingleFileBanner();
   return singleFileWriting;
 }

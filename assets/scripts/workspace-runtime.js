@@ -1518,44 +1518,45 @@ value!=="").length}}return counts}function sourceDropped(previous,current){if(pr
 "version");if(keys.some(key=>previous[key]>0)&&keys.every(key=>current[key]===0))return true;const educational=["students","lessons","grades","attendance","acti\
 vities"];if(educational.some(key=>previous[key]>0)&&educational.every(key=>current[key]===0))return true;return keys.some(key=>previous[key]>=10&&previous[key]-
 current[key]>=10&&current[key]<=previous[key]/2)}return Object.freeze({contentBaseline,sourceDropped})})();function paintSingleFileBanner(){paintWelcomeStorageStatus();
-const element=document.getElementById("singleFileSummary");const content=EduBackupAutomaticView.summaryHtml(singleFileViewState());if(element&&element.innerHTML!==
-content)element.innerHTML=content;const panel=document.getElementById("singleFileSummary")?.closest?.(".backup-automatic");if(panel)for(const action of["choose",
-"save","stop"]){const button=panel.querySelector('[data-backup-file-action="'+action+'"]');if(button)button.disabled=!window.showSaveFilePicker||!!singleFileChoosing||
-!!singleFileWriting||action!=="choose"&&!singleFile}}function paintWelcomeFileSummary(element,html){if(!element||element.innerHTML===html)return;const focused=element.
-querySelector?.("button:focus");const scope=focused?.dataset.scope;const control=focused?.dataset.storageControl;element.innerHTML=html;if(scope==="school"||scope===
-"bank"){const target=element.querySelector?.('[data-storage-control="'+control+'"][data-scope="'+scope+'"]');const fallback=element.querySelector?.('[data-stora\
-ge-control="open"][data-scope="'+scope+'"]');(target&&!target.disabled?target:fallback||element.querySelector?.("button:enabled"))?.focus({preventScroll:true})}}
-function storageFileViews(){const service=globalThis.EduQuestionBankFileBackup?.service;const bank=service?.state()||{};return[{...singleFileViewState(),scope:"\
-school",message:singleFileMessage,needsAttention:singleFilePermissionNeeded||singleFileFailure||!!singleFile?.suspension,canRequest:!!singleFilePermissionNeeded&&
-!!window.showSaveFilePicker&&typeof singleFile?.handle?.requestPermission==="function"&&!singleFileChoosing&&!singleFileWriting},{scope:"bank",purpose:"بانک سؤا\
-ل و آزمون‌ها",name:bank.connected?bank.name:"",savedAt:bank.savedAt,size:bank.size,state:bank.state,message:bank.message,canRequest:!!bank.connected&&
-!!service?.supported?.(),supported:service?.supported?.()??!!window.showSaveFilePicker}]}function welcomeFileSummariesHtml(files=storageFileViews()){return files.
-map(file=>EduBackupAutomaticView.compactHtml(file)).join("")}function paintWelcomeStorageStatus(){const app=document.getElementById("app");if(!app||!document.querySelector?.(
-"#app .workspace-bar")){paintFileAccessGate();return}const files=storageFileViews();const context=app.querySelector(".schools-welcome .schools-period-context");
-let element=document.getElementById("welcomeFileSummary");if(context){if(!element){element=document.createElement("div");element.id="welcomeFileSummary";element.
-className="welcome-storage-region no-print";element.setAttribute("aria-label","وضعیت پشتیبان خودکار")}if(element.parentElement!==context)context.
-append(element);paintWelcomeFileSummary(element,welcomeFileSummariesHtml(files))}else{element?.remove()}paintFileAccessGate(files)}function singleFileNoticeHtml(message=singleFileMessage){
+const element=document.getElementById("singleFileSummary");const view=singleFileViewState();const content=EduBackupAutomaticView.summaryHtml(view);if(element&&element.
+innerHTML!==content)element.innerHTML=content;const notice=document.getElementById("singleFileStatus");if(notice&&view.supported){const html=singleFileNoticeHtml(
+view.message);if(notice.innerHTML!==html)notice.innerHTML=html;notice.hidden=view.noticeHidden}const fallback=document.getElementById("singleFileFallback");if(fallback)
+fallback.hidden=!view.fallback;const panel=element?.closest?.(".backup-automatic");if(panel)for(const action of["choose","save","stop"]){const button=panel.querySelector(
+'[data-backup-file-action="'+action+'"]');if(button)button.disabled=!window.showSaveFilePicker||!!singleFileChoosing||!!singleFileWriting||action!=="choose"&&!singleFile}}
+function paintWelcomeFileSummary(element,html){if(!element||element.innerHTML===html)return;const focused=element.querySelector?.("button:focus");const scope=focused?.
+dataset.scope;const control=focused?.dataset.storageControl;element.innerHTML=html;if(scope==="school"||scope==="bank"){const target=element.querySelector?.('[d\
+ata-storage-control="'+control+'"][data-scope="'+scope+'"]');const fallback=element.querySelector?.('[data-storage-control="open"][data-scope="'+scope+'"]');(target&&
+!target.disabled?target:fallback||element.querySelector?.("button:enabled"))?.focus({preventScroll:true})}}function storageFileViews(){const service=globalThis.
+EduQuestionBankFileBackup?.service;const bank=service?.state()||{};return[{...singleFileViewState(),scope:"school",needsAttention:singleFilePermissionNeeded||singleFileFailure||
+!!singleFile?.suspension,canRequest:!!singleFilePermissionNeeded&&!!window.showSaveFilePicker&&typeof singleFile?.handle?.requestPermission==="function"&&!singleFileChoosing&&
+!singleFileWriting},{scope:"bank",purpose:"بانک سؤال و آزمون‌ها",name:bank.connected?bank.name:"",savedAt:bank.savedAt,size:bank.size,state:bank.
+state,message:bank.message,canRequest:!!bank.connected&&!!service?.supported?.(),supported:service?.supported?.()??!!window.showSaveFilePicker}]}function welcomeFileSummariesHtml(files=storageFileViews()){
+return files.map(file=>EduBackupAutomaticView.compactHtml(file)).join("")}function paintWelcomeStorageStatus(){const app=document.getElementById("app");if(!app||
+!document.querySelector?.("#app .workspace-bar")){paintFileAccessGate();return}const files=storageFileViews();const context=app.querySelector(".schools-welcome \
+.schools-period-context");let element=document.getElementById("welcomeFileSummary");if(context){if(!element){element=document.createElement("div");element.id="w\
+elcomeFileSummary";element.className="welcome-storage-region no-print";element.setAttribute("aria-label","وضعیت پشتیبان خودکار")}if(element.parentElement!==
+context)context.append(element);paintWelcomeFileSummary(element,welcomeFileSummariesHtml(files))}else{element?.remove()}paintFileAccessGate(files)}function singleFileNoticeHtml(message=singleFileMessage){
 return EduBackupAutomaticView.noticeHtml({purpose:"اطلاعات مدرسه",name:singleFile?.handle?.name,message})}function paintQuestionBankFileNotice(){paintWelcomeStorageStatus()}
 function singleFileStatus(message,{permission=false,saved=false}={}){singleFileMessage=message;singleFilePermissionNeeded=permission;singleFileNoticeSaved=saved;
-paintSingleFileBanner();const element=document.getElementById("singleFileStatus");if(element){element.innerHTML=singleFileNoticeHtml(singleFileMessage);element.
-hidden=saved;const panel=element.closest?.("details.backup-automatic");if(permission&&panel)panel.open=true}}function singleFileViewState(){return{supported:!!window.
-showSaveFilePicker,purpose:"اطلاعات مدرسه",name:singleFile?.handle?.name,savedAt:singleFile?.savedAt,size:singleFile?.size,needsReview:singleFileFailure||
-singleFilePermissionNeeded||!!singleFile?.suspension,state:singleFilePermissionNeeded?"permission":singleFile?.suspension?"paused":singleFileFailure?"error":!singleFile?
-"inactive":singleFileWriting?"busy":singleFileNoticeSaved?"active":"paused"}}function singleFilePanel(){return EduBackupAutomaticView.html({...singleFileViewState(),
-open:true,message:singleFileMessage,noticeHidden:singleFileNoticeSaved,fallback:singleFileFailure,disabled:{save:!singleFile,stop:!singleFile},ids:{summary:"sin\
-gleFileSummary",status:"singleFileStatus",fallback:"singleFileFallback"},actions:{choose:{"data-workspace-action":"single-file-choose"},save:{"data-workspace-ac\
-tion":"single-file-save"},stop:{"data-workspace-action":"single-file-stop"}}})}function showSingleFileFallback(visible){singleFileFailure=visible;const element=document.
-getElementById("singleFileFallback");if(element){element.hidden=!visible;const panel=element.closest?.("details.backup-automatic");if(visible&&panel)panel.open=
-true}}const singleFileKey="EduManager.singleFile";const SINGLE_FILE_POLL_MS=3e4,SINGLE_FILE_DEBOUNCE_MS=2e3;let singleFileSavedSource=null,singleFileReschedule=false,
-singleFileChoosing=false;let singleFile=null,singleFileTimer=null,singleFileDebounce=null,singleFileWriting=null,singleFileFailure=false,singleFilePermissionNeeded=false,
-singleFileNoticeSaved=false,singleFileMessage="ذخیره خودکار در فایل هنوز فعال نیست.";function renewQuestionBankFilePermission({isCurrent=()=>true}={}){
-const service=globalThis.EduQuestionBankFileBackup?.service;if(!service?.supported()||service.state().state!=="permission"||document.querySelector(".qb-confirm,\
-.qb-backup-confirm,.qb-backup[aria-busy='true'],.qb-page[aria-busy='true']"))return false;const tab=typeof state!=="undefined"&&state.backupTab==="bank"?"bank":
-"school",context=captureSingleFileAction({tab,fileScoped:false,isCurrent});context.assertCurrent();return service.saveNow(void 0,{isCurrent:()=>context.isCurrent()})}
-function announceSingleFileSuspension(target=singleFile){pauseSingleFile();showSingleFileFallback(true);singleFileStatus((target?.suspension==="restore-source"?
-"اطلاعات بازیابی شد؛ ذخیرهٔ خودکار در فایل «"+target.handle.name+"» هنوز فعال نیست. ":target?.suspension==="res\
-tore"?"پس از بازیابی، اتصال فایل متوقف است؛ فایل قبلی تغییر نکرده است. ":"کاهش غیرعادی اطلاعات شناسایی شد؛ بر\
-ای حفظ نسخه قبلی، فایل نوشته نشد. ")+"برای جایگزینی آگاهانه، «ذخیره اکنون / اجازه مجدد» را بزنید یا فایل دیگری انتخاب کنید.")}
+paintSingleFileBanner();if(!permission)return;const panel=document.getElementById("singleFileStatus")?.closest?.("details.backup-automatic");if(panel)panel.open=
+true}function singleFileViewState(){const writing=Boolean(singleFile&&singleFileWriting);return{supported:!!window.showSaveFilePicker,purpose:"اطلاعات مدرسه",
+name:singleFile?.handle?.name,savedAt:singleFile?.savedAt,size:singleFile?.size,message:writing?"در حال ذخیره و بررسی فایل…":singleFileMessage,
+noticeHidden:!writing&&singleFileNoticeSaved,fallback:!writing&&singleFileFailure,needsReview:singleFileFailure||singleFilePermissionNeeded||!!singleFile?.suspension,
+state:writing?"busy":singleFilePermissionNeeded?"permission":singleFile?.suspension?"paused":singleFileFailure?"error":!singleFile?"inactive":singleFileNoticeSaved?
+"active":"paused"}}function singleFilePanel(){return EduBackupAutomaticView.html({...singleFileViewState(),open:true,disabled:{save:!singleFile,stop:!singleFile},
+ids:{summary:"singleFileSummary",status:"singleFileStatus",fallback:"singleFileFallback"},actions:{choose:{"data-workspace-action":"single-file-choose"},save:{"\
+data-workspace-action":"single-file-save"},stop:{"data-workspace-action":"single-file-stop"}}})}function showSingleFileFallback(visible){singleFileFailure=visible;
+const element=document.getElementById("singleFileFallback");if(element){element.hidden=!singleFileViewState().fallback;const panel=element.closest?.("details.ba\
+ckup-automatic");if(visible&&panel)panel.open=true}}const singleFileKey="EduManager.singleFile";const SINGLE_FILE_POLL_MS=3e4,SINGLE_FILE_DEBOUNCE_MS=2e3;let singleFileSavedSource=null,
+singleFileReschedule=false,singleFileChoosing=false;let singleFile=null,singleFileTimer=null,singleFileDebounce=null,singleFileWriting=null,singleFileFailure=false,
+singleFilePermissionNeeded=false,singleFileNoticeSaved=false,singleFileMessage="ذخیره خودکار در فایل هنوز فعال نیست.";function renewQuestionBankFilePermission({
+isCurrent=()=>true}={}){const service=globalThis.EduQuestionBankFileBackup?.service;if(!service?.supported()||service.state().state!=="permission"||document.querySelector(
+".qb-confirm,.qb-backup-confirm,.qb-backup[aria-busy='true'],.qb-page[aria-busy='true']"))return false;const tab=typeof state!=="undefined"&&state.backupTab==="\
+bank"?"bank":"school",context=captureSingleFileAction({tab,fileScoped:false,isCurrent});context.assertCurrent();return service.saveNow(void 0,{isCurrent:()=>context.
+isCurrent()})}function announceSingleFileSuspension(target=singleFile){pauseSingleFile();showSingleFileFallback(true);singleFileStatus((target?.suspension==="re\
+store-source"?"اطلاعات بازیابی شد؛ ذخیرهٔ خودکار در فایل «"+target.handle.name+"» هنوز فعال نیست. ":target?.suspension===
+"restore"?"پس از بازیابی، اتصال فایل متوقف است؛ فایل قبلی تغییر نکرده است. ":"کاهش غیرعادی اطلاعات شناسایی شد\
+؛ برای حفظ نسخه قبلی، فایل نوشته نشد. ")+"برای جایگزینی آگاهانه، «ذخیره اکنون / اجازه مجدد» را بزنید یا فایل دیگری انتخاب کنید.")}
 async function singleFileRestoreHash(text){const bytes=new TextEncoder().encode(text);return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))).
 map(byte=>byte.toString(16).padStart(2,"0")).join("")}async function singleFileContentHash(file,check=()=>{}){if(file.size&&typeof file.text!=="function")throw Error(
 "خواندن محتوای فایل انتخابی ممکن نیست؛ فایل تغییر نکرد.");const text=file.size?await file.text():"";check();const hash=await singleFileRestoreHash(
@@ -1664,18 +1665,17 @@ expectedModified||current2.size!==expectedSize)throw Error("فایل بیرون 
 if(!await currentTarget())return false;const finalFile2=await target.handle.getFile();guard?.();assertClassroomFileName(target.handle.name);if(finalFile2.lastModified!==
 current2.lastModified||finalFile2.size!==current2.size)throw Error("فایل هنگام بررسی اتصال تغییر کرد؛ ذخیره تأیید نشد.");
 await assertSingleFileText(target,finalFile2,expectedHash,guard);return singleFile===target&&connection===sourceConnection&&(typeof installationToken==="undefin\
-ed"?"":installationToken)===sourceInstallation&&ready&&!periodLoading&&!blocked&&!resetBusy&&!connectionRetired}}singleFileStatus("در حال ذخیره فایل: "+
-target.handle.name);let snapshotSignature=null;const snapshot=await snapshotInstallation({omitMigrationArchives:true,onSourceSignature:signature=>{snapshotSignature=
-signature}});guard?.();validateFullBackup(snapshot);const json=JSON.stringify(snapshot);const contentHash=await singleFileRestoreHash(json);guard?.();if(!ready||
-blocked||resetBusy||connectionRetired||singleFile!==target)return false;assertClassroomFileName(target.handle.name);const file=await target.handle.getFile();guard?.();
-if(typeof file.name==="string")assertClassroomFileName(file.name);if(file.lastModified!==expectedModified||file.size!==expectedSize)throw Error("فایل بیرون از ا\
-ین اتصال تغییر کرده؛ برای جلوگیری از بازنویسی، دوباره آن را انتخاب کنید.");await assertSingleFileText(
-target,file,expectedHash,guard);const previous=await assertSingleFileDestination(file);guard?.();let previousBaseline=target.contentBaseline;if(!previousBaseline&&
-target.savedAt&&previous){previousBaseline=EduSingleFilePolicy.contentBaseline(previous)}const contentBaseline=EduSingleFilePolicy.contentBaseline(snapshot);if(!acknowledged&&
-EduSingleFilePolicy.sourceDropped(previousBaseline,contentBaseline)){target.suspension="source-drop";target.contentBaseline=previousBaseline;await persistSingleFile(
-{target,guard});guard?.();announceSingleFileSuspension(target);return false}if(!await currentTarget())return false;assertClassroomFileName(target.handle.name);const current=await target.
-handle.getFile();guard?.();if(typeof current.name==="string")assertClassroomFileName(current.name);if(current.lastModified!==file.lastModified||current.size!==file.
-size)throw Error("فایل هنگام بررسی اتصال، بیرون از برنامه تغییر کرد؛ برای جلوگیری از بازنویسی، دوباره آن را انتخاب کنید.");
+ed"?"":installationToken)===sourceInstallation&&ready&&!periodLoading&&!blocked&&!resetBusy&&!connectionRetired}}if(!force)paintSingleFileBanner();let snapshotSignature=null;
+const snapshot=await snapshotInstallation({omitMigrationArchives:true,onSourceSignature:signature=>{snapshotSignature=signature}});guard?.();validateFullBackup(
+snapshot);const json=JSON.stringify(snapshot);const contentHash=await singleFileRestoreHash(json);guard?.();if(!ready||blocked||resetBusy||connectionRetired||singleFile!==
+target)return false;assertClassroomFileName(target.handle.name);const file=await target.handle.getFile();guard?.();if(typeof file.name==="string")assertClassroomFileName(
+file.name);if(file.lastModified!==expectedModified||file.size!==expectedSize)throw Error("فایل بیرون از این اتصال تغییر کرده؛ برای جلوگیری از بازنویسی، دوباره آ\
+ن را انتخاب کنید.");await assertSingleFileText(target,file,expectedHash,guard);const previous=await assertSingleFileDestination(file);guard?.();let previousBaseline=target.
+contentBaseline;if(!previousBaseline&&target.savedAt&&previous){previousBaseline=EduSingleFilePolicy.contentBaseline(previous)}const contentBaseline=EduSingleFilePolicy.
+contentBaseline(snapshot);if(!acknowledged&&EduSingleFilePolicy.sourceDropped(previousBaseline,contentBaseline)){target.suspension="source-drop";target.contentBaseline=
+previousBaseline;await persistSingleFile({target,guard});guard?.();announceSingleFileSuspension(target);return false}if(!await currentTarget())return false;assertClassroomFileName(
+target.handle.name);const current=await target.handle.getFile();guard?.();if(typeof current.name==="string")assertClassroomFileName(current.name);if(current.lastModified!==
+file.lastModified||current.size!==file.size)throw Error("فایل هنگام بررسی اتصال، بیرون از برنامه تغییر کرد؛ برای جلوگیری از بازنویسی، دوباره آن را انتخاب کنید.");
 if(!await currentTarget())return false;const finalFile=await target.handle.getFile();guard?.();assertClassroomFileName(target.handle.name);if(finalFile.lastModified!==
 current.lastModified||finalFile.size!==current.size)throw Error("فایل هنگام آماده‌سازی ذخیره تغییر کرد؛ نوشته نشد.");await assertSingleFileText(
 target,finalFile,expectedHash,guard);stream=await target.handle.createWritable();guard?.();await stream.write(json);if(!await currentTarget()){await stream.abort();
@@ -1691,47 +1691,47 @@ LE_CONTEXT_CHANGED")return cancelled(contextError);return failSingleFile(context
 code==="BACKUP_CONTEXT_CHANGED"){singleFileStatus("ذخیره فایل پس از پایان جابه‌جایی دوباره بررسی می‌شود.");return false}
 return failSingleFile(error)}};singleFileWriting=Promise.resolve().then(()=>navigator.locks?navigator.locks.request("EduManager.singleFile",write):write()).catch(
 error=>{if(error.code==="SINGLE_FILE_CONTEXT_CHANGED")throw error;return failSingleFile(error)}).finally(()=>{singleFileWriting=null;paintSingleFileBanner();if(singleFileReschedule){
-singleFileReschedule=false;scheduleSingleFile()}});return singleFileWriting}let fileAccessBusy=false,fileAccessNavigating=false,fileAccessError="",fileAccessGeneration=0,
-fileAccessDeferredObserver=null;function fileAccessWorkspaceReady(){return ready&&!fileMode&&!blocked&&!resetBusy&&!connectionRetired&&!periodLoading&&!fullRestoreBusy&&
-(!db.settings.password||isAuthenticated)&&!!document.querySelector("#app .workspace-bar")}function fileNeedsAccess(file){return!!file.name&&file.supported!==false&&
-["permission","paused","error"].includes(file.state)&&(file.scope!=="school"||!!file.needsAttention)}function resetFileAccessGate(){fileAccessDeferredObserver?.
-disconnect();fileAccessDeferredObserver=null;fileAccessGeneration++;fileAccessBusy=false;fileAccessNavigating=false;fileAccessError="";const dialog=document.getElementById(
-"fileAccessDialog");if(dialog?.open)dialog.close();dialog?.remove()}function paintFileAccessGate(files=storageFileViews()){if(!fileAccessWorkspaceReady()){resetFileAccessGate();
-return}let dialog=document.getElementById("fileAccessDialog");const needed=files.some(fileNeedsAccess);if(state.view==="backups"||!needed&&!fileAccessBusy&&!fileAccessNavigating){
-fileAccessDeferredObserver?.disconnect();fileAccessDeferredObserver=null;if(dialog?.open)dialog.close();fileAccessError="";return}if(!dialog?.open&&document.querySelector(
-".qb-confirm,.qb-backup-confirm")){if(!fileAccessDeferredObserver){const observer=new MutationObserver(()=>{if(fileAccessDeferredObserver!==observer)return;if(document.
-querySelector(".qb-confirm,.qb-backup-confirm"))return;observer.disconnect();fileAccessDeferredObserver=null;paintFileAccessGate()});fileAccessDeferredObserver=
-observer;observer.observe(document.getElementById("app"),{childList:true,subtree:true})}return}if(!dialog){dialog=document.createElement("dialog");dialog.id="fi\
-leAccessDialog";dialog.className="file-access-dialog no-print";dialog.dir="rtl";dialog.setAttribute("aria-labelledby","fileAccessTitle");dialog.setAttribute("ar\
-ia-describedby","fileAccessDescription");dialog.setAttribute("aria-modal","true");dialog.tabIndex=-1;dialog.addEventListener("cancel",event=>event.preventDefault());
-dialog.addEventListener("keydown",event=>{if(event.key==="Escape")event.preventDefault();event.stopPropagation()});dialog.addEventListener("close",()=>{if(dialog.
-isConnected&&!dialog.open)paintFileAccessGate()});dialog.addEventListener("click",handleFileAccessAction);document.body.append(dialog)}paintWelcomeFileSummary(dialog,
-EduBackupAutomaticView.accessHtml({files:files.filter(file=>file.name),busy:fileAccessBusy,navigating:fileAccessNavigating,error:fileAccessError}));if(!dialog.open){
-dialog.showModal();(dialog.querySelector(".file-access-permission:enabled")||dialog.querySelector("button:enabled"))?.focus({preventScroll:true})}}function handleFileAccessAction(event){
-const button=event.target.closest?.("button[data-file-access-action]");if(!button||button.disabled||fileAccessNavigating)return;event.preventDefault();event.stopPropagation();
-if(!fileAccessWorkspaceReady()){resetFileAccessGate();return}if(button.dataset.fileAccessAction==="settings"){void openFileAccessSettings(button.dataset.scope);
-return}if(button.dataset.fileAccessAction!=="permission"||fileAccessBusy)return;const file=storageFileViews().find(item=>item.scope===button.dataset.scope);if(!fileNeedsAccess(
-file||{})||file?.state!=="permission"||!file.canRequest)return;const generation=fileAccessGeneration;fileAccessBusy=true;fileAccessError="";try{const operation=file.
-scope==="bank"?renewQuestionBankFilePermission({isCurrent:()=>generation===fileAccessGeneration}):resumeSingleFile({isCurrent:()=>generation===fileAccessGeneration});
-paintFileAccessGate();void Promise.resolve(operation).catch(error=>{if(generation===fileAccessGeneration)fileAccessError=error.message||String(error)}).finally(
-()=>{if(generation!==fileAccessGeneration)return;fileAccessBusy=false;paintWelcomeStorageStatus()})}catch(error){fileAccessBusy=false;fileAccessError=error.message||
-String(error);paintFileAccessGate()}}async function openFileAccessSettings(scope){if(fileAccessNavigating||!fileAccessWorkspaceReady())return;if(fileAccessBusy){
-if(!confirm("درخواست در حال انتظار کنار گذاشته شود و پشتیبان و بازیابی باز شود؟ اگر نوشتن فایل آغاز شده باشد، ممکن است تکمیل شود؛ وضعیت فایل را در پشتیبان بررسی\
- کنید."))return;fileAccessGeneration++;fileAccessBusy=false}const generation=fileAccessGeneration;const previousView=state.view;fileAccessNavigating=true;fileAccessError=
-"";try{const modal=document.getElementById("modal");if(modal&&!modal.classList.contains("hidden")){closeModal();if(!modal.classList.contains("hidden"))return}const bank=globalThis.
-EduQuestionBankUI;if(bank?.isMounted?.()){let left=false;bank.requestLeave(()=>{left=true},{confirmDiscard:()=>confirm("تغییرات فرم بانک سؤال ذخیره نشده‌اند؛ بر\
-ای رفتن به پشتیبان کنار گذاشته شوند؟")});if(!left)return}paintFileAccessGate();await openBackups({tab:scope==="bank"?"bank":"schoo\
-l"});if(generation!==fileAccessGeneration)return;if(state.view==="backups"&&document.getElementById("backupHub")){document.getElementById("fileAccessDialog")?.close();
-document.querySelector('#backupHub [aria-selected="true"]')?.focus({preventScroll:true})}else if(state.view==="backups"){state.view=previousView}}catch(error){if(generation===
-fileAccessGeneration)fileAccessError=error.message||String(error)}finally{if(generation===fileAccessGeneration){fileAccessNavigating=false;paintFileAccessGate()}}}
-const validateFullBackup=EduFullBackupValidator.create({backupStores,assertSafeDataTree,isDataObject,isSafeRecordId,validateReportNotes,decodeWorkspaceRecords,validateFrozenReport,
-normalizeDB,validatedUndoCandidate,isSupportedGradeDraft});let pendingFullBackup=null,pendingFullBackupSignature="",pendingFullBackupFile=null,fullRestoreBusy=false;
-function previewFullBackup(value,{sourceName="",legacy=false,sourceFile=null}={}){if(fullRestoreBusy)throw Error("بازیابی در حال انجام است؛ صبر کنید.");
-const previous=pendingFullBackup,previousSignature=pendingFullBackupSignature,previousFile=pendingFullBackupFile;pendingFullBackup=null;pendingFullBackupSignature=
-"";pendingFullBackupFile=null;const converted=value?.schemaVersion!==27,prepared=prepareAcademicYearReplacement(value);value=prepared.value;const periods=prepared.
-periods,exported=new Date(value.exportedAt||""),outside=periods.reduce((total,{period,data})=>total+data.sessions.filter(session=>!EduAcademicYear.contains(period.
-year,session.date)).length,0);const continuation=sourceFile?"پس از بازیابی، ادامهٔ ذخیره در فایل «"+esc(sourceFile.name)+"» انجام \
-می‌شود. در صورت صادرنشدن مجوز، اطلاعات بازیابی می‌شود و ذخیرهٔ فایل تا تأیید شما متوقف می‌ماند.":
+singleFileReschedule=false;scheduleSingleFile()}});if(force)paintSingleFileBanner();return singleFileWriting}let fileAccessBusy=false,fileAccessNavigating=false,
+fileAccessError="",fileAccessGeneration=0,fileAccessDeferredObserver=null;function fileAccessWorkspaceReady(){return ready&&!fileMode&&!blocked&&!resetBusy&&!connectionRetired&&
+!periodLoading&&!fullRestoreBusy&&(!db.settings.password||isAuthenticated)&&!!document.querySelector("#app .workspace-bar")}function fileNeedsAccess(file){return!!file.
+name&&file.supported!==false&&["permission","paused","error"].includes(file.state)&&(file.scope!=="school"||!!file.needsAttention)}function resetFileAccessGate(){
+fileAccessDeferredObserver?.disconnect();fileAccessDeferredObserver=null;fileAccessGeneration++;fileAccessBusy=false;fileAccessNavigating=false;fileAccessError=
+"";const dialog=document.getElementById("fileAccessDialog");if(dialog?.open)dialog.close();dialog?.remove()}function paintFileAccessGate(files=storageFileViews()){
+if(!fileAccessWorkspaceReady()){resetFileAccessGate();return}let dialog=document.getElementById("fileAccessDialog");const needed=files.some(fileNeedsAccess);if(state.
+view==="backups"||!needed&&!fileAccessBusy&&!fileAccessNavigating){fileAccessDeferredObserver?.disconnect();fileAccessDeferredObserver=null;if(dialog?.open)dialog.
+close();fileAccessError="";return}if(!dialog?.open&&document.querySelector(".qb-confirm,.qb-backup-confirm")){if(!fileAccessDeferredObserver){const observer=new MutationObserver(
+()=>{if(fileAccessDeferredObserver!==observer)return;if(document.querySelector(".qb-confirm,.qb-backup-confirm"))return;observer.disconnect();fileAccessDeferredObserver=
+null;paintFileAccessGate()});fileAccessDeferredObserver=observer;observer.observe(document.getElementById("app"),{childList:true,subtree:true})}return}if(!dialog){
+dialog=document.createElement("dialog");dialog.id="fileAccessDialog";dialog.className="file-access-dialog no-print";dialog.dir="rtl";dialog.setAttribute("aria-l\
+abelledby","fileAccessTitle");dialog.setAttribute("aria-describedby","fileAccessDescription");dialog.setAttribute("aria-modal","true");dialog.tabIndex=-1;dialog.
+addEventListener("cancel",event=>event.preventDefault());dialog.addEventListener("keydown",event=>{if(event.key==="Escape")event.preventDefault();event.stopPropagation()});
+dialog.addEventListener("close",()=>{if(dialog.isConnected&&!dialog.open)paintFileAccessGate()});dialog.addEventListener("click",handleFileAccessAction);document.
+body.append(dialog)}paintWelcomeFileSummary(dialog,EduBackupAutomaticView.accessHtml({files:files.filter(file=>file.name),busy:fileAccessBusy,navigating:fileAccessNavigating,
+error:fileAccessError}));if(!dialog.open){dialog.showModal();(dialog.querySelector(".file-access-permission:enabled")||dialog.querySelector("button:enabled"))?.
+focus({preventScroll:true})}}function handleFileAccessAction(event){const button=event.target.closest?.("button[data-file-access-action]");if(!button||button.disabled||
+fileAccessNavigating)return;event.preventDefault();event.stopPropagation();if(!fileAccessWorkspaceReady()){resetFileAccessGate();return}if(button.dataset.fileAccessAction===
+"settings"){void openFileAccessSettings(button.dataset.scope);return}if(button.dataset.fileAccessAction!=="permission"||fileAccessBusy)return;const file=storageFileViews().
+find(item=>item.scope===button.dataset.scope);if(!fileNeedsAccess(file||{})||file?.state!=="permission"||!file.canRequest)return;const generation=fileAccessGeneration;
+fileAccessBusy=true;fileAccessError="";try{const operation=file.scope==="bank"?renewQuestionBankFilePermission({isCurrent:()=>generation===fileAccessGeneration}):
+resumeSingleFile({isCurrent:()=>generation===fileAccessGeneration});paintFileAccessGate();void Promise.resolve(operation).catch(error=>{if(generation===fileAccessGeneration)
+fileAccessError=error.message||String(error)}).finally(()=>{if(generation!==fileAccessGeneration)return;fileAccessBusy=false;paintWelcomeStorageStatus()})}catch(error){
+fileAccessBusy=false;fileAccessError=error.message||String(error);paintFileAccessGate()}}async function openFileAccessSettings(scope){if(fileAccessNavigating||!fileAccessWorkspaceReady())
+return;if(fileAccessBusy){if(!confirm("درخواست در حال انتظار کنار گذاشته شود و پشتیبان و بازیابی باز شود؟ اگر نوشتن فایل آغاز شده باشد، ممکن است تکمیل شود؛ وضعی\
+ت فایل را در پشتیبان بررسی کنید."))return;fileAccessGeneration++;fileAccessBusy=false}const generation=fileAccessGeneration;const previousView=state.
+view;fileAccessNavigating=true;fileAccessError="";try{const modal=document.getElementById("modal");if(modal&&!modal.classList.contains("hidden")){closeModal();if(!modal.
+classList.contains("hidden"))return}const bank=globalThis.EduQuestionBankUI;if(bank?.isMounted?.()){let left=false;bank.requestLeave(()=>{left=true},{confirmDiscard:()=>confirm(
+"تغییرات فرم بانک سؤال ذخیره نشده‌اند؛ برای رفتن به پشتیبان کنار گذاشته شوند؟")});if(!left)return}
+paintFileAccessGate();await openBackups({tab:scope==="bank"?"bank":"school"});if(generation!==fileAccessGeneration)return;if(state.view==="backups"&&document.getElementById(
+"backupHub")){document.getElementById("fileAccessDialog")?.close();document.querySelector('#backupHub [aria-selected="true"]')?.focus({preventScroll:true})}else if(state.
+view==="backups"){state.view=previousView}}catch(error){if(generation===fileAccessGeneration)fileAccessError=error.message||String(error)}finally{if(generation===
+fileAccessGeneration){fileAccessNavigating=false;paintFileAccessGate()}}}const validateFullBackup=EduFullBackupValidator.create({backupStores,assertSafeDataTree,
+isDataObject,isSafeRecordId,validateReportNotes,decodeWorkspaceRecords,validateFrozenReport,normalizeDB,validatedUndoCandidate,isSupportedGradeDraft});let pendingFullBackup=null,
+pendingFullBackupSignature="",pendingFullBackupFile=null,fullRestoreBusy=false;function previewFullBackup(value,{sourceName="",legacy=false,sourceFile=null}={}){
+if(fullRestoreBusy)throw Error("بازیابی در حال انجام است؛ صبر کنید.");const previous=pendingFullBackup,previousSignature=pendingFullBackupSignature,
+previousFile=pendingFullBackupFile;pendingFullBackup=null;pendingFullBackupSignature="";pendingFullBackupFile=null;const converted=value?.schemaVersion!==27,prepared=prepareAcademicYearReplacement(
+value);value=prepared.value;const periods=prepared.periods,exported=new Date(value.exportedAt||""),outside=periods.reduce((total,{period,data})=>total+data.sessions.
+filter(session=>!EduAcademicYear.contains(period.year,session.date)).length,0);const continuation=sourceFile?"پس از بازیابی، ادامهٔ ذخیره در فایل «"+
+esc(sourceFile.name)+"» انجام می‌شود. در صورت صادرنشدن مجوز، اطلاعات بازیابی می‌شود و ذخیرهٔ فایل تا تأیید شما متوقف می‌ماند.":
 "فایل ورودی به ذخیرهٔ خودکار متصل نمی‌شود و اتصال قبلی متوقف می‌ماند؛ برای ادامه، فایل ذخیره را انتخاب کنید.";
 const opened=showModal("بازیابی اطلاعات مدرسه",'<div class="full-restore"><section class="full-restore-file" aria-label="مشخصات پشتیبان"><h4>\
 پشتیبان مدرسه</h4><dl><div><dt>زمان تهیه</dt><dd>'+esc(Number.isFinite(exported.getTime())?exported.toLocaleString("fa-IR"):"ثبت نشده")+

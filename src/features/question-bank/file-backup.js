@@ -182,11 +182,13 @@
       expectedId,
       expectedRevision,
       resumeRestored = false,
+      showProgress = false,
       isCurrent = () => true,
     } = {}) {
       if (!supported() || !isCurrent()) return false;
       return locked(async () => {
         const previousStatus = { ...status };
+        const progressMessage = "در حال ذخیره و بررسی فایل بانک سؤال…";
         let fileWritten = false;
         try {
           assertCurrent(isCurrent);
@@ -198,6 +200,7 @@
           }
           if (expectedId && config.id !== expectedId)
             throw Error("اتصال فایل تغییر کرد؛ نوشته نشد.");
+          if (showProgress) notify("busy", progressMessage);
           const permission = await config.handle.queryPermission({
             mode: "readwrite",
           });
@@ -261,7 +264,7 @@
             active();
             return true;
           }
-          notify("busy", "در حال ذخیره و بررسی فایل بانک سؤال…");
+          if (!showProgress) notify("busy", progressMessage);
           const verified = await write(
             config.handle,
             json,
@@ -446,6 +449,7 @@
           await sync({
             expectedId: target.id,
             resumeRestored: true,
+            showProgress: true,
             isCurrent,
           })
         )
@@ -465,6 +469,7 @@
           approved: true,
           expectedId: target.id,
           expectedRevision: preview.revision,
+          showProgress: true,
           isCurrent,
         });
       } catch (error) {
@@ -658,6 +663,7 @@
             approved: true,
             expectedId: nextId,
             expectedRevision: saved.revision,
+            showProgress: true,
             isCurrent,
           });
           if (active)

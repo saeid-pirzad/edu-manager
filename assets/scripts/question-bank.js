@@ -117,10 +117,11 @@ stream=await handle.createWritable();assertCurrent(isCurrent);await stream.write
 true;stream=null;const verified=await inspect(handle);if(verified.text!==json)throw Error("محتوای فایل پس از نوشتن تأیید نشد.");return verified}catch(error){
 if(closeStarted)error.fileCommitStarted=true;if(committed)error.fileCommitted=true;if(stream)await stream.abort().catch(()=>{});throw error}}function active(){notify(
 "active",`ذخیره شد: ${config.handle.name} — ${new Date(config.savedAt).toLocaleString("fa-IR")}`)}async function sync({approved=false,expectedId,expectedRevision,
-resumeRestored=false,isCurrent=()=>true}={}){if(!supported()||!isCurrent())return false;return locked(async()=>{const previousStatus={...status};let fileWritten=false;
-try{assertCurrent(isCurrent);config=await repository.readBackup();assertCurrent(isCurrent);if(!config){notify("inactive","ذخیرهٔ خودکار فایل فعال نیست.");
-return false}if(expectedId&&config.id!==expectedId)throw Error("اتصال فایل تغییر کرد؛ نوشته نشد.");const permission=await config.handle.
-queryPermission({mode:"readwrite"});assertCurrent(isCurrent);if(permission!=="granted"){notify("permission","مجوز فایل نیاز به تأیید دارد.");
+resumeRestored=false,showProgress=false,isCurrent=()=>true}={}){if(!supported()||!isCurrent())return false;return locked(async()=>{const previousStatus={...status};
+const progressMessage="در حال ذخیره و بررسی فایل بانک سؤال…";let fileWritten=false;try{assertCurrent(isCurrent);config=await repository.
+readBackup();assertCurrent(isCurrent);if(!config){notify("inactive","ذخیرهٔ خودکار فایل فعال نیست.");return false}if(expectedId&&config.
+id!==expectedId)throw Error("اتصال فایل تغییر کرد؛ نوشته نشد.");if(showProgress)notify("busy",progressMessage);const permission=await config.
+handle.queryPermission({mode:"readwrite"});assertCurrent(isCurrent);if(permission!=="granted"){notify("permission","مجوز فایل نیاز به تأیید دارد.");
 return false}if(config.suspended&&!approved&&!(resumeRestored&&config.suspended==="restore-source")){notify("paused","نوشتن فایل برای حفظ نسخهٔ قبلی متوقف است؛ \
 نسخهٔ قبلی را نگه دارید و برای ادامه «ذخیره اکنون» را بزنید.");return false}const current=await inspect(config.handle);
 assertCurrent(isCurrent);if(current.hash!==config.hash)throw Error("فایل بیرون از این اتصال تغییر کرده؛ فایل تازه‌ای انتخاب کنید.");
@@ -129,11 +130,11 @@ config={...config,size:current.size};const bank=D.validate(await repository.read
 dropped(counts(current.bank),baseline))){const next2={...config,suspended:"source-drop"};await repository.writeBackup(next2,{isCurrent});assertCurrent(isCurrent);
 config=next2;notify("paused","کاهش شدید اطلاعات شناسایی شد؛ برای حفظ نسخهٔ قبلی، فایل تغییر نکرد. ادامه فقط با تأیید شماست.");
 return false}const json=D.size(bank);if(current.text===json){if(config.suspended){const next2={...config,savedAt:config.savedAt||new Date().toISOString()};delete next2.
-suspended;await repository.writeBackup(next2,{isCurrent});assertCurrent(isCurrent);config=next2}active();return true}notify("busy","در حال ذخیره و بررسی فایل با\
-نک سؤال…");const verified=await write(config.handle,json,current.hash,false,isCurrent);fileWritten=true;assertCurrent(isCurrent);const next={...config,hash:verified.
-hash,size:verified.size,counts:baseline,savedAt:new Date().toISOString()};delete next.suspended;await repository.writeBackup(next,{isCurrent});assertCurrent(isCurrent);
-config=next;active();return true}catch(error){if(isCancelled(error)||!isCurrent()){if(fileWritten||error.fileCommitStarted)return failed(writtenAfterClose(fileWritten||
-error.fileCommitted));restoreStatus(previousStatus);return false}return failed(error)}})}function schedule(){if(!supported()||clearing||restoring)return;host.clearTimeout(
+suspended;await repository.writeBackup(next2,{isCurrent});assertCurrent(isCurrent);config=next2}active();return true}if(!showProgress)notify("busy",progressMessage);
+const verified=await write(config.handle,json,current.hash,false,isCurrent);fileWritten=true;assertCurrent(isCurrent);const next={...config,hash:verified.hash,size:verified.
+size,counts:baseline,savedAt:new Date().toISOString()};delete next.suspended;await repository.writeBackup(next,{isCurrent});assertCurrent(isCurrent);config=next;
+active();return true}catch(error){if(isCancelled(error)||!isCurrent()){if(fileWritten||error.fileCommitStarted)return failed(writtenAfterClose(fileWritten||error.
+fileCommitted));restoreStatus(previousStatus);return false}return failed(error)}})}function schedule(){if(!supported()||clearing||restoring)return;host.clearTimeout(
 debounce);debounce=host.setTimeout(()=>{sync().catch(failed)},2e3)}async function init(){if(initialized)return initialized;initialized=(async()=>{try{config=await repository.
 readBackup();if(!supported()){notify("unsupported","این مرورگر ذخیرهٔ خودکار فایل را پشتیبانی نمی‌کند؛ پشتیبان دستی در دسترس است. برای ذخیرهٔ خودکار از Chrome ی\
 ا Edge استفاده کنید.");return}if(!timer)timer=host.setInterval(()=>{sync().catch(failed)},3e4);if(config)await sync();else notify("inactive","ذخیرهٔ\
@@ -154,16 +155,16 @@ fileWritten||error.fileCommitted));restoreStatus(previousStatus);return false}th
 failed(error)}finally{choosing=false}}async function saveNow(approve=()=>false,{isCurrent=()=>true}={}){if(clearing||restoring||!supported()||!config||!isCurrent())
 return false;const target=config;try{const permission=await target.handle.requestPermission({mode:"readwrite"});assertCurrent(isCurrent);if(permission!=="grante\
 d"){notify("permission","اجازهٔ نوشتن داده نشد؛ فایل تغییر نکرد.");return false}if(await sync({expectedId:target.id,resumeRestored:true,
-isCurrent}))return true;assertCurrent(isCurrent);if(status.state!=="paused")return false;const preview=D.validate(await repository.read());assertCurrent(isCurrent);
-const accepted=await approve(target.handle.name,counts(preview));if(!accepted)return false;assertCurrent(isCurrent);const current=await repository.readBackup();
+showProgress:true,isCurrent}))return true;assertCurrent(isCurrent);if(status.state!=="paused")return false;const preview=D.validate(await repository.read());assertCurrent(
+isCurrent);const accepted=await approve(target.handle.name,counts(preview));if(!accepted)return false;assertCurrent(isCurrent);const current=await repository.readBackup();
 assertCurrent(isCurrent);if(current?.id!==target.id)throw Error("اتصال فایل تغییر کرده است؛ دوباره بررسی کنید.");return sync(
-{approved:true,expectedId:target.id,expectedRevision:preview.revision,isCurrent})}catch(error){if(isCancelled(error)||!isCurrent())return false;return failed(error)}}
-async function readRestoreSource(source){const handle=typeof source?.getFile==="function"?source:null;if(handle&&handle.kind!=="file")throw Error("فقط فایل پشتی\
-بان بانک سؤال را انتخاب کنید.");if(handle)assertFileName(handle.name,{allowText:true});const file=handle?await handle.getFile():source;const name=handle?.
-name||file?.name;assertFileName(name,{allowText:true});if(typeof file?.name==="string"){assertFileName(file.name,{allowText:true});if(file.name!==name)throw Error(
-"نام فایل هنگام خواندن تغییر کرد؛ دوباره انتخاب کنید.")}if(!file||typeof file.text!=="function")throw Error("خواندن ف\
-ایل پشتیبان ممکن نیست.");if(file.size>D.LIMIT)throw Error("سقف فایل ورودی ۲۰ مگابایت است.");const text=await file.text();
-if(!text.trim())throw Error("فایل خالی قابل بازیابی نیست؛ برای ذخیرهٔ اطلاعات فعلی در آن، «انتخاب فایل برای ذخیره» را بزنید.");
+{approved:true,expectedId:target.id,expectedRevision:preview.revision,showProgress:true,isCurrent})}catch(error){if(isCancelled(error)||!isCurrent())return false;
+return failed(error)}}async function readRestoreSource(source){const handle=typeof source?.getFile==="function"?source:null;if(handle&&handle.kind!=="file")throw Error(
+"فقط فایل پشتیبان بانک سؤال را انتخاب کنید.");if(handle)assertFileName(handle.name,{allowText:true});const file=handle?await handle.
+getFile():source;const name=handle?.name||file?.name;assertFileName(name,{allowText:true});if(typeof file?.name==="string"){assertFileName(file.name,{allowText:true});
+if(file.name!==name)throw Error("نام فایل هنگام خواندن تغییر کرد؛ دوباره انتخاب کنید.")}if(!file||typeof file.text!==
+"function")throw Error("خواندن فایل پشتیبان ممکن نیست.");if(file.size>D.LIMIT)throw Error("سقف فایل ورودی ۲۰ مگابایت است.");
+const text=await file.text();if(!text.trim())throw Error("فایل خالی قابل بازیابی نیست؛ برای ذخیرهٔ اطلاعات فعلی در آن، «انتخاب فایل برای ذخیره» را بزنید.");
 return{source,handle,name,size:file.size,lastModified:file.lastModified,text,bank:D.parse(text)}}const sameRestoreSource=(a,b)=>a.name===b.name&&a.size===b.size&&
 a.lastModified===b.lastModified&&a.text===b.text;async function previewRestore(source,{isCurrent=()=>true}={}){assertCurrent(isCurrent);const selected=await readRestoreSource(
 source);assertCurrent(isCurrent);const[bank,target]=await Promise.all([repository.read(),repository.readBackup()]);assertCurrent(isCurrent);const preview=Object.
@@ -191,29 +192,30 @@ assertCurrent(isCurrent);await repository.writeBackup(next,{isCurrent});assertCu
 "permission","بازیابی انجام شد؛ برای فعال‌شدن ذخیرهٔ خودکار در همین فایل، «ذخیره اکنون» را بزنید.")};
 if(host.navigator?.locks?.request)await locked(commit);else{if(await repository.readBackup())throw Error("برای حفظ فایل قبلی، بازیابی را در مرورگر پشتیبانی‌شده \
 انجام دهید.");await commit()}if(attached&&permission==="granted"&&isCurrent()){const active2=await sync({approved:true,expectedId:nextId,expectedRevision:saved.
-revision,isCurrent});if(active2)return result("بانک سؤال بازیابی شد؛ ذخیرهٔ خودکار در همین فایل فعال است.",true)}
-if(attached&&(await repository.readBackup())?.id!==nextId){attached=false;return result("بازیابی انجام شد؛ اتصال فایل تغییر کرده و ذخیرهٔ خودکار در فایل بازیابی\
-‌شده فعال نیست. وضعیت ذخیره را بررسی کنید.")}return result(attached?"بازیابی انجام شد؛ ذخیرهٔ خودکار هنوز فعال نیست. برای تأیی\
-د مجوز و ذخیره در همین فایل، «ذخیره اکنون» را بزنید.":"بازیابی انجام شد؛ ذخیرهٔ خودکار فعال نیست. برای ادامه، فایل JSON\
- را از «انتخاب فایل برای ذخیره» متصل کنید؛ فایل قبلی تغییر نکرد.")}catch(error){if(!saved)throw error;return result(
-"بازیابی انجام شد؛ ذخیرهٔ خودکار فعال نشد. فایل قبلی متوقف مانده است. "+(error.message||String(error)))}finally{
-restoring=false}}async function stop({isCurrent=()=>true}={}){if(!isCurrent())return false;if(clearing||restoring)throw Error("بازیابی یا پاک‌سازی بانک سؤال در \
-حال انجام است؛ کمی صبر کنید.");if(!supported())return false;const expectedId=config?.id;return locked(async()=>{try{if(!isCurrent())return false;
-const current=await repository.readBackup();if(!isCurrent())return false;if(current?.id!==expectedId)throw Error("اتصال فایل تغییر کرده؛ ابتدا وضعیت را دوباره ب\
-ررسی کنید.");await repository.writeBackup(null,{isCurrent});assertCurrent(isCurrent);config=null;host.clearTimeout(debounce);notify("inactive","اتصال قط\
-ع شد؛ فایل موجود حذف نشده است.");return true}catch(error){if(isCancelled(error)||!isCurrent())return false;throw error}})}async function suspend(){
-if(!host.navigator?.locks?.request){if(await repository.readBackup())throw Error("برای حفظ فایل قبلی، بازیابی را در مرورگر پشتیبانی‌شده انجام دهید.");
-return}return locked(async()=>{config=await repository.readBackup();if(config){config={...config,suspended:"restore"};await repository.writeBackup(config);notify(
-"paused","پس از بازیابی، فایل قبلی تغییر نمی‌کند؛ ادامه نیاز به تأیید شما دارد.")}})}async function clear(expected,{
-isCurrent=()=>true,deleteFile=false,expectedFileId}={}){const cancelled2=()=>Error("عملیات لغو شد؛ اطلاعات بانک سؤال تغییر نکرد.");
-if(!isCurrent())throw cancelled2();if(choosing||clearing||restoring)throw Error("انتخاب فایل، بازیابی یا پاک‌سازی بانک سؤال در حال انجام است؛ پس از پایان آن دوب\
-اره تلاش کنید.");clearing=true;let removed=false;try{const target=config;if(deleteFile&&target)assertFileName(target.handle.name);if(deleteFile&&target&&
-target.handle.kind!=="file")throw Error("فقط فایل متصل بانک سؤال قابل حذف است.");if(deleteFile&&target&&typeof target.handle.remove!==
-"function")throw Error("این مرورگر حذف مستقیم فایل متصل را پشتیبانی نمی‌کند؛ هیچ اطلاعاتی حذف نشد. فایل را از مدیریت فایل دستگاه حذف کنید؛ سپس اتصال را قطع کرده\
- و حذف اطلاعات را دوباره انجام دهید.");const permission=deleteFile&&target?await target.handle.requestPermission({mode:"readwrite"}):
-null;if(initialized)await initialized;if(!isCurrent())throw cancelled2();const reset=async()=>{if(!isCurrent())throw cancelled2();if(deleteFile){const current=await repository.
-readBackup();if((current?.id||null)!==(expectedFileId||null)||(current?.id||null)!==(target?.id||null))throw Error("اتصال فایل پس از پیش‌نمایش تغییر کرده؛ هیچ ا\
-طلاعاتی حذف نشد.");if((await repository.read()).revision!==expected)throw Error("بانک پس از پیش‌نمایش تغییر کرده؛ هیچ اطلاعاتی حذف نشد.");
+revision,showProgress:true,isCurrent});if(active2)return result("بانک سؤال بازیابی شد؛ ذخیرهٔ خودکار در همین فایل فعال است.",
+true)}if(attached&&(await repository.readBackup())?.id!==nextId){attached=false;return result("بازیابی انجام شد؛ اتصال فایل تغییر کرده و ذخیرهٔ خودکار در فایل ب\
+ازیابی‌شده فعال نیست. وضعیت ذخیره را بررسی کنید.")}return result(attached?"بازیابی انجام شد؛ ذخیرهٔ خودکار هنوز فعال نیس\
+ت. برای تأیید مجوز و ذخیره در همین فایل، «ذخیره اکنون» را بزنید.":"بازیابی انجام شد؛ ذخیرهٔ خودکار فعال نیست. \
+برای ادامه، فایل JSON را از «انتخاب فایل برای ذخیره» متصل کنید؛ فایل قبلی تغییر نکرد.")}catch(error){
+if(!saved)throw error;return result("بازیابی انجام شد؛ ذخیرهٔ خودکار فعال نشد. فایل قبلی متوقف مانده است. "+
+(error.message||String(error)))}finally{restoring=false}}async function stop({isCurrent=()=>true}={}){if(!isCurrent())return false;if(clearing||restoring)throw Error(
+"بازیابی یا پاک‌سازی بانک سؤال در حال انجام است؛ کمی صبر کنید.");if(!supported())return false;const expectedId=config?.
+id;return locked(async()=>{try{if(!isCurrent())return false;const current=await repository.readBackup();if(!isCurrent())return false;if(current?.id!==expectedId)
+throw Error("اتصال فایل تغییر کرده؛ ابتدا وضعیت را دوباره بررسی کنید.");await repository.writeBackup(null,{isCurrent});
+assertCurrent(isCurrent);config=null;host.clearTimeout(debounce);notify("inactive","اتصال قطع شد؛ فایل موجود حذف نشده است.");return true}catch(error){
+if(isCancelled(error)||!isCurrent())return false;throw error}})}async function suspend(){if(!host.navigator?.locks?.request){if(await repository.readBackup())throw Error(
+"برای حفظ فایل قبلی، بازیابی را در مرورگر پشتیبانی‌شده انجام دهید.");return}return locked(async()=>{config=
+await repository.readBackup();if(config){config={...config,suspended:"restore"};await repository.writeBackup(config);notify("paused","پس از بازیابی، فایل قبلی ت\
+غییر نمی‌کند؛ ادامه نیاز به تأیید شما دارد.")}})}async function clear(expected,{isCurrent=()=>true,deleteFile=false,expectedFileId}={}){
+const cancelled2=()=>Error("عملیات لغو شد؛ اطلاعات بانک سؤال تغییر نکرد.");if(!isCurrent())throw cancelled2();if(choosing||clearing||
+restoring)throw Error("انتخاب فایل، بازیابی یا پاک‌سازی بانک سؤال در حال انجام است؛ پس از پایان آن دوباره تلاش کنید.");
+clearing=true;let removed=false;try{const target=config;if(deleteFile&&target)assertFileName(target.handle.name);if(deleteFile&&target&&target.handle.kind!=="fi\
+le")throw Error("فقط فایل متصل بانک سؤال قابل حذف است.");if(deleteFile&&target&&typeof target.handle.remove!=="function")throw Error(
+"این مرورگر حذف مستقیم فایل متصل را پشتیبانی نمی‌کند؛ هیچ اطلاعاتی حذف نشد. فایل را از مدیریت فایل دستگاه حذف کنید؛ سپس اتصال را قطع کرده و حذف اطلاعات را دوبار\
+ه انجام دهید.");const permission=deleteFile&&target?await target.handle.requestPermission({mode:"readwrite"}):null;if(initialized)await initialized;if(!isCurrent())
+throw cancelled2();const reset=async()=>{if(!isCurrent())throw cancelled2();if(deleteFile){const current=await repository.readBackup();if((current?.id||null)!==
+(expectedFileId||null)||(current?.id||null)!==(target?.id||null))throw Error("اتصال فایل پس از پیش‌نمایش تغییر کرده؛ هیچ اطلاعاتی حذف نشد.");
+if((await repository.read()).revision!==expected)throw Error("بانک پس از پیش‌نمایش تغییر کرده؛ هیچ اطلاعاتی حذف نشد.");
 if(current){if(permission!=="granted")throw Error("مجوز حذف فایل داده نشد؛ اطلاعات بانک حفظ شد.");const inspected=await inspect(
 current.handle);if(inspected.hash!==current.hash)throw Error("فایل متصل بیرون از برنامه تغییر کرده؛ حذف نشد.");if((await repository.
 read()).revision!==expected)throw Error("بانک هنگام بررسی فایل تغییر کرده؛ حذف نشد.");if(!isCurrent())throw cancelled2();await current.
