@@ -381,9 +381,6 @@
     #app {
       padding: 24px 28px 40px;
     }
-    #app:has(> .topbar) {
-      padding-block-start: 0;
-    }
     #uiBottomNav {
       display: none;
     }

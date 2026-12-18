@@ -281,6 +281,50 @@ function inspectNavbar() {
   };
 }
 
+async function inspectNavbarScroll() {
+  const app = document.getElementById("app"),
+    header = app.querySelector(":scope > .topbar"),
+    bottom = document.getElementById("uiBottomNav"),
+    target = document.createElement("div"),
+    settle = () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+    viewportPosition = () => ({
+      headerTop: header.getBoundingClientRect().top,
+      headerBottom: header.getBoundingClientRect().bottom,
+      bottomNavigation:
+        getComputedStyle(bottom).display === "none"
+          ? null
+          : bottom.getBoundingClientRect().bottom,
+    });
+  target.style.cssText = "height:200vh;flex-shrink:0;order:99";
+  target.setAttribute("aria-hidden", "true");
+  app.append(target);
+  try {
+    scrollTo({ top: 0, behavior: "instant" });
+    await settle();
+    const resting = viewportPosition();
+    target.scrollIntoView({ block: "start", behavior: "instant" });
+    await settle();
+    return {
+      resting,
+      scrolled: viewportPosition(),
+      position: getComputedStyle(header).position,
+      scrollPadding: parseFloat(
+        getComputedStyle(document.documentElement).scrollPaddingBlockStart,
+      ),
+      anchorTop: target.getBoundingClientRect().top,
+      viewportBottom: innerHeight,
+      distance: scrollY,
+    };
+  } finally {
+    scrollTo({ top: 0, behavior: "instant" });
+    target.remove();
+    await settle();
+  }
+}
+
 async function prepareNavbar() {
   closeModal();
   document.getElementById("pwaWelcomeLater")?.click();
@@ -363,6 +407,31 @@ async function run({ cdp, evaluate, cases, delay }) {
     });
     await call(prepareNavbar);
     await pause();
+    const scroll = await call(inspectNavbarScroll),
+      compact = width <= 700 || (width <= 1000 && touch),
+      close = (first, second) => Math.abs(first - second) <= 1;
+    add(
+      "SCROLL_BEHAVIOR_" + suffix,
+      "Header spacing and scroll behavior match the navigation mode at " +
+        suffix,
+      scroll.resting.headerTop >= 11.5 &&
+        scroll.distance >= 200 &&
+        (compact
+          ? scroll.position === "relative" &&
+            scroll.scrolled.headerBottom <= 0 &&
+            scroll.resting.bottomNavigation !== null &&
+            close(scroll.resting.bottomNavigation, scroll.viewportBottom) &&
+            close(scroll.scrolled.bottomNavigation, scroll.viewportBottom) &&
+            scroll.scrollPadding === 0 &&
+            close(scroll.anchorTop, 0)
+          : scroll.position === "sticky" &&
+            scroll.resting.bottomNavigation === null &&
+            scroll.scrolled.bottomNavigation === null &&
+            close(scroll.resting.headerTop, scroll.scrolled.headerTop) &&
+            close(scroll.scrollPadding, scroll.scrolled.headerBottom) &&
+            close(scroll.anchorTop, scroll.scrolled.headerBottom)),
+      scroll,
+    );
     const snapshots = [];
     for (const open of phases) {
       if (open) await evaluate("globalThis.__navbarAuditTrigger.click()");

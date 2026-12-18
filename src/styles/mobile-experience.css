@@ -35,8 +35,13 @@
     width: 100%;
     min-width: 0;
   }
+  :root {
+    --app-header-scroll-padding: 0px;
+  }
   #app > .topbar {
     order: 0;
+    position: relative;
+    top: auto;
   }
   #app > .workspace-bar {
     order: 1;

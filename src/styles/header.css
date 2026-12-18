@@ -1,8 +1,20 @@
 /* headerActionsDesign */
 
 @media screen {
+  :root {
+    --app-header-top-gap: calc(12px + env(safe-area-inset-top, 0px));
+    --app-header-scroll-padding: calc(
+      var(--app-header-top-gap) + var(--app-header-height, 0px)
+    );
+  }
   html:has(#app > .topbar):not(:has(.qb-page[data-keyboard-viewport="true"])) {
-    scroll-padding-block-start: var(--app-header-height, 0px);
+    scroll-padding-block-start: var(--app-header-scroll-padding);
+  }
+  #app:has(> .topbar) {
+    padding-block-start: var(--app-header-top-gap);
+  }
+  #app > .topbar {
+    top: var(--app-header-top-gap);
   }
   .topbar {
     position: sticky;
