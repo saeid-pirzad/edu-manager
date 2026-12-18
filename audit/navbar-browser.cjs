@@ -505,12 +505,18 @@ async function run({ cdp, evaluate, cases, delay }) {
           tokens: result.tokens,
         },
       );
-      if (width >= 701)
+      if (!result.compact)
         add(
           "GROUP_BORDER_" + id,
-          "The desktop or tablet action group has no surrounding pill border at " +
-            id,
+          "The wide action group uses borderless styling at " + id,
           result.groupBorders.every((value) => parseFloat(value) === 0),
+          result.groupBorders,
+        );
+      else if (open)
+        add(
+          "COMPACT_PANEL_BORDER_" + id,
+          "The open compact menu has a one-pixel border at " + id,
+          result.groupBorders.every((value) => parseFloat(value) === 1),
           result.groupBorders,
         );
       if (result.compact)

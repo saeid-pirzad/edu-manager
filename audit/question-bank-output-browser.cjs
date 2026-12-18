@@ -153,6 +153,17 @@ async function run(env) {
       });
       const prepared = await evaluate(`(async()=>{
         const exam=${JSON.stringify(exam)};
+        const width=${width},wide=width>700;
+        // The responsive header can move its home action after the CDP resize returns.
+        for(let attempt=0;;attempt++){
+          await new Promise(requestAnimationFrame);
+          const nav=document.querySelector('#app .navigation-menu');
+          const home=document.querySelector('#app .topbar .header-home');
+          const target=wide?'.header-actions':'.header-brand';
+          if(innerWidth===width&&(!nav||nav.open===wide)&&(!home||home.parentElement.matches(target)))break;
+          if(attempt>=60)throw Error('The header did not settle at '+width+'px');
+        }
+        await new Promise(requestAnimationFrame);
         const before=JSON.stringify(await EduQuestionBankRepository.read());
         const original=document.getElementById('app').innerHTML;
         let capture=null;
@@ -185,7 +196,8 @@ async function run(env) {
         observer.observe(document.body,{childList:true});
         try{await EduQuestionBankUI.print(exam);}finally{observer.disconnect();}
         if(!capture)throw Error('The actual print iframe was not captured');
-        capture.unchanged=before===JSON.stringify(await EduQuestionBankRepository.read())&&original===document.getElementById('app').innerHTML;
+        capture.bankUnchanged=before===JSON.stringify(await EduQuestionBankRepository.read());
+        capture.appUnchanged=original===document.getElementById('app').innerHTML;
         capture.cleaned=!document.querySelector('.qb-print-frame');
         return capture;
       })()`);
@@ -197,11 +209,13 @@ async function run(env) {
         "Print document retains all synthetic questions without answer leakage",
         prepared.prompts.length === exam.questions.length &&
           !prepared.text.includes("PRIVATE-OUTPUT-") &&
-          prepared.unchanged &&
+          prepared.bankUnchanged &&
+          prepared.appUnchanged &&
           prepared.cleaned,
         {
           rows: prepared.prompts.length,
-          unchanged: prepared.unchanged,
+          bankUnchanged: prepared.bankUnchanged,
+          appUnchanged: prepared.appUnchanged,
           cleaned: prepared.cleaned,
           leaked: prepared.text.includes("PRIVATE-OUTPUT-"),
         },
