@@ -1,7 +1,8 @@
 function buildKardaneshEditor(c, l) {
   return buildAssessmentEditor(c, l);
 }
-let assessmentSelectedStage = "midterm";
+let assessmentSelectedStage = "midterm",
+  assessmentStageRequest = 0;
 async function openAssessmentStage(button) {
   const inModal = !!button.closest?.("#modalBody"),
     term = button.dataset.term,
@@ -15,22 +16,49 @@ async function openAssessmentStage(button) {
     throw Error("مرحله ارزشیابی نامعتبر است.");
   const ensureCurrent = preserveAsyncTarget({ classScoped: true }),
     origin = { ...state },
-    editor = button.closest?.(".assessment-editor")?.dataset;
-  if (editor?.assessmentLesson) origin.lessonId = editor.assessmentLesson;
-  await flushDrafts({ strict: true });
-  ensureCurrent();
-  await assessmentContext.select(
-    annual ? "annual" : academicTermKind(term),
-    stage,
-    {
-      schoolId: origin.schoolId,
-      classId: origin.classId,
-      lessonId: origin.lessonId,
-    },
-  );
-  ensureCurrent();
+    editor = button.closest?.(".assessment-editor"),
+    lessonId = editor?.dataset.assessmentLesson || origin.lessonId,
+    request = ++assessmentStageRequest,
+    stillViewing = () =>
+      request === assessmentStageRequest &&
+      state.view === origin.view &&
+      state.tab === origin.tab &&
+      state.lessonId === origin.lessonId &&
+      (!inModal || editor?.isConnected !== false);
+  try {
+    await flushDrafts({ strict: true });
+    if (!stillViewing()) return;
+    ensureCurrent();
+    await assessmentContext.select(
+      annual ? "annual" : academicTermKind(term),
+      stage,
+      { schoolId: origin.schoolId, classId: origin.classId, lessonId },
+    );
+    if (!stillViewing()) return;
+    ensureCurrent();
+  } catch (error) {
+    if (stillViewing()) throw error;
+    return;
+  }
   assessmentSelectedStage = stage;
-  state = { ...origin, view: "lesson", tab: "grades" };
+  const pageEditor = button.ownerDocument?.querySelector(
+    "#lessonGradesArea > .assessment-editor",
+  );
+  if (pageEditor && pageEditor.dataset.assessmentLesson === lessonId) {
+    const classroom = getClassObj(state.schoolId, state.classId),
+      lesson = getLessonObj(classroom, lessonId),
+      template = button.ownerDocument.createElement("template");
+    template.innerHTML = buildAssessmentEditor(classroom, lesson);
+    const updated = template.content.firstElementChild;
+    if (inModal)
+      updateAssessmentEditor(editor, updated.cloneNode(true), term, stage);
+    updateAssessmentEditor(pageEditor, updated, term, stage);
+    applyDrafts();
+    lockControls();
+    paintStatus();
+    return;
+  }
+  state = { ...origin, lessonId, view: "lesson", tab: "grades" };
   render();
   if (inModal) {
     const classroom = getClassObj(state.schoolId, state.classId),
@@ -38,6 +66,21 @@ async function openAssessmentStage(button) {
     if (classroom && lesson)
       showModal("ثبت نمرات", buildAssessmentEditor(classroom, lesson));
   }
+}
+
+function updateAssessmentEditor(editor, updated, term, stage) {
+  for (const tab of editor.querySelectorAll(
+    ".assessment-navigation > button",
+  )) {
+    tab.setAttribute(
+      "aria-pressed",
+      String(tab.dataset.term === term && tab.dataset.stage === stage),
+    );
+  }
+  for (const selector of [".gradebook-heading", ".assessment-stage-content"])
+    editor.querySelector(selector).replaceWith(updated.querySelector(selector));
+  if (editor.querySelector("[data-assessment-search]").value)
+    filterAssessmentRows(editor);
 }
 
 function buildAssessmentEditor(c, l) {
@@ -85,7 +128,7 @@ function buildAssessmentEditor(c, l) {
     (general ? "عمومی · یک نمره از ۲۰" : "کاردانش · عملی و تئوری") +
     '</span></p></div><span class="gradebook-class-count lesson-count"><strong><bdi>' +
     students.length.toLocaleString("fa-IR") +
-    '</bdi></strong> <span>هنرجو</span></span></header><nav class="assessment-navigation assessment-term-navigation" aria-label="انتخاب مرحلهٔ نمره‌دهی">';
+    '</bdi></strong> <span>هنرجو</span></span></header><nav class="assessment-navigation assessment-term-navigation ui-tabs" aria-label="انتخاب مرحلهٔ نمره‌دهی">';
   for (const item of annual
     ? EduAcademicYearModel.slots.map((slot, index) => ({
         stage: slot,
@@ -99,7 +142,7 @@ function buildAssessmentEditor(c, l) {
         { term: "دوم", stage: "final", label: "پایان‌ترم دوم" },
       ])
     html +=
-      '<button type="button" data-workspace-action="assessment-stage" data-term="' +
+      '<button type="button" class="ui-tab" data-workspace-action="assessment-stage" data-term="' +
       item.term +
       '" data-stage="' +
       item.stage +
@@ -109,7 +152,7 @@ function buildAssessmentEditor(c, l) {
       item.label +
       "</button>";
   html +=
-    '</nav><div class="gradebook-simple-search"><input type="search" data-assessment-search="" aria-label="جست‌وجوی دانش‌آموز" placeholder="جست‌وجوی دانش‌آموز…" autocomplete="off"></div>';
+    '</nav><div class="gradebook-simple-search"><input type="search" data-assessment-search="" aria-label="جست‌وجوی دانش‌آموز" placeholder="جست‌وجوی دانش‌آموز…" autocomplete="off"></div><div class="assessment-stage-content">';
   if (context?.stale)
     html +=
       '<p class="muted" role="status">اطلاعات این مرحله تغییر کرده است؛ صفحه را دوباره بارگذاری و پیش‌نویس‌ها را بررسی کنید. پیش‌نویس‌های ذخیره‌نشده محفوظ‌اند.</p>';
@@ -174,7 +217,7 @@ function buildAssessmentEditor(c, l) {
   }
   return (
     html +
-    '</div><p class="gradebook-no-results" role="status" hidden>دانش‌آموزی با این نام پیدا نشد.</p></section></div>'
+    '</div><p class="gradebook-no-results" role="status" hidden>دانش‌آموزی با این نام پیدا نشد.</p></section></div></div>'
   );
 }
 function assessmentResultState(result) {

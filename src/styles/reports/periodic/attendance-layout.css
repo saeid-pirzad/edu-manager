@@ -354,7 +354,10 @@
     > summary {
     margin-inline: 6px;
   }
-  .report-class-attendance-body {
+  .report-class-attendance-body,
+  .report-class-report-body
+    > .report-session-disclosure
+    > .report-session-body {
     padding-inline: 6px;
   }
   #app .report-class-report .karnameh-student-sheet.grade-report {

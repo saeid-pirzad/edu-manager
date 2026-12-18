@@ -176,34 +176,66 @@
 }
 @media screen and (max-width: 700px),
   screen and (max-width: 1000px) and (pointer: coarse) {
-  #app .navigation-menu[open] .header-actions {
+  #app .topbar .navigation-menu[open] > .header-actions {
     display: block;
-    padding: 10px !important;
-    border-radius: 16px;
+    inset-inline: auto 12px;
+    width: min(296px, calc(100% - 24px));
+    padding: 6px !important;
+    border: 1px solid var(--theme-line);
+    border-radius: 14px;
     background: var(--theme-surface);
+    box-shadow: var(--theme-shadow-md);
+    scrollbar-gutter: auto;
   }
-  #app .navigation-menu .header-actions > .workspace-tools > summary {
+  #app .topbar .navigation-menu .header-actions > .workspace-tools > summary {
     display: none;
   }
   #app
-    .navigation-menu
+    .topbar
+    .navigation-menu[open]
     .header-actions
     > .workspace-tools
     > .workspace-tool-actions {
     margin: 0;
     padding: 0;
-    gap: 10px;
+    gap: 4px;
     border: 0;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
   }
-  #app .navigation-menu .workspace-tool-group {
-    gap: 4px;
+  #app .topbar .navigation-menu .workspace-tool-group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
-  #app .navigation-menu .workspace-tool-group .workspace-tool-button {
-    min-height: 46px;
-    background: var(--theme-surface-subtle);
-    border-color: var(--theme-line-soft);
+  #app .topbar .navigation-menu .workspace-tool-group .workspace-tool-button {
+    min-height: 44px;
+    padding: 6px 10px;
+    gap: 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+  }
+  #app .topbar .navigation-menu .workspace-tool-button:hover {
+    background: var(--theme-surface-muted);
+  }
+  #app .topbar .navigation-menu .workspace-tool-button:focus-visible {
+    outline-offset: -2px;
+  }
+  #app .topbar .navigation-menu .workspace-tool-icon {
+    flex-basis: 20px;
+    height: 20px;
+    background: transparent;
+  }
+  #app .topbar .navigation-menu .workspace-tool-copy {
+    font-size: 13px;
+  }
+  #app .topbar .navigation-menu .pwa-menu-actions {
+    margin-block-start: 0;
+    padding-block-start: 4px;
+  }
+  #app .topbar .navigation-menu .pwa-offline-status {
+    padding: 3px 10px 5px;
+    font-size: 11px;
   }
 }

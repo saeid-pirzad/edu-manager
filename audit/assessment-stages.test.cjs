@@ -78,6 +78,43 @@ test("assessment navigation cannot retarget another class while waiting for draf
   assert.equal(context.workspace.id, "first");
 });
 
+test("assessment navigation leaves the active lesson tab alone if the user leaves during loading", async () => {
+  const { context, calls } = fixture();
+  context.assessmentContext.select = async () => {
+    context.state.tab = "sessions";
+  };
+  await context.openAssessmentStage({
+    dataset: { term: "اول", stage: "final" },
+  });
+  assert.equal(context.state.tab, "sessions");
+  assert.deepEqual(calls, ["flush"]);
+});
+
+test("a superseded assessment load cannot replace the last requested stage", async () => {
+  const { context, calls } = fixture();
+  let rejectOld;
+  const oldStarted = new Promise((resolve) => {
+    context.assessmentContext.select = async (kind) => {
+      if (kind === "first")
+        await new Promise((_, reject) => {
+          rejectOld = reject;
+          resolve();
+        });
+    };
+  });
+  const first = context.openAssessmentStage({
+    dataset: { term: "اول", stage: "final" },
+  });
+  await oldStarted;
+  await context.openAssessmentStage({
+    dataset: { term: "دوم", stage: "midterm" },
+  });
+  rejectOld(Error("selection superseded"));
+  await first;
+  assert.equal(vm.runInContext("assessmentSelectedStage", context), "midterm");
+  assert.deepEqual(calls, ["flush", "flush", "render"]);
+});
+
 test("a protected target-stage authorization failure cannot expose its modal or replace the active authentication", async () => {
   const { context, calls } = fixture(),
     workspace = context.workspace;

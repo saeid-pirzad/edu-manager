@@ -239,7 +239,11 @@
               ? "share"
               : control.matches(".grade-clear")
                 ? "danger"
-                : tones[name];
+                : control.matches(
+                      '.session-create-form > button[type="submit"]',
+                    )
+                  ? "create"
+                  : tones[name];
       if (tone) {
         control.dataset.uiTone = tone;
         control.dataset.uiVariant =

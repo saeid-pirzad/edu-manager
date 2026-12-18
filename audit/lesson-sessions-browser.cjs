@@ -7,7 +7,7 @@ const fs = require("node:fs"),
 
 // Synthetic data only: a current-year directory with a long unit label, large
 // counts, a plain session and a session owned by the other term.
-async function seedLessonSessions() {
+async function seedLessonSessions(withPagination = false) {
   const year = EduAcademicYear.current(),
     today = todayISO(),
     shift = (offset) => {
@@ -153,6 +153,12 @@ async function seedLessonSessions() {
       meeting(ids.plain, shift(-1), 0),
       meeting(ids.peer, shift(-2), 0),
     ];
+    if (withPagination)
+      part.sessions.push(
+        meeting("compact-session-extra-today", today, 0),
+        meeting("compact-session-extra-yesterday", shift(-1), 1),
+        meeting("compact-session-extra-earlier", shift(-2), 1),
+      );
     fixture.stores.catalog.push({
       id,
       year,
@@ -213,6 +219,7 @@ async function run({ cdp, evaluate, cases, delay }) {
         goSchool(ids.school);goClass(ids.classroom);goLesson(ids.lesson);
       })()`);
   await require("./browser-ready.cjs")({ cdp, evaluate, delay });
+  await evaluate("document.getElementById('pwaWelcomeLater')?.click()");
   const original = await evaluate("EduV24.snapshotInstallation()");
   let originalConfirm = false;
   console.log("Compact lesson session previews: " + directory);
@@ -257,7 +264,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     );
     const before = await signature();
     for (const width of [
-      320, 390, 700, 701, 768, 999, 1000, 1024, 1100, 1101, 1440,
+      320, 360, 361, 390, 700, 701, 768, 999, 1000, 1024, 1100, 1101, 1440,
     ]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
         width,
@@ -313,6 +320,29 @@ async function run({ cdp, evaluate, cases, delay }) {
               card.rect.height <= (card.unit ? 210 : width <= 700 ? 122 : 112),
           ),
         layout,
+      );
+      const controls = await evaluate(`(()=>{
+        const form=document.querySelector('.session-create-form'),
+          period=form.elements.period, style=getComputedStyle(period),
+          date=form.querySelector('[data-gregorian-target]'),
+          submit=form.querySelector('button[type=submit]'),
+          context=document.createElement('canvas').getContext('2d');
+        context.font=style.fontSize+' '+style.fontFamily;
+        return {available:period.clientWidth-parseFloat(style.paddingInlineStart)-parseFloat(style.paddingInlineEnd),
+          needed:Math.max(...['زنگی تعریف نشده','زنگ ۱۲ · ثبت‌شده'].map(text=>context.measureText(text).width)),
+          heights:[date,period,submit].map(element=>element.offsetHeight),
+          stacked:period.getBoundingClientRect().top>=date.getBoundingClientRect().bottom,
+          overflow:form.scrollWidth>form.clientWidth+1};
+      })()`);
+      check(
+        "SESSION_FORM_PERIOD_SIZE_" + width,
+        controls.available >= controls.needed &&
+          controls.heights.every(
+            (height) => height >= 44 && height === controls.heights[0],
+          ) &&
+          controls.stacked === width <= 360 &&
+          !controls.overflow,
+        controls,
       );
       if ([320, 390, 768, 1024, 1440].includes(width)) {
         const shot = await cdp("Page.captureScreenshot", { format: "png" });
@@ -386,6 +416,108 @@ async function run({ cdp, evaluate, cases, delay }) {
       fs.readdirSync(directory).filter((name) => name.endsWith(".png"))
         .length === 5,
       { directory },
+    );
+
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      width: 320,
+      height: 760,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    await evaluate("(" + seedLessonSessions.toString() + ")(true)");
+    await wait(
+      "!!document.querySelector('.session-directory[data-year-scope] .session-history-pager')",
+    );
+    const firstPage = await evaluate(`(()=>{
+      const directory=document.querySelector('.session-directory'),
+        pager=directory.querySelector('.session-history-pager'),
+        buttons=[...pager.querySelectorAll('button')],
+        cards=[...directory.querySelectorAll('.session-open')];
+      return {ids:cards.map(b=>b.dataset.legacyClickArg0),
+        total:directory.querySelector('.lesson-count strong').textContent,
+        status:pager.querySelector('[role=status]').textContent,
+        disabled:buttons.map(b=>b.disabled),
+        fits:pager.scrollWidth<=pager.clientWidth+1&&buttons.every(b=>b.offsetHeight>=44)};
+    })()`);
+    check(
+      "FIRST_PAGE_FIVE_SESSIONS_ON_MOBILE",
+      JSON.stringify(firstPage.ids) ===
+        JSON.stringify([
+          fixture.current,
+          "compact-session-extra-today",
+          "compact-session-extra-yesterday",
+          fixture.plain,
+          "compact-session-extra-earlier",
+        ]) &&
+        firstPage.total === "۶" &&
+        firstPage.status === "صفحهٔ ۱ از ۲" &&
+        firstPage.disabled[0] &&
+        !firstPage.disabled[1] &&
+        firstPage.fits,
+      firstPage,
+    );
+    const beforePaging = await signature();
+    // Closing the backup dialog schedules focus restoration after rendering.
+    await evaluate(
+      "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))",
+    );
+    const secondPage = await evaluate(`(()=>{
+      const originalForm=document.querySelector('.session-create-form');
+      originalForm.elements.date.value='2026-10-12';
+      document.querySelector('.session-history-pager [data-direction=next]').click();
+      const directory=document.querySelector('.session-directory'),
+        cards=directory.querySelectorAll('.session-open'),
+        pager=directory.querySelector('.session-history-pager'),form=document.querySelector('.session-create-form');
+      return { year:directory.dataset.yearScope,
+        ids:[...cards].map(button=>button.dataset.legacyClickArg0),
+        status:pager.querySelector('[role=status]').textContent,
+        nextDisabled:pager.querySelector('[data-direction=next]').disabled,
+        focus:document.activeElement?.dataset.direction,
+        sameForm:form===originalForm,date:form.elements.date.value };
+    })()`);
+    check(
+      "SECOND_PAGE_PRESERVES_FORM_AND_YEAR",
+      secondPage.year === fixture.year &&
+        secondPage.ids.length === 1 &&
+        secondPage.ids[0] === fixture.peer &&
+        secondPage.status === "صفحهٔ ۲ از ۲" &&
+        secondPage.nextDisabled &&
+        secondPage.focus === "previous" &&
+        secondPage.sameForm &&
+        secondPage.date === "2026-10-12",
+      secondPage,
+    );
+    await evaluate(
+      "document.querySelector('.session-history-pager [data-direction=previous]').click()",
+    );
+    check(
+      "PREVIOUS_PAGE_IS_READ_ONLY",
+      (await evaluate(
+        "document.querySelector('.session-list').dataset.sessionPage==='0'&&document.querySelectorAll('.session-card').length===5",
+      )) && beforePaging === (await signature()),
+    );
+    await evaluate(
+      "document.querySelector('.session-history-pager [data-direction=next]').click();document.querySelector('.session-open').click()",
+    );
+    await wait(
+      "currentSessionId===__compactSessionIds.peer&&!!document.querySelector('#modal:not(.hidden) .session-workspace')",
+    );
+    await evaluate("closeModal()");
+    await wait(
+      "document.querySelector('.session-list').dataset.sessionPage==='1'",
+    );
+    check("OPENS_SESSION_ON_SECOND_PAGE", beforePaging === (await signature()));
+    await evaluate(
+      "window.confirm=()=>true;document.querySelector('.session-list .session-delete').click()",
+    );
+    await wait(
+      "!db.sessions.some(s=>s.id===__compactSessionIds.peer)&&!EduV24.test.getState().busy&&document.querySelector('.session-directory[data-year-scope] .lesson-count strong')?.textContent==='۵'",
+    );
+    check(
+      "DELETING_LAST_ROW_RETURNS_TO_VALID_PAGE",
+      await evaluate(
+        "document.querySelector('.session-list').dataset.sessionPage==='0'&&document.querySelectorAll('.session-card').length===5&&!document.querySelector('.session-history-pager')",
+      ),
     );
   } catch (error) {
     const state = await evaluate(

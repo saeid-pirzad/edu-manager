@@ -715,34 +715,43 @@ for(const item of context.entries.values()){item.review=true;item.error=typeof m
 {key:storageKey(selected),workspace:selected.period.id,owner:owner(selected),generation:selected.generation,entries:[...selected.entries.values()],updatedAt:new Date().
 toISOString()})}return Object.freeze({handles,select,resolve,cell,input,clear,refreshInput,flush,apply,dispose,readOnly,workspaceChanged,snapshot,persist:()=>selected?
 persist(selected):Promise.resolve(),hasDrafts:()=>!!selected?.entries.size,get pending(){return selected?.entries.size||0}})})();function buildKardaneshEditor(c,l){
-return buildAssessmentEditor(c,l)}let assessmentSelectedStage="midterm";async function openAssessmentStage(button){const inModal=!!button.closest?.("#modalBody"),
-term=button.dataset.term,stage=button.dataset.stage;const annual=workspace.scope==="academic-year";if(annual?!EduAcademicYearModel.slots.includes(stage):!["اول",
-"دوم"].includes(term)||!["midterm","final"].includes(stage))throw Error("مرحله ارزشیابی نامعتبر است.");const ensureCurrent=preserveAsyncTarget(
-{classScoped:true}),origin={...state},editor=button.closest?.(".assessment-editor")?.dataset;if(editor?.assessmentLesson)origin.lessonId=editor.assessmentLesson;
-await flushDrafts({strict:true});ensureCurrent();await assessmentContext.select(annual?"annual":academicTermKind(term),stage,{schoolId:origin.schoolId,classId:origin.
-classId,lessonId:origin.lessonId});ensureCurrent();assessmentSelectedStage=stage;state={...origin,view:"lesson",tab:"grades"};render();if(inModal){const classroom=getClassObj(
-state.schoolId,state.classId),lesson=getLessonObj(classroom,state.lessonId);if(classroom&&lesson)showModal("ثبت نمرات",buildAssessmentEditor(classroom,lesson))}}
-function buildAssessmentEditor(c,l){const context=assessmentContext.resolve(c,l);if(context){c=context.classroom;l=context.lesson}const period=context?.period||
-workspace;const annual=period.scope==="academic-year";const general=l.gradingPolicy?.subjectType==="general";const stage=context?.stage||(annual?EduAcademicYearModel.
-slots.includes(assessmentSelectedStage)?assessmentSelectedStage:"assessment-1":assessmentSelectedStage);const mid=stage==="midterm";const students=getSortedStudents(
-c);const term=(period.termKind||academicTermKind(period.term))==="second"?"دوم":"اول";const stageName=annual?"ارزشیابی "+Number(stage.slice(-1)).toLocaleString(
-"fa-IR"):(mid?"میان‌ترم نوبت ":"پایان‌ترم نوبت ")+term;const inputField=field=>annual?"assessment"+stage.slice(-1)+(field==="practica\
-l"?"Practical":"Theory"):mid?field==="practical"?"midtermPractical":"midtermTheory":field;const weights=assessmentWeights(l);let html='<div class="card assessme\
-nt-editor gradebook" data-assessment-lesson="'+esc(l.id)+'"><header class="gradebook-heading directory-overview-heading"><span class="gradebook-heading-icon dir\
-ectory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" f\
-ocusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="gradebook-heading-content dashboard-directory-copy"><h3>'+esc(
-l.name)+'</h3><p class="gradebook-meta"><span class="gradebook-method">'+(general?"عمومی · یک نمره از ۲۰":"کاردانش · عملی و تئوری")+
-'</span></p></div><span class="gradebook-class-count lesson-count"><strong><bdi>'+students.length.toLocaleString("fa-IR")+'</bdi></strong> <span>هنرجو</span></s\
-pan></header><nav class="assessment-navigation assessment-term-navigation" aria-label="انتخاب مرحلهٔ نمره‌دهی">';for(const item of annual?EduAcademicYearModel.
-slots.map((slot,index)=>({stage:slot,term:"",label:"ارزشیابی "+(index+1).toLocaleString("fa-IR")})):[{term:"اول",stage:"midterm",label:"میان‌ترم اول"},
-{term:"اول",stage:"final",label:"پایان‌ترم اول"},{term:"دوم",stage:"midterm",label:"میان‌ترم دوم"},{term:"دوم",stage:"final",label:"\
-پایان‌ترم دوم"}])html+='<button type="button" data-workspace-action="assessment-stage" data-term="'+item.term+'" data-stage="'+item.stage+'" aria-p\
-ressed="'+((annual||term===item.term)&&stage===item.stage)+'">'+item.label+"</button>";html+='</nav><div class="gradebook-simple-search"><input type="search" da\
-ta-assessment-search="" aria-label="جست‌وجوی دانش‌آموز" placeholder="جست‌وجوی دانش‌آموز…" autocomplete="off"></div>';if(context?.
-stale)html+='<p class="muted" role="status">اطلاعات این مرحله تغییر کرده است؛ صفحه را دوباره بارگذاری و پیش‌نویس‌ها را بررسی کنید. پیش‌نویس‌های ذخیره‌نشده محفوظ\
-‌اند.</p>';if(context?.period.closed)html+='<p class="muted" role="status">این مرحله بسته است و نمرات آن فقط نمایش داده می‌شوند؛ سایر بخش‌های سال تحصیلی قا\
-بل استفاده‌اند.</p>';html+='<section class="assessment-stage" aria-label="'+esc(stageName)+'"><div class="assessment-students">';if(!students.length)
-html+='<div class="empty"><strong>هنوز دانش‌آموزی در کلاس نیست</strong><p>ابتدا از تب دانش‌آموزان، اعضای کلاس را اضافه کنید.</p></div>';
+return buildAssessmentEditor(c,l)}let assessmentSelectedStage="midterm",assessmentStageRequest=0;async function openAssessmentStage(button){const inModal=!!button.
+closest?.("#modalBody"),term=button.dataset.term,stage=button.dataset.stage;const annual=workspace.scope==="academic-year";if(annual?!EduAcademicYearModel.slots.
+includes(stage):!["اول","دوم"].includes(term)||!["midterm","final"].includes(stage))throw Error("مرحله ارزشیابی نامعتبر است.");const ensureCurrent=preserveAsyncTarget(
+{classScoped:true}),origin={...state},editor=button.closest?.(".assessment-editor"),lessonId=editor?.dataset.assessmentLesson||origin.lessonId,request=++assessmentStageRequest,
+stillViewing=()=>request===assessmentStageRequest&&state.view===origin.view&&state.tab===origin.tab&&state.lessonId===origin.lessonId&&(!inModal||editor?.isConnected!==
+false);try{await flushDrafts({strict:true});if(!stillViewing())return;ensureCurrent();await assessmentContext.select(annual?"annual":academicTermKind(term),stage,
+{schoolId:origin.schoolId,classId:origin.classId,lessonId});if(!stillViewing())return;ensureCurrent()}catch(error){if(stillViewing())throw error;return}assessmentSelectedStage=
+stage;const pageEditor=button.ownerDocument?.querySelector("#lessonGradesArea > .assessment-editor");if(pageEditor&&pageEditor.dataset.assessmentLesson===lessonId){
+const classroom=getClassObj(state.schoolId,state.classId),lesson=getLessonObj(classroom,lessonId),template=button.ownerDocument.createElement("template");template.
+innerHTML=buildAssessmentEditor(classroom,lesson);const updated=template.content.firstElementChild;if(inModal)updateAssessmentEditor(editor,updated.cloneNode(true),
+term,stage);updateAssessmentEditor(pageEditor,updated,term,stage);applyDrafts();lockControls();paintStatus();return}state={...origin,lessonId,view:"lesson",tab:"\
+grades"};render();if(inModal){const classroom=getClassObj(state.schoolId,state.classId),lesson=getLessonObj(classroom,state.lessonId);if(classroom&&lesson)showModal(
+"ثبت نمرات",buildAssessmentEditor(classroom,lesson))}}function updateAssessmentEditor(editor,updated,term,stage){for(const tab of editor.querySelectorAll(
+".assessment-navigation > button")){tab.setAttribute("aria-pressed",String(tab.dataset.term===term&&tab.dataset.stage===stage))}for(const selector of[".gradeboo\
+k-heading",".assessment-stage-content"])editor.querySelector(selector).replaceWith(updated.querySelector(selector));if(editor.querySelector("[data-assessment-se\
+arch]").value)filterAssessmentRows(editor)}function buildAssessmentEditor(c,l){const context=assessmentContext.resolve(c,l);if(context){c=context.classroom;l=context.
+lesson}const period=context?.period||workspace;const annual=period.scope==="academic-year";const general=l.gradingPolicy?.subjectType==="general";const stage=context?.
+stage||(annual?EduAcademicYearModel.slots.includes(assessmentSelectedStage)?assessmentSelectedStage:"assessment-1":assessmentSelectedStage);const mid=stage==="m\
+idterm";const students=getSortedStudents(c);const term=(period.termKind||academicTermKind(period.term))==="second"?"دوم":"اول";const stageName=annual?"ارز\
+شیابی "+Number(stage.slice(-1)).toLocaleString("fa-IR"):(mid?"میان‌ترم نوبت ":"پایان‌ترم نوبت ")+term;const inputField=field=>annual?
+"assessment"+stage.slice(-1)+(field==="practical"?"Practical":"Theory"):mid?field==="practical"?"midtermPractical":"midtermTheory":field;const weights=assessmentWeights(
+l);let html='<div class="card assessment-editor gradebook" data-assessment-lesson="'+esc(l.id)+'"><header class="gradebook-heading directory-overview-heading"><\
+span class="gradebook-heading-icon directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-lin\
+ecap="round" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="gradebook-heading-con\
+tent dashboard-directory-copy"><h3>'+esc(l.name)+'</h3><p class="gradebook-meta"><span class="gradebook-method">'+(general?"عمومی · یک نمره از ۲۰":
+"کاردانش · عملی و تئوری")+'</span></p></div><span class="gradebook-class-count lesson-count"><strong><bdi>'+students.length.toLocaleString("fa\
+-IR")+'</bdi></strong> <span>هنرجو</span></span></header><nav class="assessment-navigation assessment-term-navigation ui-tabs" aria-label="انتخاب مرحلهٔ نمره‌ده\
+ی">';for(const item of annual?EduAcademicYearModel.slots.map((slot,index)=>({stage:slot,term:"",label:"ارزشیابی "+(index+1).toLocaleString("fa-IR")})):
+[{term:"اول",stage:"midterm",label:"میان‌ترم اول"},{term:"اول",stage:"final",label:"پایان‌ترم اول"},{term:"دوم",stage:"midterm",
+label:"میان‌ترم دوم"},{term:"دوم",stage:"final",label:"پایان‌ترم دوم"}])html+='<button type="button" class="ui-tab" data-workspace-a\
+ction="assessment-stage" data-term="'+item.term+'" data-stage="'+item.stage+'" aria-pressed="'+((annual||term===item.term)&&stage===item.stage)+'">'+item.label+
+"</button>";html+='</nav><div class="gradebook-simple-search"><input type="search" data-assessment-search="" aria-label="جست‌وجوی دانش‌آموز" placeholder="جست‌وج\
+وی دانش‌آموز…" autocomplete="off"></div><div class="assessment-stage-content">';if(context?.stale)html+='<p class="muted" role="status">اطلاعات ای\
+ن مرحله تغییر کرده است؛ صفحه را دوباره بارگذاری و پیش‌نویس‌ها را بررسی کنید. پیش‌نویس‌های ذخیره‌نشده محفوظ‌اند.</p>';
+if(context?.period.closed)html+='<p class="muted" role="status">این مرحله بسته است و نمرات آن فقط نمایش داده می‌شوند؛ سایر بخش‌های سال تحصیلی قابل استفاده‌اند.<\
+/p>';html+='<section class="assessment-stage" aria-label="'+esc(stageName)+'"><div class="assessment-students">';if(!students.length)html+='<div class="empty"><\
+strong>هنوز دانش‌آموزی در کلاس نیست</strong><p>ابتدا از تب دانش‌آموزان، اعضای کلاس را اضافه کنید.</p></div>';
 for(const[index,st]of students.entries()){const r=assessmentResult(l,st.id,stage);html+='<article class="assessment-student" data-assessment-complete="'+r.complete+
 '" data-result-state="'+assessmentResultState(r)+'" data-assessment-name="'+esc(st.name)+'"><div class="gradebook-student"><span class="gradebook-number" aria-h\
 idden="true">'+(index+1).toLocaleString("fa-IR")+"</span><h4>"+esc(st.name)+'</h4></div><div class="assessment-inputs'+(general?" general-inputs":"")+'">'+(general?
@@ -752,7 +761,7 @@ i>'+weights.practical.toLocaleString("fa-IR")+"٪</bdi></small></span>"+assessme
 "":'<small class="assessment-field-weight"><bdi>'+weights.theory.toLocaleString("fa-IR")+"٪</bdi></small>")+"</span>"+assessmentContext.cell(c,l,st,inputField(
 "theory"),{value:r.theory})+'</label></div><div class="gradebook-result"><span>'+(general?"نمره ثبت‌شده":"میانگین وزنی")+'</span><strong \
 data-assessment-final="'+esc(st.id)+'" data-stage="'+stage+'">'+finalText(r)+"</strong> <span data-assessment-status>"+(r.complete?gradeStatus(r):"ناقص")+"<\
-/span></div></article>"}return html+'</div><p class="gradebook-no-results" role="status" hidden>دانش‌آموزی با این نام پیدا نشد.</p></section></div>'}
+/span></div></article>"}return html+'</div><p class="gradebook-no-results" role="status" hidden>دانش‌آموزی با این نام پیدا نشد.</p></section></div></div>'}
 function assessmentResultState(result){if(!result.complete)return"incomplete";if(result.passed===false)return"review";return result.passed===true?"passed":"comp\
 lete"}function buildKardaneshSummary(c,l,sid){if(l.assessmentScores)return annualAssessmentTable(c,l,sid);if(l.gradingPolicy)return courseUI.table(c,l,sid,false);
 return'<div class="card"><h3>کاردانش — '+esc(l.name)+'</h3><p>عملی ۷۰٪ + تئوری ۳۰٪؛ حد قبولی ۱۴. وضعیت قبولی با محاسبه ده‌دهی دقیق تعیین می‌شود.</p><di\
@@ -1023,67 +1032,79 @@ esc(topic.title)+'">'+EduIcons.html("edit")+'</button><button type="button" clas
 return[[".session-teaching-topic-form","title"],[".session-teaching-note-form","note"]].flatMap(([selector,field])=>{const form=root.querySelector(selector);return form?
 [{form,selector,field,value:form.elements[field].value,savedState:form.dataset.savedState,topicId:form.dataset.topicId||""}]:[]})}function restoreSessionTeachingDrafts(root,drafts2){
 for(const draft of drafts2){const form=root.querySelector(draft.selector);if(!form)continue;form.elements[draft.field].value=draft.value;if(draft.field==="title"&&
-draft.topicId){form.dataset.topicId=draft.topicId;form.querySelector("[data-teaching-topic-label]").textContent="ویرایش سرفصل";form.querySelector("[d\
-ata-teaching-topic-save-label]").textContent="ذخیره";form.querySelector('[data-workspace-action="teaching-topic-cancel"]').hidden=false}form.dataset.savedState=
-draft.savedState}}function mountSessionTeachingPanel(root,session,selectedPanel){const log=EduTeachingLog.read(session);root.querySelector(".session-mode-picker").
-insertAdjacentHTML("beforeend",'<button type="button" aria-pressed="false" aria-label="تدریس و یادداشت جلسه" data-session-tab="teaching" data-workspace-action="\
-session-teaching-tab">'+EduIcons.html("book")+"<span>تدریس</span></button>");root.insertAdjacentHTML("beforeend",'<section data-session-panel="teaching" cl\
-ass="session-teaching" aria-label="تدریس و یادداشت جلسه" hidden><p data-teaching-feedback role="alert" hidden></p><form class="session-teaching-topic-form sessi\
-on-teaching-draft" data-workspace-submit="teaching-topic-save" data-mutating="1"><label class="session-field"><span data-teaching-topic-label>سرفصل جدید</span><\
-input name="title" type="text" dir="auto" maxlength="1000" required placeholder="موضوع تدریس"></label><div class="session-teaching-form-actions session-entry-ac\
-tions"><button type="submit"><span data-teaching-topic-save-label>افزودن</span></button><button type="button" class="ghost" data-mutating="1" data-workspace-act\
-ion="teaching-topic-cancel" hidden>انصراف</button></div></form><ul class="session-teaching-topics" aria-label="سرفصل‌های جلسه">'+sessionTeachingTopicsHtml(
-session)+'</ul><form class="session-teaching-note-form session-teaching-draft" data-workspace-submit="teaching-note-save" data-mutating="1"><label class="sessio\
-n-field"><span>یادداشت جلسه</span><textarea name="note" dir="auto" rows="2" maxlength="20000" placeholder="نکته یا تمرین تدریس‌شده…">'+
-esc(log.note)+'</textarea></label><div class="session-teaching-form-actions session-entry-actions"><button type="submit">'+EduIcons.html("save")+"<span>ذخیره یا\
-دداشت</span></button></div></form></section>");for(const form of root.querySelectorAll(".session-teaching-draft"))rememberRecordEditor(form);if(selectedPanel===
-"teaching")showSessionPanel("teaching")}async function runSessionTeachingAction(control,action){const root=control.closest(".session-workspace"),id=currentSessionId,
-feedback=root?.querySelector("[data-teaching-feedback]");if(feedback){feedback.textContent="";feedback.hidden=true}try{return await action()}catch(error){if(feedback&&
-root.isConnected&&root.dataset.sessionId===id&&currentSessionId===id){feedback.textContent=error.message||String(error);feedback.hidden=false}return false}}function currentTeachingEditor(control){
-const id=currentSessionId,root=control?.closest(".session-workspace"),session=getSessionById(id);if(!root?.isConnected||root!==currentSessionEditAccess(id)?.root||
-root.dataset.sessionId!==id||!session)throw Error("پنجرهٔ جلسه تغییر کرده است؛ جلسه را دوباره باز کنید.");const isCurrent=preserveSessionAction(
-id);if(busy)throw Error("ثبت قبلی هنوز تمام نشده است؛ کمی صبر کنید.");return{id,root,session,isCurrent}}function resetTeachingTopicForm(form){
-delete form.dataset.topicId;form.elements.title.value="";form.querySelector("[data-teaching-topic-label]").textContent="سرفصل جدید";form.querySelector(
-"[data-teaching-topic-save-label]").textContent="افزودن";form.querySelector('[data-workspace-action="teaching-topic-cancel"]').hidden=true;rememberRecordEditor(
-form)}function editTeachingTopic(control){const{root,session}=currentTeachingEditor(control),topic=EduTeachingLog.read(session).topics.find(item=>item.id===control.
-dataset.teachingTopicEdit),form=root.querySelector(".session-teaching-topic-form");if(!topic)throw Error("سرفصل دیگر وجود ندارد؛ جلسه را دوباره باز کنید.");
+draft.topicId)setTeachingTopicMode(form,draft.topicId);form.dataset.savedState=draft.savedState}}function mountSessionTeachingPanel(root,session,selectedPanel){
+const log=EduTeachingLog.read(session);root.querySelector(".session-mode-picker").insertAdjacentHTML("beforeend",'<button type="button" aria-pressed="false" ari\
+a-label="تدریس و یادداشت جلسه" data-session-tab="teaching" data-workspace-action="session-teaching-tab">'+EduIcons.html("book")+"<span>تدریس</s\
+pan></button>");root.insertAdjacentHTML("beforeend",'<section data-session-panel="teaching" class="session-teaching" aria-label="تدریس و یادداشت جلسه" hidden><p\
+ data-teaching-feedback role="alert" hidden></p><form class="session-teaching-topic-form session-teaching-draft" data-workspace-submit="teaching-topic-save" dat\
+a-mutating="1"><label class="session-field"><span data-teaching-topic-label>سرفصل جدید</span><input name="title" type="text" dir="auto" maxlength="1000" require\
+d placeholder="موضوع تدریس"></label><div class="session-teaching-form-actions"><button type="submit" class="session-teaching-topic-submit ui-button ui-button-fl\
+at ui-button-icon-only" data-ui-tone="create" data-ui-variant="soft" aria-label="افزودن سرفصل" title="افزودن سرفصل">'+EduIcons.html("add")+
+'</button><button type="button" class="ghost" data-mutating="1" data-workspace-action="teaching-topic-cancel" hidden>انصراف</button></div></form><ul class="sess\
+ion-teaching-topics" aria-label="سرفصل‌های جلسه">'+sessionTeachingTopicsHtml(session)+'</ul><form class="session-teaching-note-form session-teachi\
+ng-draft" data-workspace-submit="teaching-note-save" data-mutating="1"><label class="session-field"><span>یادداشت جلسه</span><textarea name="note" dir="auto" ro\
+ws="2" maxlength="20000" placeholder="نکته یا تمرین تدریس‌شده…">'+esc(log.note)+'</textarea></label><div class="session-teaching-form-act\
+ions"><button type="submit" class="session-teaching-note-submit ui-button ui-button-flat" data-ui-tone="save" data-ui-variant="solid">'+EduIcons.html("save")+'<\
+span class="ui-button-label">ذخیره یادداشت</span></button></div></form></section>');for(const form of root.querySelectorAll(".session-teaching-draft"))
+rememberRecordEditor(form);if(selectedPanel==="teaching")showSessionPanel("teaching")}async function runSessionTeachingAction(control,action){const root=control.
+closest(".session-workspace"),id=currentSessionId,feedback=root?.querySelector("[data-teaching-feedback]");if(feedback){feedback.textContent="";feedback.hidden=
+true}try{return await action()}catch(error){if(feedback&&root.isConnected&&root.dataset.sessionId===id&&currentSessionId===id){feedback.textContent=error.message||
+String(error);feedback.hidden=false}return false}}function currentTeachingEditor(control){const id=currentSessionId,root=control?.closest(".session-workspace"),
+session=getSessionById(id);if(!root?.isConnected||root!==currentSessionEditAccess(id)?.root||root.dataset.sessionId!==id||!session)throw Error("پنجرهٔ جلسه تغیی\
+ر کرده است؛ جلسه را دوباره باز کنید.");const isCurrent=preserveSessionAction(id);if(busy)throw Error("ثبت قبلی هنوز تمام نشده است؛ ک\
+می صبر کنید.");return{id,root,session,isCurrent}}function setTeachingTopicMode(form,topicId){const editing=!!topicId,submit=form.querySelector(".sessio\
+n-teaching-topic-submit"),label=editing?"ذخیره سرفصل":"افزودن سرفصل";if(editing)form.dataset.topicId=topicId;else delete form.dataset.topicId;
+form.querySelector("[data-teaching-topic-label]").textContent=editing?"ویرایش سرفصل":"سرفصل جدید";submit.setAttribute("aria-label",label);submit.
+title=label;submit.classList.toggle("ui-button-icon-only",!editing);submit.dataset.uiTone=editing?"save":"create";submit.dataset.uiVariant=editing?"solid":"soft";
+submit.innerHTML=EduIcons.html(editing?"save":"add")+(editing?'<span class="ui-button-label">ذخیره</span>':"");form.querySelector('[data-workspace-action="\
+teaching-topic-cancel"]').hidden=!editing}function resetTeachingTopicForm(form){form.elements.title.value="";setTeachingTopicMode(form);rememberRecordEditor(form)}
+function editTeachingTopic(control){const{root,session}=currentTeachingEditor(control),topic=EduTeachingLog.read(session).topics.find(item=>item.id===control.dataset.
+teachingTopicEdit),form=root.querySelector(".session-teaching-topic-form");if(!topic)throw Error("سرفصل دیگر وجود ندارد؛ جلسه را دوباره باز کنید.");
 if(form.dataset.savedState!==recordEditorState(form)&&!confirm("متن سرفصل هنوز ذخیره نشده است؛ کنار گذاشته شود؟"))return false;
-form.dataset.topicId=topic.id;form.elements.title.value=topic.title;form.querySelector("[data-teaching-topic-label]").textContent="ویرایش سرفصل";form.
-querySelector("[data-teaching-topic-save-label]").textContent="ذخیره";form.querySelector('[data-workspace-action="teaching-topic-cancel"]').hidden=false;rememberRecordEditor(
-form);form.elements.title.focus();return true}function cancelTeachingTopic(control){const{root}=currentTeachingEditor(control),form=root.querySelector(".session\
--teaching-topic-form");if(form.dataset.savedState!==recordEditorState(form)&&!confirm("تغییر متن سرفصل کنار گذاشته شود؟"))return false;
-resetTeachingTopicForm(form);return true}async function commitSessionTeaching(editor,action,form=null){const{id,root,session,isCurrent}=editor;if(!isCurrent()||
-getSessionById(id)!==session)throw Error("جلسه تغییر کرده است؛ اطلاعات ثبت نشد.");const next=EduTeachingLog.reduce(session.teachingLog,
-action),submittedState=form?recordEditorState(form):null,focused=document.activeElement,focusWasTopic=root.querySelector(".session-teaching-topics").contains(focused),
-unlock=form?beginRecordEditorSave(form):()=>{};try{if(EduTeachingLog.hasContent(next))session.teachingLog=next;else delete session.teachingLog;await saveDBV24({
-sessionId:id,action:"ثبت برنامه و روند تدریس"});if(isCurrent()){const saved=getSessionById(id);root.querySelector(".session-teaching-topics").
-innerHTML=sessionTeachingTopicsHtml(saved);if(form?.classList.contains("session-teaching-topic-form")&&recordEditorState(form)===submittedState)resetTeachingTopicForm(
-form);else if(form)form.dataset.savedState=submittedState;const topicForm=root.querySelector(".session-teaching-topic-form");if(action.type==="remove"&&topicForm.
-dataset.topicId===action.id)resetTeachingTopicForm(topicForm);syncControlLocks();if(focusWasTopic&&(document.activeElement===focused||document.activeElement===document.
-body)){const key=focused?.dataset?.teachingTopicToggle||focused?.dataset?.teachingTopicEdit||focused?.dataset?.teachingTopicDelete,selector=focused?.matches("[d\
-ata-teaching-topic-toggle]")?"data-teaching-topic-toggle":focused?.matches("[data-teaching-topic-edit]")?"data-teaching-topic-edit":"data-teaching-topic-delete";
-(root.querySelector("["+selector+'="'+key+'"]')||topicForm.elements.title).focus({preventScroll:true})}}return true}finally{unlock()}}async function saveTeachingTopic(form){
-const editor=currentTeachingEditor(form),title=form.elements.title.value.trim(),id=form.dataset.topicId;if(!title)throw Error("عنوان سرفصل را بنویسید.");
-if([...title].length>EduTeachingLog.limits.title)throw Error("عنوان سرفصل حداکثر ۵۰۰ نویسه باشد.");if(!id&&EduTeachingLog.read(editor.
-session).topics.length>=EduTeachingLog.limits.topics)throw Error("در هر جلسه حداکثر ۱۰۰ سرفصل می‌توانید ثبت کنید.");return commitSessionTeaching(
-editor,id?{type:"rename",id,title}:{type:"add",id:uid(),title},form)}async function saveTeachingNote(form){const editor=currentTeachingEditor(form);if([...form.
-elements.note.value].length>EduTeachingLog.limits.note)throw Error("یادداشت هر جلسه حداکثر ۱۰۰۰۰ نویسه باشد.");return commitSessionTeaching(
-editor,{type:"note",value:form.elements.note.value},form)}async function toggleTeachingTopic(control){const desired=control.checked,rendered=control.closest(".s\
-ession-teaching-topic")?.dataset.done;if(rendered!==void 0)control.checked=rendered==="true";const id=control.dataset.teachingTopicToggle,editor=currentTeachingEditor(
-control),topic=EduTeachingLog.read(editor.session).topics.find(item=>item.id===id);if(!topic)throw Error("سرفصل دیگر وجود ندارد.");control.checked=
-topic.done;return commitSessionTeaching(editor,{type:"done",id,done:desired})}async function deleteTeachingTopic(control){const editor=currentTeachingEditor(control),
-id=control.dataset.teachingTopicDelete,topic=EduTeachingLog.read(editor.session).topics.find(item=>item.id===id);if(!topic)throw Error("سرفصل دیگر وجود ندارد.");
-if(!confirm("سرفصل «"+topic.title+"» از همین جلسه حذف شود؟"))return false;return commitSessionTeaching(editor,{type:"remove",id})}let yearSessionRenderGeneration=0;
-async function refreshYearLessonSessions({interactive=false}={}){const generation=++yearSessionRenderGeneration;if(state.view!=="lesson"||state.tab!=="sessions"||
-!ready||periodLoading||blocked||resetBusy||connectionRetired||db.settings.password&&!isAuthenticated)return;const directory=document.querySelector("#app .sessio\
-n-directory");if(!directory)return;const identity={workspaceId:workspace.id,schoolId:state.schoolId,classId:state.classId,lessonId:state.lessonId};const current=()=>generation===
-yearSessionRenderGeneration&&directory.isConnected&&workspace.id===identity.workspaceId&&state.view==="lesson"&&state.tab==="sessions"&&state.schoolId===identity.
-schoolId&&state.classId===identity.classId&&state.lessonId===identity.lessonId;try{const snapshot=await prepareAnnualReportSnapshot({},{partial:true,interactive});
-if(!current())return;const classroom=snapshot.data.schools.find(school=>school.id===identity.schoolId)?.classes.find(item=>item.id===identity.classId),lesson=classroom?.
-lessons.find(item=>item.id===identity.lessonId);if(!lesson)throw Error("تعریف درس در اطلاعات سال در دسترس نیست.");const fragment=document.
-createElement("div");fragment.innerHTML=renderLessonSessions(classroom,lesson,{sourceSessions:snapshot.data.sessions,annual:true});const annualDirectory=fragment.
-querySelector(".session-directory");annualDirectory.dataset.yearScope=workspace.year;directory.replaceWith(annualDirectory);EduLegacyEvents.prepare?.(annualDirectory);
-lockControls()}catch(error){if(!current())return;let notice=directory.querySelector(".year-session-notice");if(!notice){notice=document.createElement("div");notice.
+setTeachingTopicMode(form,topic.id);form.elements.title.value=topic.title;rememberRecordEditor(form);form.elements.title.focus();return true}function cancelTeachingTopic(control){
+const{root}=currentTeachingEditor(control),form=root.querySelector(".session-teaching-topic-form");if(form.dataset.savedState!==recordEditorState(form)&&!confirm(
+"تغییر متن سرفصل کنار گذاشته شود؟"))return false;resetTeachingTopicForm(form);return true}async function commitSessionTeaching(editor,action,form=null){
+const{id,root,session,isCurrent}=editor;if(!isCurrent()||getSessionById(id)!==session)throw Error("جلسه تغییر کرده است؛ اطلاعات ثبت نشد.");
+const next=EduTeachingLog.reduce(session.teachingLog,action),submittedState=form?recordEditorState(form):null,focused=document.activeElement,focusWasTopic=root.
+querySelector(".session-teaching-topics").contains(focused),unlock=form?beginRecordEditorSave(form):()=>{};try{if(EduTeachingLog.hasContent(next))session.teachingLog=
+next;else delete session.teachingLog;await saveDBV24({sessionId:id,action:"ثبت برنامه و روند تدریس"});if(isCurrent()){const saved=getSessionById(
+id);root.querySelector(".session-teaching-topics").innerHTML=sessionTeachingTopicsHtml(saved);if(form?.classList.contains("session-teaching-topic-form")&&recordEditorState(
+form)===submittedState)resetTeachingTopicForm(form);else if(form)form.dataset.savedState=submittedState;const topicForm=root.querySelector(".session-teaching-to\
+pic-form");if(action.type==="remove"&&topicForm.dataset.topicId===action.id)resetTeachingTopicForm(topicForm);syncControlLocks();if(focusWasTopic&&(document.activeElement===
+focused||document.activeElement===document.body)){const key=focused?.dataset?.teachingTopicToggle||focused?.dataset?.teachingTopicEdit||focused?.dataset?.teachingTopicDelete,
+selector=focused?.matches("[data-teaching-topic-toggle]")?"data-teaching-topic-toggle":focused?.matches("[data-teaching-topic-edit]")?"data-teaching-topic-edit":
+"data-teaching-topic-delete";(root.querySelector("["+selector+'="'+key+'"]')||topicForm.elements.title).focus({preventScroll:true})}}return true}finally{unlock()}}
+async function saveTeachingTopic(form){const editor=currentTeachingEditor(form),title=form.elements.title.value.trim(),id=form.dataset.topicId;if(!title)throw Error(
+"عنوان سرفصل را بنویسید.");if([...title].length>EduTeachingLog.limits.title)throw Error("عنوان سرفصل حداکثر ۵۰۰ نویسه باشد.");
+if(!id&&EduTeachingLog.read(editor.session).topics.length>=EduTeachingLog.limits.topics)throw Error("در هر جلسه حداکثر ۱۰۰ سرفصل می‌توانید ثبت کنید.");
+return commitSessionTeaching(editor,id?{type:"rename",id,title}:{type:"add",id:uid(),title},form)}async function saveTeachingNote(form){const editor=currentTeachingEditor(
+form);if([...form.elements.note.value].length>EduTeachingLog.limits.note)throw Error("یادداشت هر جلسه حداکثر ۱۰۰۰۰ نویسه باشد.");
+return commitSessionTeaching(editor,{type:"note",value:form.elements.note.value},form)}async function toggleTeachingTopic(control){const desired=control.checked,
+rendered=control.closest(".session-teaching-topic")?.dataset.done;if(rendered!==void 0)control.checked=rendered==="true";const id=control.dataset.teachingTopicToggle,
+editor=currentTeachingEditor(control),topic=EduTeachingLog.read(editor.session).topics.find(item=>item.id===id);if(!topic)throw Error("سرفصل دیگر وجود ندارد.");
+control.checked=topic.done;return commitSessionTeaching(editor,{type:"done",id,done:desired})}async function deleteTeachingTopic(control){const editor=currentTeachingEditor(
+control),id=control.dataset.teachingTopicDelete,topic=EduTeachingLog.read(editor.session).topics.find(item=>item.id===id);if(!topic)throw Error("سرفصل دیگر وجود\
+ ندارد.");if(!confirm("سرفصل «"+topic.title+"» از همین جلسه حذف شود؟"))return false;return commitSessionTeaching(editor,{type:"remo\
+ve",id})}let yearSessionRenderGeneration=0;const annualLessonSessionData=new WeakMap;function focusLessonSessionPage(directory,direction){const buttons=[...directory.
+querySelectorAll(".session-history-pager button:not(:disabled)")];(buttons.find(button=>button.dataset.direction===direction)||buttons[0])?.focus({preventScroll:true})}
+function pageLessonSessions(button){const directory=button.closest(".session-directory"),list=button.closest(".session-list"),page=Number(button.dataset.page);if(!directory||
+!list||!Number.isInteger(page))return;let data=annualLessonSessionData.get(directory);if(!data){const classroom=getClassObj(state.schoolId,state.classId),lesson=getLessonObj(
+classroom,state.lessonId);if(!lesson)return;data={classroom,lesson,sessions:lessonSessionsFor(classroom,lesson,db.sessions)}}const fragment=document.createElement(
+"div");fragment.innerHTML=renderLessonSessionList(data.classroom,data.lesson,data.sessions,page);const updated=fragment.firstElementChild;state.lessonSessionPage=
+Number(updated.dataset.sessionPage);list.replaceWith(updated);EduLegacyEvents.prepare?.(updated);lockControls();focusLessonSessionPage(directory,button.dataset.
+direction);directory.scrollIntoView({block:"start"})}async function refreshYearLessonSessions({interactive=false}={}){const generation=++yearSessionRenderGeneration;
+if(state.view!=="lesson"||state.tab!=="sessions"||!ready||periodLoading||blocked||resetBusy||connectionRetired||db.settings.password&&!isAuthenticated)return;const directory=document.
+querySelector("#app .session-directory");if(!directory)return;const identity={workspaceId:workspace.id,schoolId:state.schoolId,classId:state.classId,lessonId:state.
+lessonId};const current=()=>generation===yearSessionRenderGeneration&&directory.isConnected&&workspace.id===identity.workspaceId&&state.view==="lesson"&&state.tab===
+"sessions"&&state.schoolId===identity.schoolId&&state.classId===identity.classId&&state.lessonId===identity.lessonId;try{const snapshot=await prepareAnnualReportSnapshot(
+{},{partial:true,interactive});if(!current())return;const classroom=snapshot.data.schools.find(school=>school.id===identity.schoolId)?.classes.find(item=>item.id===
+identity.classId),lesson=classroom?.lessons.find(item=>item.id===identity.lessonId);if(!lesson)throw Error("تعریف درس در اطلاعات سال در دسترس نیست.");
+const sessions=lessonSessionsFor(classroom,lesson,snapshot.data.sessions),fragment=document.createElement("div");fragment.innerHTML=renderLessonSessionDirectory(
+classroom,lesson,sessions,{annual:true,page:state.lessonSessionPage});const annualDirectory=fragment.firstElementChild,list=annualDirectory.querySelector(".sess\
+ion-list"),focusedPager=directory.contains(document.activeElement)?document.activeElement.closest(".session-history-pager button"):null;annualDirectory.dataset.
+yearScope=workspace.year;annualLessonSessionData.set(annualDirectory,{classroom,lesson,sessions});state.lessonSessionPage=Number(list.dataset.sessionPage);directory.
+replaceWith(annualDirectory);EduLegacyEvents.prepare?.(annualDirectory);lockControls();if(focusedPager)focusLessonSessionPage(annualDirectory,focusedPager.dataset.
+direction)}catch(error){if(!current())return;let notice=directory.querySelector(".year-session-notice");if(!notice){notice=document.createElement("div");notice.
 className="year-session-notice control-lock-note";notice.setAttribute("role","status");const text=document.createElement("p"),button=document.createElement("but\
 ton");button.type="button";button.className="ghost";button.dataset.workspaceAction="year-sessions";button.textContent="بازخوانی همهٔ جلسات سال";
 notice.append(text,button);directory.querySelector(".session-list-heading").after(notice)}notice.querySelector("p").textContent=error.message}}async function openYearSession(periodId,sessionId){
@@ -1094,42 +1115,42 @@ const password=target.data.settings.password;let authenticated=!password||isAuth
 "رمز دسترسی به سوابق این بخش از سال:");authenticated=supplied!==null&&await verifyPassword(supplied,password);if(!authenticated)throw Error(
 "دسترسی به سوابق جلسه تأیید نشد.")}if(workspace.id!==origin.id||connection!==originConnection)throw Error("صفحه هنگام بررسی دسترسی تغیی\
 ر کرد.");const session=target.data.sessions.find(item=>item.id===sessionId);if(!session)throw Error("این جلسه دیگر موجود نیست؛ فهرست را دوباره بخوانید.");
-if(periodId!==workspace.id)await switchPeriod(periodId);if(workspace.id!==periodId||workspace.year!==year||connection!==originConnection||db.settings.password!==
-password)throw Error("اطلاعات یا دسترسی جلسه تغییر کرد؛ دوباره وارد شوید.");isAuthenticated=authenticated;state={...state,
-view:"lesson",schoolId:session.schoolId,classId:session.classId,lessonId:session.lessonId,tab:"sessions"};render();const live=db.sessions.find(item=>item.id===sessionId);
-if(!live)throw Error("جلسه هنگام بازخوانی تغییر کرد؛ فهرست را دوباره باز کنید.");openSessionModal(live)}let weekSettingsEditAccess=null;
-function weekSettingsAccessMatches(){const access=weekSettingsEditAccess;return!!access&&state.view==="master"&&access.workspace===workspace.id&&access.connection===
-connection&&access.data===db&&access.installation===installationToken}function assertWeekSettingsEditable(){assertEntityWritable();if(!weekSettingsAccessMatches()||
-!weekSettingsEditAccess.root.isConnected||document.querySelector("#app .week-settings")!==weekSettingsEditAccess.root)throw Error("ابتدا ویرایش تنظیمات روزها و \
-زنگ‌ها را فعال کنید.")}function closeWeekSettingsEditing(root){if(weekSettingsEditAccess?.root!==root)return;weekSettingsEditAccess=null;paintWeekSettingsAccess()}
-function paintWeekSettingsAccess(){const root=document.querySelector("#app .week-settings");const editable=!!root&&weekSettingsAccessMatches();if(!editable)weekSettingsEditAccess=
-null;if(!root)return;if(editable)weekSettingsEditAccess.root=root;root.dataset.editMode=editable?"edit":"view";let fields=root.querySelector(".week-settings-fie\
-lds");if(!fields){fields=document.createElement("fieldset");fields.className="week-settings-fields";const body=root.querySelector(".week-settings-body");body.before(
-fields);fields.append(body)}fields.disabled=!editable;syncShamsiDisabledInputs();let bar=root.querySelector(".week-settings-access");if(!bar){bar=document.createElement(
-"div");bar.className="week-settings-access";fields.before(bar)}bar.innerHTML="<span>"+(editable?"ویرایش فعال · ذخیرهٔ خودکار":"حالت مشاهد\
-ه")+'</span><button type="button" class="ghost" data-mutating="1" data-workspace-action="week-settings-toggle-edit" aria-pressed="'+editable+'">'+EduIcons.html(
-editable?"check":"edit")+"<span>"+(editable?"پایان ویرایش":"فعال‌کردن ویرایش")+"</span></button>"}function toggleWeekSettingsEditing(button){
-assertEntityWritable();const root=document.querySelector("#app .week-settings");if(state.view!=="master"||!root||!root.contains(button)||button.disabled)return;
-if(weekSettingsAccessMatches()){const value=root.querySelector("#weekStartInput").value;if(value&&value!==(db.settings.weekStartDate||todayISO())&&!confirm("تار\
-یخ مبنا ذخیره نشده است؛ تغییر این تاریخ کنار گذاشته شود؟"))return;weekSettingsEditAccess=null;if(typeof closeShamsiCalendar===
-"function")closeShamsiCalendar();render()}else{weekSettingsEditAccess={workspace:workspace.id,connection,data:db,installation:installationToken,root};paintWeekSettingsAccess()}}
-function preserveScheduleAction(){assertEntityWritable();const origin=workspace.id,sourceData=db,sourceConnection=connection,sourceInstallation=typeof installationToken===
-"undefined"?"":installationToken,view=state.view;return()=>workspace.id===origin&&db===sourceData&&connection===sourceConnection&&(typeof installationToken==="u\
-ndefined"?"":installationToken)===sourceInstallation&&state.view===view&&!periodLoading&&!resetBusy&&!connectionRetired}function validateScheduleSlot(day,period){
-if(!Number.isInteger(day)||day<0||day>6||!Number.isInteger(period)||period<0||period>11)throw Error("روز یا زنگ برنامه معتبر نیست.")}let scheduleSessionBusy=false;
-async function openScheduledSessionV24(selection,isCurrent){const{day,period,classId,lessonId,schoolId}=selection;validateScheduleSlot(day,period);const date=validateAcademicSessionDate(
-selection.date);await flushDrafts({strict:true});await writer.catch(()=>{});assertEntityWritable();if(!isCurrent())throw Error("صفحه یا انتخاب جلسه تغییر کرده ا\
-ست؛ دوباره تلاش کنید.");const target=classId&&findClassById(classId);if(!target||schoolId&&target.school.id!==schoolId||!target.classObj.lessons.
-some(lesson=>lesson.id===lessonId))throw Error("کلاس و درس مقصد معتبر نیستند.");const actualDay=getDayIdxFromDate(date);if(actualDay!==day)
-throw Error(`تاریخ انتخاب‌شده متعلق به ${DAYS[actualDay]} است، اما زنگ را از ${DAYS[day]} انتخاب کرده‌اید؛ تاریخ یا روز برن\
-امه را اصلاح کنید.`);let session=db.sessions.find(row=>row.date===date&&row.period===period);if(session&&session.classId!==classId)throw Error("تد\
-اخل جلسه: در این تاریخ و زنگ، جلسهٔ کلاس دیگری ثبت شده است. ابتدا تاریخ یا شمارهٔ زنگ را اصلاح کنید.");
-const created=!session;if(!session){validateSessionSchedule({schoolId:target.school.id,classId,lessonId,date,period});if(!target.classObj.students?.length)throw Error(
-"برای شروع جلسه، ابتدا هنرجویان این کلاس را ثبت کنید. کلاس بدون هنرجوی فعال نمی‌تواند جلسهٔ جدید داشته باشد.");
-session={id:uid(),schoolId:target.school.id,classId,lessonId,date,period,poudmanId:null,unitId:null,attendance:{},scores:[],roster:snapshotRoster(target.classObj)};
-db.sessions.push(session);await saveDBV24({sessionId:session.id,action:"ایجاد جلسه از برنامه"})}else if(session.lessonId!==lessonId)throw Error(
-"تداخل جلسه: این تاریخ و زنگ برای درس دیگری ثبت شده است؛ درس یا زنگ درست را انتخاب کنید.");if(isCurrent()){
-if(created)openNewSessionDialogV24(getSessionById(session.id));else openSessionModal(getSessionById(session.id))}return true}async function startSessionFromMasterV24(day,period){
+const lessonSessionPage=state.lessonSessionPage;if(periodId!==workspace.id)await switchPeriod(periodId);if(workspace.id!==periodId||workspace.year!==year||connection!==
+originConnection||db.settings.password!==password)throw Error("اطلاعات یا دسترسی جلسه تغییر کرد؛ دوباره وارد شوید.");isAuthenticated=
+authenticated;state={...state,view:"lesson",schoolId:session.schoolId,classId:session.classId,lessonId:session.lessonId,tab:"sessions",lessonSessionPage};render();
+const live=db.sessions.find(item=>item.id===sessionId);if(!live)throw Error("جلسه هنگام بازخوانی تغییر کرد؛ فهرست را دوباره باز کنید.");
+openSessionModal(live)}let weekSettingsEditAccess=null;function weekSettingsAccessMatches(){const access=weekSettingsEditAccess;return!!access&&state.view==="ma\
+ster"&&access.workspace===workspace.id&&access.connection===connection&&access.data===db&&access.installation===installationToken}function assertWeekSettingsEditable(){
+assertEntityWritable();if(!weekSettingsAccessMatches()||!weekSettingsEditAccess.root.isConnected||document.querySelector("#app .week-settings")!==weekSettingsEditAccess.
+root)throw Error("ابتدا ویرایش تنظیمات روزها و زنگ‌ها را فعال کنید.")}function closeWeekSettingsEditing(root){if(weekSettingsEditAccess?.
+root!==root)return;weekSettingsEditAccess=null;paintWeekSettingsAccess()}function paintWeekSettingsAccess(){const root=document.querySelector("#app .week-settin\
+gs");const editable=!!root&&weekSettingsAccessMatches();if(!editable)weekSettingsEditAccess=null;if(!root)return;if(editable)weekSettingsEditAccess.root=root;root.
+dataset.editMode=editable?"edit":"view";let fields=root.querySelector(".week-settings-fields");if(!fields){fields=document.createElement("fieldset");fields.className=
+"week-settings-fields";const body=root.querySelector(".week-settings-body");body.before(fields);fields.append(body)}fields.disabled=!editable;syncShamsiDisabledInputs();
+let bar=root.querySelector(".week-settings-access");if(!bar){bar=document.createElement("div");bar.className="week-settings-access";fields.before(bar)}bar.innerHTML=
+"<span>"+(editable?"ویرایش فعال · ذخیرهٔ خودکار":"حالت مشاهده")+'</span><button type="button" class="ghost" data-mutating="1" d\
+ata-workspace-action="week-settings-toggle-edit" aria-pressed="'+editable+'">'+EduIcons.html(editable?"check":"edit")+"<span>"+(editable?"پایان ویرایش":
+"فعال‌کردن ویرایش")+"</span></button>"}function toggleWeekSettingsEditing(button){assertEntityWritable();const root=document.querySelector("#app\
+ .week-settings");if(state.view!=="master"||!root||!root.contains(button)||button.disabled)return;if(weekSettingsAccessMatches()){const value=root.querySelector(
+"#weekStartInput").value;if(value&&value!==(db.settings.weekStartDate||todayISO())&&!confirm("تاریخ مبنا ذخیره نشده است؛ تغییر این تاریخ کنار گذاشته شود؟"))
+return;weekSettingsEditAccess=null;if(typeof closeShamsiCalendar==="function")closeShamsiCalendar();render()}else{weekSettingsEditAccess={workspace:workspace.id,
+connection,data:db,installation:installationToken,root};paintWeekSettingsAccess()}}function preserveScheduleAction(){assertEntityWritable();const origin=workspace.
+id,sourceData=db,sourceConnection=connection,sourceInstallation=typeof installationToken==="undefined"?"":installationToken,view=state.view;return()=>workspace.
+id===origin&&db===sourceData&&connection===sourceConnection&&(typeof installationToken==="undefined"?"":installationToken)===sourceInstallation&&state.view===view&&
+!periodLoading&&!resetBusy&&!connectionRetired}function validateScheduleSlot(day,period){if(!Number.isInteger(day)||day<0||day>6||!Number.isInteger(period)||period<
+0||period>11)throw Error("روز یا زنگ برنامه معتبر نیست.")}let scheduleSessionBusy=false;async function openScheduledSessionV24(selection,isCurrent){
+const{day,period,classId,lessonId,schoolId}=selection;validateScheduleSlot(day,period);const date=validateAcademicSessionDate(selection.date);await flushDrafts(
+{strict:true});await writer.catch(()=>{});assertEntityWritable();if(!isCurrent())throw Error("صفحه یا انتخاب جلسه تغییر کرده است؛ دوباره تلاش کنید.");
+const target=classId&&findClassById(classId);if(!target||schoolId&&target.school.id!==schoolId||!target.classObj.lessons.some(lesson=>lesson.id===lessonId))throw Error(
+"کلاس و درس مقصد معتبر نیستند.");const actualDay=getDayIdxFromDate(date);if(actualDay!==day)throw Error(`تاریخ انتخاب‌شده متعلق به ${DAYS[actualDay]}\
+ است، اما زنگ را از ${DAYS[day]} انتخاب کرده‌اید؛ تاریخ یا روز برنامه را اصلاح کنید.`);let session=db.sessions.
+find(row=>row.date===date&&row.period===period);if(session&&session.classId!==classId)throw Error("تداخل جلسه: در این تاریخ و زنگ، جلسهٔ کلاس دیگری ثبت شده است.\
+ ابتدا تاریخ یا شمارهٔ زنگ را اصلاح کنید.");const created=!session;if(!session){validateSessionSchedule({schoolId:target.school.
+id,classId,lessonId,date,period});if(!target.classObj.students?.length)throw Error("برای شروع جلسه، ابتدا هنرجویان این کلاس را ثبت کنید. کلاس بدون هنرجوی فعال ن\
+می‌تواند جلسهٔ جدید داشته باشد.");session={id:uid(),schoolId:target.school.id,classId,lessonId,date,period,poudmanId:null,unitId:null,
+attendance:{},scores:[],roster:snapshotRoster(target.classObj)};db.sessions.push(session);await saveDBV24({sessionId:session.id,action:"ایجاد جلسه از برنامه"})}else if(session.
+lessonId!==lessonId)throw Error("تداخل جلسه: این تاریخ و زنگ برای درس دیگری ثبت شده است؛ درس یا زنگ درست را انتخاب کنید.");
+if(isCurrent()){if(created)openNewSessionDialogV24(getSessionById(session.id));else openSessionModal(getSessionById(session.id))}return true}async function startSessionFromMasterV24(day,period){
 if(scheduleSessionBusy)return false;scheduleSessionBusy=true;try{const isCurrent=preserveScheduleAction(),dateInput=document.getElementById("sessNewDate"),classInput=document.
 getElementById("sessNewClass"),lessonInput=document.getElementById("sessNewLesson"),selection={day,period,date:dateInput?.value||"",classId:classInput?.value||"",
 lessonId:lessonInput?.value||""};return await openScheduledSessionV24(selection,()=>isCurrent()&&document.getElementById("sessNewDate")===dateInput&&document.getElementById(
@@ -2920,19 +2941,19 @@ button)],["attendance-reminders-all",()=>openAttendanceRemindersList()],["attend
 ders-not-held",()=>openAttendanceRemindersList({notHeld:true})],["attendance-reminders-refresh",()=>refreshAttendanceReminders({interactive:true})],["attendance\
 -reminder-not-held",()=>markAttendanceReminderNotHeld()],["attendance-reminder-reason-edit",button=>editAttendanceReminderReason(button)],["attendance-reminder-\
 reason-save",()=>saveAttendanceReminderReason()],["attendance-reminder-record",button=>recordAttendanceReminder(button)],["attendance-reminder-restore",button=>restoreAttendanceReminder(
-button)],["year-sessions",()=>refreshYearLessonSessions({interactive:true})],["year-session",button=>openYearSession(button.dataset.workspace,button.dataset.key)],
-["assessment-stage",button=>openAssessmentStage(button)],["karnameh-stage",button=>selectKarnamehStage(button)],["karnameh-excel",button=>openKarnamehExcel(button)],
-["karnameh-excel-download",button=>downloadKarnamehExcel(button)],["karnameh-excel-mode",button=>setKarnamehExcelDelivery(button)],["karnameh-excel-send",button=>shareKarnamehExcel(
-button)],["karnameh-excel-save",button=>downloadPreparedKarnamehExcel(button)],["karnameh-student",button=>openKarnamehStudent(button.dataset.class,button.dataset.
-key)],["switch-period",button=>switchPeriod(button.dataset.key)],["frozen-report",button=>showFrozenReport(button.dataset.key)],["adopt-drafts",button=>adoptDrafts(
-button.dataset.key)],["approve-drafts",()=>approveDrafts()],["archived-report",button=>showArchivedKarnameh(button.dataset.key)],["edit-student",button=>openEditStudentModal(
-button.dataset.key)],["restore-student",button=>restoreStudent(button.dataset.key)],["copy-membership",()=>saveMembership("copy")],["unfiltered-session",button=>{
-const day=integer(button.dataset.day),period=integer(button.dataset.period);state.masterFilter=null;closeModal();return clickMasterCell(day,period)}],["periods",
-()=>openAcademicYear()],["term-records",()=>openPeriods()],["backups",button=>openBackups({tab:button?.dataset?.backupScope})],["open-wipe",()=>wipeAllV24()],["\
-discard-drafts",()=>discardDrafts()],["review-drafts",()=>reviewDrafts()],["other-drafts",()=>openOtherDrafts()],["create-period",()=>createNewPeriod({fromDialog:true})],
-["delete-period",button=>openDeletePeriod(button.dataset.key)],["confirm-delete-period",()=>confirmDeletePeriod()],["reopen-period",()=>reopenPeriod()],["finali\
-ze-period",()=>finalizePeriod()],["new-second-period",button=>openNewPeriod(button.dataset.key)],["export-period",()=>exportFullBackup()],["export-full",()=>exportFullBackup()],
-["prepare-share-backup",()=>openBackupShare()],["share-backup-file",button=>sharePreparedBackup(button)],["download-share-backup",()=>downloadPreparedBackup()],
+button)],["year-sessions",()=>refreshYearLessonSessions({interactive:true})],["lesson-sessions-page",button=>pageLessonSessions(button)],["year-session",button=>openYearSession(
+button.dataset.workspace,button.dataset.key)],["assessment-stage",button=>openAssessmentStage(button)],["karnameh-stage",button=>selectKarnamehStage(button)],["\
+karnameh-excel",button=>openKarnamehExcel(button)],["karnameh-excel-download",button=>downloadKarnamehExcel(button)],["karnameh-excel-mode",button=>setKarnamehExcelDelivery(
+button)],["karnameh-excel-send",button=>shareKarnamehExcel(button)],["karnameh-excel-save",button=>downloadPreparedKarnamehExcel(button)],["karnameh-student",button=>openKarnamehStudent(
+button.dataset.class,button.dataset.key)],["switch-period",button=>switchPeriod(button.dataset.key)],["frozen-report",button=>showFrozenReport(button.dataset.key)],
+["adopt-drafts",button=>adoptDrafts(button.dataset.key)],["approve-drafts",()=>approveDrafts()],["archived-report",button=>showArchivedKarnameh(button.dataset.key)],
+["edit-student",button=>openEditStudentModal(button.dataset.key)],["restore-student",button=>restoreStudent(button.dataset.key)],["copy-membership",()=>saveMembership(
+"copy")],["unfiltered-session",button=>{const day=integer(button.dataset.day),period=integer(button.dataset.period);state.masterFilter=null;closeModal();return clickMasterCell(
+day,period)}],["periods",()=>openAcademicYear()],["term-records",()=>openPeriods()],["backups",button=>openBackups({tab:button?.dataset?.backupScope})],["open-w\
+ipe",()=>wipeAllV24()],["discard-drafts",()=>discardDrafts()],["review-drafts",()=>reviewDrafts()],["other-drafts",()=>openOtherDrafts()],["create-period",()=>createNewPeriod(
+{fromDialog:true})],["delete-period",button=>openDeletePeriod(button.dataset.key)],["confirm-delete-period",()=>confirmDeletePeriod()],["reopen-period",()=>reopenPeriod()],
+["finalize-period",()=>finalizePeriod()],["new-second-period",button=>openNewPeriod(button.dataset.key)],["export-period",()=>exportFullBackup()],["export-full",
+()=>exportFullBackup()],["prepare-share-backup",()=>openBackupShare()],["share-backup-file",button=>sharePreparedBackup(button)],["download-share-backup",()=>downloadPreparedBackup()],
 ["close-backup-share",()=>closeBackupShare()],["single-file-choose",()=>chooseSingleFile()],["single-file-save",()=>resumeSingleFile()],["question-bank-file-per\
 mission",()=>renewQuestionBankFilePermission()],["single-file-stop",()=>disableSingleFile()],["restore-full",()=>restoreFullBackup()],["confirm-import",()=>confirmImport()],
 ["undo",()=>openUndoModal()],["confirm-undo",()=>confirmUndo()],["raw-recovery",()=>rawRecoveryV24()],["choose-import",()=>chooseBackupImport()],["print",button=>button.

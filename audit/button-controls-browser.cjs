@@ -66,9 +66,11 @@ function approvedButtonColors(button) {
   if (button.colorRole === "attendance-absent")
     return button.color === rgb("#9f2635") && button.background === rgb("#fff");
   const family =
-    { "backup-primary": "primary", "backup-secondary": "secondary" }[
-      button.colorRole
-    ] ||
+    {
+      "backup-primary": "primary",
+      "backup-secondary": "secondary",
+      "periodic-print": "primary",
+    }[button.colorRole] ||
     {
       create: "primary",
       save: "primary",
@@ -486,6 +488,7 @@ function measure(isClippedAccessibleLabel) {
         tone: button.dataset.uiTone || "",
         variant: button.dataset.uiVariant || "",
         colorRole:
+          (button.matches("[data-periodic-print]") && "periodic-print") ||
           {
             "schedule-timetable:0": "weekly-open",
             "schedule-timetable:1": "weekly-configure",

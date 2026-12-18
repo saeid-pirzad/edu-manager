@@ -38,9 +38,12 @@
     border-radius: 17px;
     box-shadow: none;
   }
-  #app .session-create-form {
-    grid-template-columns: minmax(0, 1fr) 110px auto;
+  #app .session-create .session-create-form {
+    grid-template-columns: minmax(0, 1fr) clamp(11rem, 24%, 13rem) auto;
     gap: 12px;
+  }
+  #app .session-create .session-create-form :is(input, select, button) {
+    height: 48px;
   }
   #modal:has(.session-workspace, .session-start-panel) .modal-dialog {
     width: 100%;
@@ -661,7 +664,7 @@
     line-height: 1.7;
   }
   #app .session-create .session-create-form {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(11rem, 1fr);
     gap: 8px;
     margin: 0;
   }
@@ -779,6 +782,9 @@
   }
 }
 @media screen and (max-width: 360px) {
+  #app .session-create .session-create-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
   :is(#modalBody, .qb-body) .session-unit-fields {
     grid-template-columns: minmax(0, 1fr);
   }

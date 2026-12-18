@@ -160,6 +160,23 @@ async function inspectWorkspaceTools() {
       });
   add("workspace main actions fit touch and desktop viewports", fits());
   if (!desktop) {
+    const panel = navigation.querySelector(":scope > .header-actions");
+    const trigger = navigation.querySelector(":scope > summary");
+    const box = panel.getBoundingClientRect();
+    const nested = getComputedStyle(
+      tools.querySelector(".workspace-tool-actions"),
+    );
+    panel.click();
+    add(
+      "the compact menu is a single narrow panel aligned with its trigger",
+      box.width <= 296.5 &&
+        Math.abs(box.left - trigger.getBoundingClientRect().left) <= 1 &&
+        getComputedStyle(summary).display === "none" &&
+        nested.backgroundColor === "rgba(0, 0, 0, 0)" &&
+        nested.boxShadow === "none" &&
+        navigation.open &&
+        tools.open,
+    );
     const navigationActions = [
       ...[
         ...document.querySelectorAll(".header-actions > .header-action"),

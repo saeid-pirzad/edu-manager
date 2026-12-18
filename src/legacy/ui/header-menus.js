@@ -126,11 +126,20 @@ document.addEventListener(
 );
 document.addEventListener("click", (event) => {
   const current = event.target.closest?.(contextualMenuSelector);
-  if (current && event.target.closest("button,a"))
+  const action = event.target.closest?.("button,a");
+  if (current && action)
     current.querySelector("summary")?.focus({ preventScroll: true });
-  closeContextualMenus(
-    current && !event.target.closest("button,a") ? current : null,
+  const compactPanel = event.target.closest?.(
+    ".navigation-menu[open] > .header-actions",
   );
+  const expandedTools =
+    !action &&
+    compactPanel &&
+    matchMedia("(max-width:700px), (max-width:1000px) and (pointer:coarse)")
+      .matches
+      ? compactPanel.querySelector(".workspace-tools")
+      : null;
+  closeContextualMenus(action ? null : current || expandedTools);
 });
 function closeDataMenu() {
   setHeaderMenu("dataMenu", false);

@@ -71,6 +71,7 @@ function installWorkspaceActions() {
       (button) => restoreAttendanceReminder(button),
     ],
     ["year-sessions", () => refreshYearLessonSessions({ interactive: true })],
+    ["lesson-sessions-page", (button) => pageLessonSessions(button)],
     [
       "year-session",
       (button) => openYearSession(button.dataset.workspace, button.dataset.key),

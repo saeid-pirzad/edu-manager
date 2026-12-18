@@ -2,6 +2,7 @@
 const fs = require("node:fs"),
   path = require("node:path"),
   os = require("node:os");
+const { settleThemePaint } = require("./theme-browser.cjs");
 
 async function seedTeachingFixture() {
   const fixture = await EduV24.snapshotInstallation(),
@@ -100,6 +101,57 @@ async function protectedValues() {
   );
 }
 
+function inspectTeachingActions() {
+  const panel = document.querySelector(".session-teaching"),
+    topicForm = panel.querySelector(".session-teaching-topic-form"),
+    add = topicForm.querySelector(".session-teaching-topic-submit"),
+    save = panel.querySelector(".session-teaching-note-submit"),
+    tab = document.querySelector('[data-session-tab="teaching"]'),
+    input = topicForm.elements.title,
+    addStyle = getComputedStyle(add),
+    saveStyle = getComputedStyle(save),
+    formGap = parseFloat(getComputedStyle(topicForm).columnGap),
+    probe = document.createElement("canvas").getContext("2d"),
+    normalColor = (value) => {
+      probe.fillStyle = value.trim();
+      return probe.fillStyle;
+    };
+  const addSurface = normalColor(addStyle.backgroundColor),
+    saveSurface = normalColor(saveStyle.backgroundColor);
+  return {
+    addWidth: add.offsetWidth,
+    inputWidth: input.offsetWidth,
+    addSurface,
+    addInk: normalColor(addStyle.color),
+    saveSurface,
+    checks: {
+      iconOnly:
+        add.textContent.trim() === "" &&
+        add.getAttribute("aria-label") === "افزودن سرفصل" &&
+        !!add.querySelector('svg[aria-hidden="true"]'),
+      compactAdd:
+        add.offsetWidth === 44 &&
+        Math.abs(
+          topicForm.clientWidth -
+            (input.offsetWidth + add.offsetWidth + formGap),
+        ) <= 1,
+      blueAdd:
+        addSurface ===
+          normalColor(addStyle.getPropertyValue("--action-share-soft")) &&
+        normalColor(addStyle.color) ===
+          normalColor(addStyle.getPropertyValue("--action-share-ink")),
+      greenSave:
+        saveSurface ===
+          normalColor(saveStyle.getPropertyValue("--status-success-fill")) &&
+        saveSurface !== normalColor(getComputedStyle(tab).backgroundColor),
+      readableSave:
+        save.textContent.trim() === "ذخیره یادداشت" &&
+        parseFloat(saveStyle.fontSize) >= 13 &&
+        save.scrollWidth <= save.clientWidth + 1,
+    },
+  };
+}
+
 async function run(env) {
   const { evaluate, cdp, cases, delay } = env,
     previews = fs.mkdtempSync(path.join(os.tmpdir(), "edu-session-teaching-")),
@@ -146,6 +198,7 @@ async function run(env) {
       );
     };
   await require("./browser-ready.cjs")(env);
+  await evaluate("document.getElementById('pwaWelcomeLater')?.click()");
   const original = await evaluate("EduV24.snapshotInstallation()");
   await cdp("Browser.setDownloadBehavior", {
     behavior: "allow",
@@ -230,24 +283,54 @@ async function run(env) {
     await wait(
       "document.querySelector('.session-workspace').dataset.sessionMode==='edit'",
     );
-    const submitTopic = async (value) => {
-        await evaluate(
-          "(()=>{const form=document.querySelector('.session-teaching-topic-form');form.elements.title.value=" +
+    const typeTopic = (value) =>
+        evaluate(
+          "(()=>{const input=document.querySelector('.session-teaching-topic-form').elements.title;input.value=" +
             JSON.stringify(value) +
-            ";form.elements.title.dispatchEvent(new Event('input',{bubbles:true}));form.requestSubmit()})()",
-        );
+            ";input.dispatchEvent(new Event('input',{bubbles:true}))})()",
+        ),
+      submitTopic = async (value) => {
+        await typeTopic(value);
+        await click(".session-teaching-topic-submit");
       },
       submitNote = async (value) => {
         await evaluate(
           "(()=>{const form=document.querySelector('.session-teaching-note-form');form.elements.note.value=" +
             JSON.stringify(value) +
-            ";form.elements.note.dispatchEvent(new Event('input',{bubbles:true}));form.requestSubmit()})()",
+            ";form.elements.note.dispatchEvent(new Event('input',{bubbles:true}))})()",
         );
+        await click(".session-teaching-note-submit");
       };
-    await submitTopic("TOPIC_A");
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      width: 390,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    await cdp("Emulation.setTouchEmulationEnabled", {
+      enabled: true,
+      maxTouchPoints: 1,
+    });
+    await typeTopic("TOPIC_A");
+    const point = await evaluate(`(()=>{
+      const button=document.querySelector('.session-teaching-topic-submit');
+      button.scrollIntoView({block:'center'});
+      const rect=button.getBoundingClientRect();
+      return {x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+    })()`);
+    await cdp("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [point],
+    });
+    await cdp("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
     await wait(
       "EduTeachingLog.read(getSessionById(currentSessionId)).topics.length===1&&!EduV24.test.getState().busy",
     );
+    await cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await cdp("Emulation.clearDeviceMetricsOverride");
     await submitTopic("TOPIC_TO_DELETE");
     await wait(
       "EduTeachingLog.read(getSessionById(currentSessionId)).topics.length===2&&!EduV24.test.getState().busy",
@@ -397,6 +480,18 @@ async function run(env) {
       Object.values(refreshedDrafts).every(Boolean),
       refreshedDrafts,
     );
+    await cdp("Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      x: 0,
+      y: 0,
+      buttons: 0,
+    });
+    const settleActions = () =>
+      evaluate(
+        "(" +
+          settleThemePaint.toString() +
+          ")({target:document.querySelector('.session-teaching')})",
+      );
     for (const width of [320, 390, 768, 1024, 1440]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
         width,
@@ -416,6 +511,15 @@ async function run(env) {
         "EDITOR_LAYOUT_" + width,
         Object.values(layout.checks).every(Boolean),
         layout,
+      );
+      await settleActions();
+      const actions = await evaluate(
+        "(" + inspectTeachingActions.toString() + ")()",
+      );
+      check(
+        "TEACHING_ACTIONS_" + width,
+        Object.values(actions.checks).every(Boolean),
+        actions,
       );
       const fieldParity = await evaluate(`(()=>{
         const geometry=selector=>{const el=document.querySelector(selector),style=getComputedStyle(el);return {height:el.getBoundingClientRect().height,font:parseFloat(style.fontSize),radius:parseFloat(style.borderRadius)};};
@@ -441,7 +545,7 @@ async function run(env) {
       await click("[data-teaching-topic-edit]");
       const editingLayout = await evaluate(`(()=>{
         const form=document.querySelector('.session-teaching-topic-form'),body=document.getElementById('modalBody'),buttons=[...form.querySelectorAll('button')].filter(button=>button.getClientRects().length),input=form.elements.title;
-        return {editing:!!form.dataset.topicId,cancelVisible:buttons.length===2,fits:body.scrollWidth<=body.clientWidth+1&&form.scrollWidth<=form.clientWidth+1&&[...form.querySelectorAll('label,button')].every(node=>node.scrollWidth<=node.clientWidth+1),compactField:Math.abs(input.getBoundingClientRect().height-44)<=0.5,touchTargets:buttons.every(button=>{const box=button.getBoundingClientRect();return box.height>=44&&box.height<=44.5&&box.width>=44;}),labelsFit:buttons.every(button=>button.scrollWidth<=button.clientWidth+1)};
+        return {editing:!!form.dataset.topicId,saveLabel:buttons[0].textContent.trim()==='ذخیره'&&buttons[0].getAttribute('aria-label')==='ذخیره سرفصل',cancelVisible:buttons.length===2,fits:body.scrollWidth<=body.clientWidth+1&&form.scrollWidth<=form.clientWidth+1&&[...form.querySelectorAll('label,button')].every(node=>node.scrollWidth<=node.clientWidth+1),compactField:Math.abs(input.getBoundingClientRect().height-44)<=0.5,touchTargets:buttons.every(button=>{const box=button.getBoundingClientRect();return box.height>=44&&box.height<=44.5&&box.width>=44;}),labelsFit:buttons.every(button=>button.scrollWidth<=button.clientWidth+1)};
       })()`);
       check(
         "EDITOR_EDIT_FORM_LAYOUT_" + width,
@@ -452,6 +556,29 @@ async function run(env) {
       await wait(
         "!document.querySelector('.session-teaching-topic-form').dataset.topicId",
       );
+    }
+    const previousTheme = await evaluate(`(()=>{
+      const root=document.documentElement;
+      const previous=root.getAttribute('data-theme');
+      root.dataset.theme='dark';
+      return previous;
+    })()`);
+    try {
+      await settleActions();
+      const darkActions = await evaluate(
+        "(" + inspectTeachingActions.toString() + ")()",
+      );
+      check(
+        "DARK_TEACHING_ACTIONS",
+        Object.values(darkActions.checks).every(Boolean),
+        darkActions,
+      );
+    } finally {
+      await evaluate(`(()=>{
+        const theme=${JSON.stringify(previousTheme)},root=document.documentElement;
+        if(theme===null)root.removeAttribute('data-theme');
+        else root.dataset.theme=theme;
+      })()`);
     }
     const backup = await evaluate("EduV24.snapshotInstallation()"),
       backupRow = backup.stores.records.find(
@@ -1181,6 +1308,7 @@ async function run(env) {
     console.log("Session teaching previews: " + previews);
     await cdp("Emulation.setEmulatedMedia", { media: "" });
     await cdp("Emulation.clearDeviceMetricsOverride");
+    await cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
     await cdp("Browser.setDownloadBehavior", { behavior: "default" });
     await evaluate(
       "(async()=>{if(globalThis.__teachingOriginalConfirm)window.confirm=globalThis.__teachingOriginalConfirm;delete globalThis.__teachingOriginalConfirm;delete globalThis.__EDU_PRINT_TEST__;document.getElementById('printRoot')?.remove();document.getElementById('printPageStyle')?.remove();const confirmBefore=window.confirm;window.confirm=()=>true;try{closeModal();}finally{window.confirm=confirmBefore;}EduV24.previewFullBackup(" +

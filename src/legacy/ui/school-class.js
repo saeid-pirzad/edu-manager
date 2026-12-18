@@ -88,7 +88,7 @@ function renderSchool() {
 
 function classroomTabsHtml(label, items, compact = false) {
   return (
-    '<div class="tabs classroom-tabs' +
+    '<div class="tabs classroom-tabs ui-tabs' +
     (compact ? " classroom-tabs-compact" : "") +
     '" role="group" aria-label="' +
     esc(label) +
@@ -96,7 +96,7 @@ function classroomTabsHtml(label, items, compact = false) {
     items
       .map(({ tab, action, icon, title, detail = "" }) => {
         const active = state.tab === tab;
-        return `<button type="button" class="classroom-tab${active ? " active" : ""}" aria-pressed="${active}" data-legacy-click="${esc(action)}"><span class="classroom-tab-icon" aria-hidden="true">${EduIcons.html(icon)}</span><span class="classroom-tab-label">${esc(title)}${detail ? `<span class="classroom-tab-detail"> ${esc(detail)}</span>` : ""}</span></button>`;
+        return `<button type="button" class="classroom-tab ui-tab${active ? " active" : ""}" aria-pressed="${active}" data-legacy-click="${esc(action)}"><span class="classroom-tab-icon" aria-hidden="true">${EduIcons.html(icon)}</span><span class="classroom-tab-label">${esc(title)}${detail ? `<span class="classroom-tab-detail"> ${esc(detail)}</span>` : ""}</span></button>`;
       })
       .join("") +
     "</div>"

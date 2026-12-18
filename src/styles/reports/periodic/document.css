@@ -430,9 +430,11 @@
     .periodic-document
     .periodic-export-actions
     > button[data-periodic-print] {
-    border-color: var(--theme-nav);
-    background: var(--theme-nav);
-    color: var(--theme-nav-ink, #fff);
+    --button-fill: var(--theme-primary-fill);
+    --button-hover: var(--theme-primary-fill-hover);
+    border-color: var(--button-fill);
+    background: var(--button-fill);
+    color: var(--theme-on-fill);
   }
   #app
     .periodic-document

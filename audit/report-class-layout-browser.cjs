@@ -299,6 +299,49 @@ async function run(env) {
             observed.noModelMutation,
           observed,
         );
+        if (width <= 400) {
+          const spacing = await page(() => {
+            const section = document.querySelector(
+              ".report-class-report[open] .report-session-disclosure",
+            );
+            const session = section.querySelector(".report-session-compact");
+            const sectionOpen = section.open;
+            const sessionOpen = session.open;
+            section.open = session.open = true;
+            try {
+              const heading = section.querySelector(".report-session-toggle");
+              const title = heading.getBoundingClientRect();
+              const cards = section.querySelectorAll(
+                ".report-session-day-heading,.report-session-heading,.report-session-compact[open] .report-session-table-wrap",
+              );
+              return {
+                cards: cards.length,
+                inset: title.left - section.getBoundingClientRect().left,
+                aligned: [...cards].every((card) => {
+                  const rect = card.getBoundingClientRect();
+                  return (
+                    rect.width > 0 &&
+                    Math.abs(rect.left - title.left) < 1 &&
+                    Math.abs(rect.right - title.right) < 1
+                  );
+                }),
+                fits: section.scrollWidth <= section.clientWidth + 1,
+              };
+            } finally {
+              session.open = sessionOpen;
+              section.open = sectionOpen;
+            }
+          });
+          check(
+            mode + "_SESSION_INSET_" + width,
+            "Session date, details and table align with the inset section title",
+            spacing.cards >= 3 &&
+              spacing.inset >= 6 &&
+              spacing.aligned &&
+              spacing.fits,
+            spacing,
+          );
+        }
         if (mode === "annual") {
           const gradeOnly = observed.data.find(
             (group) => group.classId === "surface_grade_only",

@@ -37,6 +37,9 @@
       background-color 140ms ease,
       color 140ms ease;
   }
+  :is(#app, #modalBody) .assessment-navigation.ui-tabs > .ui-tab {
+    transition: none;
+  }
   :is(#app, #modalBody, #deputyApp, #deputyBackupBody)
     .ui-tabs
     > .ui-tab:is(

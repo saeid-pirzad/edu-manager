@@ -100,22 +100,55 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-width: 76px;
   }
   #modalBody .session-teaching .session-teaching-form-actions > button {
     flex: 0 0 auto;
     height: 44px;
     min-height: 44px;
-    min-width: 76px;
+    min-width: 44px;
     margin: 0;
     padding: 6px 10px;
     border-radius: 9px;
     font-size: 12px;
     line-height: 1.5;
   }
+  #modalBody
+    .session-teaching
+    .session-teaching-form-actions
+    > .session-teaching-topic-submit {
+    --button-ink: var(--action-share-ink);
+    --button-soft: var(--action-share-soft);
+    --button-line: var(--action-share-line);
+    --button-fill: var(--action-share-fill);
+    --button-hover: var(--action-share-hover);
+  }
+  #modalBody
+    .session-teaching
+    .session-teaching-form-actions
+    > .session-teaching-topic-submit.ui-button-icon-only {
+    width: 44px;
+    padding: 0;
+  }
   #modalBody .session-teaching-note-form .session-teaching-form-actions {
     justify-content: flex-end;
-    margin-top: 8px;
+    margin-top: 10px;
+  }
+  #modalBody
+    .session-teaching
+    .session-teaching-form-actions
+    > .session-teaching-note-submit {
+    --button-ink: var(--status-success);
+    --button-fill: var(--status-success-fill);
+    --button-hover: var(--status-success-hover);
+    gap: 8px;
+    padding-inline: 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  #modalBody .session-teaching .session-teaching-note-submit > svg {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
   }
   #modalBody .session-teaching-topics {
     display: grid;

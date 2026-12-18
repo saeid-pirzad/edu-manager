@@ -1,6 +1,54 @@
 // Read a year projection for display only. Stored session identities and their
 // owning records never move when another assessment stage is selected.
 let yearSessionRenderGeneration = 0;
+const annualLessonSessionData = new WeakMap();
+
+function focusLessonSessionPage(directory, direction) {
+  const buttons = [
+    ...directory.querySelectorAll(
+      ".session-history-pager button:not(:disabled)",
+    ),
+  ];
+  (
+    buttons.find((button) => button.dataset.direction === direction) ||
+    buttons[0]
+  )?.focus({
+    preventScroll: true,
+  });
+}
+
+function pageLessonSessions(button) {
+  const directory = button.closest(".session-directory"),
+    list = button.closest(".session-list"),
+    page = Number(button.dataset.page);
+  if (!directory || !list || !Number.isInteger(page)) return;
+  let data = annualLessonSessionData.get(directory);
+  if (!data) {
+    const classroom = getClassObj(state.schoolId, state.classId),
+      lesson = getLessonObj(classroom, state.lessonId);
+    if (!lesson) return;
+    data = {
+      classroom,
+      lesson,
+      sessions: lessonSessionsFor(classroom, lesson, db.sessions),
+    };
+  }
+  const fragment = document.createElement("div");
+  fragment.innerHTML = renderLessonSessionList(
+    data.classroom,
+    data.lesson,
+    data.sessions,
+    page,
+  );
+  const updated = fragment.firstElementChild;
+  state.lessonSessionPage = Number(updated.dataset.sessionPage);
+  list.replaceWith(updated);
+  EduLegacyEvents.prepare?.(updated);
+  lockControls();
+  focusLessonSessionPage(directory, button.dataset.direction);
+  directory.scrollIntoView({ block: "start" });
+}
+
 async function refreshYearLessonSessions({ interactive = false } = {}) {
   const generation = ++yearSessionRenderGeneration;
   if (
@@ -42,16 +90,38 @@ async function refreshYearLessonSessions({ interactive = false } = {}) {
         ?.classes.find((item) => item.id === identity.classId),
       lesson = classroom?.lessons.find((item) => item.id === identity.lessonId);
     if (!lesson) throw Error("تعریف درس در اطلاعات سال در دسترس نیست.");
-    const fragment = document.createElement("div");
-    fragment.innerHTML = renderLessonSessions(classroom, lesson, {
-      sourceSessions: snapshot.data.sessions,
-      annual: true,
-    });
-    const annualDirectory = fragment.querySelector(".session-directory");
+    const sessions = lessonSessionsFor(
+        classroom,
+        lesson,
+        snapshot.data.sessions,
+      ),
+      fragment = document.createElement("div");
+    fragment.innerHTML = renderLessonSessionDirectory(
+      classroom,
+      lesson,
+      sessions,
+      {
+        annual: true,
+        page: state.lessonSessionPage,
+      },
+    );
+    const annualDirectory = fragment.firstElementChild,
+      list = annualDirectory.querySelector(".session-list"),
+      focusedPager = directory.contains(document.activeElement)
+        ? document.activeElement.closest(".session-history-pager button")
+        : null;
     annualDirectory.dataset.yearScope = workspace.year;
+    annualLessonSessionData.set(annualDirectory, {
+      classroom,
+      lesson,
+      sessions,
+    });
+    state.lessonSessionPage = Number(list.dataset.sessionPage);
     directory.replaceWith(annualDirectory);
     EduLegacyEvents.prepare?.(annualDirectory);
     lockControls();
+    if (focusedPager)
+      focusLessonSessionPage(annualDirectory, focusedPager.dataset.direction);
   } catch (error) {
     if (!current()) return;
     let notice = directory.querySelector(".year-session-notice");
@@ -103,6 +173,7 @@ async function openYearSession(periodId, sessionId) {
   const session = target.data.sessions.find((item) => item.id === sessionId);
   if (!session)
     throw Error("این جلسه دیگر موجود نیست؛ فهرست را دوباره بخوانید.");
+  const lessonSessionPage = state.lessonSessionPage;
   if (periodId !== workspace.id) await switchPeriod(periodId);
   if (
     workspace.id !== periodId ||
@@ -119,6 +190,7 @@ async function openYearSession(periodId, sessionId) {
     classId: session.classId,
     lessonId: session.lessonId,
     tab: "sessions",
+    lessonSessionPage,
   };
   render();
   const live = db.sessions.find((item) => item.id === sessionId);

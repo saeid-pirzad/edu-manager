@@ -155,7 +155,8 @@ function renderLesson() {
     ],
     true,
   );
-  if (state.tab === "sessions") h += renderLessonSessions(c, lesson);
+  if (state.tab === "sessions")
+    h += renderLessonSessions(c, lesson, { page: state.lessonSessionPage });
   else h += `<div id="lessonGradesArea"></div>`;
   return h;
 }
@@ -203,14 +204,13 @@ function legacy_renderLessonStudents(c, lesson) {
   return h;
 }
 
-function renderLessonSessions(
-  c,
-  lesson,
-  { sourceSessions = db.sessions, annual = false } = {},
-) {
-  const sessions = sourceSessions
+function lessonSessionsFor(c, lesson, sourceSessions) {
+  return sourceSessions
     .filter((s) => s.classId === c.id && s.lessonId === lesson.id)
     .sort((a, b) => b.date.localeCompare(a.date) || b.period - a.period);
+}
+
+function renderLessonSessions(c, lesson, { page = 0 } = {}) {
   const lessonId = esc(lesson.id),
     classId = esc(c.id),
     schoolId =
@@ -220,9 +220,9 @@ function renderLessonSessions(
     selection = sessionScheduleSelection(
       { schoolId, classId: c.id, lessonId: lesson.id, date },
       "",
-      sourceSessions,
+      db.sessions,
     );
-  let h =
+  const form =
     `<section class="card session-create"><header class="session-setup-heading"><span class="session-setup-symbol" aria-hidden="true">${EduIcons.html("calendar")}</span><div><h3>شروع جلسه</h3><p>ثبت جلسه فقط در روز و زنگِ برنامهٔ این درس.</p></div></header><form class="session-create-form" novalidate data-session-school="${esc(schoolId)}" data-session-class="${classId}" data-session-lesson="${lessonId}" data-legacy-submit="ui-lesson:6" data-legacy-submit-arg0="${lessonId}">` +
     '<label>تاریخ جلسه<input type="date" name="date" required data-session-calendar="lesson" data-legacy-change="ui-lesson:session-date" value="' +
     date +
@@ -233,7 +233,24 @@ function renderLessonSessions(
     '<button type="submit">شروع یا ادامه جلسه</button></form><p class="session-schedule-hint" data-session-schedule-status role="status">' +
     esc(selection.summary) +
     "</p></section>";
-  h +=
+  return (
+    form +
+    renderLessonSessionDirectory(
+      c,
+      lesson,
+      lessonSessionsFor(c, lesson, db.sessions),
+      { page },
+    )
+  );
+}
+
+function renderLessonSessionDirectory(
+  c,
+  lesson,
+  sessions,
+  { annual = false, page = 0 } = {},
+) {
+  let h =
     '<section class="card session-directory"><header class="session-list-heading directory-heading directory-overview-heading"><span class="session-directory-symbol directory-symbol" aria-hidden="true">' +
     EduIcons.html("calendar") +
     '</span><div class="dashboard-directory-copy"><h3>جلسات درس</h3><p>' +
@@ -242,12 +259,25 @@ function renderLessonSessions(
     sessions.length.toLocaleString("fa-IR") +
     "</strong> <span>جلسه</span></span>";
   if (sessions.length && !annual)
-    h += `<details class="session-list-actions"><summary aria-label="گزینه‌های جلسات" title="گزینه‌های جلسات"><span aria-hidden="true">${EduIcons.html("more")}</span></summary><div><button class="danger" data-legacy-click="ui-lesson:7" data-legacy-click-arg0="${esc(classId)}" data-legacy-click-arg1="${esc(lessonId)}">حذف همه جلسات</button></div></details>`;
-  h += '</div></header><div class="session-list">';
+    h += `<details class="session-list-actions"><summary aria-label="گزینه‌های جلسات" title="گزینه‌های جلسات"><span aria-hidden="true">${EduIcons.html("more")}</span></summary><div><button class="danger" data-legacy-click="ui-lesson:7" data-legacy-click-arg0="${esc(c.id)}" data-legacy-click-arg1="${esc(lesson.id)}">حذف همه جلسات</button></div></details>`;
+  return (
+    h +
+    "</div></header>" +
+    renderLessonSessionList(c, lesson, sessions, page) +
+    "</section>"
+  );
+}
+
+function renderLessonSessionList(c, lesson, sessions, requestedPage = 0) {
+  const pageSize = 5,
+    pageCount = Math.max(1, Math.ceil(sessions.length / pageSize)),
+    page = Math.min(pageCount - 1, Math.max(0, requestedPage)),
+    start = page * pageSize;
+  let h = `<div class="session-list" data-session-page="${page}">`;
   if (!sessions.length)
     h +=
       '<div class="empty"><strong>اولین جلسه را شروع کنید</strong><p>تاریخ و زنگ را در فرم بالا انتخاب کنید؛ سپس حضور و فعالیت کلاس را ثبت کنید.</p></div>';
-  for (const session of sessions) {
+  for (const session of sessions.slice(start, start + pageSize)) {
     const counts = EduReportAttendance.emptyCounts();
     for (const student of sessionStudents(c, session))
       EduReportAttendance.tally(
@@ -293,5 +323,15 @@ function renderLessonSessions(
         '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></button>';
     h += "</article>";
   }
-  return h + "</div></section>";
+  if (pageCount > 1) {
+    const pageButton = (direction, label, target) =>
+      `<button type="button" class="ghost ui-button ui-button-flat" data-ui-tone="navigate" data-workspace-action="lesson-sessions-page" data-direction="${direction}" data-page="${target}"${target < 0 || target >= pageCount ? " disabled" : ""}>${label}</button>`;
+    h +=
+      '<nav class="session-history-pager" aria-label="صفحه‌بندی جلسات درس">' +
+      pageButton("previous", "قبلی", page - 1) +
+      `<span class="session-history-page-status" role="status">صفحهٔ ${(page + 1).toLocaleString("fa-IR")} از ${pageCount.toLocaleString("fa-IR")}</span>` +
+      pageButton("next", "بعدی", page + 1) +
+      "</nav>";
+  }
+  return h + "</div>";
 }

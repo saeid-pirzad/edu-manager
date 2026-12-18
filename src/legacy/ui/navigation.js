@@ -28,6 +28,7 @@ function goLesson(id) {
   state.view = "lesson";
   state.lessonId = id;
   state.tab = "sessions";
+  state.lessonSessionPage = 0;
   render();
 }
 function backToClass() {

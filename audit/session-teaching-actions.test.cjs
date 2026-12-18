@@ -54,7 +54,11 @@ function fixture(log) {
   function makeForm(kind, name, value) {
     const nodes = {
         "[data-teaching-topic-label]": { textContent: "New topic" },
-        "[data-teaching-topic-save-label]": { textContent: "Add" },
+        ".session-teaching-topic-submit": {
+          dataset: {},
+          classList: { toggle() {} },
+          setAttribute() {},
+        },
         '[data-workspace-action="teaching-topic-cancel"]': { hidden: true },
       },
       input = { name, type: name === "note" ? "textarea" : "text", value };

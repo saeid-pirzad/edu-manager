@@ -60,16 +60,8 @@ function restoreSessionTeachingDrafts(root, drafts) {
     const form = root.querySelector(draft.selector);
     if (!form) continue;
     form.elements[draft.field].value = draft.value;
-    if (draft.field === "title" && draft.topicId) {
-      form.dataset.topicId = draft.topicId;
-      form.querySelector("[data-teaching-topic-label]").textContent =
-        "ویرایش سرفصل";
-      form.querySelector("[data-teaching-topic-save-label]").textContent =
-        "ذخیره";
-      form.querySelector(
-        '[data-workspace-action="teaching-topic-cancel"]',
-      ).hidden = false;
-    }
+    if (draft.field === "title" && draft.topicId)
+      setTeachingTopicMode(form, draft.topicId);
     form.dataset.savedState = draft.savedState;
   }
 }
@@ -86,13 +78,15 @@ function mountSessionTeachingPanel(root, session, selectedPanel) {
     );
   root.insertAdjacentHTML(
     "beforeend",
-    '<section data-session-panel="teaching" class="session-teaching" aria-label="تدریس و یادداشت جلسه" hidden><p data-teaching-feedback role="alert" hidden></p><form class="session-teaching-topic-form session-teaching-draft" data-workspace-submit="teaching-topic-save" data-mutating="1"><label class="session-field"><span data-teaching-topic-label>سرفصل جدید</span><input name="title" type="text" dir="auto" maxlength="1000" required placeholder="موضوع تدریس"></label><div class="session-teaching-form-actions session-entry-actions"><button type="submit"><span data-teaching-topic-save-label>افزودن</span></button><button type="button" class="ghost" data-mutating="1" data-workspace-action="teaching-topic-cancel" hidden>انصراف</button></div></form><ul class="session-teaching-topics" aria-label="سرفصل‌های جلسه">' +
+    '<section data-session-panel="teaching" class="session-teaching" aria-label="تدریس و یادداشت جلسه" hidden><p data-teaching-feedback role="alert" hidden></p><form class="session-teaching-topic-form session-teaching-draft" data-workspace-submit="teaching-topic-save" data-mutating="1"><label class="session-field"><span data-teaching-topic-label>سرفصل جدید</span><input name="title" type="text" dir="auto" maxlength="1000" required placeholder="موضوع تدریس"></label><div class="session-teaching-form-actions"><button type="submit" class="session-teaching-topic-submit ui-button ui-button-flat ui-button-icon-only" data-ui-tone="create" data-ui-variant="soft" aria-label="افزودن سرفصل" title="افزودن سرفصل">' +
+      EduIcons.html("add") +
+      '</button><button type="button" class="ghost" data-mutating="1" data-workspace-action="teaching-topic-cancel" hidden>انصراف</button></div></form><ul class="session-teaching-topics" aria-label="سرفصل‌های جلسه">' +
       sessionTeachingTopicsHtml(session) +
       '</ul><form class="session-teaching-note-form session-teaching-draft" data-workspace-submit="teaching-note-save" data-mutating="1"><label class="session-field"><span>یادداشت جلسه</span><textarea name="note" dir="auto" rows="2" maxlength="20000" placeholder="نکته یا تمرین تدریس‌شده…">' +
       esc(log.note) +
-      '</textarea></label><div class="session-teaching-form-actions session-entry-actions"><button type="submit">' +
+      '</textarea></label><div class="session-teaching-form-actions"><button type="submit" class="session-teaching-note-submit ui-button ui-button-flat" data-ui-tone="save" data-ui-variant="solid">' +
       EduIcons.html("save") +
-      "<span>ذخیره یادداشت</span></button></div></form></section>",
+      '<span class="ui-button-label">ذخیره یادداشت</span></button></div></form></section>',
   );
   for (const form of root.querySelectorAll(".session-teaching-draft"))
     rememberRecordEditor(form);
@@ -139,13 +133,30 @@ function currentTeachingEditor(control) {
   return { id, root, session, isCurrent };
 }
 
-function resetTeachingTopicForm(form) {
-  delete form.dataset.topicId;
-  form.elements.title.value = "";
-  form.querySelector("[data-teaching-topic-label]").textContent = "سرفصل جدید";
-  form.querySelector("[data-teaching-topic-save-label]").textContent = "افزودن";
+function setTeachingTopicMode(form, topicId) {
+  const editing = !!topicId,
+    submit = form.querySelector(".session-teaching-topic-submit"),
+    label = editing ? "ذخیره سرفصل" : "افزودن سرفصل";
+  if (editing) form.dataset.topicId = topicId;
+  else delete form.dataset.topicId;
+  form.querySelector("[data-teaching-topic-label]").textContent = editing
+    ? "ویرایش سرفصل"
+    : "سرفصل جدید";
+  submit.setAttribute("aria-label", label);
+  submit.title = label;
+  submit.classList.toggle("ui-button-icon-only", !editing);
+  submit.dataset.uiTone = editing ? "save" : "create";
+  submit.dataset.uiVariant = editing ? "solid" : "soft";
+  submit.innerHTML =
+    EduIcons.html(editing ? "save" : "add") +
+    (editing ? '<span class="ui-button-label">ذخیره</span>' : "");
   form.querySelector('[data-workspace-action="teaching-topic-cancel"]').hidden =
-    true;
+    !editing;
+}
+
+function resetTeachingTopicForm(form) {
+  form.elements.title.value = "";
+  setTeachingTopicMode(form);
   rememberRecordEditor(form);
 }
 
@@ -161,13 +172,8 @@ function editTeachingTopic(control) {
     !confirm("متن سرفصل هنوز ذخیره نشده است؛ کنار گذاشته شود؟")
   )
     return false;
-  form.dataset.topicId = topic.id;
+  setTeachingTopicMode(form, topic.id);
   form.elements.title.value = topic.title;
-  form.querySelector("[data-teaching-topic-label]").textContent =
-    "ویرایش سرفصل";
-  form.querySelector("[data-teaching-topic-save-label]").textContent = "ذخیره";
-  form.querySelector('[data-workspace-action="teaching-topic-cancel"]').hidden =
-    false;
   rememberRecordEditor(form);
   form.elements.title.focus();
   return true;

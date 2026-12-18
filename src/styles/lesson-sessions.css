@@ -4,6 +4,15 @@
     gap: 7px;
     padding: 8px;
   }
+  #app .session-directory .session-history-page-status {
+    grid-column: 2;
+  }
+  #app .session-directory .session-history-pager {
+    margin-top: 0;
+  }
+  #app .session-directory .session-history-pager button {
+    min-width: 56px;
+  }
   #app .session-directory .session-card {
     border-radius: 11px;
   }

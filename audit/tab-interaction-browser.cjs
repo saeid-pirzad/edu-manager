@@ -270,11 +270,114 @@ const descriptors = [
   ["followup", "class", ".attendance-followup-tabs", "followup"],
 ];
 
+function observeAssessmentStageSwitch(selector) {
+  const navigation = document.querySelector(selector),
+    gradebook = navigation.closest(".assessment-editor"),
+    search = gradebook.querySelector("[data-assessment-search]"),
+    header = document.querySelector("#app .topbar"),
+    target = navigation.querySelector('[aria-pressed="false"]'),
+    expectedStage = target.dataset.stage,
+    query = "دانش‌آموز ناموجود";
+  search.value = query;
+  search.dispatchEvent(new Event("input", { bubbles: true }));
+  target.focus();
+  return new Promise((resolve, reject) => {
+    const observer = new MutationObserver(() => {
+      const current = document.querySelector(selector),
+        selected = [...current.querySelectorAll('[aria-pressed="true"]')];
+      if (!selected.some((button) => button.dataset.stage === expectedStage))
+        return;
+      clearTimeout(timeout);
+      observer.disconnect();
+      const colors = [...current.children].map((button) => ({
+        selected: button.getAttribute("aria-pressed") === "true",
+        background: getComputedStyle(button).backgroundColor,
+      }));
+      resolve({
+        colors,
+        focused: document.activeElement === target,
+        sameNavigation: current === navigation,
+        sameHeader: document.querySelector("#app .topbar") === header,
+        preservedSearch: search.isConnected && search.value === query,
+        stage: gradebook.querySelector("[data-assessment-final]")?.dataset
+          .stage,
+        expectedStage,
+        filtered: [
+          ...gradebook.querySelectorAll("[data-assessment-name]"),
+        ].every((row) => row.hidden),
+      });
+    });
+    const timeout = setTimeout(() => {
+      observer.disconnect();
+      reject(Error("Assessment stage did not open: " + selector));
+    }, 4000);
+    observer.observe(
+      document.querySelector(
+        selector.startsWith("#modalBody") ? "#modalBody" : "#app",
+      ),
+      {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["aria-pressed"],
+      },
+    );
+    target.click();
+  });
+}
+
+async function checkAssessmentStageSwitches({ cdp, evaluate, cases }) {
+  await cdp("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await cdp("Input.dispatchMouseEvent", {
+    type: "mouseMoved",
+    x: 0,
+    y: 0,
+    buttons: 0,
+  });
+  await evaluate("(" + show.toString() + ")('grades')");
+  for (const surface of ["lessonGradesArea", "modalBody"]) {
+    if (surface === "modalBody")
+      await evaluate("(" + openExtra.toString() + ")('grade-modal')");
+    await evaluate("(" + settleThemePaint.toString() + ")()");
+    const measured = await evaluate(
+      "(" +
+        observeAssessmentStageSwitch.toString() +
+        ")(" +
+        JSON.stringify("#" + surface + " .assessment-navigation") +
+        ")",
+    );
+    cases.push({
+      id: "TAB-assessment-first-paint-" + surface,
+      name: "Assessment stage switches without flashing or rebuilding navigation",
+      pass:
+        measured.colors.filter((button) => button.selected).length === 1 &&
+        measured.colors.every(({ selected, background }) =>
+          selected
+            ? background === "rgb(195, 68, 67)"
+            : background === "rgba(0, 0, 0, 0)",
+        ) &&
+        measured.stage === measured.expectedStage &&
+        measured.sameNavigation &&
+        measured.sameHeader &&
+        measured.focused &&
+        measured.preservedSearch &&
+        measured.filtered,
+      observed: measured,
+    });
+  }
+}
+
 async function run(env) {
   const { cdp, evaluate, cases, delay } = env;
   fs.mkdirSync(path.join(__dirname, "../.cache"), { recursive: true });
   await require("./browser-ready.cjs")(env);
   await cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
+  await evaluate("document.getElementById('pwaWelcomeLater')?.click()");
   await evaluate("(" + setup.toString() + ")()");
   await evaluate("(" + extendFixture.toString() + ")()");
   const data = await evaluate(
@@ -346,6 +449,7 @@ async function run(env) {
   const record = (id, name, pass, observed) =>
     cases.push({ id: "TAB-" + id, name, pass: !!pass, observed });
   try {
+    await checkAssessmentStageSwitches(env);
     for (const width of [320, 390, 768, 1440]) {
       await cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
       await cdp("Emulation.setDeviceMetricsOverride", {
@@ -666,6 +770,7 @@ async function run(env) {
 
 module.exports = run;
 module.exports.run = run;
+module.exports.checkAssessmentStageSwitches = checkAssessmentStageSwitches;
 if (require.main === module)
   main({ stage: "tab-interactions", runExtra: run }).catch((error) => {
     console.error(error.stack || String(error));
