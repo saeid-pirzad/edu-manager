@@ -42,9 +42,12 @@
     const menuUpdate = menuActions.querySelector("#pwaMenuUpdate");
     menuUpdate.hidden = !available;
     menuUpdate.disabled = shortcut.disabled;
-    shortcut.querySelector("span").textContent = updateRecovery
-      ? "بازکردن دوباره برنامه"
-      : "نسخهٔ جدید";
+    const updateLabel = updateRecovery ? "بازکردن دوباره برنامه" : "نسخهٔ جدید";
+    if (shortcut.title !== updateLabel) {
+      shortcut.setAttribute("aria-label", updateLabel);
+      shortcut.title = updateLabel;
+      shortcut.querySelector("span").textContent = updateLabel;
+    }
     feedback.hidden =
       !updateMessage && !(available && shortcut.parentElement === feedback);
     document.getElementById("pwaUpdateMessage").textContent = updateMessage;

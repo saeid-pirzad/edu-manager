@@ -6,26 +6,27 @@ querySelector("#mobileInstall");if(!shortcut||!installButton)return;if(location.
 return}const status2=offlineReady?navigator.onLine?"آماده اجرای آفلاین":"آفلاین — اطلاعات روی دستگاه ذخیره می‌شود":
 "در حال آماده‌سازی اجرای آفلاین…";text(offlineMessage||status2);menuActions.querySelector("#mobileStatus").dataset.offlineReady=String(
 offlineReady);installButton.hidden=!installEvent||isInstalled();const available=!!registration?.waiting||pendingUpdate;shortcut.hidden=!available;const menuUpdate=menuActions.
-querySelector("#pwaMenuUpdate");menuUpdate.hidden=!available;menuUpdate.disabled=shortcut.disabled;shortcut.querySelector("span").textContent=updateRecovery?"با\
-زکردن دوباره برنامه":"نسخهٔ جدید";feedback.hidden=!updateMessage&&!(available&&shortcut.parentElement===feedback);document.getElementById(
-"pwaUpdateMessage").textContent=updateMessage;document.getElementById("pwaDismissUpdate").hidden=pendingUpdate}const installNoticeKey="edu-manager:pwa-notice:v1";
-const isInstalled=()=>matchMedia("(display-mode: standalone)").matches||!!navigator.standalone;function rememberInstallNotice(){try{localStorage.setItem(installNoticeKey,
-"seen")}catch{}}function closeInstallNotice(){const d=document.getElementById("pwaWelcome");if(d){d.close?.();d.remove()}}function paintInstallNotice(){const button=document.
-getElementById("pwaWelcomeInstall");if(button)button.textContent=installEvent?"نصب برنامه روی دستگاه":"راهنمای نصب روی دستگاه";
-const status2=document.getElementById("pwaWelcomeStatus");if(status2)status2.textContent=offlineReady?"✓ فایل‌های برنامه برای اجرای آفلاین ذخیره شدند.":
-"در حال دریافت فایل‌های اجرای آفلاین؛ فعلاً اینترنت را متصل نگه دارید."}async function requestInstall(){
-if(!installEvent){closeInstallNotice();help();return}const event=installEvent;installEvent=null;try{await event.prompt();const choice=await event.userChoice;if(choice.
-outcome==="accepted"){rememberInstallNotice();closeInstallNotice()}}catch{closeInstallNotice();help()}paint();paintInstallNotice()}function firstVisitInstall(){
-if(location.protocol==="file:"||!isSecureContext||isInstalled())return;try{if(localStorage.getItem(installNoticeKey)==="seen")return}catch{}const d=document.createElement(
-"dialog");d.id="pwaWelcome";d.setAttribute("aria-labelledby","pwaWelcomeTitle");d.style.cssText="box-sizing:border-box;direction:rtl;font-family:IRANSans,Tahoma\
-,sans-serif;width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:20px;padding:24px;color:var(--theme-ink, #302\
-c37);background:var(--theme-surface, #fff);box-shadow:var(--theme-shadow-lg, 0 16px 64px #302c3747);line-height:1.9";d.innerHTML='<div class="pwa-install-brand"\
-><span class="app-brand-mark" aria-hidden="true"><img class="app-logo" src="./assets/logo3.png" width="500" height="500" alt="" decoding="async"></span><strong>\
-کلاس‌یار</strong></div><h2 id="pwaWelcomeTitle" style="font-size:1.2rem;margin:0 0 12px">برنامه را روی دستگاهت نصب کن</h2><p>برای دسترسی از صفحه اصلی و استفاده \
-بدون اینترنت، کلاس‌یار را نصب کن.</p><p id="pwaWelcomeStatus" role="status" aria-live="polite"></p><p style="font-size:.9rem">در آیفون و آیپد: منوی اشتراک‌گذاری\
- (Share) ← افزودن به صفحه اصلی (Add to Home Screen). در اندروید و رایانه از دکمه نصب یا منوی مرورگر استفاده کن.</p><div style="display:flex;flex-wrap:wrap;gap:8\
-px"><button id="pwaWelcomeInstall" type="button" style="flex:1;min-height:44px">نصب برنامه روی دستگاه</button><button id="pwaWelcomeLater" type="button" class="\
-ghost" style="min-height:44px">فعلاً ادامه می‌دهم</button></div>';document.body.append(d);d.querySelector("#pwaWelcomeInstall").onclick=requestInstall;
+querySelector("#pwaMenuUpdate");menuUpdate.hidden=!available;menuUpdate.disabled=shortcut.disabled;const updateLabel=updateRecovery?"بازکردن دوباره برنامه":
+"نسخهٔ جدید";if(shortcut.title!==updateLabel){shortcut.setAttribute("aria-label",updateLabel);shortcut.title=updateLabel;shortcut.querySelector("span").
+textContent=updateLabel}feedback.hidden=!updateMessage&&!(available&&shortcut.parentElement===feedback);document.getElementById("pwaUpdateMessage").textContent=
+updateMessage;document.getElementById("pwaDismissUpdate").hidden=pendingUpdate}const installNoticeKey="edu-manager:pwa-notice:v1";const isInstalled=()=>matchMedia(
+"(display-mode: standalone)").matches||!!navigator.standalone;function rememberInstallNotice(){try{localStorage.setItem(installNoticeKey,"seen")}catch{}}function closeInstallNotice(){
+const d=document.getElementById("pwaWelcome");if(d){d.close?.();d.remove()}}function paintInstallNotice(){const button=document.getElementById("pwaWelcomeInstal\
+l");if(button)button.textContent=installEvent?"نصب برنامه روی دستگاه":"راهنمای نصب روی دستگاه";const status2=document.getElementById(
+"pwaWelcomeStatus");if(status2)status2.textContent=offlineReady?"✓ فایل‌های برنامه برای اجرای آفلاین ذخیره شدند.":"در ح\
+ال دریافت فایل‌های اجرای آفلاین؛ فعلاً اینترنت را متصل نگه دارید."}async function requestInstall(){if(!installEvent){
+closeInstallNotice();help();return}const event=installEvent;installEvent=null;try{await event.prompt();const choice=await event.userChoice;if(choice.outcome==="\
+accepted"){rememberInstallNotice();closeInstallNotice()}}catch{closeInstallNotice();help()}paint();paintInstallNotice()}function firstVisitInstall(){if(location.
+protocol==="file:"||!isSecureContext||isInstalled())return;try{if(localStorage.getItem(installNoticeKey)==="seen")return}catch{}const d=document.createElement("\
+dialog");d.id="pwaWelcome";d.setAttribute("aria-labelledby","pwaWelcomeTitle");d.style.cssText="box-sizing:border-box;direction:rtl;font-family:IRANSans,Tahoma,\
+sans-serif;width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:20px;padding:24px;color:var(--theme-ink, #302c\
+37);background:var(--theme-surface, #fff);box-shadow:var(--theme-shadow-lg, 0 16px 64px #302c3747);line-height:1.9";d.innerHTML='<div class="pwa-install-brand">\
+<span class="app-brand-mark" aria-hidden="true"><img class="app-logo" src="./assets/logo3.png" width="500" height="500" alt="" decoding="async"></span><strong>ک\
+لاس‌یار</strong></div><h2 id="pwaWelcomeTitle" style="font-size:1.2rem;margin:0 0 12px">برنامه را روی دستگاهت نصب کن</h2><p>برای دسترسی از صفحه اصلی و استفاده ب\
+دون اینترنت، کلاس‌یار را نصب کن.</p><p id="pwaWelcomeStatus" role="status" aria-live="polite"></p><p style="font-size:.9rem">در آیفون و آیپد: منوی اشتراک‌گذاری \
+(Share) ← افزودن به صفحه اصلی (Add to Home Screen). در اندروید و رایانه از دکمه نصب یا منوی مرورگر استفاده کن.</p><div style="display:flex;flex-wrap:wrap;gap:8p\
+x"><button id="pwaWelcomeInstall" type="button" style="flex:1;min-height:44px">نصب برنامه روی دستگاه</button><button id="pwaWelcomeLater" type="button" class="g\
+host" style="min-height:44px">فعلاً ادامه می‌دهم</button></div>';document.body.append(d);d.querySelector("#pwaWelcomeInstall").onclick=requestInstall;
 d.querySelector("#pwaWelcomeLater").onclick=()=>{rememberInstallNotice();closeInstallNotice()};d.addEventListener("cancel",()=>{rememberInstallNotice()});if(d.showModal)
 d.showModal();else d.setAttribute("open","");paintInstallNotice()}function mount(){if(!shortcut)return;const app=document.getElementById("app");const tools=app.
 querySelector(".topbar .workspace-tool-actions, .pwa-login-tools .workspace-tool-actions");if(tools&&menuActions.parentElement!==tools)tools.append(menuActions);

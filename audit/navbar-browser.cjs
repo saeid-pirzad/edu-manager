@@ -281,6 +281,47 @@ function inspectNavbar() {
   };
 }
 
+function inspectWaitingUpdateShortcut() {
+  const header = document.querySelector("#app > .topbar"),
+    update = header.querySelector("#mobileUpdate"),
+    title = header.querySelector(".header-brand h1"),
+    toggle = header.querySelector("#headerNavigationToggle"),
+    hidden = update.hidden,
+    center = (rect) => rect.top + rect.height / 2;
+  try {
+    update.hidden = false;
+    const frame = header.getBoundingClientRect(),
+      brand = title.getBoundingClientRect(),
+      button = update.getBoundingClientRect(),
+      nav = (
+        toggle.getClientRects().length
+          ? toggle
+          : header.querySelector(".header-actions")
+      ).getBoundingClientRect();
+    return {
+      wasHidden: hidden,
+      label: update.getAttribute("aria-label"),
+      iconOnly:
+        getComputedStyle(update.querySelector("span")).display === "none",
+      sameRow:
+        Math.abs(center(brand) - center(nav)) <= 2 &&
+        Math.abs(center(brand) - center(button)) <= 2,
+      fits:
+        document.documentElement.scrollWidth <= innerWidth + 1 &&
+        [brand, button, nav].every(
+          (rect) => rect.left >= frame.left && rect.right <= frame.right,
+        ) &&
+        button.left >= nav.right - 1 &&
+        button.right <= brand.left + 1 &&
+        update.scrollWidth <= update.clientWidth + 1,
+      width: button.width,
+      height: button.height,
+    };
+  } finally {
+    update.hidden = hidden;
+  }
+}
+
 async function inspectNavbarScroll() {
   const app = document.getElementById("app"),
     header = app.querySelector(":scope > .topbar"),
@@ -407,6 +448,21 @@ async function run({ cdp, evaluate, cases, delay }) {
     });
     await call(prepareNavbar);
     await pause();
+    const update = await call(inspectWaitingUpdateShortcut),
+      tablet = width >= 701 && width <= 1100;
+    add(
+      "WAITING_UPDATE_ROW_" + suffix,
+      "The available update fits on the header row at " + suffix,
+      update.wasHidden &&
+        update.label === "نسخهٔ جدید" &&
+        update.iconOnly === tablet &&
+        update.sameRow &&
+        update.fits &&
+        update.height >= 43.5 &&
+        update.width >= 43.5 &&
+        (!tablet || Math.abs(update.width - 44) <= 0.5),
+      update,
+    );
     const scroll = await call(inspectNavbarScroll),
       compact = width <= 700 || (width <= 1000 && touch),
       close = (first, second) => Math.abs(first - second) <= 1;
