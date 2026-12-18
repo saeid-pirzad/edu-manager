@@ -47,6 +47,10 @@ coding="async"></span><strong>کلاس‌یار</strong></div>
         <input type="password" id="loginPass" aria-label="رمز عبور" autocomplete="current-password" placeholder="****" required autofocus>
         <button type="submit">ورود</button>
       </form>
+      <details class="pwa-login-tools no-print">
+        <summary>نصب و راهنما</summary>
+        <div class="workspace-tool-actions"></div>
+      </details>
     </div>
   `;app.querySelector("#loginForm").addEventListener("submit",checkPassword)}async function legacy_checkPassword(e){e.preventDefault();const input=document.getElementById(
 "loginPass"),button=e.target.querySelector("button"),sourceData=db,sourcePassword=db.settings.password,sourcePeriod=globalThis.EduV24?.getReportContext?.().id,sourceAuthentication=isAuthenticated;

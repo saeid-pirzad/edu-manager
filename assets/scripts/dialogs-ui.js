@@ -63,7 +63,7 @@ summary)+'<div class="'+classes("row backup-automatic-actions",aliases.actions)+
 p","قطع اتصال","قطع اتصال")+'</div><p class="backup-automatic-help">«ذخیره اکنون» فایل را فوراً ذخیره و در صورت نیاز مجوز نوشتن را درخواست می‌کن\
 د. «قطع اتصال» ذخیرهٔ خودکار را متوقف می‌کند؛ فایل حذف نمی‌شود.</p></details>'}root.EduBackupAutomaticView=
 Object.freeze({html,summaryHtml,noticeHtml,compactHtml,accessHtml})})(globalThis);let modalReturnFocus=null;function setModalBackground(inert){document.body.classList.
-toggle("modal-open",inert);for(const id of["app","uiBottomNav","mobileBar"]){const element=document.getElementById(id);if(element)element.inert=inert}}function modalFocusableElements(){
+toggle("modal-open",inert);for(const id of["app","uiBottomNav","pwaUpdateFeedback"]){const element=document.getElementById(id);if(element)element.inert=inert}}function modalFocusableElements(){
 return[...document.querySelectorAll("#modal button,#modal input,#modal select,#modal textarea,#modal a[href],#modal [tabindex]")].filter(element=>element.tabIndex>=
 0&&!element.matches(":disabled")&&element.getClientRects().length&&getComputedStyle(element).visibility!=="hidden"&&!element.closest("[inert]"))}function legacy_showModal(title,html,{
 preserveEditor}={}){if(document.querySelector('#modal:not(.hidden) :is(.record-editor,.session-teaching-draft)[aria-busy="true"]'))return false;if(hasRecordEditorChanges(

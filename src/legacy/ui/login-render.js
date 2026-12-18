@@ -9,6 +9,10 @@ function renderLogin() {
         <input type="password" id="loginPass" aria-label="رمز عبور" autocomplete="current-password" placeholder="****" required autofocus>
         <button type="submit">ورود</button>
       </form>
+      <details class="pwa-login-tools no-print">
+        <summary>نصب و راهنما</summary>
+        <div class="workspace-tool-actions"></div>
+      </details>
     </div>
   `;
   app.querySelector("#loginForm").addEventListener("submit", checkPassword);

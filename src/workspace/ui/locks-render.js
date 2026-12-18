@@ -273,7 +273,9 @@ function renderV24() {
     '<span id="saveStatus" role="status" aria-live="polite"></span>' +
     workspaceToolsHtml() +
     draftReviewActionHtml();
-  app.prepend(panel);
+  const topbar = app.querySelector(":scope > .topbar");
+  if (topbar) app.prepend(topbar, panel);
+  else app.prepend(panel);
   const tools = panel.querySelector(".workspace-tools");
   const settings = app.querySelector('.topbar [data-header-action="settings"]');
   if (settings) settings.replaceWith(tools);

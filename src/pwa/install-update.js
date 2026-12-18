@@ -8,16 +8,22 @@
     updateRecovery = false,
     reloadRequested = false;
   let updateMessage = "",
-    updateTimer;
+    offlineMessage = "",
+    updateTimer,
+    shortcut,
+    menuActions,
+    feedback;
   function text(message) {
-    const el = document.getElementById("mobileStatus");
+    const el = menuActions?.querySelector("#mobileStatus");
     if (el) {
-      el.textContent = message;
-      el.title = message;
+      if (el.textContent !== message) el.textContent = message;
     }
+    const helpStatus = document.getElementById("pwaHelpStatus");
+    if (helpStatus) helpStatus.textContent = message;
   }
   function paint() {
-    if (!document.getElementById("mobileInstall")) return;
+    const installButton = menuActions?.querySelector("#mobileInstall");
+    if (!shortcut || !installButton) return;
     if (location.protocol === "file:") {
       text("فایل مستقل آفلاین؛ نصب PWA از لینک امن انجام می‌شود.");
       return;
@@ -27,22 +33,22 @@
         ? "آماده اجرای آفلاین"
         : "آفلاین — اطلاعات روی دستگاه ذخیره می‌شود"
       : "در حال آماده‌سازی اجرای آفلاین…";
-    text(updateMessage || status);
-    document.getElementById("mobileBar").dataset.offlineReady =
+    text(offlineMessage || status);
+    menuActions.querySelector("#mobileStatus").dataset.offlineReady =
       String(offlineReady);
-    document.getElementById("mobileBar").dataset.updateError =
-      String(!!updateMessage);
-    document.getElementById("mobileInstall").hidden =
-      !installEvent ||
-      matchMedia("(display-mode: standalone)").matches ||
-      !!navigator.standalone;
-    const updateButton = document.getElementById("mobileUpdate");
-    updateButton.hidden = !registration?.waiting && !pendingUpdate;
-    const updateLabel = updateButton.querySelector?.("span");
-    if (updateLabel)
-      updateLabel.textContent = updateRecovery
-        ? "بازکردن دوباره برنامه"
-        : "نسخه جدید آماده است";
+    installButton.hidden = !installEvent || isInstalled();
+    const available = !!registration?.waiting || pendingUpdate;
+    shortcut.hidden = !available;
+    const menuUpdate = menuActions.querySelector("#pwaMenuUpdate");
+    menuUpdate.hidden = !available;
+    menuUpdate.disabled = shortcut.disabled;
+    shortcut.querySelector("span").textContent = updateRecovery
+      ? "بازکردن دوباره برنامه"
+      : "نسخهٔ جدید";
+    feedback.hidden =
+      !updateMessage && !(available && shortcut.parentElement === feedback);
+    document.getElementById("pwaUpdateMessage").textContent = updateMessage;
+    document.getElementById("pwaDismissUpdate").hidden = pendingUpdate;
   }
 
   const installNoticeKey = "edu-manager:pwa-notice:v1";
@@ -121,38 +127,80 @@
     paintInstallNotice();
   }
 
+  function mount() {
+    if (!shortcut) return;
+    const app = document.getElementById("app");
+    const tools = app.querySelector(
+      ".topbar .workspace-tool-actions, .pwa-login-tools .workspace-tool-actions",
+    );
+    if (tools && menuActions.parentElement !== tools) tools.append(menuActions);
+    if (!updateLock) {
+      const shortcutHost =
+        app.querySelector(".topbar .header-brand, .login-box") || feedback;
+      if (shortcut.parentElement !== shortcutHost)
+        shortcutHost.append(shortcut);
+    }
+    paint();
+  }
+
   function shell() {
-    const bar = document.createElement("aside");
-    bar.className = "mobile-bar no-print";
-    bar.id = "mobileBar";
-    bar.setAttribute("aria-label", "وضعیت، نصب و به‌روزرسانی برنامه");
-    const icon = (path) =>
-      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
-      path +
-      '"/></svg>';
-    bar.innerHTML =
-      '<strong>کلاس‌یار</strong><span id="mobileStatus" role="status" aria-live="polite"></span><div class="app-service-actions"><button type="button" id="mobileInstall" hidden>' +
-      icon("M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5") +
-      '<span>نصب برنامه</span></button><button type="button" id="mobileUpdate" hidden>' +
-      icon(
-        "M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1",
-      ) +
-      '<span>نسخه جدید آماده است</span></button><button type="button" id="mobileHelp" class="ghost">' +
-      icon(
-        "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4m.1 3h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
-      ) +
-      "<span>نصب و راهنما</span></button></div>";
-    document.body.prepend(bar);
-    document.getElementById("mobileInstall").onclick = requestInstall;
-    document.getElementById("mobileUpdate").onclick = update;
-    document.getElementById("mobileHelp").onclick = help;
+    const tool = (id, icon, label, hidden = false) =>
+      '<button type="button" class="ghost workspace-tool-button" id="' +
+      id +
+      '"' +
+      (hidden ? " hidden" : "") +
+      '><span class="workspace-tool-icon" aria-hidden="true">' +
+      EduIcons.html(icon) +
+      '</span><span class="workspace-tool-copy">' +
+      label +
+      "</span></button>";
+    menuActions = document.createElement("div");
+    menuActions.className = "workspace-tool-group pwa-menu-actions";
+    menuActions.innerHTML =
+      tool("mobileInstall", "download", "نصب برنامه", true) +
+      tool("pwaMenuUpdate", "refresh", "دریافت نسخهٔ جدید", true) +
+      tool("mobileHelp", "book", "راهنما") +
+      '<p id="mobileStatus" class="pwa-offline-status"></p>';
+    menuActions.querySelector("#mobileInstall").onclick = requestInstall;
+    menuActions.querySelector("#pwaMenuUpdate").onclick = update;
+    menuActions.querySelector("#mobileHelp").onclick = () =>
+      setTimeout(help, 0);
+
+    feedback = document.createElement("aside");
+    feedback.id = "pwaUpdateFeedback";
+    feedback.className = "pwa-update-feedback no-print";
+    feedback.hidden = true;
+    feedback.innerHTML =
+      '<p id="pwaUpdateMessage" role="status"></p><button id="pwaDismissUpdate" type="button" class="ghost" aria-label="بستن پیام به‌روزرسانی">' +
+      EduIcons.html("close") +
+      "</button>";
+    feedback.querySelector("#pwaDismissUpdate").onclick = () => {
+      updateMessage = "";
+      paint();
+      if (!shortcut.hidden) shortcut.focus();
+    };
+    document.body.append(feedback);
+
+    shortcut = document.createElement("button");
+    shortcut.id = "mobileUpdate";
+    shortcut.type = "button";
+    shortcut.className = "pwa-update-shortcut no-print";
+    shortcut.hidden = true;
+    shortcut.innerHTML = EduIcons.html("refresh") + "<span>نسخهٔ جدید</span>";
+    shortcut.onclick = update;
+    mount();
   }
   function help() {
     const installed =
       matchMedia("(display-mode: standalone)").matches || navigator.standalone;
     const html = window.EduOfflineHelp.html(installed);
-    if (window.showModal) showModal("نصب و استفاده آفلاین", html);
-    else
+    if (window.showModal) {
+      showModal("نصب و استفاده آفلاین", html);
+      const helpStatus = document.getElementById("pwaHelpStatus");
+      const menuStatus = menuActions?.querySelector("#mobileStatus");
+      if (helpStatus && menuStatus)
+        helpStatus.textContent = menuStatus.textContent;
+    } else
       alert(
         "پس از نمایش آماده اجرای آفلاین، برنامه را از منوی مرورگر روی صفحه اصلی نصب کنید.",
       );
@@ -183,6 +231,7 @@
         return;
       }
       offlineReady = e.data?.ready === true;
+      if (offlineReady) offlineMessage = "";
       paint();
       paintInstallNotice();
       channel.port1.close();
@@ -203,6 +252,7 @@
         .filter(Boolean)
         .map((element) => ({ element, disabled: element.disabled })),
     };
+    feedback.append(shortcut);
     for (const { element } of updateLock.surfaces) element.inert = true;
     for (const { element } of updateLock.controls) element.disabled = true;
   }
@@ -210,14 +260,23 @@
     if (!updateLock) return;
     const previous = updateLock;
     updateLock = null;
+    mount();
     for (const { element, inert } of previous.surfaces) element.inert = inert;
     for (const { element, disabled } of previous.controls)
       element.disabled = disabled;
+    const focus = previous.focus;
     if (
-      previous.focus?.isConnected !== false &&
-      !previous.focus?.closest?.("[inert]")
+      focus?.isConnected &&
+      focus.getClientRects().length &&
+      !focus.closest("[inert]")
     )
-      previous.focus?.focus?.({ preventScroll: true });
+      focus.focus({ preventScroll: true });
+    else if (
+      shortcut.isConnected &&
+      !shortcut.hidden &&
+      !shortcut.closest("[inert]")
+    )
+      shortcut.focus({ preventScroll: true });
   }
 
   function reloadUpdatedApp() {
@@ -233,7 +292,7 @@
     }
     if (pendingUpdate || preparingUpdate) return;
     preparingUpdate = true;
-    const button = document.getElementById("mobileUpdate"),
+    const button = shortcut,
       previousFocus = document.activeElement;
     try {
       if (!registration?.waiting) {
@@ -318,12 +377,10 @@
   window.addEventListener("load", async () => {
     shell();
     firstVisitInstall();
-    if (location.protocol === "file:") {
-      text("فایل مستقل آفلاین؛ نصب استاندارد PWA از لینک امن انجام می‌شود.");
-      return;
-    }
+    if (location.protocol === "file:") return;
     if (!("serviceWorker" in navigator) || !window.isSecureContext) {
-      text("نصب آفلاین به مرورگر جدید و لینک HTTPS نیاز دارد.");
+      offlineMessage = "نصب آفلاین به مرورگر جدید و لینک HTTPS نیاز دارد.";
+      paint();
       return;
     }
     navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -337,14 +394,14 @@
         clearTimeout(updateTimer);
         pendingUpdate = false;
         updateRecovery = false;
-        document.getElementById("mobileUpdate").disabled = false;
+        shortcut.disabled = false;
         unlockUpdateSurface();
         updateMessage = "به‌روزرسانی متوقف شد: برنامه در پنجره دیگری باز است.";
         paint();
         if (window.showModal)
           showModal(
             "به‌روزرسانی برنامه",
-            '<div class="update-notice"><div class="update-notice-heading"><span class="update-notice-symbol" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M3 12h13"/></svg></span><div><h4>پنجره‌های دیگر کلاس‌یار را ببندید</h4><p>برای نصب نسخهٔ جدید، فقط همین پنجره را باز نگه دارید.</p></div></div><ol class="update-notice-steps"><li><span aria-hidden="true">۱</span><p>ویرایش‌های پنجره‌های دیگر را ذخیره کنید.</p></li><li><span aria-hidden="true">۲</span><p>تب‌ها و پنجره‌های دیگر کلاس‌یار را ببندید؛ نسخهٔ نصب‌شده هم حساب می‌شود.</p></li><li><span aria-hidden="true">۳</span><p>به همین پنجره برگردید و «نسخه جدید آماده است» را بزنید.</p></li></ol><p class="update-notice-note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></svg><span>نیازی به حذف برنامه یا پاک‌کردن اطلاعات مرورگر نیست.</span></p><div class="update-notice-actions"><button type="button" data-workspace-action="close"><span class="control-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m5 12 4 4L19 6"/></svg></span><span>متوجه شدم</span></button></div></div>',
+            '<div class="update-notice"><div class="update-notice-heading"><span class="update-notice-symbol" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M3 12h13"/></svg></span><div><h4>پنجره‌های دیگر کلاس‌یار را ببندید</h4><p>برای نصب نسخهٔ جدید، فقط همین پنجره را باز نگه دارید.</p></div></div><ol class="update-notice-steps"><li><span aria-hidden="true">۱</span><p>ویرایش‌های پنجره‌های دیگر را ذخیره کنید.</p></li><li><span aria-hidden="true">۲</span><p>تب‌ها و پنجره‌های دیگر کلاس‌یار را ببندید؛ نسخهٔ نصب‌شده هم حساب می‌شود.</p></li><li><span aria-hidden="true">۳</span><p>به همین پنجره برگردید و «نسخهٔ جدید» را بزنید.</p></li></ol><p class="update-notice-note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></svg><span>نیازی به حذف برنامه یا پاک‌کردن اطلاعات مرورگر نیست.</span></p><div class="update-notice-actions"><button type="button" data-workspace-action="close"><span class="control-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m5 12 4 4L19 6"/></svg></span><span>متوجه شدم</span></button></div></div>',
           );
       }
     });
@@ -360,10 +417,11 @@
             paint();
             status();
           }
-          if (worker.state === "redundant" && !offlineReady)
-            text(
-              "دانلود آفلاین کامل نشد؛ اینترنت را بررسی و دوباره تلاش کنید.",
-            );
+          if (worker.state === "redundant" && !offlineReady) {
+            offlineMessage =
+              "دانلود آفلاین کامل نشد؛ اینترنت را بررسی و دوباره تلاش کنید.";
+            paint();
+          }
         });
       }
       registration.addEventListener("updatefound", watchInstalling);
@@ -377,9 +435,9 @@
       await status();
       paint();
     } catch (e) {
-      text(
-        "آماده‌سازی آفلاین کامل نشد؛ اینترنت را بررسی و برنامه را دوباره باز کنید.",
-      );
+      offlineMessage =
+        "آماده‌سازی آفلاین کامل نشد؛ اینترنت را بررسی و برنامه را دوباره باز کنید.";
+      paint();
     }
   });
   window.EduPWA = {
@@ -391,5 +449,6 @@
         !!navigator.standalone,
     }),
     help,
+    mount,
   };
 })();

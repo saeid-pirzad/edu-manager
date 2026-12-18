@@ -71,55 +71,49 @@ async function inspectMobileUx(settlePaint) {
   closeModal();
   goSchools();
   await pause();
-  if (innerWidth <= 700) {
-    const install = document.getElementById("mobileInstall"),
-      update = document.getElementById("mobileUpdate"),
-      status = document.getElementById("mobileStatus"),
-      help = document.getElementById("mobileHelp");
-    const original = [install.hidden, update.hidden, status.textContent];
-    try {
-      status.textContent =
-        "فایل مستقل آفلاین؛ نصب استاندارد PWA از لینک امن انجام می‌شود.";
-      for (const [showInstall, showUpdate] of [
-        [false, false],
-        [false, true],
-        [true, true],
-      ]) {
-        install.hidden = !showInstall;
-        update.hidden = !showUpdate;
-        await pause();
-        const elements = [
-          status,
-          help,
-          ...[install, update].filter((el) => !el.hidden),
-        ];
-        const rects = elements.map((el) => el.getBoundingClientRect());
-        add(
-          "service bar fits with install=" +
-            showInstall +
-            " update=" +
-            showUpdate,
-          fits() &&
-            elements.every(
-              (el, i) =>
-                rects[i].left >= 0 &&
-                rects[i].right <= innerWidth + 1 &&
-                (el === status || el.scrollWidth <= el.clientWidth + 1),
-            ) &&
-            rects
-              .slice(1)
-              .every(
-                (rect) =>
-                  Math.abs(
-                    (rect.top + rect.bottom) / 2 -
-                      (rects[0].top + rects[0].bottom) / 2,
-                  ) <= 1,
-              ),
-        );
-      }
-    } finally {
-      [install.hidden, update.hidden, status.textContent] = original;
-    }
+  const install = document.getElementById("mobileInstall"),
+    update = document.getElementById("mobileUpdate"),
+    help = document.getElementById("mobileHelp"),
+    menuUpdate = document.getElementById("pwaMenuUpdate");
+  add(
+    "the PWA service bar is removed and the shortcut only appears for updates",
+    !document.getElementById("mobileBar") &&
+      update.hidden &&
+      menuUpdate.hidden &&
+      update.closest(".topbar") &&
+      install.closest(".workspace-tools") &&
+      help.closest(".workspace-tools"),
+  );
+  try {
+    // This geometry check takes one snapshot while the shortcut is visible.
+    // The PWA still owns its visibility on subsequent renders.
+    update.hidden = false;
+    const rect = update.getBoundingClientRect(),
+      brand = document
+        .querySelector(".header-brand h1")
+        .getBoundingClientRect(),
+      toggle = document
+        .getElementById("headerNavigationToggle")
+        .getBoundingClientRect();
+    const overlaps = (a, b) =>
+      a.left < b.right - 1 &&
+      a.right > b.left + 1 &&
+      a.top < b.bottom - 1 &&
+      a.bottom > b.top + 1;
+    add(
+      "the update shortcut fits the viewport and clears the brand and menu",
+      fits() &&
+        rect.left >= 0 &&
+        rect.right <= innerWidth + 1 &&
+        rect.height >= 44 &&
+        rect.width >= 44 &&
+        update.scrollWidth <= update.clientWidth + 1 &&
+        !overlaps(rect, brand) &&
+        (!toggle.width || !overlaps(rect, toggle)),
+      { width: innerWidth, buttonWidth: rect.width, buttonHeight: rect.height },
+    );
+  } finally {
+    update.hidden = true;
   }
   const field = document.querySelector(".entity-create-field input");
   add(

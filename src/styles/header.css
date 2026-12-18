@@ -1,7 +1,13 @@
 /* headerActionsDesign */
 
 @media screen {
+  html:has(#app > .topbar):not(:has(.qb-page[data-keyboard-viewport="true"])) {
+    scroll-padding-block-start: var(--app-header-height, 0px);
+  }
   .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 75;
     --header-logo-size: 36px;
     --header-icon-size: 18px;
     --header-toggle-size: 22px;

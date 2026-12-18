@@ -1,7 +1,7 @@
 let modalReturnFocus = null;
 function setModalBackground(inert) {
   document.body.classList.toggle("modal-open", inert);
-  for (const id of ["app", "uiBottomNav", "mobileBar"]) {
+  for (const id of ["app", "uiBottomNav", "pwaUpdateFeedback"]) {
     const element = document.getElementById(id);
     if (element) element.inert = inert;
   }

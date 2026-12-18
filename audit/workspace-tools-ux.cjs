@@ -113,7 +113,11 @@ async function inspectWorkspaceTools() {
       );
     }),
   );
-  const actions = [...tools.querySelectorAll("button")];
+  const actions = [
+    ...tools.querySelectorAll(
+      ".workspace-tool-group:not(.pwa-menu-actions) > button",
+    ),
+  ];
   add(
     "backup keeps its header entry and the bank has a direct main-menu entry outside routine tools",
     !tools.querySelector('[data-workspace-action="backups"]') &&
@@ -135,6 +139,13 @@ async function inspectWorkspaceTools() {
         '[data-workspace-action="review-drafts"],[data-workspace-action="other-drafts"],[data-workspace-action="discard-drafts"]',
       ),
   );
+  add(
+    "installation, help and release actions live in the tools menu",
+    !!tools.querySelector(".pwa-menu-actions #mobileInstall") &&
+      !!tools.querySelector(".pwa-menu-actions #pwaMenuUpdate") &&
+      !!tools.querySelector(".pwa-menu-actions #mobileHelp")?.getClientRects()
+        .length,
+  );
   const fits = () =>
     document.documentElement.scrollWidth <= innerWidth + 1 &&
     [...tools.querySelectorAll("button")]
@@ -153,7 +164,9 @@ async function inspectWorkspaceTools() {
       ...[
         ...document.querySelectorAll(".header-actions > .header-action"),
       ].filter((el) => el.getClientRects().length),
-      ...tools.querySelectorAll(".workspace-tool-group > button"),
+      ...[...tools.querySelectorAll(".workspace-tool-group > button")].filter(
+        (button) => button.getClientRects().length,
+      ),
     ];
     const rects = navigationActions.map((el) => el.getBoundingClientRect());
     add(

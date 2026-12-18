@@ -833,19 +833,20 @@ if(!backupPage||!backupHost||!backupHubSession?.isCurrent())mountBackupHubPage()
 getElementById("app");if(db.settings.password&&!isAuthenticated){const banner=document.createElement("div");banner.id="saveStatus";banner.setAttribute("role","s\
 tatus");app.prepend(banner);paintStatus();paintFileAccessGate();return}const panel=document.createElement("div");panel.className="workspace-bar workspace-bar-co\
 mpact no-print";panel.innerHTML=(workspace.closed?'<span class="workspace-closed-note">سال تحصیلی بسته است؛ فقط مشاهده</span>':"")+'<s\
-pan id="saveStatus" role="status" aria-live="polite"></span>'+workspaceToolsHtml()+draftReviewActionHtml();app.prepend(panel);const tools=panel.querySelector(".\
-workspace-tools");const settings=app.querySelector('.topbar [data-header-action="settings"]');if(settings)settings.replaceWith(tools);const welcome=app.querySelector(
-".schools-welcome");if(welcome){welcome.insertAdjacentHTML("beforeend",attendanceReminderBellHtml());const footer=document.createElement("div");footer.className=
-"schools-welcome-footer";footer.innerHTML='<div class="schools-period-context"><span>سال تحصیلی: <bdi>'+esc(String(workspace.year).replace(/\d/g,digit=>"\
-۰۱۲۳۴۵۶۷۸۹"[digit]))+"</bdi></span></div>";const about=welcome.querySelector(".schools-about");if(about)footer.append(about);welcome.append(footer)}paintQuestionBankFileNotice();
-if(db.migrationWarnings?.length){const info=document.createElement("div");info.className="card";info.textContent="سوابق منتقل‌شده نیازمند بررسی: "+
-db.migrationWarnings.join(" | ");app.append(info)}if(fileMode)fileModeBanner(app);courseUI.activateCreate();applyDrafts();lockControls();paintStatus();void refreshYearLessonSessions();
-void refreshAttendanceReminders();globalThis.EduQuestionBankUI?.updateLayout?.()}let sessionEditAccess=null;function currentSessionEditAccess(id){const access=sessionEditAccess;
-return access&&access.sessionId===id&&currentSessionId===id&&access.workspaceId===workspace?.id&&access.connection===connection&&access.installation===installationToken&&
-access.data===db&&access.session===db.sessions.find(session=>session.id===id)&&access.root.dataset.sessionId===id&&access.root.isConnected&&document.querySelector(
-"#modalBody .session-workspace")===access.root&&!document.getElementById("modal").classList.contains("hidden")?access:null}function isSessionEditable(id,token){
-const access=currentSessionEditAccess(id);return!!access?.editable&&(token===void 0||access.token===token)}function assertSessionEditable(id){assertEntityWritable();
-const access=currentSessionEditAccess(id);if(!access?.editable)throw Error("این جلسه فقط برای مشاهده باز شده است؛ ابتدا «فعال‌کردن ویرایش» را بزنید.");
+pan id="saveStatus" role="status" aria-live="polite"></span>'+workspaceToolsHtml()+draftReviewActionHtml();const topbar=app.querySelector(":scope > .topbar");if(topbar)
+app.prepend(topbar,panel);else app.prepend(panel);const tools=panel.querySelector(".workspace-tools");const settings=app.querySelector('.topbar [data-header-act\
+ion="settings"]');if(settings)settings.replaceWith(tools);const welcome=app.querySelector(".schools-welcome");if(welcome){welcome.insertAdjacentHTML("beforeend",
+attendanceReminderBellHtml());const footer=document.createElement("div");footer.className="schools-welcome-footer";footer.innerHTML='<div class="schools-period-\
+context"><span>سال تحصیلی: <bdi>'+esc(String(workspace.year).replace(/\d/g,digit=>"۰۱۲۳۴۵۶۷۸۹"[digit]))+"</bdi></span></div>";const about=welcome.
+querySelector(".schools-about");if(about)footer.append(about);welcome.append(footer)}paintQuestionBankFileNotice();if(db.migrationWarnings?.length){const info=document.
+createElement("div");info.className="card";info.textContent="سوابق منتقل‌شده نیازمند بررسی: "+db.migrationWarnings.join(" | ");app.append(
+info)}if(fileMode)fileModeBanner(app);courseUI.activateCreate();applyDrafts();lockControls();paintStatus();void refreshYearLessonSessions();void refreshAttendanceReminders();
+globalThis.EduQuestionBankUI?.updateLayout?.()}let sessionEditAccess=null;function currentSessionEditAccess(id){const access=sessionEditAccess;return access&&access.
+sessionId===id&&currentSessionId===id&&access.workspaceId===workspace?.id&&access.connection===connection&&access.installation===installationToken&&access.data===
+db&&access.session===db.sessions.find(session=>session.id===id)&&access.root.dataset.sessionId===id&&access.root.isConnected&&document.querySelector("#modalBody\
+ .session-workspace")===access.root&&!document.getElementById("modal").classList.contains("hidden")?access:null}function isSessionEditable(id,token){const access=currentSessionEditAccess(
+id);return!!access?.editable&&(token===void 0||access.token===token)}function assertSessionEditable(id){assertEntityWritable();const access=currentSessionEditAccess(
+id);if(!access?.editable)throw Error("این جلسه فقط برای مشاهده باز شده است؛ ابتدا «فعال‌کردن ویرایش» را بزنید.");
 return access.token}function releaseSessionEditAccess(){sessionEditAccess=null}function captureSessionEditRecovery(){const access=currentSessionEditAccess(currentSessionId);
 return access?{access,token:access.token}:null}function invalidateSessionEditRecovery(recovery){if(recovery&&sessionEditAccess===recovery.access&&sessionEditAccess.
 token===recovery.token)releaseSessionEditAccess()}function rebindSessionEditAfterRollback(recovery,previousData,loaded,expected){const access=recovery?.access,session=loaded.

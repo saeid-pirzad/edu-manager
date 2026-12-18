@@ -269,3 +269,161 @@
     border-color: var(--theme-line);
   }
 }
+
+@media screen {
+  .pwa-menu-actions {
+    margin-block-start: 4px;
+    padding-block-start: 8px;
+    border-block-start: 1px solid var(--theme-line-soft);
+  }
+
+  #app .pwa-menu-actions button[hidden],
+  #mobileUpdate[hidden],
+  #pwaUpdateFeedback[hidden],
+  #pwaDismissUpdate[hidden] {
+    display: none;
+  }
+
+  .pwa-offline-status {
+    margin: 0;
+    padding: 4px 8px;
+    color: var(--theme-muted);
+    font-size: 0.75rem;
+    line-height: 1.65;
+  }
+
+  .pwa-offline-status[data-offline-ready="true"]::before {
+    content: "";
+    display: inline-block;
+    inline-size: 6px;
+    block-size: 6px;
+    margin-inline-end: 6px;
+    border-radius: 50%;
+    background: var(--status-success-fill);
+    vertical-align: middle;
+  }
+
+  #mobileUpdate {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(5px, 0.6vw, 9px);
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    margin: 0;
+    padding: 7px clamp(8px, 1vw, 15px);
+    border: 1px solid var(--theme-primary-line);
+    border-radius: 12px;
+    background: var(--theme-nav-accent);
+    color: var(--theme-nav);
+    box-shadow: none;
+    font: inherit;
+    font-size: clamp(0.75rem, 0.7rem + 0.18vw, 0.875rem);
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+
+  #mobileUpdate svg,
+  #pwaDismissUpdate svg {
+    display: block;
+    flex: none;
+    inline-size: clamp(15px, 1.4vw, 20px);
+    block-size: auto;
+  }
+
+  #mobileUpdate:not(:disabled):hover {
+    background: color-mix(
+      in srgb,
+      var(--theme-nav-accent) 90%,
+      var(--theme-nav)
+    );
+    color: var(--theme-nav);
+  }
+
+  #mobileUpdate:focus-visible {
+    outline: 2px solid var(--theme-focus);
+    outline-offset: 3px;
+  }
+
+  #app .topbar #mobileUpdate:focus-visible {
+    outline-color: var(--theme-nav-accent);
+  }
+
+  #mobileUpdate:disabled {
+    cursor: wait;
+  }
+
+  #pwaUpdateFeedback {
+    position: fixed;
+    z-index: 20;
+    inset-inline-end: max(12px, env(safe-area-inset-left));
+    inset-block-end: max(16px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    inline-size: min(440px, calc(100% - 24px));
+    padding: 10px 12px;
+    border: 1px solid var(--theme-line);
+    border-radius: 14px;
+    background: var(--theme-surface);
+    color: var(--theme-ink);
+    box-shadow: var(--theme-shadow-lg);
+  }
+
+  #pwaUpdateFeedback p {
+    flex: 1 1 220px;
+    min-inline-size: 0;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+  }
+
+  #pwaUpdateFeedback p:empty {
+    display: none;
+  }
+
+  .pwa-login-tools {
+    margin-block-start: 16px;
+    text-align: start;
+  }
+
+  .pwa-login-tools summary {
+    display: list-item;
+    min-block-size: 44px;
+    padding: 9px 10px;
+    border: 1px solid var(--theme-line-soft);
+    border-radius: 10px;
+    color: var(--theme-ink);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .pwa-login-tools summary:focus-visible {
+    outline: 2px solid var(--theme-focus);
+    outline-offset: 2px;
+  }
+
+  #pwaDismissUpdate {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding: 0;
+  }
+}
+
+@media screen and (max-width: 700px),
+  screen and (max-width: 1000px) and (pointer: coarse) {
+  #app .topbar #mobileUpdate {
+    margin-inline-start: auto;
+  }
+
+  #pwaUpdateFeedback {
+    inset-block-end: calc(70px + env(safe-area-inset-bottom));
+  }
+}

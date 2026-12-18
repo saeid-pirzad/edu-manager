@@ -2,7 +2,7 @@
 window.EduOfflineHelp = Object.freeze({
   html(installed) {
     return (
-      '<div class="offline-help"><section class="offline-help-section"><h4>نصب روی دستگاه</h4><p>' +
+      '<div class="offline-help"><p id="pwaHelpStatus" class="pwa-offline-status" role="status"></p><section class="offline-help-section"><h4>نصب روی دستگاه</h4><p>' +
       (installed
         ? "برنامه از آیکن نصب‌شده اجرا شده است."
         : "در اندروید و رایانه از گزینه «نصب برنامه» مرورگر استفاده کنید. در آیفون و آیپد از اشتراک‌گذاری و «افزودن به صفحه اصلی» استفاده کنید.") +

@@ -65,9 +65,6 @@
     order: 8;
   }
   .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 75;
     display: block !important;
     padding: 10px 12px !important;
     margin: 0 !important;

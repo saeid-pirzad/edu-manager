@@ -29,16 +29,16 @@ for(const control of queryRoots(roots,"button,.entity-quick-create > summary,.wo
 copyState==="done")continue;const button=control.tagName==="BUTTON",label=control.textContent.trim(),cleanLabel=(label||control.getAttribute("aria-label")||control.
 title||"").replace(prefix,""),glyph=Object.hasOwn(glyphs,label)?glyphs[label]:null,choice=!!control.closest(choices),isRich=!!control.closest(rich)||control.matches(
 ".session-open,.session-setup-recent-item,.entity-enter,.lesson-enter,.header-home,.attendance-reminder-open,.welcome-storage-indicator,.attendance-reminder-bel\
-l"),name=(control.matches(".grade-clear")?"eraser":null)||glyph?.[0]||(Object.hasOwn(ids,control.id)?ids[control.id]:null)||{choose:"folder",save:"save",stop:"d\
-isconnect",permission:"save"}[control.dataset.backupFileAction]||(Object.hasOwn(actions,control.dataset.workspaceAction)?actions[control.dataset.workspaceAction]:
-null)||(Object.hasOwn(legacyActions,control.dataset.legacyClick)?legacyActions[control.dataset.legacyClick]:null)||labels.find(([pattern])=>pattern.test(cleanLabel))?.[1];
-if(button){control.classList.add("ui-button");control.classList.toggle("ui-button-flat",!isRich);control.classList.toggle("ui-button-compact",control.matches(".\
-grade-clear"));if(!isRich&&!choice)control.classList.toggle("ui-button-icon-only",!!glyph||!label&&!!control.querySelector("svg"))}if(glyph&&button){if(!control.
-hasAttribute("aria-label"))control.setAttribute("aria-label",control.title||(control.classList.contains("danger")?"حذف":glyph[1]));control.classList.add("ui-\
-button-icon-only");control.replaceChildren()}if(name&&control.dataset.uiIcon!=="none"&&!control.querySelector("svg,.control-icon")&&!control.closest(".cal-days,\
-.karnameh-stage-options,.competency-choices,.att-btns")){const icon=document.createElement("span");icon.className="control-icon";icon.setAttribute("aria-hidden",
-"true");icon.innerHTML=EduIcons.html(name);if(prefix.test(label)){const first=[...control.childNodes].find(node=>node.nodeType===3);if(first)first.textContent=first.
-textContent.replace(prefix,"")}control.prepend(icon)}if(!button||isRich||choice||control.matches(".header-action"))continue;const tone=control.classList.contains(
+l,.pwa-update-shortcut"),name=(control.matches(".grade-clear")?"eraser":null)||glyph?.[0]||(Object.hasOwn(ids,control.id)?ids[control.id]:null)||{choose:"folder",
+save:"save",stop:"disconnect",permission:"save"}[control.dataset.backupFileAction]||(Object.hasOwn(actions,control.dataset.workspaceAction)?actions[control.dataset.
+workspaceAction]:null)||(Object.hasOwn(legacyActions,control.dataset.legacyClick)?legacyActions[control.dataset.legacyClick]:null)||labels.find(([pattern])=>pattern.
+test(cleanLabel))?.[1];if(button){control.classList.add("ui-button");control.classList.toggle("ui-button-flat",!isRich);control.classList.toggle("ui-button-comp\
+act",control.matches(".grade-clear"));if(!isRich&&!choice)control.classList.toggle("ui-button-icon-only",!!glyph||!label&&!!control.querySelector("svg"))}if(glyph&&
+button){if(!control.hasAttribute("aria-label"))control.setAttribute("aria-label",control.title||(control.classList.contains("danger")?"حذف":glyph[1]));control.
+classList.add("ui-button-icon-only");control.replaceChildren()}if(name&&control.dataset.uiIcon!=="none"&&!control.querySelector("svg,.control-icon")&&!control.closest(
+".cal-days,.karnameh-stage-options,.competency-choices,.att-btns")){const icon=document.createElement("span");icon.className="control-icon";icon.setAttribute("a\
+ria-hidden","true");icon.innerHTML=EduIcons.html(name);if(prefix.test(label)){const first=[...control.childNodes].find(node=>node.nodeType===3);if(first)first.textContent=
+first.textContent.replace(prefix,"")}control.prepend(icon)}if(!button||isRich||choice||control.matches(".header-action"))continue;const tone=control.classList.contains(
 "danger")?"danger":control.classList.contains("success")?"save":control.hasAttribute("data-periodic-excel")?"excel":control.hasAttribute("data-periodic-excel-sh\
 are")?"share":control.matches(".grade-clear")?"danger":tones[name];if(tone){control.dataset.uiTone=tone;control.dataset.uiVariant=control.classList.contains("gh\
 ost")||control.classList.contains("danger")||control.classList.contains("ui-button-icon-only")||tone==="neutral"?"soft":"solid"}for(const node of[...control.childNodes]){
@@ -98,22 +98,25 @@ input,result);items[0].before(box)}}function labelPlaceholderInputs(appChanged,m
 selector)){if(!input.hasAttribute("aria-label")&&!input.labels?.length)input.setAttribute("aria-label",input.placeholder)}}function positionHomeAction(){const home=document.
 querySelector("#app .topbar .header-home");if(!home)return;const wide=innerWidth>700&&!matchMedia("(max-width:1000px) and (pointer:coarse)").matches;const target=document.
 querySelector(wide?"#app .topbar .header-actions":"#app .topbar .header-brand");if(target&&home.parentElement!==target){if(wide)target.prepend(home);else target.
-append(home)}}function mobileExperience(){const app=document.getElementById("app");if(!app)return;const tools=app.querySelector(".workspace-tools"),bar=app.querySelector(
-".workspace-bar");if(tools&&bar){for(const button of[...bar.children].filter(x=>x.tagName==="BUTTON"))tools.querySelector(".tool-actions")?.prepend(button);const strong=bar.
-querySelector(":scope > strong");if(strong&&!strong.title)strong.title=strong.textContent}const nav=app.querySelector(".navigation-menu");if(nav){const summary=nav.
-querySelector(":scope > summary");summary?.setAttribute("aria-label","ابزارها و تنظیمات برنامه")}const gradeArea=app.querySelector("#lesson\
-GradesArea");if(gradeArea){for(const card of gradeArea.querySelectorAll(".card")){if(!card.classList.contains("mobile-grade-panel"))card.classList.add("mobile-g\
-rade-panel");if(!card.dataset.gradeHelpRemoved){const intro=[...card.children].find(x=>x.tagName==="P");intro?.remove();card.dataset.gradeHelpRemoved="true"}}}}
-function polishReportFilters(){if(state.view!=="reports")return;const tabs=document.querySelector(".report-navigation"),active=tabs?.querySelector(".active");if(tabs&&
-active&&tabs.scrollWidth>tabs.clientWidth){const box=tabs.getBoundingClientRect(),r=active.getBoundingClientRect();if(r.left<box.left||r.right>box.right)tabs.scrollLeft+=
-r.left-(box.left+(box.width-r.width)/2)}const names={schoolId:"مدرسه",classId:"کلاس",lessonId:"درس",studentId:"هنرجو",date:"تاریخ جلسه",
-period:"زنگ"};for(const control of document.querySelectorAll('#app select[onchange*="Filter"],#app input[type="date"][onchange*="GlobalFilter"],#app select[d\
-ata-legacy-change],#app input[type="date"][data-legacy-change]')){const action=control.getAttribute("onchange")||EduLegacyEvents.source(control.getAttribute("da\
-ta-legacy-change")),key=action.match(/["']([^"']+)["']/)?.[1],caption=names[key];if(!caption||control.closest("label")||control.labels?.length)continue;const label=document.
-createElement("label");label.className="report-filter-field";const pairedDate=control.type==="date"&&control.nextElementSibling?.dataset.gregorianTarget==="true"?
-control.nextElementSibling:null;const text=document.createElement("span");text.textContent=caption;control.before(label);label.append(text,control);if(pairedDate){
-label.append(pairedDate);pairedDate.setAttribute("aria-label",caption)}const row=label.parentElement;if(!row.classList.contains("report-filter-grid"))row.classList.
-add("report-filter-grid");row.closest(".card")?.classList.add("report-filter-card")}}const designRootIds=["app","modal","calPopup","mobileBar","pwaWelcome"],dirtyRoots=new Set;
+append(home)}}let scrollHeader=null;const headerSizeObserver=typeof ResizeObserver==="function"?new ResizeObserver(syncHeaderHeight):null;function syncHeaderHeight(){
+const header=document.querySelector("#app > .topbar");if(header!==scrollHeader){headerSizeObserver?.disconnect();scrollHeader=header;if(header)headerSizeObserver?.
+observe(header,{box:"border-box"})}document.documentElement.style.setProperty("--app-header-height",(header?.getBoundingClientRect().height??0)+"px")}function mobileExperience(){
+const app=document.getElementById("app");if(!app)return;const tools=app.querySelector(".workspace-tools"),bar=app.querySelector(".workspace-bar");if(tools&&bar){
+for(const button of[...bar.children].filter(x=>x.tagName==="BUTTON"))tools.querySelector(".tool-actions")?.prepend(button);const strong=bar.querySelector(":scop\
+e > strong");if(strong&&!strong.title)strong.title=strong.textContent}const nav=app.querySelector(".navigation-menu");if(nav){const summary=nav.querySelector(":\
+scope > summary");summary?.setAttribute("aria-label","ابزارها و تنظیمات برنامه")}const gradeArea=app.querySelector("#lessonGradesArea");if(gradeArea){
+for(const card of gradeArea.querySelectorAll(".card")){if(!card.classList.contains("mobile-grade-panel"))card.classList.add("mobile-grade-panel");if(!card.dataset.
+gradeHelpRemoved){const intro=[...card.children].find(x=>x.tagName==="P");intro?.remove();card.dataset.gradeHelpRemoved="true"}}}}function polishReportFilters(){
+if(state.view!=="reports")return;const tabs=document.querySelector(".report-navigation"),active=tabs?.querySelector(".active");if(tabs&&active&&tabs.scrollWidth>
+tabs.clientWidth){const box=tabs.getBoundingClientRect(),r=active.getBoundingClientRect();if(r.left<box.left||r.right>box.right)tabs.scrollLeft+=r.left-(box.left+
+(box.width-r.width)/2)}const names={schoolId:"مدرسه",classId:"کلاس",lessonId:"درس",studentId:"هنرجو",date:"تاریخ جلسه",period:"زنگ"};
+for(const control of document.querySelectorAll('#app select[onchange*="Filter"],#app input[type="date"][onchange*="GlobalFilter"],#app select[data-legacy-change\
+],#app input[type="date"][data-legacy-change]')){const action=control.getAttribute("onchange")||EduLegacyEvents.source(control.getAttribute("data-legacy-change")),
+key=action.match(/["']([^"']+)["']/)?.[1],caption=names[key];if(!caption||control.closest("label")||control.labels?.length)continue;const label=document.createElement(
+"label");label.className="report-filter-field";const pairedDate=control.type==="date"&&control.nextElementSibling?.dataset.gregorianTarget==="true"?control.nextElementSibling:
+null;const text=document.createElement("span");text.textContent=caption;control.before(label);label.append(text,control);if(pairedDate){label.append(pairedDate);
+pairedDate.setAttribute("aria-label",caption)}const row=label.parentElement;if(!row.classList.contains("report-filter-grid"))row.classList.add("report-filter-gr\
+id");row.closest(".card")?.classList.add("report-filter-card")}}const designRootIds=["app","modal","calPopup","pwaUpdateFeedback","pwaWelcome"],dirtyRoots=new Set;
 let fullDesign=true;const designObserver=new MutationObserver(schedule);function observeDesignRoots(){for(const id of designRootIds){const root=document.getElementById(
 id);if(root)designObserver.observe(root,{childList:true,subtree:true})}designObserver.observe(document.body,{childList:true})}function enhance(){const appChanged=fullDesign||
 dirtyRoots.has("app"),modalChanged=fullDesign||dirtyRoots.has("modal"),roots=fullDesign?[document]:[...dirtyRoots].map(id=>document.getElementById(id)).filter(Boolean),
@@ -142,16 +145,17 @@ tionToggle";menu.append(actions);menu.addEventListener("toggle",()=>{if(matchMed
 querySelector(".workspace-tools");if(tools)tools.open=menu.open}if(!menu.open){closeClassMenu();closeDataMenu()}});actions.addEventListener("click",e=>{const button=e.
 target.closest("button");if(button&&!button.hasAttribute("aria-controls")&&matchMedia("(max-width:700px), (max-width:1000px) and (pointer:coarse)").matches){menu.
 open=false;menu.querySelector("summary").focus({preventScroll:true})}});const settings=actions.querySelector('button[data-header-action="settings"]');if(settings){
-settings.setAttribute("aria-label","تنظیمات برنامه");settings.title="تنظیمات برنامه"}}}positionHomeAction()}finally{pending=false;observeDesignRoots()}}
-function schedule(records){for(const record of records||[]){if(record.target===document.body){const changed=[...record.addedNodes,...record.removedNodes];for(const node of changed){
-if(node.nodeType===1&&designRootIds.includes(node.id))dirtyRoots.add(node.id);else fullDesign=true}}else{const root=record.target.closest?.("#app,#modal,#calPop\
-up,#mobileBar,#pwaWelcome");if(root)dirtyRoots.add(root.id);else fullDesign=true}}if(!records)fullDesign=true;if(!pending){pending=true;requestAnimationFrame(enhance)}}
-let wideLayout;function viewport(){const visualHeight=window.visualViewport?.height||innerHeight;const editing=document.activeElement?.matches('input:not([type=\
-"checkbox"]):not([type="radio"]),textarea,[contenteditable="true"]');document.documentElement.dataset.keyboardOpen=String(!!editing&&innerHeight-visualHeight>120);
-document.documentElement.style.setProperty("--app-viewport",(window.visualViewport?.height||innerHeight)+"px");document.documentElement.style.setProperty("--app\
--viewport-top",(window.visualViewport?.offsetTop||0)+"px");const wide=innerWidth>700&&!matchMedia("(max-width:1000px) and (pointer:coarse)").matches;positionHomeAction();
-if(wide!==wideLayout){wideLayout=wide;for(const menu of document.querySelectorAll(".navigation-menu"))menu.open=wide}}function start(){enhance();viewport();window.
-visualViewport?.addEventListener("resize",viewport);window.visualViewport?.addEventListener("scroll",viewport);window.addEventListener("resize",viewport);document.
-addEventListener("focusin",viewport);document.addEventListener("focusout",()=>requestAnimationFrame(viewport))}if(document.readyState==="loading")document.addEventListener(
-"DOMContentLoaded",start);else start()})();
+settings.setAttribute("aria-label","تنظیمات برنامه");settings.title="تنظیمات برنامه"}}}positionHomeAction();if(appChanged){window.EduPWA?.
+mount?.();syncHeaderHeight()}}finally{pending=false;observeDesignRoots()}}function schedule(records){for(const record of records||[]){if(record.target===document.
+body){const changed=[...record.addedNodes,...record.removedNodes];for(const node of changed){if(node.nodeType===1&&designRootIds.includes(node.id))dirtyRoots.add(
+node.id);else fullDesign=true}}else{const root=record.target.closest?.("#app,#modal,#calPopup,#pwaUpdateFeedback,#pwaWelcome");if(root)dirtyRoots.add(root.id);else
+fullDesign=true}}if(!records)fullDesign=true;if(!pending){pending=true;requestAnimationFrame(enhance)}}let wideLayout;function viewport(){const visualHeight=window.
+visualViewport?.height||innerHeight;const editing=document.activeElement?.matches('input:not([type="checkbox"]):not([type="radio"]),textarea,[contenteditable="t\
+rue"]');document.documentElement.dataset.keyboardOpen=String(!!editing&&innerHeight-visualHeight>120);document.documentElement.style.setProperty("--app-viewport",
+(window.visualViewport?.height||innerHeight)+"px");document.documentElement.style.setProperty("--app-viewport-top",(window.visualViewport?.offsetTop||0)+"px");const wide=innerWidth>
+700&&!matchMedia("(max-width:1000px) and (pointer:coarse)").matches;positionHomeAction();if(!headerSizeObserver)syncHeaderHeight();if(wide!==wideLayout){wideLayout=
+wide;for(const menu of document.querySelectorAll(".navigation-menu"))menu.open=wide}}function start(){enhance();viewport();window.visualViewport?.addEventListener(
+"resize",viewport);window.visualViewport?.addEventListener("scroll",viewport);window.addEventListener("resize",viewport);document.addEventListener("focusin",viewport);
+document.addEventListener("focusout",()=>requestAnimationFrame(viewport))}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else
+start()})();
 //# sourceMappingURL=app-shell-ui.js.map

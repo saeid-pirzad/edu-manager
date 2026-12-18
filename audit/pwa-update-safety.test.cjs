@@ -26,14 +26,33 @@ async function fixture({ protocol = "https:" } = {}) {
       inert: false,
       textContent: "",
       title: "",
+      isConnected: true,
+      closest: () => null,
+      getClientRects: () => [{}],
+      focus() {},
       label: { textContent: "" },
+      set id(value) {
+        elements.set(value, this);
+      },
+      append(child) {
+        child.parentElement = this;
+      },
       querySelector(selector) {
-        return selector === "span" ? this.label : null;
+        if (selector === "span") return this.label;
+        if (selector.startsWith("#")) return lookup(selector.slice(1));
+        if (selector.endsWith(".workspace-tool-actions"))
+          return lookup("tools");
+        if (selector.endsWith(".login-box")) return lookup("header");
+        return null;
       },
       setAttribute(name, value) {
         this[name] = value;
       },
     }),
+    lookup = (id) => {
+      if (!elements.has(id)) elements.set(id, element());
+      return elements.get(id);
+    },
     registration = {
       waiting: { postMessage: (message) => effects.push(message.type) },
       update: async () => {},
@@ -69,6 +88,7 @@ async function fixture({ protocol = "https:" } = {}) {
         }
       },
       matchMedia: () => ({ matches: false }),
+      EduIcons: { html: () => "" },
       localStorage: { getItem: () => "seen" },
       navigator: {
         onLine: true,
@@ -79,12 +99,9 @@ async function fixture({ protocol = "https:" } = {}) {
         },
       },
       document: {
-        body: { prepend() {} },
+        body: { append() {} },
         createElement: element,
-        getElementById: (id) => {
-          if (!elements.has(id)) elements.set(id, element());
-          return elements.get(id);
-        },
+        getElementById: lookup,
         addEventListener() {},
       },
       addEventListener: (name, callback) => handlers.set(name, callback),
@@ -206,7 +223,7 @@ test("a failed pending save blocks activation, displays its error and permits re
   await update;
   assert.deepEqual(f.effects, []);
   assert.match(
-    f.elements.get("mobileStatus").textContent,
+    f.elements.get("pwaUpdateMessage").textContent,
     /ordinary write failed/,
   );
   assert.equal(f.elements.get("mobileUpdate").disabled, false);
@@ -228,7 +245,7 @@ for (const kind of ["grade", "record", "assessment", "draftRecovery"])
     await f.update();
     assert.deepEqual(f.effects, []);
     assert.equal(f.elements.get("mobileUpdate").disabled, false);
-    assert.ok(f.elements.get("mobileStatus").textContent);
+    assert.ok(f.elements.get("pwaUpdateMessage").textContent);
   });
 test("switching the installation context while saves drain aborts activation", async () => {
   const f = await fixture(),
@@ -240,7 +257,7 @@ test("switching the installation context while saves drain aborts activation", a
   pending.resolve();
   await update;
   assert.deepEqual(f.effects, []);
-  assert.match(f.elements.get("mobileStatus").textContent, /اطلاعات/);
+  assert.match(f.elements.get("pwaUpdateMessage").textContent, /اطلاعات/);
 });
 test("repeated clicks cannot create overlapping update preparations", async () => {
   const f = await fixture(),
@@ -287,6 +304,7 @@ for (const ending of ["blocked", "postFailure"])
       f.c.document.activeElement = {
         isConnected: true,
         closest: () => null,
+        getClientRects: () => [{}],
         focus: () => {
           focuses++;
         },
@@ -311,6 +329,23 @@ for (const ending of ["blocked", "postFailure"])
       assert.equal(focuses, 1);
     },
   );
+test("a blocked update started from a closed menu returns focus to the header shortcut", async () => {
+  const f = await fixture(),
+    menuUpdate = f.elements.get("pwaMenuUpdate"),
+    shortcut = f.elements.get("mobileUpdate");
+  f.c.document.activeElement = menuUpdate;
+  shortcut.focus = () => (f.c.document.activeElement = shortcut);
+  await menuUpdate.onclick();
+  menuUpdate.getClientRects = () => [];
+  f.handlers.get("message")({ data: { type: "UPDATE_BLOCKED" } });
+  assert.equal(f.c.document.activeElement, shortcut);
+  assert.match(f.elements.get("pwaUpdateMessage").textContent, /پنجره دیگری/);
+  assert.doesNotMatch(
+    f.elements.get("mobileStatus").textContent,
+    /پنجره دیگری/,
+  );
+});
+
 test("editing remains locked through controller replacement and reload is requested once", async () => {
   const f = await fixture();
   await f.update();
@@ -341,7 +376,7 @@ for (const scope of ["active year", "another year"])
       assert.equal(retries, 1);
       assert.equal(pending.get(scope), "unsaved report note");
       assert.equal(f.elements.get("mobileUpdate").disabled, false);
-      assert.ok(f.elements.get("mobileStatus").textContent);
+      assert.ok(f.elements.get("pwaUpdateMessage").textContent);
       f.handlers.get("controllerchange")();
       assert.deepEqual(f.effects, []);
     },
@@ -405,7 +440,10 @@ test("a report note queued while an ordinary writer drains is rechecked before c
 
 test("slow activation keeps editing locked and a late controller replacement reloads once", async () => {
   const f = await fixture();
+  const shortcut = f.elements.get("mobileUpdate");
+  assert.equal(shortcut.parentElement, f.elements.get("header"));
   await f.update();
+  assert.equal(shortcut.parentElement, f.elements.get("pwaUpdateFeedback"));
   [...f.timers.values()].find((timer) => timer.delay === 15000).callback();
   assert.equal(f.c.document.getElementById("app").inert, true);
   assert.equal(f.c.document.getElementById("modal").inert, true);
@@ -476,7 +514,7 @@ test("reconnecting retries cache readiness once and ignores stale worker/request
   );
   requests[2].receiver.onmessage({ data: { ready: true } });
   assert.equal(f.c.EduPWA.getStatus().offlineReady, true);
-  assert.equal(f.elements.get("mobileBar").dataset.offlineReady, "true");
+  assert.equal(f.elements.get("mobileStatus").dataset.offlineReady, "true");
 });
 
 test("reconnecting a direct file without a registration never probes unavailable service-worker APIs", async () => {

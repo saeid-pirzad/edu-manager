@@ -73,7 +73,13 @@ function fixture() {
         listeners.set(name, handler);
       },
     };
-  for (const id of ["app", "modal", "calPopup", "mobileBar", "pwaWelcome"])
+  for (const id of [
+    "app",
+    "modal",
+    "calPopup",
+    "pwaUpdateFeedback",
+    "pwaWelcome",
+  ])
     body.append(new Element("div", id));
   let observer;
   const context = vm.createContext({
@@ -143,7 +149,7 @@ test("startup retains a complete enhancement and collects tables just once", () 
   assert.equal(f.observer.observed.size, 6);
 });
 
-for (const id of ["modal", "calPopup", "mobileBar", "pwaWelcome"])
+for (const id of ["modal", "calPopup", "pwaUpdateFeedback", "pwaWelcome"])
   test(`${id} changes only enhance their own surface without scanning app tables`, () => {
     const f = fixture();
     f.reset();

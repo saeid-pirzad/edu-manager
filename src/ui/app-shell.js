@@ -165,7 +165,7 @@
         isRich =
           !!control.closest(rich) ||
           control.matches(
-            ".session-open,.session-setup-recent-item,.entity-enter,.lesson-enter,.header-home,.attendance-reminder-open,.welcome-storage-indicator,.attendance-reminder-bell",
+            ".session-open,.session-setup-recent-item,.entity-enter,.lesson-enter,.header-home,.attendance-reminder-open,.welcome-storage-indicator,.attendance-reminder-bell,.pwa-update-shortcut",
           ),
         name =
           (control.matches(".grade-clear") ? "eraser" : null) ||
@@ -580,6 +580,25 @@
       else target.append(home);
     }
   }
+  let scrollHeader = null;
+  const headerSizeObserver =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(syncHeaderHeight)
+      : null;
+
+  function syncHeaderHeight() {
+    const header = document.querySelector("#app > .topbar");
+    if (header !== scrollHeader) {
+      headerSizeObserver?.disconnect();
+      scrollHeader = header;
+      if (header) headerSizeObserver?.observe(header, { box: "border-box" });
+    }
+    document.documentElement.style.setProperty(
+      "--app-header-height",
+      (header?.getBoundingClientRect().height ?? 0) + "px",
+    );
+  }
+
   function mobileExperience() {
     const app = document.getElementById("app");
     if (!app) return;
@@ -662,7 +681,13 @@
     }
   }
 
-  const designRootIds = ["app", "modal", "calPopup", "mobileBar", "pwaWelcome"],
+  const designRootIds = [
+      "app",
+      "modal",
+      "calPopup",
+      "pwaUpdateFeedback",
+      "pwaWelcome",
+    ],
     dirtyRoots = new Set();
   let fullDesign = true;
   const designObserver = new MutationObserver(schedule);
@@ -837,6 +862,10 @@
         }
       }
       positionHomeAction();
+      if (appChanged) {
+        window.EduPWA?.mount?.();
+        syncHeaderHeight();
+      }
     } finally {
       pending = false;
       observeDesignRoots();
@@ -855,7 +884,7 @@
         }
       } else {
         const root = record.target.closest?.(
-          "#app,#modal,#calPopup,#mobileBar,#pwaWelcome",
+          "#app,#modal,#calPopup,#pwaUpdateFeedback,#pwaWelcome",
         );
         if (root) dirtyRoots.add(root.id);
         else fullDesign = true;
@@ -888,6 +917,7 @@
       innerWidth > 700 &&
       !matchMedia("(max-width:1000px) and (pointer:coarse)").matches;
     positionHomeAction();
+    if (!headerSizeObserver) syncHeaderHeight();
     if (wide !== wideLayout) {
       wideLayout = wide;
       for (const menu of document.querySelectorAll(".navigation-menu"))
