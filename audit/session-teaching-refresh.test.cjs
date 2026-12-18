@@ -42,7 +42,18 @@ function fixture() {
     };
   function makeForm(field, value) {
     const input = { name: field, type: "text", value },
-      nodes = new Map(),
+      attributes = new Map(),
+      nodes = new Map([
+        [
+          ".session-teaching-topic-submit",
+          {
+            dataset: {},
+            classList: { toggle() {} },
+            setAttribute: (name, value) => attributes.set(name, value),
+            getAttribute: (name) => attributes.get(name) ?? null,
+          },
+        ],
+      ]),
       form = {
         dataset: {},
         elements: { [field]: input },
@@ -156,7 +167,17 @@ test("same-session metadata refresh retains both dirty teaching drafts and their
     f.root().forms[0].elements.title.value,
     "Unsubmitted renamed topic",
   );
-  assert.equal(f.root().forms[0].dataset.topicId, "topic");
+  const restoredTopic = f.root().forms[0],
+    submit = restoredTopic.querySelector(".session-teaching-topic-submit");
+  assert.equal(restoredTopic.dataset.topicId, "topic");
+  assert.equal(submit.getAttribute("aria-label"), "ذخیره سرفصل");
+  assert.equal(submit.dataset.uiVariant, "solid");
+  assert.equal(
+    restoredTopic.querySelector(
+      '[data-workspace-action="teaching-topic-cancel"]',
+    ).hidden,
+    false,
+  );
   assert.equal(
     f.root().forms[1].elements.note.value,
     "Unsubmitted private note",
