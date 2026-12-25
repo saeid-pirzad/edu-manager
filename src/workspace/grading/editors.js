@@ -444,6 +444,10 @@ async function openBulkV24(lid) {
     showModal("ثبت نمرات براساس قواعد درس", courseUI.table(c, l, null, true));
     return;
   }
+  showModal("ثبت گروهی نمرات", buildLegacyUnitEditor(c, l));
+}
+
+function buildLegacyUnitEditor(c, l) {
   let html =
     "<p>ورودی فارسی و انگلیسی؛ ذخیره خودکار با نمایش وضعیت. ثبت گروهی بر نمره جلسات اولویت دارد.</p>";
   for (const p of l.poudmans)
@@ -475,5 +479,5 @@ async function openBulkV24(lid) {
           )
           .join("") +
         "</tbody></table></div>";
-  showModal("ثبت گروهی نمرات", html);
+  return html;
 }

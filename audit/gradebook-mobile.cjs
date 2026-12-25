@@ -720,6 +720,292 @@ async function checkPrecisionRounding({ cdp, evaluate, cases, delay }) {
     observed: { ...observed, before },
   });
 }
+async function prepareGradeDraftReference(lessonId) {
+  const school = db.schools.find((item) =>
+    item.classes.some((classroom) =>
+      classroom.lessons.some((lesson) => lesson.id === lessonId),
+    ),
+  );
+  const classroom = school.classes.find((item) =>
+    item.lessons.some((lesson) => lesson.id === lessonId),
+  );
+  const lesson = classroom.lessons.find((item) => item.id === lessonId);
+  goSchool(school.id);
+  goClass(classroom.id);
+  goLesson(lesson.id);
+  setTab("grades");
+  const input = document.querySelector(
+    '#lessonGradesArea input[data-field="assessment1Theory"]',
+  );
+  if (!input || input.dataset.assessmentContext)
+    throw Error("Grade recovery fixture needs a fresh gradebook");
+  const student = classroom.students.find(
+    (item) => item.id === input.dataset.student,
+  );
+  const { id: workspaceId, revision } = EduV24.getReportContext();
+  const before =
+    lesson.assessmentScores["assessment-1"]?.[student.id]?.theory ?? null;
+  input.value = "21";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  await EduV24.test.settle();
+  return {
+    workspaceId,
+    revision,
+    before,
+    schoolId: school.id,
+    classId: classroom.id,
+    className: classroom.name,
+    lessonId: lesson.id,
+    lessonName: lesson.name,
+    studentId: student.id,
+    studentName: student.name,
+  };
+}
+async function gradeDraftReferenceFlow(fixture) {
+  const {
+    workspaceId,
+    revision,
+    before,
+    schoolId,
+    classId,
+    className,
+    lessonId,
+    lessonName,
+    studentId,
+    studentName,
+  } = fixture;
+  const cases = [];
+  const check = (id, name, pass, observed) =>
+    cases.push({ id, name, pass: !!pass, observed });
+  const wait = async (predicate) => {
+    for (let attempt = 0; attempt < 160; attempt++) {
+      if (await predicate()) return true;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    return false;
+  };
+  const pending = () => EduV24.getReportContext().pendingDrafts;
+  const field = (slot, component = "Theory") =>
+    [...document.querySelectorAll("#lessonGradesArea input[data-grade]")].find(
+      (input) =>
+        input.dataset.student === studentId &&
+        input.dataset.lesson === lessonId &&
+        input.dataset.field === "assessment" + slot + component,
+    );
+  const enter = (input, value) => {
+    if (!input) throw Error("Grade draft fixture field is absent");
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  const notice = () => document.getElementById("saveStatus")?.textContent || "";
+  const locator = () =>
+    [
+      ...document.querySelectorAll(
+        '[data-workspace-action="locate-grade-drafts"]',
+      ),
+    ].find((button) => !button.disabled && button.getClientRects().length);
+  const selectStage = (slot) =>
+    document
+      .querySelector(
+        '#lessonGradesArea [data-workspace-action="assessment-stage"][data-stage="assessment-' +
+          slot +
+          '"]',
+      )
+      ?.click();
+  const hasReference = (text, slot) =>
+    [className, lessonName, studentName].every((part) => text.includes(part)) &&
+    /نظری|تئوری/.test(text) &&
+    new RegExp("ارزشیابی\\s+" + slot).test(EduV24.asciiDigits(text));
+  const readGrade = (slot, component = "theory") =>
+    new Promise((resolve, reject) => {
+      const request = EduV24.test
+        .getConnection()
+        .transaction("records")
+        .objectStore("records")
+        .get(workspaceId + "|class:" + classId);
+      request.onsuccess = () => {
+        const saved = request.result?.value.lessons.find(
+          (item) => item.id === lessonId,
+        );
+        resolve(
+          saved?.assessmentScores["assessment-" + slot]?.[studentId]?.[
+            component
+          ] ?? null,
+        );
+      };
+      request.onerror = () => reject(request.error);
+    });
+
+  const recoveredNotice = notice();
+  const recoveryAction = locator();
+  const statusElement = document.getElementById("saveStatus");
+  const noticeTitle = statusElement?.querySelector(
+    ".grade-draft-reference-title",
+  );
+  const noticeDetails = statusElement?.querySelector(
+    ".grade-draft-reference-details",
+  );
+  const workspaceBar = recoveryAction?.closest(".workspace-bar");
+  const chrome = [workspaceBar, statusElement]
+    .filter(Boolean)
+    .map((element) => {
+      const paint = getComputedStyle(element);
+      return {
+        background: paint.backgroundColor,
+        borders: [
+          paint.borderTopWidth,
+          paint.borderRightWidth,
+          paint.borderBottomWidth,
+          paint.borderLeftWidth,
+        ],
+      };
+    });
+  const lineGap =
+    noticeDetails?.getBoundingClientRect().top -
+    noticeTitle?.getBoundingClientRect().bottom;
+  check(
+    "GRADE_DRAFT_FLAT_REFERENCE",
+    "Recovered grade title and location are separate inside borderless page feedback",
+    chrome.length === 2 &&
+      chrome.every(
+        ({ background, borders }) =>
+          background === "rgba(0, 0, 0, 0)" &&
+          borders.every((width) => width === "0px"),
+      ) &&
+      !!noticeTitle?.textContent &&
+      !noticeTitle.textContent.includes(studentName) &&
+      hasReference(noticeDetails?.textContent || "", 1) &&
+      lineGap >= 4,
+    {
+      chrome,
+      title: noticeTitle?.textContent,
+      details: noticeDetails?.textContent,
+      lineGap,
+    },
+  );
+  check(
+    "GRADE_DRAFT_RECOVERED_REFERENCE",
+    "A recovered unsaved grade identifies its class, lesson, student, stage and field",
+    hasReference(recoveredNotice, 1) && recoveryAction && pending() === 1,
+    { notice: recoveredNotice, action: !!recoveryAction, pending: pending() },
+  );
+  recoveryAction?.click();
+  const restoredFocus = await wait(
+    () => !!field(1) && document.activeElement === field(1),
+  );
+  const afterJump = await readGrade(1);
+  check(
+    "GRADE_DRAFT_JUMP_FROM_HOME",
+    "The recovered grade action opens its exact field from the dashboard without modifying the grade",
+    restoredFocus &&
+      field(1)?.value === "21" &&
+      field(1)?.getAttribute("aria-invalid") === "true" &&
+      afterJump === before &&
+      pending() === 1 &&
+      EduV24.getReportContext().revision === revision,
+    {
+      focused: restoredFocus,
+      attempted: field(1)?.value,
+      saved: afterJump,
+      prior: before,
+      pending: pending(),
+      revision: EduV24.getReportContext().revision,
+    },
+  );
+  if (!field(1)) {
+    goSchool(schoolId);
+    goClass(classId);
+    goLesson(lessonId);
+    setTab("grades");
+  }
+  enter(field(1), before === 16 ? "17" : "16");
+  await EduV24.flushDrafts({ strict: true });
+
+  selectStage(3);
+  const contextual = await wait(() => !!field(3)?.dataset.assessmentContext);
+  if (!contextual)
+    throw Error("Grade draft fixture did not open an assessment context");
+  const beforeContext = await readGrade(3);
+  enter(field(3), "");
+  selectStage(2);
+  await wait(() => hasReference(notice(), 3) && !!locator());
+  const invalidNotice = notice();
+  const invalidAction = locator();
+  invalidAction?.click();
+  const sameFocus = await wait(
+    () => !!field(3) && document.activeElement === field(3),
+  );
+  check(
+    "GRADE_DRAFT_STRICT_REFERENCE",
+    "An invalid contextual draft identifies and focuses the exact assessment grade",
+    hasReference(invalidNotice, 3) &&
+      sameFocus &&
+      field(3)?.value === "" &&
+      field(3)?.getAttribute("aria-invalid") === "true" &&
+      (await readGrade(3)) === beforeContext &&
+      pending() === 1,
+    { notice: invalidNotice, focused: sameFocus, pending: pending() },
+  );
+  const corrected = beforeContext === 18 ? 17 : 18;
+  enter(field(3), String(corrected));
+  await EduV24.flushDrafts({ strict: true });
+  check(
+    "GRADE_DRAFT_REFERENCE_AFTER_CORRECTION",
+    "Correcting the referenced input saves the intended grade and clears the reference action",
+    (await readGrade(3)) === corrected && pending() === 0 && !locator(),
+    {
+      pending: pending(),
+      action: !!locator(),
+      corrected,
+      saved: await readGrade(3),
+    },
+  );
+  const beforePractical = await readGrade(3, "practical");
+  enter(field(3), "21");
+  enter(field(3, "Practical"), "22");
+  selectStage(2);
+  await wait(() => !!locator());
+  locator()?.click();
+  const choices = () => [
+    ...document.querySelectorAll(
+      '#modalBody [data-workspace-action="open-grade-draft"]',
+    ),
+  ];
+  await wait(() => choices().length === 2);
+  const locations = choices().map((button) => ({
+    button,
+    text: button.closest("tr").firstElementChild.textContent.trim(),
+  }));
+  locations.find(({ text }) => text.endsWith("عملی"))?.button.click();
+  const selectedPractical = await wait(
+    () =>
+      !!field(3, "Practical") &&
+      document.activeElement === field(3, "Practical"),
+  );
+  check(
+    "GRADE_DRAFT_MULTIPLE_REFERENCES",
+    "Multiple invalid entries are distinguished and selecting practical focuses only that field",
+    locations.length === 2 &&
+      locations.some(({ text }) => hasReference(text, 3)) &&
+      selectedPractical &&
+      field(3, "Practical")?.value === "22" &&
+      field(3)?.value === "21" &&
+      (await readGrade(3)) === corrected &&
+      (await readGrade(3, "practical")) === beforePractical &&
+      pending() === 2,
+    {
+      locations: locations.map(({ text }) => text),
+      selectedPractical,
+      pending: pending(),
+    },
+  );
+  closeModal();
+  enter(field(3), String(corrected));
+  enter(field(3, "Practical"), String(beforePractical ?? 18));
+  await EduV24.flushDrafts({ strict: true });
+  return cases;
+}
+
 if (require.main === module)
   main({
     stage: "gradebook-mobile-layout",
@@ -838,7 +1124,30 @@ if (require.main === module)
       );
       await checkGradeLayouts({ cdp, evaluate, cases }, vocationalProfiles);
       await checkPrecisionRounding({ cdp, evaluate, cases, delay });
-      await evaluate("delete window.__gradeTypingProbe");
+      await cdp("Emulation.setDeviceMetricsOverride", {
+        width: 390,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: true,
+      });
+      await require("./browser-ready.cjs")({ cdp, evaluate, delay });
+      const fixture = await evaluate(
+        "(" +
+          prepareGradeDraftReference.toString() +
+          ")(" +
+          JSON.stringify(lessonId) +
+          ")",
+      );
+      await require("./browser-ready.cjs")({ cdp, evaluate, delay });
+      cases.push(
+        ...(await evaluate(
+          "(" +
+            gradeDraftReferenceFlow.toString() +
+            ")(" +
+            JSON.stringify(fixture) +
+            ")",
+        )),
+      );
     },
   }).catch((error) => {
     console.error(error);

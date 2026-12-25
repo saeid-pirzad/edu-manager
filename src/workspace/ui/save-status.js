@@ -80,15 +80,14 @@ function paintStatus(feedbackScope, { completed = false } = {}) {
       !!status.message &&
       status.type !== "saved" &&
       (status.type === "error" || status.feedbackScope !== inlineGradeFeedback);
-    el.textContent = showBusy
-      ? "در حال ذخیره…"
-      : showMessage
-        ? status.message
-        : "";
+    const text = showBusy ? "در حال ذخیره…" : showMessage ? status.message : "";
+    if (el.textContent !== text) el.textContent = text;
     el.dataset.state = showBusy ? "pending" : status.type;
     el.hidden = !showBusy && !showMessage;
   }
   paintModalSaveFeedback(showBusy);
+  if (typeof paintGradeDraftReference === "function")
+    paintGradeDraftReference();
   if (!showBusy) pendingModalSaveScope = null;
   syncControlLocks();
 }

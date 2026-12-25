@@ -111,6 +111,8 @@ function installWorkspaceActions() {
     ["open-wipe", () => wipeAllV24()],
     ["discard-drafts", () => discardDrafts()],
     ["review-drafts", () => reviewDrafts()],
+    ["locate-grade-drafts", () => locateGradeDrafts()],
+    ["open-grade-draft", (button) => locateGradeDrafts(button.dataset.key)],
     ["other-drafts", () => openOtherDrafts()],
     ["create-period", () => createNewPeriod({ fromDialog: true })],
     ["delete-period", (button) => openDeletePeriod(button.dataset.key)],

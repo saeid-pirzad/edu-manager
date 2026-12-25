@@ -1,5 +1,12 @@
 function handleError(error) {
   const message = error?.message || String(error);
+  if (error?.gradeDraftItems?.length) {
+    setStatus(
+      rememberGradeDraftReferences(error.gradeDraftItems, message),
+      "error",
+    );
+    return;
+  }
   const feedbackScope = captureSaveFeedback();
   if (feedbackScope) {
     // Keep the persistence layer's explanation beside the editor that failed.

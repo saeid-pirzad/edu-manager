@@ -44,6 +44,13 @@ const assessmentContext = (() => {
   const storageKey = (context) =>
     "Edu24.drafts." + context.period.id + "." + owner(context);
   const entryKey = (item) => item.sid + "|" + item.field;
+  const draftReferences = (context, items) =>
+    Array.from(items, (item) => ({
+      ...item,
+      assessmentPeriodId: context.period.id,
+      assessmentTerm:
+        context.period.termKind || academicTermKind(context.period.term),
+    }));
   const getClass = (data, schoolId, classId) =>
     data.schools
       .find((school) => school.id === schoolId)
@@ -615,7 +622,11 @@ const assessmentContext = (() => {
     }
     if (context.entries.size)
       setStatus(
-        "ورودی‌های ذخیره‌نشدهٔ این مرحله بازیابی شدند؛ پیام کادرها را بررسی کنید.",
+        rememberGradeDraftReferences(
+          draftReferences(context, context.entries.values()),
+          "پیش‌نویس این ارزشیابی بازیابی شد.",
+          { recovered: true },
+        ),
         "pending",
       );
     return context;
@@ -990,15 +1001,25 @@ const assessmentContext = (() => {
     const context = selected;
     if (!context || !context.entries.size) return;
     clearTimeout(context.timer);
-    if (
-      strict &&
-      [...context.entries.values()].some(
-        (item) => item.review || (!item.remove && !parseGrade(item.value).ok),
-      )
-    )
-      throw Error(
-        "ابتدا پیش‌نویس نامعتبر یا نیازمند بررسی این مرحله را اصلاح کنید.",
+    if (strict) {
+      const entries = [...context.entries.values()];
+      if (entries.some((item) => item.review))
+        throw Error(
+          "ابتدا پیش‌نویس نامعتبر یا نیازمند بررسی این مرحله را اصلاح کنید.",
+        );
+      const invalid = entries.filter(
+        (item) => !item.remove && !parseGrade(item.value).ok,
       );
+      if (invalid.length)
+        throw Object.assign(
+          Error(
+            "نمرهٔ نامعتبر یا خالی را اصلاح کنید یا با آیکن پاک‌کن حذف کنید.",
+          ),
+          {
+            gradeDraftItems: draftReferences(context, invalid),
+          },
+        );
+    }
     const entries = [...context.entries].filter(
       ([, item]) => !item.review && (item.remove || parseGrade(item.value).ok),
     );
@@ -1180,6 +1201,18 @@ const assessmentContext = (() => {
     readOnly,
     workspaceChanged,
     snapshot,
+    hasDraftReference(item) {
+      return (
+        !!selected &&
+        selected.period.id === item.assessmentPeriodId &&
+        selected.origin.id === workspace.id &&
+        sameInstallation(selected) &&
+        selected.classroom.id === item.classId &&
+        selected.lesson.id === item.lid &&
+        stageField(selected, item.field) &&
+        selected.entries.has(entryKey(item))
+      );
+    },
     persist: () => (selected ? persist(selected) : Promise.resolve()),
     hasDrafts: () => !!selected?.entries.size,
     get pending() {

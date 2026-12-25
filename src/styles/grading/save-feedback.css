@@ -35,4 +35,50 @@
     background: var(--status-danger-soft);
     color: var(--status-danger);
   }
+  .grade-draft-reference-copy {
+    display: grid;
+    gap: 4px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .grade-draft-reference-title {
+    font-weight: 600;
+  }
+  .grade-draft-reference-details {
+    color: var(--theme-muted);
+  }
+  #modalBody .grade-draft-reference-modal {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+    color: var(--status-danger-on-surface, var(--status-danger));
+    font-size: 0.78rem;
+  }
+  #modalBody .grade-draft-reference-modal > .grade-draft-reference-copy {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+  [data-ui-tone="grade-reference"] {
+    --button-ink: #351605;
+    --button-soft: #ff922b;
+    --button-line: #b94b08;
+    --button-soft-hover: #ff821a;
+    --button-soft-hover-ink: var(--button-ink);
+  }
+  :root[data-theme="dark"] [data-ui-tone="grade-reference"] {
+    --button-soft: #ffa34d;
+    --button-line: #ffc184;
+    --button-soft-hover: #ffb268;
+  }
+  [data-ui-tone="grade-reference"] .ui-button-label {
+    font-weight: 600;
+  }
+  :is(#app, #modalBody)
+    button.ui-button-flat[data-ui-tone="grade-reference"][data-workspace-action]:not(
+      .ui-tab
+    ):focus-visible {
+    outline-color: var(--theme-focus);
+  }
 }

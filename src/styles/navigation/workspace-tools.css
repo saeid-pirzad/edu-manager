@@ -31,9 +31,30 @@
   }
   #app
     .workspace-bar-compact:not(
-      :has(.workspace-closed-note, #saveStatus:not([hidden]))
+      :has(
+        .workspace-closed-note,
+        #saveStatus:not([hidden]),
+        #gradeDraftReference
+      )
     ) {
     display: none !important;
+  }
+  #app .workspace-bar-compact #gradeDraftReference {
+    order: 2;
+  }
+  #app .workspace-bar-compact:has(> #gradeDraftReference) {
+    justify-content: flex-start;
+    border: 0 !important;
+    background: transparent !important;
+    padding-inline: 0 !important;
+  }
+  #app
+    .workspace-bar-compact
+    #saveStatus.grade-draft-reference-copy:not([hidden]) {
+    flex: 1 1 260px;
+    min-width: 0;
+    padding: 0;
+    background: transparent;
   }
   #app .workspace-bar-compact .workspace-tools:not([open]) {
     margin-inline-start: 0;

@@ -16,8 +16,9 @@ async function flushDrafts({ strict = false } = {}) {
   if (strict && [...drafts.values()].some((x) => x.review))
     throw Error("پیش‌نویس تعارض نیازمند بررسی و تأیید است.");
   if (strict && invalid.length)
-    throw Error(
-      "ابتدا ورودی نامعتبر یا خالی را اصلاح کنید یا با دکمه پاک‌کردن حذف کنید.",
+    throw Object.assign(
+      Error("ورودی نامعتبر یا خالی را اصلاح کنید یا با آیکن پاک‌کن حذف کنید."),
+      { gradeDraftItems: invalid },
     );
   const entries = [...drafts.entries()].filter(
     ([, x]) => !x.review && (x.remove || parseDraft(x).ok),
@@ -172,7 +173,14 @@ async function recoverDrafts() {
     applyDrafts();
     return;
   }
-  setStatus("پیش‌نویس ویرایش قبلی بازیابی شد.", "pending");
+  setStatus(
+    rememberGradeDraftReferences(
+      [...drafts.values()],
+      "پیش‌نویس نمره بازیابی شد.",
+      { recovered: true },
+    ),
+    "pending",
+  );
   applyDrafts();
   if (!db.settings.password || isAuthenticated)
     await flushDrafts().catch(() => {});

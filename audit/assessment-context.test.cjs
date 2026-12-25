@@ -132,6 +132,7 @@ function fixture({
     clearTimeout: (id) => timers.delete(id),
     uid: () => "token_" + ++token,
     setStatus() {},
+    rememberGradeDraftReferences: (_items, message) => message,
     paintStatus() {},
     scheduleSingleFile() {},
     confirm: () => true,
