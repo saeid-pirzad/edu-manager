@@ -279,7 +279,7 @@ test("Kardanesh shows all four raw practical/theory pairs, exact stage results, 
   assert.equal(
     f.c.annualGradeRows(f.parts, "school", f.classroom.id, "student_0")[0]
       .final,
-    12.3,
+    null,
   );
 });
 
@@ -292,7 +292,7 @@ test("general subject shows only its four theory scores without invented practic
     f.c
       .annualGradeRows(f.parts, "school", f.classroom.id, "student_0")
       .find((row) => row.lessonId === "general").final,
-    10.5,
+    null,
   );
 });
 
@@ -326,6 +326,32 @@ test("assessment identity mapping is independent from the shared DTO row order",
     before = sheet(f);
   f.c.annualGradeRows = () => [...rows].reverse();
   assert.equal(sheet(f), before);
+});
+
+test("current individual and class report cards show the same adjusted practical result", () => {
+  const f = fixture(),
+    part = structuredClone(f.parts[0]),
+    classroom = part.data.schools[0].classes[0],
+    dual = classroom.lessons[0],
+    options = { ...f.options, parts: [part], source: part.data };
+  part.period.scope = "academic-year";
+  dual.assessmentScores = {
+    "assessment-1": { student_0: { practical: 17, theory: 14 } },
+    "assessment-2": { student_0: { practical: 20, theory: 19 } },
+  };
+  const before = JSON.stringify(part),
+    individual = f.c.individualKarnameh(classroom, {
+      ...options,
+      student: classroom.students[0],
+    }),
+    roster = f.c.classKarnamehLessons(classroom, options),
+    tableClass = "karnameh-assessment-table",
+    individualRow = lessonRow(individual, tableClass, dual.name),
+    classRow = tableRows(table(roster, tableClass))[0],
+    expected = ["17.214286", "14", "16.25", "20", "19", "19.7"];
+  assert.deepEqual(cells(individualRow).slice(0, 6), expected);
+  assert.deepEqual(cells(classRow).slice(0, 6), expected);
+  assert.equal(JSON.stringify(part), before);
 });
 
 test("individual grade builders request the selected pupil rather than the full roster", () => {
@@ -371,7 +397,7 @@ test("a missing second term cannot produce fabricated stage results", () => {
   ]);
 });
 
-test("stage results preserve exact subthreshold classification while shared annual calculation remains unchanged", () => {
+test("stage results preserve exact subthreshold classification independently", () => {
   const f = fixture();
   for (const cls of classes(f))
     cls.lessons[0].kardaneshScores.student_0 = {
@@ -391,8 +417,10 @@ test("stage results preserve exact subthreshold classification while shared annu
       "karnameh-assessment-table",
       f.classroom.lessons[0].name,
     );
-  assert.equal(result.passed, false);
-  assert.equal(result.final, 13.999);
+  assert.equal(result.passed, null);
+  assert.equal(result.final, null);
+  assert.ok(result.components.every((stage) => stage.passed === false));
+  assert.ok(result.components.every((stage) => stage.final === 13.999));
   assert.match(row.html, /data-grade-tone="remedial"/);
   assert.match(cells(row).at(-1), /^13\.999/);
   assert.doesNotMatch(cells(row).at(-1), /^14\.00$/);
@@ -431,7 +459,7 @@ test("module IDs preserve raw-score mapping across reordered terms and duplicate
     f.c
       .annualTechnicalRows(f.parts, "school", f.classroom.id, "student_0")
       .find((row) => row.lessonId === "modular").final,
-    16.5,
+    null,
   );
 });
 
@@ -475,8 +503,9 @@ test("incomplete formal competency is missing while completed failed modules rem
     .annualTechnicalRows(f.parts, "school", f.classroom.id, "student_0")
     .find((row) => row.lessonId === "modular");
   assert.equal(official.complete, true);
-  assert.equal(official.passed, false);
+  assert.equal(official.passed, null);
   assert.equal(official.final, null);
+  assert.equal(official.modules[0].passed, false);
 });
 
 test("nonformal unit lessons preserve separate term results rather than inventing an annual average", () => {

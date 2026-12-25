@@ -3,40 +3,42 @@
 text",extra="")=>`<label class="course-field">${label}<input id="course_${id}" type="${type}" value="${esc(value??"")}" ${extra}></label>`;const select=(id,label,values,value,extra="")=>`\
 <label class="course-field">${label}<select id="course_${id}" ${extra}>${values.map(([v,t])=>`<option value="${v}" ${String(v)===String(value)?"selected":""}>${t}\
 </option>`).join("")}</select></label>`;const val=id=>document.getElementById("course_"+id)?.value;const checked=id=>!!document.getElementById("course_"+id)?.checked;
-function currentClass(){return api.findClass(api.state().classId)}function writable(){api.assertWritable()}function number(id){const t=api.asciiDigits(val(id));
-if(!t||!/^\d+(?:\.\d{1,6})?$/.test(t))throw recordFieldError("برای «"+recordFieldLabel("course_"+id)+"» عدد معتبر وارد کنید.","course_"+id);
-return Number(t)}function makePods(count,unitCount){return Array.from({length:count},(_,i)=>({id:api.uid(),name:"پودمان "+(i+1),podScores:{},units:Array.from(
-{length:unitCount},(_2,j)=>({id:api.uid(),name:"واحد یادگیری "+(j+1),unitScores:{},competencyScores:{},applyOptions:{}}))}))}function newCourseSeed(){
-return{id:api.uid(),name:"",teacher:"",periodsPerWeek:2,gradeMode:"kardanesh",kardaneshScores:{},poudmans:[]}}function renderCreate(){return courseFormHtml(newCourseSeed(),
-null,false)}function activateCreate(){const form=document.querySelector("#app #courseEditor");if(!form||form.dataset.courseBound)return;const c=currentClass();if(!c)
-return;editing={pageState:{...api.state()},context:api.context(),classId:c.id,id:null,seed:newCourseSeed(),locked:false};initializeCourseForm(editing.seed)}function cancelEditor(){
-const form=document.getElementById("courseEditor");if(!form)return false;if(saving||form?.getAttribute("aria-busy")==="true")return false;if(form?.dataset.savedState!==
-recordEditorState(form)&&!confirm("تغییرات درس ذخیره نشده‌اند؛ کنار گذاشته شوند؟"))return false;editing=null;api.render();
-document.querySelector(".lesson-create > summary")?.focus();return true}function preserveEditor(){const form=document.querySelector("#app #courseEditor");if(!form||
-!editing)return null;if(editing.context.id!==api.context().id){editing=null;return null}const state=api.state();const samePage=state.view==="class"&&state.tab===
-"lessons"&&state.classId===editing.classId;if(!samePage){const dirty=form.dataset.savedState!==recordEditorState(form);if(saving||dirty&&!confirm("تغییرات درس ذ\
-خیره نشده‌اند؛ از فرم خارج شوید؟"))Object.assign(state,editing.pageState);else{editing=null;return null}}return form.closest(".lesso\
-n-create")}function restoreEditor(panel){if(panel)document.querySelector("#app .lesson-create")?.replaceWith(panel)}function prepareStructureNameEditor(lesson){
-if(!lesson.poudmans.length)return;const structure=document.createElement("div");structure.id="courseStructure";structure.innerHTML=lesson.poudmans.map((pod,index)=>`\
-<details class="course-pod-editor" ${index===0?"open":""}><summary>پودمان ${(index+1).toLocaleString("fa-IR")}<span class="muted">${pod.units.length.toLocaleString(
-"fa-IR")} واحد یادگیری</span></summary><div class="course-grid">${input("pod_"+pod.id,"نام پودمان",pod.name)}${pod.units.map(unit=>input("un\
-it_"+unit.id,"نام واحد یادگیری",unit.name)).join("")}</div></details>`).join("");const section=document.createElement("details");section.id="cours\
-eNames";section.className="course-policy-section course-name-section";const summary=document.createElement("summary"),note=document.createElement("p");summary.textContent=
-"نام پودمان‌ها و واحدهای یادگیری";note.className="muted";note.textContent="می‌توانید نام‌ها را اصلاح کنید؛ نمرات، جلسات و ساختار درس\
- تغییر نمی‌کنند.";section.append(summary,note,structure);document.getElementById("coursePolicy").after(section);lesson.poudmans.forEach((pod,index)=>{
-const label=document.getElementById("course_pod_"+pod.id)?.closest("label");if(label)label.firstChild.textContent="نام پودمان "+(index+1).toLocaleString(
-"fa-IR");pod.units.forEach((unit,unitIndex)=>{const label2=document.getElementById("course_unit_"+unit.id)?.closest("label");if(label2)label2.firstChild.textContent=
-"نام واحد "+(unitIndex+1).toLocaleString("fa-IR")})})}function applyStructureNames(lesson){const originalNames=new Map;const rename=(item,prefix)=>{originalNames.
-set(item.id,item.name);const value=val(prefix+item.id);if(value===void 0)return;const name=value.trim();if(!normalizedName(name)||name.length>500)throw recordFieldError(
-"عنوان معتبر با حداکثر ۵۰۰ نویسه وارد کنید.","course_"+prefix+item.id);item.name=name};for(const pod of lesson.poudmans){rename(
-pod,"pod_");for(const unit of pod.units)rename(unit,"unit_")}const distinct=(items,prefix,label)=>{for(const item of items)if(normalizedName(item.name)!==normalizedName(
-originalNames.get(item.id))&&items.some(other=>other.id!==item.id&&normalizedName(other.name)===normalizedName(item.name)))throw recordFieldError(label+" تکراری\
- است؛ عنوان متمایز انتخاب کنید.","course_"+prefix+item.id)};distinct(lesson.poudmans,"pod_","نام پودمان");for(const pod of lesson.
-poudmans)distinct(pod.units,"unit_","نام واحد در این پودمان")}async function open(lid="",seed,{editNames=false,assertCurrent=()=>{}}={}){assertCurrent();
-const activeForm=document.getElementById("courseEditor");if(saving||activeForm?.getAttribute("aria-busy")==="true")return false;if(activeForm&&activeForm.dataset.
-savedState!==recordEditorState(activeForm)&&!confirm("تغییرات درس ذخیره نشده‌اند؛ فرم دیگری باز شود؟"))return false;const requested={
-workspace:api.context().id,classId:api.state().classId};await api.flushDrafts({strict:true});assertCurrent();if(saving)return false;if(requested.workspace!==api.
-context().id||requested.classId!==api.state().classId)throw Error("سال تحصیلی یا کلاس هنگام باز شدن فرم تغییر کرد؛ دوباره وارد تنظیمات درس شوید.");
+function currentClass(){return api.findClass(api.state().classId)}function writable(){api.assertWritable()}function courseNumberValue(id){const t=api.asciiDigits(
+val(id));const policy=editing?.seed.gradingPolicy;if(id==="practicalWeight"&&policy?.dualConfigurable===true&&Number.isFinite(policy.practicalWeight)&&t===String(
+policy.practicalWeight))return policy.practicalWeight;return/^\d+(?:\.\d{1,6})?$/.test(t)?Number(t):null}function number(id){const value=courseNumberValue(id);if(value===
+null)throw recordFieldError("برای «"+recordFieldLabel("course_"+id)+"» عدد معتبر وارد کنید.","course_"+id);return value}function makePods(count,unitCount){
+return Array.from({length:count},(_,i)=>({id:api.uid(),name:"پودمان "+(i+1),podScores:{},units:Array.from({length:unitCount},(_2,j)=>({id:api.uid(),name:"\
+واحد یادگیری "+(j+1),unitScores:{},competencyScores:{},applyOptions:{}}))}))}function newCourseSeed(){return{id:api.uid(),name:"",teacher:"",periodsPerWeek:2,
+gradeMode:"kardanesh",kardaneshScores:{},poudmans:[]}}function renderCreate(){return courseFormHtml(newCourseSeed(),null,false)}function activateCreate(){const form=document.
+querySelector("#app #courseEditor");if(!form||form.dataset.courseBound)return;const c=currentClass();if(!c)return;editing={pageState:{...api.state()},context:api.
+context(),classId:c.id,id:null,seed:newCourseSeed(),locked:false};initializeCourseForm(editing.seed)}function cancelEditor(){const form=document.getElementById(
+"courseEditor");if(!form)return false;if(saving||form?.getAttribute("aria-busy")==="true")return false;if(form?.dataset.savedState!==recordEditorState(form)&&!confirm(
+"تغییرات درس ذخیره نشده‌اند؛ کنار گذاشته شوند؟"))return false;editing=null;api.render();document.querySelector(".lesson-\
+create > summary")?.focus();return true}function preserveEditor(){const form=document.querySelector("#app #courseEditor");if(!form||!editing)return null;if(editing.
+context.id!==api.context().id){editing=null;return null}const state=api.state();const samePage=state.view==="class"&&state.tab==="lessons"&&state.classId===editing.
+classId;if(!samePage){const dirty=form.dataset.savedState!==recordEditorState(form);if(saving||dirty&&!confirm("تغییرات درس ذخیره نشده‌اند؛ از فرم خارج شوید؟"))
+Object.assign(state,editing.pageState);else{editing=null;return null}}return form.closest(".lesson-create")}function restoreEditor(panel){if(panel)document.querySelector(
+"#app .lesson-create")?.replaceWith(panel)}function prepareStructureNameEditor(lesson){if(!lesson.poudmans.length)return;const structure=document.createElement(
+"div");structure.id="courseStructure";structure.innerHTML=lesson.poudmans.map((pod,index)=>`<details class="course-pod-editor" ${index===0?"open":""}><summary>پ\
+ودمان ${(index+1).toLocaleString("fa-IR")}<span class="muted">${pod.units.length.toLocaleString("fa-IR")} واحد یادگیری</span></summary><div class="course-g\
+rid">${input("pod_"+pod.id,"نام پودمان",pod.name)}${pod.units.map(unit=>input("unit_"+unit.id,"نام واحد یادگیری",unit.name)).join("")}</d\
+iv></details>`).join("");const section=document.createElement("details");section.id="courseNames";section.className="course-policy-section course-name-section";
+const summary=document.createElement("summary"),note=document.createElement("p");summary.textContent="نام پودمان‌ها و واحدهای یادگیری";
+note.className="muted";note.textContent="می‌توانید نام‌ها را اصلاح کنید؛ نمرات، جلسات و ساختار درس تغییر نمی‌کنند.";
+section.append(summary,note,structure);document.getElementById("coursePolicy").after(section);lesson.poudmans.forEach((pod,index)=>{const label=document.getElementById(
+"course_pod_"+pod.id)?.closest("label");if(label)label.firstChild.textContent="نام پودمان "+(index+1).toLocaleString("fa-IR");pod.units.forEach((unit,unitIndex)=>{
+const label2=document.getElementById("course_unit_"+unit.id)?.closest("label");if(label2)label2.firstChild.textContent="نام واحد "+(unitIndex+1).toLocaleString(
+"fa-IR")})})}function applyStructureNames(lesson){const originalNames=new Map;const rename=(item,prefix)=>{originalNames.set(item.id,item.name);const value=val(
+prefix+item.id);if(value===void 0)return;const name=value.trim();if(!normalizedName(name)||name.length>500)throw recordFieldError("عنوان معتبر با حداکثر ۵۰۰ نوی\
+سه وارد کنید.","course_"+prefix+item.id);item.name=name};for(const pod of lesson.poudmans){rename(pod,"pod_");for(const unit of pod.units)rename(unit,
+"unit_")}const distinct=(items,prefix,label)=>{for(const item of items)if(normalizedName(item.name)!==normalizedName(originalNames.get(item.id))&&items.some(other=>other.
+id!==item.id&&normalizedName(other.name)===normalizedName(item.name)))throw recordFieldError(label+" تکراری است؛ عنوان متمایز انتخاب کنید.",
+"course_"+prefix+item.id)};distinct(lesson.poudmans,"pod_","نام پودمان");for(const pod of lesson.poudmans)distinct(pod.units,"unit_","نام واحد در این پ\
+ودمان")}async function open(lid="",seed,{editNames=false,assertCurrent=()=>{}}={}){assertCurrent();const activeForm=document.getElementById("courseEditor");
+if(saving||activeForm?.getAttribute("aria-busy")==="true")return false;if(activeForm&&activeForm.dataset.savedState!==recordEditorState(activeForm)&&!confirm("ت\
+غییرات درس ذخیره نشده‌اند؛ فرم دیگری باز شود؟"))return false;const requested={workspace:api.context().id,classId:api.state().
+classId};await api.flushDrafts({strict:true});assertCurrent();if(saving)return false;if(requested.workspace!==api.context().id||requested.classId!==api.state().
+classId)throw Error("سال تحصیلی یا کلاس هنگام باز شدن فرم تغییر کرد؛ دوباره وارد تنظیمات درس شوید.");
 const c=currentClass();if(!c)return;const original=c.lessons.find(l2=>l2.id===lid);if(lid&&!original&&!seed)throw Error("این درس دیگر در کلاس وجود ندارد؛ فهرست \
 دروس را تازه کنید.");const l=seed||original||newCourseSeed();const context={...api.context()},history=original&&api.courseHistory?await api.courseHistory(
 c.id,original.id):null;assertCurrent();if(requested.workspace!==api.context().id||requested.classId!==api.state().classId||context.revision!==api.context().revision)
@@ -92,23 +94,23 @@ ourse_branch"),!!editing?.locked||method.matches(":disabled"));document.getEleme
 "courseModular").hidden=val("method")!=="modular";document.getElementById("course_modularScope").closest("label").hidden=val("method")!=="modular";document.getElementById(
 "courseAdvanced").hidden=val("method")!=="modular";const names=document.getElementById("courseNames");if(names)names.hidden=val("method")!=="modular";toggleModularScope()}
 function toggleModularScope(){const unitBased=val("modularScope")==="unit";document.getElementById("course_moduleMin").closest("label").firstChild.textContent=unitBased?
-"حد قبولی هر واحد کار":"حد قبولی هر پودمان"}function syncTheoryWeight(){const value=api.asciiDigits(val("practicalWeight"));const numeric=Number(
-value);const valid=/^\d+(?:\.\d{1,6})?$/.test(value)&&numeric>=0&&numeric<=100;document.getElementById("course_theoryWeight").value=valid?String(Number((100-numeric).
-toFixed(6))):""}function error(e){if(!showRecordEditorError(e,"courseError"))api.error(e)}async function save(){if(saving)return;saving=true;const finishSave=beginRecordEditorSave(
-document.getElementById("courseEditor"));try{writable();assertRecordEditAccess(document.getElementById("courseEditor"));if(!document.querySelector("#app #course\
-Editor #course_name"))throw Error("فرم درس باز نیست.");if(!editing||editing.context.id!==api.context().id||editing.context.revision!==api.context().
-revision)throw Error("اطلاعات از زمان باز شدن فرم تغییر کرده است؛ فرم را دوباره باز کنید.");await api.flushDrafts(
-{strict:true});writable();if(!editing||editing.context.id!==api.context().id||editing.context.revision!==api.context().revision)throw Error("سال تحصیلی یا اطلاع\
-ات تغییر کرده است؛ فرم را دوباره باز کنید.");const editingContext=editing,c=api.findClass(editing.classId),original=c?.lessons.
-find(l=>l.id===editing.id),history=original&&api.courseHistory?await api.courseHistory(c.id,original.id):null;if(editing!==editingContext||editing.context.id!==
-api.context().id||editing.context.revision!==api.context().revision||editing.classId!==api.state().classId)throw Error("اطلاعات سال تحصیلی هنگام بررسی سوابق تغی\
-یر کرد؛ فرم درس را دوباره باز کنید.");const next=structuredClone(original||editing.seed);if(!c||editing.id&&!original)throw Error("در\
-س مقصد دیگر وجود ندارد.");const name=val("name").trim(),periods=number("periods");if(!normalizedName(name)||name.length>500)throw recordFieldError(
-"نام درس را با حداکثر ۵۰۰ نویسه وارد کنید.","course_name");if(!Number.isInteger(periods)||periods<1||periods>10)throw recordFieldError(
-"زنگ در هفته باید عدد صحیح بین ۱ تا ۱۰ باشد.","course_periods");const info=P.identity(original||editing.seed,api.year(),c);info.
-branch=val("branch");if(!["","10","11","12"].includes(info.grade)||!["fani","kardanesh"].includes(info.branch)||Object.values(info).some(x=>x.length>500)||val("\
-teacher").trim().length>500)throw Error("شناسنامه درس معتبر نیست؛ طول مشخصات حداکثر ۵۰۰ نویسه باشد.");if((!original||
-normalizedName(original.name)!==normalizedName(name))&&c.lessons.some(l=>l.id!==original?.id&&normalizedName(l.name)===normalizedName(name)))throw recordFieldError(
+"حد قبولی هر واحد کار":"حد قبولی هر پودمان"}function syncTheoryWeight(){const practical=courseNumberValue("practicalWeight"),field=document.
+getElementById("course_theoryWeight");if(practical==null||practical<0||practical>100){field.value="";return}const{theory}=root.EduReportGrades.weightsForPractical(
+practical);field.value=practical>0&&theory===100?"≈ 100":String(theory)}function error(e){if(!showRecordEditorError(e,"courseError"))api.error(e)}async function save(){
+if(saving)return;saving=true;const finishSave=beginRecordEditorSave(document.getElementById("courseEditor"));try{writable();assertRecordEditAccess(document.getElementById(
+"courseEditor"));if(!document.querySelector("#app #courseEditor #course_name"))throw Error("فرم درس باز نیست.");if(!editing||editing.context.id!==api.
+context().id||editing.context.revision!==api.context().revision)throw Error("اطلاعات از زمان باز شدن فرم تغییر کرده است؛ فرم را دوباره باز کنید.");
+await api.flushDrafts({strict:true});writable();if(!editing||editing.context.id!==api.context().id||editing.context.revision!==api.context().revision)throw Error(
+"سال تحصیلی یا اطلاعات تغییر کرده است؛ فرم را دوباره باز کنید.");const editingContext=editing,c=api.findClass(editing.
+classId),original=c?.lessons.find(l=>l.id===editing.id),history=original&&api.courseHistory?await api.courseHistory(c.id,original.id):null;if(editing!==editingContext||
+editing.context.id!==api.context().id||editing.context.revision!==api.context().revision||editing.classId!==api.state().classId)throw Error("اطلاعات سال تحصیلی \
+هنگام بررسی سوابق تغییر کرد؛ فرم درس را دوباره باز کنید.");const next=structuredClone(original||editing.seed);if(!c||
+editing.id&&!original)throw Error("درس مقصد دیگر وجود ندارد.");const name=val("name").trim(),periods=number("periods");if(!normalizedName(name)||
+name.length>500)throw recordFieldError("نام درس را با حداکثر ۵۰۰ نویسه وارد کنید.","course_name");if(!Number.isInteger(periods)||
+periods<1||periods>10)throw recordFieldError("زنگ در هفته باید عدد صحیح بین ۱ تا ۱۰ باشد.","course_periods");const info=P.identity(
+original||editing.seed,api.year(),c);info.branch=val("branch");if(!["","10","11","12"].includes(info.grade)||!["fani","kardanesh"].includes(info.branch)||Object.
+values(info).some(x=>x.length>500)||val("teacher").trim().length>500)throw Error("شناسنامه درس معتبر نیست؛ طول مشخصات حداکثر ۵۰۰ نویسه باشد.");
+if((!original||normalizedName(original.name)!==normalizedName(name))&&c.lessons.some(l=>l.id!==original?.id&&normalizedName(l.name)===normalizedName(name)))throw recordFieldError(
 "درسی با همین نام در این کلاس وجود دارد.","course_name");if(info.year!==api.year())throw Error("سال درس با سال تحصیلی فعال یکسان ن\
 یست.");const locked=!!original&&(history?.hasGrades||P.hasGrades(original)||api.getDB().sessions.some(s=>s.lessonId===original.id&&s.scores.some(g=>["mostama\
 r","payani"].includes(g.type))));if(locked!==editing.locked)throw Error("سوابق این درس تغییر کرده است؛ فرم را دوباره باز کنید.");
@@ -227,9 +229,6 @@ key+'">'+esc(api.status(result))+"</td></tr>"}h+="</tbody></table></div>"}h+="</
 "</th><th>شایستگی ۱ / ۲ / ۳</th><th>نمره پودمان</th><th>نتیجه و دلیل</th></tr></thead><tbody>";for(const st of students){const g=ownScoreRecord(
 pod.podScores,st.id),r=P.moduleResult(policy,g);h+=`<tr><td>${esc(st.name)}</td><td>`+(editable?api.gradeCell(c,l,st,"m",{kind:"pod",pid:pod.id,value:g.m}):g.m??
 "—")+"</td><td>"+(editable?api.gradeCell(c,l,st,"c",{kind:"pod",pid:pod.id,value:g.c}):g.c??"—")+"</td>";h+=`<td data-pod-final="${pod.id}|${st.id}">${api.finalText(
-r)}</td><td data-pod-status="${pod.id}|${st.id}">${esc(api.status(r))}</td></tr>`}h+="</tbody></table></div>"}h+="<h4>نتیجه درس</h4><table><thead><tr><th>هنرجو<\
-/th><th>نهایی قابل ثبت</th><th>میانگین محاسباتی</th><th>وضعیت</th></tr></thead><tbody>";for(const st of students){const r=api.calc(
-c,l,st.id);h+=`<tr><td>${esc(st.name)}</td><td data-course-final="${l.id}|${st.id}">${api.finalText(r)}</td><td data-course-mean="${l.id}|${st.id}">${r.provisionalAverage==
-null?"—":r.provisionalAverage.toFixed(2)}</td><td data-course-status="${l.id}|${st.id}">${esc(api.status(r))}</td></tr>`}return h+"</tbody></table></div>"}installCourseTableEvents();
-return{renderCreate,activateCreate,cancelEditor,preserveEditor,restoreEditor,open,openNames,save,add,copy,gate,table,toggleMethod,toggleBranch,error}}})(globalThis);
+r)}</td><td data-pod-status="${pod.id}|${st.id}">${esc(api.status(r))}</td></tr>`}h+="</tbody></table></div>"}return h+"</div>"}installCourseTableEvents();return{
+renderCreate,activateCreate,cancelEditor,preserveEditor,restoreEditor,open,openNames,save,add,copy,gate,table,toggleMethod,toggleBranch,error}}})(globalThis);
 //# sourceMappingURL=course-ui.js.map

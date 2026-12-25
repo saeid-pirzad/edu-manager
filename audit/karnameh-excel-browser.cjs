@@ -30,6 +30,7 @@ async function setup() {
   fixture.reportDrafts = {};
   fixture.snapshotNotes = [];
   for (const key of Object.keys(fixture.stores)) fixture.stores[key] = [];
+  delete fixture.requiredFeatures;
   for (const [id, term, termKind] of [
     [ids.first, "اول", "first"],
     [ids.second, "دوم", "second"],

@@ -56,7 +56,7 @@ const part = (l, term) => ({
   period: { term },
   data: { schools: [{ id: "school", classes: [classroom(l)] }] },
 });
-test("assessment and annual report honor custom grading weights and thresholds", () => {
+test("each assessment in the report honors custom weights and thresholds", () => {
   const c = fixture(),
     l = lesson(c);
   const result = c.assessmentResult(l, "student", "final");
@@ -68,9 +68,15 @@ test("assessment and annual report honor custom grading weights and thresholds",
     "school",
     "class",
   )[0];
-  assert.equal(annual.final, 12);
-  assert.equal(annual.passed, true);
-  assert.equal(annual.threshold, 12);
+  assert.equal(annual.final, null);
+  assert.equal(annual.passed, null);
+  assert.equal(annual.threshold, null);
+  assert.equal(annual.components.length, 4);
+  for (const stage of annual.components) {
+    assert.equal(stage.final, 12);
+    assert.equal(stage.passed, true);
+    assert.equal(stage.threshold, 12);
+  }
 });
 test("annual report refuses conflicting annual course weights and thresholds in either term order", () => {
   const c = fixture(),
@@ -126,7 +132,11 @@ test("annual general grades preserve real zero and never replace a missing stage
   const first = part(general, "اول"),
     second = part(structuredClone(general), "دوم");
   const complete = c.annualGradeRows([first, second], "school", "class")[0];
-  assert.equal(complete.final, 0);
+  assert.equal(complete.final, null);
+  assert.deepEqual(
+    Array.from(complete.components, (stage) => stage.final),
+    [0, 0, 0, 0],
+  );
   assert.equal(complete.complete, true);
   assert.equal(complete.passed, null);
   delete second.data.schools[0].classes[0].lessons[0].kardaneshScores.student
@@ -309,7 +319,8 @@ test("cross-term lesson compatibility is scoped by school, class and lesson iden
   separate.id = "other-class";
   second.data.schools[0].classes.push(separate);
   assert.equal(
-    c.annualGradeRows([first, second], "school", "class")[0].final,
+    c.annualGradeRows([first, second], "school", "class")[0].components[0]
+      .final,
     12,
   );
   assert.doesNotThrow(() =>
@@ -337,7 +348,8 @@ function modularFrozenReport(
       name: "پودمان " + index,
       podScores: { student: grade },
     })),
-    result = c.EduPolicy.lesson(policy, pods, "student");
+    { modules } = c.EduPolicy.lesson(policy, pods, "student"),
+    result = c.EduPolicy.moduleAggregate(modules);
   return {
     id: "report",
     workspace: "period",
@@ -359,7 +371,7 @@ function modularFrozenReport(
                 name: "درس",
                 mode: "standard",
                 policy,
-                modules: result.modules,
+                modules,
                 final: result.final,
                 passed: result.passed,
               },
@@ -371,17 +383,17 @@ function modularFrozenReport(
   };
 }
 
-test("canonical modular aggregation preserves complete, failed, incomplete and empty lesson results", () => {
+test("modular lessons expose independent marks and registration completeness", () => {
   const c = fixture(),
     policy = c.EduPolicy.defaults("modular", "1405-1406");
-  for (const [grades, final, passed, complete] of [
+  for (const [grades, scores, statuses, complete] of [
     [
       [
         { m: 5, c: 3 },
         { m: 2.5, c: 2 },
       ],
-      16.25,
-      true,
+      [20, 12.5],
+      [true, true],
       true,
     ],
     [
@@ -389,37 +401,35 @@ test("canonical modular aggregation preserves complete, failed, incomplete and e
         { m: 5, c: 3 },
         { m: 5, c: 1 },
       ],
-      null,
-      false,
+      [20, 10],
+      [true, false],
       true,
     ],
-    [[{ m: 5, c: 3 }, { m: 5 }], null, null, false],
-    [[], null, null, false],
+    [[{ m: 5, c: 3 }, { m: 5 }], [20, null], [true, null], false],
+    [[], [], [], false],
   ]) {
     const pods = grades.map((grade, index) => ({
       id: "module-" + index,
       name: "پودمان " + index,
       podScores: { student: grade },
     }));
-    const result = c.EduPolicy.lesson(policy, pods, "student"),
-      before = JSON.stringify(result.modules),
-      aggregate = c.EduPolicy.moduleAggregate(result.modules);
-    assert.equal(result.final, final);
-    assert.equal(result.passed, passed);
+    const result = c.EduPolicy.lesson(policy, pods, "student");
+    assert.equal(result.final, null);
+    assert.equal(result.passed, null);
+    assert.equal(result.provisionalAverage, null);
     assert.equal(result.complete, complete);
-    for (const key of [
-      "final",
-      "passed",
-      "complete",
-      "provisionalAverage",
-      "reason",
-    ])
-      assert.equal(aggregate[key], result[key]);
-    assert.equal(JSON.stringify(result.modules), before);
+    assert.deepEqual(
+      Array.from(result.modules, (module) => module.final),
+      scores,
+    );
+    assert.deepEqual(
+      Array.from(result.modules, (module) => module.passed),
+      statuses,
+    );
   }
 });
 
-test("modern frozen modular reports validate canonical aggregate results without display rounding", () => {
+test("historical frozen modular reports validate stored totals without display rounding", () => {
   const c = fixture(),
     report = modularFrozenReport(c);
   assert.equal(c.validateFrozenReport(report), true);

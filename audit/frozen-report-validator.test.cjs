@@ -135,6 +135,7 @@ function annualFixture() {
   });
   student.average = result.final;
   return {
+    c,
     report,
     validate: () =>
       c.EduFrozenReportValidator.validate(report, {
@@ -157,6 +158,154 @@ test("annual frozen reports preserve four real results and exact zero without mu
     0,
   );
   assert.equal(JSON.stringify(f.report), before);
+});
+
+test("new annual snapshots keep independent assessments and reject aggregate results", () => {
+  const f = annualFixture(),
+    student = f.report.classes[0].students[0],
+    lesson = student.lessons[0];
+  f.report.gradeAggregation = "none";
+  student.average = null;
+  lesson.final = null;
+  lesson.passed = null;
+  assert.equal(f.validate(), true);
+  for (const [record, property, value] of [
+    [student, "average", 15],
+    [lesson, "final", 15],
+    [lesson, "passed", false],
+    [lesson.assessments.stages[0], "final", 1],
+    [lesson.assessments.stages[0], "complete", false],
+    [f.report, "gradeAggregation", "unsupported"],
+  ]) {
+    const original = record[property];
+    record[property] = value;
+    assert.throws(f.validate, /ساختار کارنامه ثابت معتبر نیست/);
+    record[property] = original;
+  }
+});
+
+test("quarter-up snapshots preserve raw inputs, rounded results, and infeasible adjustments", () => {
+  const f = annualFixture(),
+    student = f.report.classes[0].students[0],
+    lesson = student.lessons[0];
+  f.report.gradeAggregation = "none";
+  f.report.assessmentRounding = "quarter-up";
+  student.average = lesson.final = lesson.passed = null;
+  lesson.assessments.stages = [
+    [0, 0],
+    [17, 14],
+    [20, 19.5],
+    [16, 16],
+  ].map(([practical, theory], index) => ({
+    assessmentId: "assessment-" + (index + 1),
+    practicalWeight: 70,
+    practical,
+    theory,
+    ...f.c.EduPolicy.assessment({ dualConfigurable: false }, practical, theory),
+  }));
+  const [, rounded, limited] = lesson.assessments.stages;
+  assert.equal(rounded.final, 16.25);
+  assert.equal(rounded.rawFinal, 16.1);
+  assert.equal(rounded.theory, 14);
+  assert.equal(rounded.practical, 17);
+  assert.ok(rounded.adjustedPractical > 17);
+  assert.equal(limited.final, 19.85);
+  assert.equal(limited.quarterRoundingUnavailable, true);
+  assert.equal(limited.adjustedPractical, undefined);
+  const before = JSON.stringify(f.report);
+  assert.equal(f.validate(), true);
+  assert.equal(JSON.stringify(f.report), before);
+  f.c.esc = String;
+  f.c.gradeStatus = () => "تکمیل";
+  vm.runInContext(
+    fs.readFileSync(
+      path.join(__dirname, "../src/workspace/reports/student.js"),
+      "utf8",
+    ),
+    f.c,
+  );
+  assert.match(
+    f.c.frozenLessonRows(lesson, { roundedAssessments: true }),
+    /<td>17\.214286<\/td><td>14<\/td><td>16\.25<\/td>/,
+  );
+  for (const [record, property, value] of [
+    [f.report, "assessmentRounding", undefined],
+    [f.report, "assessmentRounding", "nearest"],
+    [rounded, "adjustedPractical", 17.25],
+    [rounded, "rawFinal", 16.25],
+    [rounded, "final", 16.5],
+    [rounded, "reason", "نظری کمتر از ۱۰"],
+    [rounded, "threshold", undefined],
+    [rounded, "threshold", null],
+    [rounded, "policyConfirmed", false],
+    [rounded, "unitBased", true],
+    [limited, "quarterRoundingUnavailable", undefined],
+    [limited, "final", 20],
+  ]) {
+    const original = record[property],
+      existed = Object.hasOwn(record, property);
+    record[property] = value;
+    assert.throws(f.validate, /ساختار کارنامه ثابت معتبر نیست/);
+    if (existed) record[property] = original;
+    else delete record[property];
+  }
+  assert.equal(f.validate(), true);
+});
+
+test("new frozen general stages require direct grades without a practical score or reported threshold", () => {
+  const f = annualFixture(),
+    student = f.report.classes[0].students[0],
+    lesson = student.lessons[0];
+  f.report.gradeAggregation = "none";
+  f.report.assessmentRounding = "quarter-up";
+  student.average = lesson.final = lesson.passed = null;
+  lesson.policy = {
+    ...f.c.EduPolicy.defaults("dual", f.report.year),
+    subjectType: "general",
+  };
+  lesson.assessments.stages = lesson.assessments.stages.map((stage) => ({
+    assessmentId: stage.assessmentId,
+    practicalWeight: 70,
+    practical: null,
+    theory: stage.theory,
+    ...f.c.EduPolicy.assessment(lesson.policy, null, stage.theory),
+  }));
+  assert.equal(f.validate(), true);
+  lesson.assessments.stages[0].practical = 1;
+  assert.throws(f.validate, /ساختار کارنامه ثابت معتبر نیست/);
+  lesson.assessments.stages[0].practical = null;
+  lesson.assessments.stages[0].threshold = 14;
+  assert.throws(f.validate, /ساختار کارنامه ثابت معتبر نیست/);
+});
+
+test("marked archives can omit preexisting display derivations but cannot substitute or partially declare them", () => {
+  const f = annualFixture(),
+    student = f.report.classes[0].students[0],
+    lesson = student.lessons[0];
+  f.report.gradeAggregation = "none";
+  f.report.assessmentRounding = "quarter-up";
+  student.average = lesson.final = lesson.passed = null;
+  lesson.policy = {
+    ...f.c.EduPolicy.defaults("dual", f.report.year),
+    dualConfigurable: true,
+    passMin: 20,
+  };
+  const theory = 19.999999999999996;
+  lesson.assessments.stages = lesson.assessments.stages.map((stage) => ({
+    assessmentId: stage.assessmentId,
+    practicalWeight: 70,
+    practical: 20,
+    theory,
+    ...f.c.EduPolicy.assessment(lesson.policy, 20, theory),
+  }));
+  const [stage] = lesson.assessments.stages;
+  assert.equal(stage.exactFinal, "19.9999999999999988");
+  assert.equal(stage.exactFinalBelowMinimum, true);
+  assert.equal(f.validate(), true);
+  delete stage.exactFinal;
+  assert.throws(f.validate, /ساختار کارنامه ثابت معتبر نیست/);
+  delete stage.exactFinalBelowMinimum;
+  assert.equal(f.validate(), true);
 });
 
 for (const value of [null, undefined, "stage", 0, false, [], {}])

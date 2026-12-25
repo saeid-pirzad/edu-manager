@@ -34,3 +34,7 @@ function reduceGradeFraction(n, d) {
   }
   return { n: n / (a || 1n), d: d / (a || 1n) };
 }
+function gradeWorkbookNumber(value) {
+  // Excel retains 15 significant digits. The grade style shows up to 15 decimals.
+  return Number(Number(value.toPrecision(15)).toFixed(15));
+}

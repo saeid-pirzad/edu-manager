@@ -18,24 +18,29 @@ before))for(const before of undo.before)recordYears(before?.key,before?.value)}i
 db});if(backup?.full?.format==="EduManager.FullBackup")pending.push({kind:"installation",value:backup.full})}}return candidate}function validateCanonicalFullBackup(value){
 if(value?.format!=="EduManager.FullBackup"||![1,2,3].includes(value.version)||![25,26,27].includes(value.schemaVersion)||value.version===3!==(value.schemaVersion===
 27))throw Error("ساختار پشتیبان کامل پشتیبانی نمی‌شود.");assertSafeDataTree(value);for(const name of backupStores)if(!Array.isArray(
-value.stores?.[name]))throw Error("بخش پشتیبان ناقص است: "+name);if(value.reportDrafts!==void 0&&(!value.reportDrafts||typeof value.reportDrafts!==
-"object"||Array.isArray(value.reportDrafts)))throw Error("فهرست توضیحات پشتیبان معتبر نیست.");const ids=new Set,recordsByWorkspace=new Map,
-recordSets=new Map,periods=[];for(const row of value.stores.records){if(!isDataObject(row)||!isSafeRecordId(row.workspace))throw Error("رکورد داده باید متعلق به\
- یک سال تحصیلی معتبر باشد.");if(typeof row.logical==="string"&&row.logical.startsWith("session:")&&isDataObject(row.value)&&Object.hasOwn(row.
-value,"teachingLog")){const validateTeachingLog=globalThis.EduTeachingLog?.validate;if(typeof validateTeachingLog!=="function")throw Error("اعتبارسنجی برنامه و \
-یادداشت تدریس آماده نیست.");validateTeachingLog(row.value.teachingLog)}if(!recordsByWorkspace.has(row.workspace))recordsByWorkspace.set(row.
-workspace,[]);recordsByWorkspace.get(row.workspace).push(row)}for(const period of value.stores.catalog){if(value.schemaVersion===27&&(period.scope!=="academic-y\
-ear"||Object.hasOwn(period,"term")||Object.hasOwn(period,"termKind")||periods.some(part=>part.period.year===period.year)))throw Error("هر سال تحصیلی باید یک شنا\
-سنامهٔ مستقل و یکتا داشته باشد.");if(!isDataObject(period)||!isSafeRecordId(period.id)||ids.has(period.id)||!Number.isSafeInteger(period.
-revision)||period.revision<0||typeof period.closed!=="boolean"||typeof period.createdAt!=="string"||!Number.isFinite(Date.parse(period.createdAt)))throw Error("\
-شناسنامه سال تحصیلی در پشتیبان نامعتبر است.");if(period.termKind!=null&&!["first","second","summer"].includes(period.termKind))
-throw Error("نوع نوبت تحصیلی در پشتیبان معتبر نیست.");validateReportNotes(period.reportNotesRecovery,period.id);if(period.reportSource!=
-null&&!["primary","secondary"].includes(period.reportSource))throw Error("نوع منبع گزارش در پشتیبان معتبر نیست.");validateReportNotes(
-value.reportDrafts?.[period.id],period.id);ids.add(period.id);const records=recordsByWorkspace.get(period.id)||[];const logical=new Map(records.map(r=>[r.logical,
-r.value]));const meta=logical.get("meta");if(!meta||!Array.isArray(meta.layout)||logical.size!==records.length||records.some(r=>r.key!==period.id+"|"+r.logical))
-throw Error("رکوردهای سال تحصیلی ناقص یا تکراری است.");const normalized=decodeWorkspaceRecords(records,{workspaceId:period.id}).
-data;if(normalized.schemaVersion===27!==(value.schemaVersion===27))throw Error("نسخهٔ پشتیبان با ساختار سالانهٔ رکوردها یکسان نیست.");
-recordSets.set(period.id,new Map(records.map(row=>[row.logical,row.value])));if(normalized.settings.academicYear!==period.year||normalized.settings.academicTerm!==
+value.stores?.[name]))throw Error("بخش پشتیبان ناقص است: "+name);if(value.requiredFeatures!==void 0){const features=value.requiredFeatures;if(!Array.
+isArray(features)||new Set(features).size!==features.length||features.some(feature=>typeof feature!=="string"))throw Error("فهرست قابلیت‌های موردنیاز پشتیبان مع\
+تبر نیست.");if(features.some(feature=>feature!=="frozen-independent-grades-v1"&&feature!=="frozen-quarter-up-v1"))throw Error("این پشتیبان به نسخهٔ جدیدت\
+ری از کلاس‌یار نیاز دارد. برنامه را به‌روز کنید و دوباره فایل را بازیابی کنید.");if(features.includes(
+"frozen-independent-grades-v1")!==value.stores.reports.some(row=>row?.gradeAggregation==="none")||features.includes("frozen-quarter-up-v1")!==value.stores.reports.
+some(row=>row?.assessmentRounding==="quarter-up"))throw Error("قابلیت‌های اعلام‌شدهٔ پشتیبان با کارنامه‌های آن هم‌خوان نیست.")}
+if(value.reportDrafts!==void 0&&(!value.reportDrafts||typeof value.reportDrafts!=="object"||Array.isArray(value.reportDrafts)))throw Error("فهرست توضیحات پشتیبا\
+ن معتبر نیست.");const ids=new Set,recordsByWorkspace=new Map,recordSets=new Map,periods=[];for(const row of value.stores.records){if(!isDataObject(row)||
+!isSafeRecordId(row.workspace))throw Error("رکورد داده باید متعلق به یک سال تحصیلی معتبر باشد.");if(typeof row.logical===
+"string"&&row.logical.startsWith("session:")&&isDataObject(row.value)&&Object.hasOwn(row.value,"teachingLog")){const validateTeachingLog=globalThis.EduTeachingLog?.
+validate;if(typeof validateTeachingLog!=="function")throw Error("اعتبارسنجی برنامه و یادداشت تدریس آماده نیست.");validateTeachingLog(
+row.value.teachingLog)}if(!recordsByWorkspace.has(row.workspace))recordsByWorkspace.set(row.workspace,[]);recordsByWorkspace.get(row.workspace).push(row)}for(const period of value.
+stores.catalog){if(value.schemaVersion===27&&(period.scope!=="academic-year"||Object.hasOwn(period,"term")||Object.hasOwn(period,"termKind")||periods.some(part=>part.
+period.year===period.year)))throw Error("هر سال تحصیلی باید یک شناسنامهٔ مستقل و یکتا داشته باشد.");if(!isDataObject(
+period)||!isSafeRecordId(period.id)||ids.has(period.id)||!Number.isSafeInteger(period.revision)||period.revision<0||typeof period.closed!=="boolean"||typeof period.
+createdAt!=="string"||!Number.isFinite(Date.parse(period.createdAt)))throw Error("شناسنامه سال تحصیلی در پشتیبان نامعتبر است.");
+if(period.termKind!=null&&!["first","second","summer"].includes(period.termKind))throw Error("نوع نوبت تحصیلی در پشتیبان معتبر نیست.");
+validateReportNotes(period.reportNotesRecovery,period.id);if(period.reportSource!=null&&!["primary","secondary"].includes(period.reportSource))throw Error("نوع \
+منبع گزارش در پشتیبان معتبر نیست.");validateReportNotes(value.reportDrafts?.[period.id],period.id);ids.add(period.id);const records=recordsByWorkspace.
+get(period.id)||[];const logical=new Map(records.map(r=>[r.logical,r.value]));const meta=logical.get("meta");if(!meta||!Array.isArray(meta.layout)||logical.size!==
+records.length||records.some(r=>r.key!==period.id+"|"+r.logical))throw Error("رکوردهای سال تحصیلی ناقص یا تکراری است.");const normalized=decodeWorkspaceRecords(
+records,{workspaceId:period.id}).data;if(normalized.schemaVersion===27!==(value.schemaVersion===27))throw Error("نسخهٔ پشتیبان با ساختار سالانهٔ رکوردها یکسان ن\
+یست.");recordSets.set(period.id,new Map(records.map(row=>[row.logical,row.value])));if(normalized.settings.academicYear!==period.year||normalized.settings.academicTerm!==
 period.term)throw Error("عنوان سال تحصیلی با اطلاعات پشتیبان سازگار نیست.");periods.push({period,data:normalized})}if(Object.
 keys(value.reportDrafts||{}).some(id=>!ids.has(id)))throw Error("توضیحات گزارش متعلق به سال تحصیلی ناموجود است.");if(!periods.
 length||!ids.has(value.activeWorkspace))throw Error("سال تحصیلی فعال پشتیبان موجود نیست.");const keyToken=key=>{if(typeof key==="st\
@@ -49,7 +54,10 @@ row.id))throw Error("شناسه بازگردانی نامعتبر است.");if(n
 at!=="string"||!Number.isFinite(Date.parse(row.at))||row.revision!==void 0&&(!Number.isSafeInteger(row.revision)||row.revision<0)||!Array.isArray(row.changes)||
 row.changes.some(change=>!isDataObject(change)||typeof change.path!=="string"||change.path.length>1e4)))throw Error("ساختار تاریخچه پشتیبان معتبر نیست.");
 if(name==="reports"){if(!ids.has(row.workspace))throw Error("کارنامه ثابت متعلق به سال تحصیلی موجود نیست.");validateFrozenReport(
-row)}if(name==="backups"&&!row.full)normalizeDB(row.db,{legacy:(row.db?.schemaVersion||23)<24})}const undoIds=new Set;for(const undo of value.stores.undo){if(undoIds.
+row)}if(name==="backups"&&!row.full)normalizeDB(row.db,{legacy:(row.db?.schemaVersion||23)<24})}for(const{period}of periods){if(!Object.hasOwn(period,"closedRep\
+ortId"))continue;if(period.scope!=="academic-year"||!period.closed||!isSafeRecordId(period.closedReportId)||!value.stores.reports.some(report=>report.id===period.
+closedReportId&&report.workspace===period.id&&report.year===period.year&&report.scope==="academic-year"&&report.at===period.closedAt))throw Error("کارنامهٔ ثابت\
+ انتخاب‌شده با اطلاعات بستن سال تحصیلی سازگار نیست.")}const undoIds=new Set;for(const undo of value.stores.undo){if(undoIds.
 has(undo.id))throw Error("رکورد بازگردانی سال تحصیلی تکراری است.");undoIds.add(undo.id);const period=periods.find(item=>item.period.
 id===undo.id)?.period;validatedUndoCandidate(undo,recordSets.get(undo.id),period);for(const peer of undo.recoveredPeers||[]){const target=periods.find(item=>item.
 period.id===peer.id)?.period;if(!target||target.id===undo.id||target.year!==period.year||!Number.isSafeInteger(peer.revision)||peer.revision<1||peer.revision>target.

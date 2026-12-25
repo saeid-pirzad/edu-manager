@@ -42,6 +42,7 @@ async function setup() {
   fixture.reportDrafts = { [ids.period]: {} };
   fixture.snapshotNotes = [];
   for (const key of Object.keys(fixture.stores)) fixture.stores[key] = [];
+  delete fixture.requiredFeatures;
   const students = ids.students.map((id, index) => ({
     id,
     code: String(index + 1),

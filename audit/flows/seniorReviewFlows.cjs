@@ -39,12 +39,19 @@ module.exports = async function seniorReviewFlows() {
       ).find((x) => x.lessonId === "lesson_dual");
       record(
         id,
-        "annual arithmetic preserves finite raw values and pre-rounding thresholds",
-        id === "R01"
-          ? row.final === value
-          : row.passed === false &&
-              EduV24.finalText(row).includes("\u06a9\u0645\u062a\u0631"),
-        { final: row.final, passed: row.passed },
+        "each assessment preserves finite raw inputs and applies its official rounded result",
+        row.final === null &&
+          row.passed === null &&
+          row.components.length === 4 &&
+          row.components.every(
+            (stage) =>
+              stage.practical === value &&
+              stage.theory === value &&
+              stage.rawFinal === value &&
+              stage.final === (id === "R01" ? 0.25 : 14) &&
+              stage.passed === (id === "R02"),
+          ),
+        { components: row.components },
       );
     }
     const legacy = structuredClone(original),

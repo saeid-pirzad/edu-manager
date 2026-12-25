@@ -14,14 +14,26 @@ function currentClass() {
 function writable() {
   api.assertWritable();
 }
-function number(id) {
+function courseNumberValue(id) {
   const t = api.asciiDigits(val(id));
-  if (!t || !/^\d+(?:\.\d{1,6})?$/.test(t))
+  const policy = editing?.seed.gradingPolicy;
+  if (
+    id === "practicalWeight" &&
+    policy?.dualConfigurable === true &&
+    Number.isFinite(policy.practicalWeight) &&
+    t === String(policy.practicalWeight)
+  )
+    return policy.practicalWeight;
+  return /^\d+(?:\.\d{1,6})?$/.test(t) ? Number(t) : null;
+}
+function number(id) {
+  const value = courseNumberValue(id);
+  if (value === null)
     throw recordFieldError(
       "برای «" + recordFieldLabel("course_" + id) + "» عدد معتبر وارد کنید.",
       "course_" + id,
     );
-  return Number(t);
+  return value;
 }
 function makePods(count, unitCount) {
   return Array.from({ length: count }, (_, i) => ({

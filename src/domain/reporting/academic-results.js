@@ -15,15 +15,22 @@
   }
 
   function weights(lesson) {
-    const practical = settings(lesson).practicalWeight;
-    return { practical, theory: 100 - practical };
+    return weightsForPractical(settings(lesson).practicalWeight);
+  }
+  function weightsForPractical(practical) {
+    if (!Number.isFinite(practical)) return { practical: null, theory: null };
+    const weight = fraction(practical);
+    return {
+      practical,
+      theory: finiteRatio(100n * weight.d - weight.n, weight.d),
+    };
   }
 
   function assessment(
     lesson,
     studentId,
     stage = "final",
-    { fallbackPolicy = null } = {},
+    { fallbackPolicy = null, roundUp = true } = {},
   ) {
     const annualStage = /^assessment-[1-4]$/.test(stage);
     if (!["midterm", "final"].includes(stage) && !annualStage)
@@ -41,6 +48,14 @@
           : (grade[stage === "midterm" ? "midtermPractical" : "practical"] ??
             null),
       theory = grade[stage === "midterm" ? "midtermTheory" : "theory"] ?? null;
+    if (annualStage)
+      return {
+        practical,
+        theory,
+        ...(roundUp
+          ? root.EduPolicy.assessment(policy || {}, practical, theory)
+          : root.EduPolicy.dual(policy || {}, practical, theory)),
+      };
     if (policy?.method === "dual" || policy?.subjectType === "general")
       return {
         practical,
@@ -77,6 +92,7 @@
       : { n: n * 10n ** BigInt(-scale), d: 1n };
   }
 
+  // Historical frozen reports store the former four-stage lesson total.
   function annual(components, { general = false, threshold = 14 } = {}) {
     if (!Array.isArray(components) || components.length !== 4)
       throw Error("نتیجهٔ سالانه به چهار مرحلهٔ ارزشیابی نیاز دارد.");
@@ -128,7 +144,48 @@
       })),
     settings,
     weights,
+    weightsForPractical,
     assessment,
+    practicalForResult(result, { display = false, workbook = false } = {}) {
+      const adjusted = result?.adjustedPractical;
+      if (adjusted == null) return result?.practical ?? null;
+      if (workbook) return result.adjustedPracticalWorkbookDisplay ?? adjusted;
+      return display
+        ? (result.adjustedPracticalDisplay ?? Number(adjusted.toFixed(6)))
+        : adjusted;
+    },
+    withAssessmentPrecision(result, policy) {
+      if (
+        !result?.quarterRoundingUnavailable &&
+        result?.adjustedPractical == null
+      )
+        return result;
+      const precision = root.EduPolicy.assessment(
+        policy || {},
+        result.practical,
+        result.theory,
+      );
+      return {
+        ...result,
+        exactFinal: precision.exactFinal,
+        exactFinalBelowMinimum: precision.exactFinalBelowMinimum,
+        adjustedPracticalDisplay: precision.adjustedPracticalDisplay,
+        adjustedPracticalWorkbookDisplay:
+          precision.adjustedPracticalWorkbookDisplay,
+      };
+    },
+    finalForWorkbook(result, formatFinal) {
+      if (result?.complete !== true || !Number.isFinite(result.final))
+        return null;
+      if (result.exactFinal != null) return formatFinal(result);
+      if (result.quarterRoundingUnavailable) return result.final;
+      const display = formatFinal(result);
+      return display === result.final.toFixed(2) ? result.final : display;
+    },
+    directForWorkbook(value) {
+      if (!Number.isFinite(value)) return null;
+      return gradeWorkbookNumber(value) === value ? value : String(value);
+    },
     annual,
     modular,
   });

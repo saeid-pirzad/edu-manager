@@ -169,10 +169,14 @@ test("snapshot loads catalog and bounded records in one transaction and waits fo
         calls.push({ names, mode });
         return {
           objectStore: (name) => ({
-            get: (id) =>
-              name === "records" && id === "@installation-reset"
-                ? { value: { token: "durable-epoch" } }
-                : { id, revision: 5 },
+            get: (id) => {
+              if (name === "records" && id === "@installation-reset")
+                return { value: { token: "durable-epoch" } };
+              assert.equal(name, "catalog");
+              const request = { result: { id, revision: 5 } };
+              queueMicrotask(() => request.onsuccess());
+              return request;
+            },
             getAll: (range) => {
               calls.push(range);
               return [{ workspace: "target", value: 1 }];
@@ -192,7 +196,11 @@ test("snapshot loads catalog and bounded records in one transaction and waits fo
   assert.equal(settled, false);
   finish();
   const result = await pending;
-  assert.deepEqual(Array.from(calls[0].names), ["catalog", "records"]);
+  assert.deepEqual(Array.from(calls[0].names), [
+    "catalog",
+    "records",
+    "reports",
+  ]);
   assert.equal(calls[0].mode, "readonly");
   assert.deepEqual(Array.from(calls[1].bounds), [
     "target|",

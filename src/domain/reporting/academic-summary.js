@@ -1,9 +1,27 @@
 (function (root) {
   "use strict";
 
-  // Summarize existing official results. A row is one assessment per learner:
-  // an annual course result, a module, or an independent work unit. These
-  // different assessment types never supply an invented course grade/average.
+  // Count each stage, module and work unit as a separate assessment.
+  function stageLabel(stage) {
+    if (/^assessment-[1-4]$/.test(stage.assessmentId))
+      return "ارزشیابی " + stage.assessmentId.slice(-1);
+    if (
+      ["اول", "دوم"].includes(stage.term) &&
+      ["midterm", "final"].includes(stage.stage)
+    )
+      return (
+        (stage.stage === "midterm" ? "میان‌ترم " : "پایان‌ترم ") + stage.term
+      );
+    throw Error(
+      "شناسهٔ مرحلهٔ ارزشیابی معتبر نیست؛ گزارش را دوباره تهیه کنید.",
+    );
+  }
+  function resultLabel(result) {
+    if (!result.complete) return "ناقص";
+    if (result.passed === true) return "قبول";
+    if (result.passed === false) return "نیازمند جبران";
+    return "تکمیل";
+  }
   function counts() {
     return {
       assessments: 0,
@@ -57,13 +75,23 @@
     const add = (grade, result, kind, module = null, unit = null) => {
       assertIdentity(
         grade,
-        ...(kind === "annual" ? [] : [module]),
+        ...(kind === "assessment" ? [] : [module]),
         ...(kind === "unit" ? [unit] : []),
       );
+      const assessmentName = kind === "assessment" ? stageLabel(result) : "",
+        assessmentOrder =
+          kind === "assessment"
+            ? result.assessmentId
+              ? Number(result.assessmentId.slice(-1))
+              : 1 +
+                Number(result.term === "دوم") * 2 +
+                Number(result.stage === "final")
+            : 0;
       const key = JSON.stringify([
           grade.classId,
           grade.lessonId,
           kind,
+          assessmentOrder,
           module?.id || "",
           unit?.id || "",
         ]),
@@ -87,6 +115,7 @@
       if (status === "incomplete" || status === "needsCompensation")
         followupRecords.push({
           key: record,
+          assessmentOrder,
           entry: {
             studentId: grade.studentId,
             studentName: String(grade.studentName ?? ""),
@@ -95,6 +124,7 @@
             className: String(grade.className ?? ""),
             lessonId: grade.lessonId,
             lessonName: String(grade.lessonName ?? ""),
+            assessmentName,
             moduleName: String(module?.name ?? ""),
             unitName: String(unit?.name ?? ""),
             kind,
@@ -109,6 +139,8 @@
           className: grade.className,
           lessonId: grade.lessonId,
           lessonName: grade.lessonName,
+          assessmentName,
+          assessmentOrder,
           moduleId: module?.id || "",
           moduleName: module?.name || "",
           unitId: unit?.id || "",
@@ -125,7 +157,9 @@
     };
     for (const grade of model.annualGrades || []) {
       if (!inScope(grade)) continue;
-      add(grade, grade, "annual");
+      assertIdentity(grade);
+      for (const stage of grade.components || [])
+        add(grade, stage, "assessment");
     }
     for (const grade of model.technicalGrades || []) {
       if (!inScope(grade)) continue;
@@ -175,7 +209,7 @@
         );
         if (difference) return difference;
       }
-      return 0;
+      return a.assessmentOrder - b.assessmentOrder;
     });
     followupRecords.sort((a, b) => {
       for (const field of [
@@ -190,7 +224,9 @@
         });
         if (difference) return difference;
       }
-      return a.key.localeCompare(b.key);
+      return (
+        a.assessmentOrder - b.assessmentOrder || a.key.localeCompare(b.key)
+      );
     });
     return {
       rows,
@@ -205,5 +241,9 @@
     };
   }
 
-  root.EduReportAcademicSummary = Object.freeze({ build });
+  root.EduReportAcademicSummary = Object.freeze({
+    build,
+    stageLabel,
+    resultLabel,
+  });
 })(globalThis);

@@ -447,12 +447,18 @@ test("mixed old and unit-based courses keep distinct official scopes and correct
   );
   assert.equal(
     model.technicalGrades.find((grade) => !grade.unitBased).final,
+    null,
+  );
+  assert.equal(
+    model.technicalGrades.find((grade) => !grade.unitBased).modules[0].final,
     18,
   );
   const sheets = plain(f.c.excelReportSheets(model));
-  const totals = sheets.find((sheet) => sheet.name === "نتیجه فنی");
-  assert.equal(totals.rows.length, 2);
-  assert.equal(totals.rows[1][3], "درس روش پودمان");
+  assert.ok(!sheets.some((sheet) => sheet.name === "نتیجه فنی"));
+  const modules = sheets.find((sheet) => sheet.name === "پودمان‌ها").rows;
+  assert.equal(modules.length, 2);
+  assert.equal(modules[1][3], "درس روش پودمان");
+  assert.equal(modules[1][7], 18);
   assert.equal(
     sheets.find((sheet) => sheet.name === "واحدهای کار پودمانی").rows.length,
     5,

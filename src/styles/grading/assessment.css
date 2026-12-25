@@ -383,7 +383,8 @@
   }
   :is(#lessonGradesArea, #modalBody) .grade-note {
     grid-column: 1 / -1;
-    min-height: 18px;
+    min-height: 21px;
+    box-sizing: border-box;
     padding-top: 4px;
     font-size: 10px;
     line-height: 1.7;
@@ -421,6 +422,11 @@
     font-size: 11px;
     color: var(--workflow-muted);
     line-height: 1.8;
+  }
+  .assessment-editor .assessment-rounding-note {
+    color: var(--theme-muted);
+    font-size: 10px;
+    line-height: 1.5;
   }
   .gradebook-no-results {
     padding: 24px 12px;

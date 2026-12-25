@@ -20,6 +20,7 @@ function fixture(audience = "management") {
     },
   });
   for (const file of [
+    "domain/grade-math.js",
     "domain/calendar.js",
     "domain/academic-year.js",
     "domain/reporting/attendance.js",
@@ -27,6 +28,7 @@ function fixture(audience = "management") {
     "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
     "domain/reporting/completeness.js",
+    "domain/reporting/academic-results.js",
     "domain/reporting/academic-summary.js",
     "reports/periodic/text.js",
     "reports/periodic/parent-profile.js",
@@ -94,8 +96,8 @@ function fixture(audience = "management") {
       lessonId: "lesson",
       lessonName: "LESSON",
       complete: index !== 2,
-      final: index === 2 ? null : index ? 5 : 18,
-      passed: index !== 2 ? index === 0 : null,
+      final: null,
+      passed: null,
       components: [0, 1, 2, 3].map((stage) => ({
         term: stage < 2 ? "اول" : "دوم",
         stage: stage % 2 ? "final" : "midterm",
@@ -143,7 +145,10 @@ test("official summary and follow-up exports distinguish incomplete, failed and 
     summary = sheets.find((sheet) => sheet.name === "خلاصه ارزشیابی").rows,
     followup = sheets.find((sheet) => sheet.name === "پیگیری ارزشیابی").rows,
     text = c.textReport(model);
-  assert.deepEqual(Array.from(summary[1].slice(5)), [
+  assert.equal(summary.length, 5);
+  assert.equal(summary[1][2], "میان‌ترم اول");
+  assert.equal(summary[4][2], "پایان‌ترم دوم");
+  assert.deepEqual(Array.from(summary[1].slice(6)), [
     3,
     2,
     1,
@@ -153,10 +158,10 @@ test("official summary and follow-up exports distinguish incomplete, failed and 
     (2 / 3) * 100,
     50,
   ]);
-  assert.equal(followup.length, 3);
-  assert.equal(followup.find((row) => row[2] === "THIRD")[6], "نمره ناقص");
+  assert.equal(followup.length, 9);
+  assert.equal(followup.find((row) => row[2] === "THIRD")[7], "نمره ناقص");
   assert.equal(
-    followup.find((row) => row[2] === "OTHER_PRIVATE")[6],
+    followup.find((row) => row[2] === "OTHER_PRIVATE")[7],
     "نیازمند جبران",
   );
   assert.match(
@@ -165,9 +170,12 @@ test("official summary and follow-up exports distinguish incomplete, failed and 
   );
   assert.match(
     text,
-    /OTHER_PRIVATE \/ CLASS \/ LESSON \| کد: 002 \| نیازمند جبران/,
+    /OTHER_PRIVATE \/ CLASS \/ LESSON \/ میان‌ترم اول \| کد: 002 \| نیازمند جبران/,
   );
-  assert.match(text, /THIRD \/ CLASS \/ LESSON \| کد: 003 \| نمره ناقص/);
+  assert.match(
+    text,
+    /THIRD \/ CLASS \/ LESSON \/ پایان‌ترم دوم \| کد: 003 \| نمره ناقص/,
+  );
 });
 
 test("every parent export summary retains only the selected learner and does not invent an academic follow-up", () => {
@@ -187,7 +195,7 @@ test("every parent export summary retains only the selected learner and does not
     2,
   );
   assert.equal(
-    sheets.find((sheet) => sheet.name === "خلاصه ارزشیابی").rows[1][5],
+    sheets.find((sheet) => sheet.name === "خلاصه ارزشیابی").rows[1][6],
     1,
   );
 });
@@ -240,10 +248,10 @@ test("independent work units retain their own follow-up and never create a modul
       .rows.slice(1),
     text = c.textReport(model);
   assert.equal(rows.length, 2);
-  assert.ok(rows.every((row) => row[4] === "واحد کار مستقل"));
-  assert.equal(followup.find((row) => row[5] === "FIRST_UNIT")[6], "نمره ناقص");
+  assert.ok(rows.every((row) => row[5] === "واحد کار مستقل"));
+  assert.equal(followup.find((row) => row[6] === "FIRST_UNIT")[7], "نمره ناقص");
   assert.equal(
-    followup.find((row) => row[5] === "SECOND_UNIT")[6],
+    followup.find((row) => row[6] === "SECOND_UNIT")[7],
     "نیازمند جبران",
   );
   assert.equal(

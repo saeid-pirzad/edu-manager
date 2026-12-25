@@ -11,6 +11,9 @@ module.exports = async function fullRestoreSafety() {
           ? row.id === origin
           : row.workspace === origin,
     );
+  // This is a synthetic subset, so the original installation's declaration
+  // may include rules required only by reports in discarded years.
+  delete source.requiredFeatures;
   source.reportDrafts = { [origin]: source.reportDrafts[origin] || {} };
   source.gradeDrafts = source.gradeDrafts.filter(
     (row) => row.workspace === origin,

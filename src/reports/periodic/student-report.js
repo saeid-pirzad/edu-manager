@@ -408,7 +408,7 @@ async function generateStudentReport({ refreshPicker = true } = {}) {
     );
     if (model.annualGrades.length)
       model.definitions.push(
-        "نمره هر مرحله طبق تنظیمات همان درس محاسبه می‌شود؛ نهایی سالانه میانگین برابر هر چهار مرحله است و قبولی سالانه فقط با حدنصاب همین میانگین تعیین می‌شود. نمره ناقص، صفر محسوب نمی‌شود.",
+        "نتیجه و وضعیت هر ارزشیابی طبق تنظیمات همان درس جداگانه محاسبه می‌شود. نمرهٔ ثبت‌نشده خالی می‌ماند.",
       );
     if (model.technicalGrades.some((grade) => grade.unitBased))
       model.definitions.push(

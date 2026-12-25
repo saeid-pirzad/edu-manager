@@ -127,7 +127,7 @@ async function deletionFlow() {
       "DUAL_FINAL_WEIGHTED",
       document.querySelector(
         '#modalBody [data-assessment-final="' + student.id + '"]',
-      ).textContent === "15.60",
+      ).textContent === "15.75",
     );
     const practicalInput = document.querySelector(
       '#modalBody [data-student="' +
@@ -142,7 +142,7 @@ async function deletionFlow() {
       vocational.assessmentScores["assessment-2"][student.id].practical ===
         19 &&
         EduV24.assessmentResult(vocational, student.id, "assessment-2")
-          .final === 16.2 &&
+          .final === 16.25 &&
         EduV24.assessmentResult(vocational, student.id, "assessment-1")
           .final === 14,
     );
@@ -511,12 +511,12 @@ async function deletionFlow() {
     }
     check(
       "DUAL_REPORT_COMPONENTS_MATCH_INPUT",
-      same(values(stageReport).slice(3, 6), [19, 12, 16.2]),
+      same(values(stageReport).slice(3, 6), [19.083333, 12, 16.25]),
       values(stageReport),
     );
     check(
       "DUAL_REPORT_STAGES_MATCH",
-      same(values(stageReport).slice(0, 6), [10, 20, 14, 19, 12, 16.2]),
+      same(values(stageReport).slice(0, 6), [10, 20, 14, 19.083333, 12, 16.25]),
       values(stageReport),
     );
     check(

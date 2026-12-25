@@ -83,6 +83,38 @@ function updateAssessmentEditor(editor, updated, term, stage) {
     filterAssessmentRows(editor);
 }
 
+function assessmentRoundingNote(result) {
+  if (Number.isFinite(result.adjustedPractical)) {
+    const displayed = EduReportGrades.practicalForResult(result, {
+      display: true,
+    });
+    return (
+      "عملیِ تعدیل‌شده " +
+      (displayed === result.adjustedPractical ? "" : "≈ ") +
+      displayed.toLocaleString("fa-IR", {
+        maximumFractionDigits: 6,
+      })
+    );
+  }
+  return result.quarterRoundingUnavailable ? "بدون گردکردن" : "";
+}
+
+function assessmentFinalText(result, general) {
+  if (general) return String(result.theory ?? "—");
+  if (result.final == null) return "—";
+  if (result.exactFinal != null) return result.exactFinal;
+  const text = result.final.toFixed(2),
+    threshold = result.threshold ?? 14;
+  const wouldHideFinalFailure =
+    result.passed === false &&
+    result.final < threshold &&
+    Number(text) >= threshold;
+  return wouldHideFinalFailure ||
+    (result.quarterRoundingUnavailable && Number(text) !== result.final)
+    ? String(result.final)
+    : text;
+}
+
 function buildAssessmentEditor(c, l) {
   const context = assessmentContext.resolve(c, l);
   if (context) {
@@ -118,7 +150,11 @@ function buildAssessmentEditor(c, l) {
           ? "midtermPractical"
           : "midtermTheory"
         : field;
-  const weights = assessmentWeights(l);
+  const weights = assessmentWeights(l),
+    weightText = (weight) =>
+      (Number(weight.toFixed(6)) === weight ? "" : "≈ ") +
+      weight.toLocaleString("fa-IR", { maximumFractionDigits: 6 }) +
+      "٪";
   let html =
     '<div class="card assessment-editor gradebook" data-assessment-lesson="' +
     esc(l.id) +
@@ -167,7 +203,8 @@ function buildAssessmentEditor(c, l) {
     html +=
       '<div class="empty"><strong>هنوز دانش‌آموزی در کلاس نیست</strong><p>ابتدا از تب دانش‌آموزان، اعضای کلاس را اضافه کنید.</p></div>';
   for (const [index, st] of students.entries()) {
-    const r = assessmentResult(l, st.id, stage);
+    const r = assessmentResult(l, st.id, stage),
+      roundingNote = general ? "" : assessmentRoundingNote(r);
     html +=
       '<article class="assessment-student" data-assessment-complete="' +
       r.complete +
@@ -185,8 +222,8 @@ function buildAssessmentEditor(c, l) {
       (general
         ? ""
         : '<label><span class="assessment-field-heading"><span>عملی<small class="assessment-field-range">از ۲۰</small></span><small class="assessment-field-weight"><bdi>' +
-          weights.practical.toLocaleString("fa-IR") +
-          "٪</bdi></small></span>" +
+          weightText(weights.practical) +
+          "</bdi></small></span>" +
           assessmentContext.cell(c, l, st, inputField("practical"), {
             value: r.practical,
           }) +
@@ -197,21 +234,31 @@ function buildAssessmentEditor(c, l) {
       (general
         ? ""
         : '<small class="assessment-field-weight"><bdi>' +
-          weights.theory.toLocaleString("fa-IR") +
-          "٪</bdi></small>") +
+          weightText(weights.theory) +
+          "</bdi></small>") +
       "</span>" +
       assessmentContext.cell(c, l, st, inputField("theory"), {
         value: r.theory,
       }) +
-      '</label></div><div class="gradebook-result"><span>' +
-      (general ? "نمره ثبت‌شده" : "میانگین وزنی") +
+      '</label></div><div class="gradebook-result"' +
+      (r.quarterRoundingUnavailable ? " data-assessment-unrounded" : "") +
+      "><span>" +
+      (general ? "نمره ثبت‌شده" : "نتیجه") +
       '</span><strong data-assessment-final="' +
       esc(st.id) +
       '" data-stage="' +
       stage +
       '">' +
-      finalText(r) +
-      "</strong> <span data-assessment-status>" +
+      esc(assessmentFinalText(r, general)) +
+      "</strong>" +
+      (general
+        ? ""
+        : '<small class="assessment-rounding-note" data-assessment-rounding dir="rtl"' +
+          (roundingNote ? "" : " hidden") +
+          ">" +
+          esc(roundingNote) +
+          "</small>") +
+      " <span data-assessment-status>" +
       (r.complete ? gradeStatus(r) : "ناقص") +
       "</span></div></article>";
   }
@@ -260,30 +307,37 @@ function annualAssessmentTable(c, lesson, studentId = "", editable = false) {
     studentId ? { students: knownStudents(c) } : c,
   ).filter((student) => !studentId || student.id === studentId);
   const stages = EduReportGrades.stages(true);
+  const general = lesson.gradingPolicy?.subjectType === "general";
   return (
     '<div class="card gradebook"><h3>' +
     esc(lesson.name) +
-    '</h3><div class="table-scroll"><table><thead><tr><th>هنرجو</th>' +
-    stages.map((stage) => "<th>" + esc(stage.label) + "</th>").join("") +
-    "<th>نتیجهٔ سالانه</th><th>وضعیت</th></tr></thead><tbody>" +
+    '</h3><div class="table-scroll"><table><thead><tr><th scope="col">هنرجو</th>' +
+    stages
+      .map((stage) => '<th scope="col">' + esc(stage.label) + "</th>")
+      .join("") +
+    "</tr></thead><tbody>" +
     people
       .map((student) => {
         const result = gradingResults.academicYearAssessmentResult(
           lesson,
           student.id,
+          { roundUp: useWorkspaceAssessmentRounding() },
         );
         return (
           '<tr><th scope="row">' +
           esc(student.name) +
           "</th>" +
           result.components
-            .map((stage) => "<td>" + esc(finalText(stage)) + "</td>")
+            .map(
+              (stage) =>
+                "<td><strong>" +
+                esc(assessmentFinalText(stage, general)) +
+                "</strong><br><small>" +
+                esc(gradeStatus(stage)) +
+                "</small></td>",
+            )
             .join("") +
-          "<td><strong>" +
-          esc(finalText(result)) +
-          "</strong></td><td>" +
-          esc(gradeStatus(result)) +
-          "</td></tr>"
+          "</tr>"
         );
       })
       .join("") +
@@ -301,16 +355,30 @@ function refreshGradeResults() {
     const context = source?.assessmentContext
       ? assessmentContext.resolve(c, l)
       : null;
+    const lesson = context?.lesson || l;
     const result = assessmentResult(
-      context?.lesson || l,
+      lesson,
       el.dataset.assessmentFinal,
       el.dataset.stage,
     );
-    el.textContent = finalText(result);
+    el.textContent = assessmentFinalText(
+      result,
+      lesson.gradingPolicy?.subjectType === "general",
+    );
     article.dataset.assessmentComplete = String(result.complete);
     article.dataset.resultState = assessmentResultState(result);
     article.querySelector("[data-assessment-status]").textContent =
       result.complete ? gradeStatus(result) : "ناقص";
+    const rounding = article.querySelector("[data-assessment-rounding]");
+    if (rounding) {
+      const message = assessmentRoundingNote(result);
+      if (rounding.textContent !== message) rounding.textContent = message;
+      rounding.hidden = !message;
+      el.parentElement.toggleAttribute(
+        "data-assessment-unrounded",
+        result.quarterRoundingUnavailable === true,
+      );
+    }
   }
   document.querySelectorAll("[data-kfinal]").forEach((el) => {
     const source = el.parentElement?.querySelector("[data-grade]")?.dataset,

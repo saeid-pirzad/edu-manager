@@ -109,7 +109,11 @@ module.exports = async function businessConsistency() {
       backup.stores.reports.some(
         (row) =>
           row.workspace === isolated &&
-          row.classes[0].students[0].lessons[0].final === 12,
+          row.gradeAggregation === "none" &&
+          row.classes[0].students[0].lessons[0].final === null &&
+          row.classes[0].students[0].lessons[0].assessments.stages.every(
+            (stage) => stage.final === 12 && stage.passed === true,
+          ),
       ),
     );
     EduV24.previewFullBackup(backup);

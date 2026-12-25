@@ -48,7 +48,7 @@ function fixture() {
   return { c, ports };
 }
 
-test("annual assessment banks match legacy four-stage results without requiring semester workspaces", () => {
+test("current assessments round their own weighted results while retaining legacy raw inputs", () => {
   const { c, ports } = fixture(),
     service = c.EduGradingResults(ports);
   for (const general of [false, true]) {
@@ -110,6 +110,27 @@ test("annual assessment banks match legacy four-stage results without requiring 
       )[0];
     for (const field of ["final", "passed", "complete", "threshold"])
       assert.equal(actual[field], expected[field], general + " / " + field);
+    assert.equal(actual.final, null);
+    assert.equal(actual.passed, null);
+    assert.deepEqual(
+      Array.from(
+        actual.components,
+        ({ practical, theory, rawFinal, final }) => [
+          practical,
+          theory,
+          rawFinal ?? final,
+        ],
+      ),
+      Array.from(expected.components, ({ practical, theory, final }) => [
+        practical,
+        theory,
+        final,
+      ]),
+    );
+    assert.deepEqual(
+      Array.from(actual.components, ({ final }) => final),
+      general ? [18, 19, 11, 15] : [5.5, 14.25, 17.3, 15.75],
+    );
     assert.deepEqual(
       Array.from(actual.components, (item) => item.assessmentId),
       ["assessment-1", "assessment-2", "assessment-3", "assessment-4"],
@@ -226,7 +247,8 @@ test("annual module and work-unit projections depend only on their scoped snapsh
       assert.equal(result[0].final, null);
       assert.equal(result[0].units[0].final, 18);
     } else {
-      assert.equal(result[0].final, 14);
+      assert.equal(result[0].final, null);
+      assert.equal(result[0].modules[0].final, 14);
       assert.equal(result[0].modules[0].continuous, 4);
     }
     assert.deepEqual(parts, before);

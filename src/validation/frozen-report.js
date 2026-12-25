@@ -27,6 +27,12 @@ globalThis.EduFrozenReportValidator = Object.freeze({
         value <= 20);
     const optionalBoolean = (value) =>
       value == null || typeof value === "boolean";
+    const derivedPresentationFields = [
+      "exactFinal",
+      "exactFinalBelowMinimum",
+      "adjustedPracticalDisplay",
+      "adjustedPracticalWorkbookDisplay",
+    ];
     const checkInputs = (item, policy, required = false) => {
       if (item.inputs === undefined && !required) return;
       const inputs = item.inputs;
@@ -57,6 +63,8 @@ globalThis.EduFrozenReportValidator = Object.freeze({
         fail();
     };
     assertSafeDataTree(report);
+    const independent = report?.gradeAggregation === "none";
+    const roundedAssessments = report?.assessmentRounding === "quarter-up";
     if (
       !isDataObject(report) ||
       !isSafeRecordId(report.id) ||
@@ -65,6 +73,10 @@ globalThis.EduFrozenReportValidator = Object.freeze({
       (report.scope === "academic-year"
         ? Object.hasOwn(report, "term")
         : !text(report.term)) ||
+      (report.gradeAggregation !== undefined &&
+        (!independent || report.scope !== "academic-year")) ||
+      (report.assessmentRounding !== undefined &&
+        (!independent || !roundedAssessments)) ||
       typeof report.at !== "string" ||
       !Number.isFinite(Date.parse(report.at)) ||
       !Array.isArray(report.classes)
@@ -87,6 +99,7 @@ globalThis.EduFrozenReportValidator = Object.freeze({
           !text(st.name) ||
           (st.code !== undefined && !text(st.code)) ||
           !score(st.average) ||
+          (independent && st.average !== null) ||
           !Array.isArray(st.lessons)
         )
           fail();
@@ -105,6 +118,9 @@ globalThis.EduFrozenReportValidator = Object.freeze({
             (l.teacher !== undefined && !text(l.teacher)) ||
             (l.policy != null && !isDataObject(l.policy)) ||
             (l.courseInfo != null && !isDataObject(l.courseInfo)) ||
+            (independent &&
+              l.mode === "kardanesh" &&
+              l.assessments?.version !== 2) ||
             [
               "practical",
               "theory",
@@ -116,7 +132,10 @@ globalThis.EduFrozenReportValidator = Object.freeze({
           )
             fail();
           lessons.add(l.id);
-          if (l.policy?.version !== undefined) {
+          if (
+            l.policy?.version !== undefined ||
+            (independent && l.policy != null)
+          ) {
             if (!gradePolicy || ![1, 2].includes(l.policy.version)) fail();
             gradePolicy.validate(l.policy);
             if ((l.policy.method === "dual") !== (l.mode === "kardanesh"))
@@ -157,6 +176,9 @@ globalThis.EduFrozenReportValidator = Object.freeze({
                 !score(r.practical) ||
                 !score(r.theory) ||
                 (l.policy?.subjectType !== "general" && r.practical == null) ||
+                (roundedAssessments &&
+                  l.policy?.subjectType === "general" &&
+                  r.practical !== null) ||
                 r.theory == null ||
                 !score(r.final) ||
                 r.complete !== true ||
@@ -168,13 +190,50 @@ globalThis.EduFrozenReportValidator = Object.freeze({
                 if (!gradePolicy || l.policy.method !== "dual") fail();
                 gradePolicy.validate(l.policy);
               }
-              const expected =
-                l.policy?.dualConfigurable === true
+              if (roundedAssessments && !gradePolicy?.assessment) fail();
+              const expected = roundedAssessments
+                ? gradePolicy.assessment(
+                    l.policy ?? { dualConfigurable: false },
+                    r.practical,
+                    r.theory,
+                  )
+                : l.policy?.dualConfigurable === true
                   ? gradePolicy.dual(l.policy, r.practical, r.theory)
                   : l.policy?.subjectType === "general"
                     ? { final: r.theory, passed: null }
                     : weightedKardanesh(r.practical, r.theory);
-              if (r.final !== expected.final || r.passed !== expected.passed)
+              if (roundedAssessments) {
+                const resultFields = Object.keys(expected),
+                  hasDerivedPresentation = derivedPresentationFields.some(
+                    (field) => Object.hasOwn(r, field),
+                  ),
+                  allowedFields = new Set([
+                    "assessmentId",
+                    "practicalWeight",
+                    "practical",
+                    "theory",
+                    ...resultFields,
+                  ]);
+                if (
+                  resultFields.some(
+                    (field) =>
+                      r[field] !== expected[field] &&
+                      (hasDerivedPresentation ||
+                        !derivedPresentationFields.includes(field)),
+                  ) ||
+                  Object.keys(r).some((field) => !allowedFields.has(field))
+                )
+                  fail();
+                continue;
+              }
+              if (
+                r.final !== expected.final ||
+                r.passed !== expected.passed ||
+                r.adjustedPractical !== expected.adjustedPractical ||
+                r.rawFinal !== expected.rawFinal ||
+                r.quarterRoundingUnavailable !==
+                  expected.quarterRoundingUnavailable
+              )
                 fail();
               if (
                 r.threshold != null &&
@@ -188,12 +247,16 @@ globalThis.EduFrozenReportValidator = Object.freeze({
                 fail();
             }
             if (annual) {
-              if (!academicGrades) fail();
-              const expected = academicGrades.annual(l.assessments.stages, {
-                general: l.policy?.subjectType === "general",
-                threshold:
-                  l.policy?.dualConfigurable === true ? l.policy.passMin : 14,
-              });
+              if (!independent && !academicGrades) fail();
+              const expected = independent
+                ? { final: null, passed: null }
+                : academicGrades.annual(l.assessments.stages, {
+                    general: l.policy?.subjectType === "general",
+                    threshold:
+                      l.policy?.dualConfigurable === true
+                        ? l.policy.passMin
+                        : 14,
+                  });
               if (
                 l.practical !== null ||
                 l.theory !== null ||
@@ -210,7 +273,11 @@ globalThis.EduFrozenReportValidator = Object.freeze({
               fail();
           }
           if (l.modules != null) {
-            if (!Array.isArray(l.modules)) fail();
+            if (
+              !Array.isArray(l.modules) ||
+              (independent && l.policy?.method !== "modular")
+            )
+              fail();
             const modules = new Set();
             for (const m of l.modules) {
               if (
@@ -270,7 +337,8 @@ globalThis.EduFrozenReportValidator = Object.freeze({
                   module.inputs !== undefined ||
                   module.final !== null ||
                   module.passed !== null ||
-                  module.provisionalAverage != null
+                  module.provisionalAverage != null ||
+                  (independent && !module.complete)
                 )
                   fail();
                 for (const unit of module.units) {
@@ -308,18 +376,28 @@ globalThis.EduFrozenReportValidator = Object.freeze({
                 (module.passed === true && module.final < l.policy.moduleMin)
               )
                 fail();
-              checkInputs(module, l.policy);
+              checkInputs(module, l.policy, independent);
             }
-            // Older snapshots have results only. Validate their aggregate
-            // without inventing raw inputs; new inputs are checked above.
-            const expected = gradePolicy.moduleAggregate(l.modules);
-            if (l.final !== expected.final || l.passed !== expected.passed)
-              fail();
+            if (independent) {
+              if (
+                l.final !== null ||
+                l.passed !== null ||
+                l.provisionalAverage != null ||
+                l.modules.some((module) => !module.complete)
+              )
+                fail();
+            } else {
+              // Older snapshots may lack raw inputs. Validate their aggregate.
+              const expected = gradePolicy.moduleAggregate(l.modules);
+              if (l.final !== expected.final || l.passed !== expected.passed)
+                fail();
+            }
           }
         }
         // Old reports can contain historical averages calculated by a previous
         // method. Only enforce the current contract for fully policy-based data.
         if (
+          !independent &&
           st.lessons.length &&
           st.lessons.every(
             (lesson) =>

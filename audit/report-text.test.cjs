@@ -22,6 +22,7 @@ function fixture() {
     "attendance.js",
     "parent-performance.js",
     "completeness.js",
+    "academic-results.js",
     "academic-summary.js",
   ])
     vm.runInContext(
@@ -123,9 +124,8 @@ test("actual author follows every grade section and incomplete grades remain exp
   assert.equal((text.match(/تنظیم‌کننده: TEACHER/g) || []).length, 1);
   assert.ok(text.indexOf("TECHNICAL") < text.lastIndexOf("تنظیم‌کننده:"));
   assert.ok(text.indexOf("VOCATIONAL") < text.lastIndexOf("تنظیم‌کننده:"));
-  assert.match(text, /عملی 0، تئوری ثبت نشده/);
-  assert.match(text, /ناقص؛ هر چهار نمره لازم است/);
-  assert.doesNotMatch(text, /امضا:|\.{4}/);
+  assert.match(text, /میان‌ترم اول: عملی 0، نظری ثبت نشده.*ناقص/);
+  assert.doesNotMatch(text, /امضا:|\.{4}|نهایی سالانه|نتیجه درس:/);
   assert.equal(JSON.stringify(model), before);
 });
 test("text preparation time stays in Tehran when the device default zone differs", () => {

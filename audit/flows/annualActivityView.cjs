@@ -119,6 +119,7 @@ module.exports = async function annualActivityView() {
     fixture.reportDrafts = {};
     fixture.snapshotNotes = [];
     for (const name of Object.keys(fixture.stores)) fixture.stores[name] = [];
+    delete fixture.requiredFeatures;
     for (const [id, term, kind] of [
       [ids.first, "اول", "first"],
       [ids.second, "دوم", "second"],

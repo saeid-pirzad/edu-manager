@@ -234,9 +234,82 @@ test("gradebook offers exactly four fixed stage labels for a renamed legacy term
   assert.doesNotMatch(html, /عنوان قدیمی مستقل|periodYear|new-period|دوره/);
 });
 
+test("editable gradebook shows the adjusted practical beside the final while retaining the entered grades", () => {
+  const { context } = fixture(),
+    students = [{ id: "student", name: "هنرجو" }],
+    lesson = { id: "lesson", name: "درس" };
+  vm.runInContext(read("domain/reporting/academic-results.js"), context);
+  context.getSortedStudents = () => students;
+  context.assessmentWeights = () => ({
+    practical: 70.000001,
+    theory: 29.999999,
+  });
+  context.esc = String;
+  context.gradeStatus = () => "قبول";
+  context.finalText = (r) => r.final.toFixed(2);
+  context.assessmentContext.cell = (_classroom, _lesson, _student, field, r) =>
+    `<input data-field="${field}" value="${r.value}">`;
+  const result = {
+    practical: 17,
+    theory: 14,
+    final: 16.25,
+    adjustedPractical: 17.214285714285715,
+    complete: true,
+    passed: true,
+  };
+  context.assessmentResult = () => result;
+  const adjusted = context.buildAssessmentEditor({}, lesson);
+  assert.match(adjusted, /data-field="midtermPractical" value="17"/);
+  assert.match(adjusted, /data-field="midtermTheory" value="14"/);
+  assert.match(adjusted, /<bdi>۷۰٫۰۰۰۰۰۱٪<\/bdi>/);
+  assert.match(adjusted, /<bdi>۲۹٫۹۹۹۹۹۹٪<\/bdi>/);
+  assert.match(adjusted, /data-assessment-final=[^>]+>16\.25<\/strong>/);
+  assert.match(
+    adjusted,
+    /data-assessment-rounding dir="rtl">عملیِ تعدیل‌شده ≈ ۱۷٫۲۱۴۲۸۶<\/small>/,
+  );
+  result.adjustedPractical = 17.25;
+  assert.match(
+    context.buildAssessmentEditor({}, lesson),
+    /data-assessment-rounding dir="rtl">عملیِ تعدیل‌شده ۱۷٫۲۵<\/small>/,
+  );
+
+  delete result.adjustedPractical;
+  result.quarterRoundingUnavailable = true;
+  result.final = 13.99999906000001;
+  result.passed = false;
+  const fallback = context.buildAssessmentEditor({}, lesson);
+  assert.match(fallback, /class="gradebook-result" data-assessment-unrounded/);
+  assert.match(
+    fallback,
+    /data-assessment-final=[^>]+>13\.99999906000001<\/strong>/,
+  );
+  assert.match(
+    fallback,
+    /data-assessment-rounding dir="rtl">بدون گردکردن<\/small>/,
+  );
+  result.exactFinal = "13.99999906000001001";
+  assert.match(
+    context.buildAssessmentEditor({}, lesson),
+    /data-assessment-final=[^>]+>13\.99999906000001001<\/strong>/,
+  );
+
+  result.theory = result.final = 16.123456;
+  const general = context.buildAssessmentEditor(
+    {},
+    {
+      ...lesson,
+      gradingPolicy: { subjectType: "general" },
+    },
+  );
+  assert.doesNotMatch(general, /data-assessment-rounding|midtermPractical/);
+  assert.match(general, /data-assessment-final=[^>]+>16\.123456<\/strong>/);
+});
+
 test("configured practical and theory weights are shared by both grade stages", () => {
   const context = vm.createContext({
     structuredClone,
+    workspace: {},
     ownScoreRecord: (records, id) => records?.[id] || {},
   });
   vm.runInContext(read("domain/grade-math.js"), context);
@@ -280,6 +353,7 @@ test("configured practical and theory weights are shared by both grade stages", 
 
 test("general assessment keeps the two stages separate and missing grades distinct from zero", () => {
   const context = vm.createContext({
+    workspace: {},
     ownScoreRecord: (records, id) => records?.[id] || {},
   });
   vm.runInContext(read("domain/data-boundary.js"), context);
@@ -298,4 +372,39 @@ test("general assessment keeps the two stages separate and missing grades distin
     context.assessmentResult(lesson, "missing", "final").complete,
     false,
   );
+});
+
+test("read-only annual gradebook shows four independent scores and their statuses", () => {
+  const { context } = fixture();
+  vm.runInContext(read("domain/reporting/academic-results.js"), context);
+  context.getSortedStudents = (classroom) => classroom.students;
+  context.esc = String;
+  context.useWorkspaceAssessmentRounding = () => false;
+  context.gradeStatus = ({ complete, passed }) =>
+    !complete ? "ناقص" : passed ? "قبول" : "نیازمند جبران";
+  context.gradingResults = {
+    academicYearAssessmentResult: (_lesson, _studentId, options) => {
+      assert.equal(options.roundUp, false);
+      return {
+        final: 19.25,
+        components: [
+          { complete: true, final: 0, passed: false },
+          { complete: true, final: 16.2, passed: true },
+          { complete: false, final: null, passed: null },
+          { complete: true, final: 18, passed: true },
+        ],
+      };
+    },
+  };
+  const html = context.annualAssessmentTable(
+    { students: [{ id: "student", name: "هنرجو" }] },
+    { name: "درس" },
+  );
+  for (const number of ["۱", "۲", "۳", "۴"])
+    assert.ok(html.includes(`ارزشیابی ${number}`));
+  assert.equal((html.match(/<td>/g) || []).length, 4);
+  assert.match(html, /<strong>0\.00<\/strong><br><small>نیازمند جبران/);
+  assert.match(html, /<strong>16\.20<\/strong><br><small>قبول/);
+  assert.match(html, /<strong>—<\/strong><br><small>ناقص/);
+  assert.doesNotMatch(html, /نتیجهٔ سالانه|19\.25/);
 });

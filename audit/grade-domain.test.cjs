@@ -74,6 +74,80 @@ test("grade domain works independently and respects the exact passing boundary",
   assert.equal(policy.dual(p, 19.999999, 0).passed, false);
   assert.equal(policy.dual(p, 18, 12).final, 16.2);
 });
+test("Kardanesh assessments raise the weighted result to the next quarter through the practical grade", () => {
+  const p = policy.defaults("dual", "1405-1406"),
+    grade = policy.assessment(p, 17, 14);
+  assert.equal(grade.rawFinal, 16.1);
+  assert.equal(grade.final, 16.25);
+  assert.ok(Math.abs(grade.adjustedPractical - 17.214285714285715) < 1e-12);
+  assert.equal(policy.dual(p, 17, 14).final, 16.1);
+  const updatedTheory = policy.assessment(p, 17, 15);
+  assert.equal(updatedTheory.rawFinal, 16.4);
+  assert.equal(updatedTheory.final, 16.5);
+  assert.ok(
+    Math.abs(updatedTheory.adjustedPractical - 17.142857142857142) < 1e-12,
+  );
+  for (const [raw, final] of [
+    [16.25, 16.25],
+    [16.250001, 16.5],
+    [16.51, 16.75],
+    [16.76, 17],
+  ])
+    assert.equal(policy.assessment(p, raw, raw).final, final);
+  assert.equal(policy.assessment(p, 18.5, 13.5).adjustedPractical, undefined);
+  assert.equal(policy.assessment(p, 13.99, 13.99).passed, true);
+  assert.equal(policy.assessment(p, 17, null).final, null);
+});
+
+test("assessment rounding preserves the raw formula when the practical grade cannot reach the quarter", () => {
+  const p = policy.defaults("dual", "1405-1406");
+  for (const [settings, practical, theory, expected] of [
+    [p, 20, 19, 19.7],
+    [p, 19.99, 19.9, 19.963],
+    [{ ...p, dualConfigurable: true, practicalWeight: 0 }, 17, 16.1, 16.1],
+  ]) {
+    const grade = policy.assessment(settings, practical, theory);
+    assert.equal(grade.final, expected);
+    assert.equal(grade.adjustedPractical, undefined);
+    assert.equal(grade.quarterRoundingUnavailable, true);
+  }
+  const atCap = policy.assessment(p, 19.9, 20);
+  assert.equal(atCap.adjustedPractical, 20);
+  assert.equal(atCap.final, 20);
+  const practicalOnly = policy.assessment(
+    { ...p, dualConfigurable: true, practicalWeight: 100 },
+    16.1,
+    19.99,
+  );
+  assert.equal(practicalOnly.adjustedPractical, 16.25);
+  assert.equal(practicalOnly.final, 16.25);
+  const fractionalWeight = policy.assessment(
+    { ...p, dualConfigurable: true, practicalWeight: 62.5 },
+    17,
+    14,
+  );
+  assert.equal(fractionalWeight.adjustedPractical, 17.2);
+  assert.equal(fractionalWeight.final, 16);
+});
+
+test("rounding retains the written passing minimum and leaves the direct general grade exact", () => {
+  const p = {
+    ...policy.defaults("dual", "1405-1406"),
+    dualConfigurable: true,
+    theoryMin: 14.01,
+  };
+  const weighted = policy.assessment(p, 17, 14);
+  assert.equal(weighted.final, 16.25);
+  assert.equal(weighted.passed, false);
+  const general = policy.assessment(
+    { ...p, subjectType: "general" },
+    null,
+    16.103,
+  );
+  assert.equal(general.final, 16.103);
+  assert.equal(general.adjustedPractical, undefined);
+  assert.equal(general.passed, null);
+});
 test("grade math preserves tiny finite imported grades and rejects zero denominators", () => {
   const p = policy.defaults("dual", "1405-1406");
   for (const value of [1e-100, Number.MIN_VALUE])

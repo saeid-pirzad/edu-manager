@@ -66,7 +66,9 @@ test("annual compatibility HTML reuses the four-assessment sheet and actual scop
     result = c.calcV24(classroom, lesson, "student"),
     html = c.detailedV24(classroom, "student");
   assert.equal(Object.hasOwn(result, "att"), false);
-  assert.equal(result.final, 11.425);
+  assert.equal(result.complete, true);
+  assert.equal(result.final, null);
+  assert.equal(result.passed, null);
   assert.match(html, /karnameh-assessment-table/);
   for (const number of ["۱", "۲", "۳", "۴"])
     assert.ok(html.includes("ارزشیابی " + number));
@@ -89,17 +91,20 @@ test("annual compatibility text exposes all four real banks, zero and an incompl
     text = c.parentReportV24(classroom.students[0], classroom);
   assert.match(text, /1405-1406\nکلاس/);
   assert.match(text, /ارزشیابی ۱: عملی 0 \| نظری 0 \| 0\.00/);
-  assert.match(text, /ارزشیابی ۲: عملی 12 \| نظری 15 \| 12\.90/);
-  assert.match(text, /ارزشیابی ۳: عملی 18 \| نظری 20 \| 18\.60/);
-  assert.match(text, /ارزشیابی ۴: عملی 16 \| نظری 10 \| 14\.20/);
+  assert.match(text, /ارزشیابی ۲: عملی 12\.142857 \| نظری 15 \| 13\.00/);
+  assert.match(text, /ارزشیابی ۳: عملی 18\.214286 \| نظری 20 \| 18\.75/);
+  assert.match(text, /ارزشیابی ۴: عملی 16\.071429 \| نظری 10 \| 14\.25/);
   assert.match(text, /حاضر 2 \| غایب 1 \| مرخصی 1 \| تأخیر 1 \| تعیین‌نشده 1/);
-  assert.doesNotMatch(text, /undefined|نوبت|میان‌ترم|پایان‌ترم/);
+  assert.doesNotMatch(
+    text,
+    /undefined|نوبت|میان‌ترم|پایان‌ترم|\nنهایی|میانگین/,
+  );
   assert.equal(JSON.stringify(c.db), before);
   delete lesson.assessmentScores["assessment-4"].student.theory;
   const incomplete = c.parentReportV24(classroom.students[0], classroom),
     html = c.detailedV24(classroom, "student");
   assert.match(incomplete, /ارزشیابی ۴: عملی 16 \| نظری — \| —/);
-  assert.match(incomplete, /\nنهایی —/);
+  assert.doesNotMatch(incomplete, /\nنهایی|میانگین/);
   assert.match(html, /data-grade-complete="false"/);
   assert.equal(c.calcV24(classroom, lesson, "student").final, null);
 });
@@ -117,7 +122,7 @@ test("annual parent compatibility uses the supplied durable source instead of li
   assert.match(text, /کلاس ذخیره‌شده/);
   assert.match(text, /1404-1405\nکلاس/);
   assert.doesNotMatch(text, /1405-1406/);
-  assert.match(text, /ارزشیابی ۳: عملی 18 \| نظری 10 \| 15\.60/);
+  assert.match(text, /ارزشیابی ۳: عملی 18\.214286 \| نظری 10 \| 15\.75/);
   assert.match(text, /حاضر 1 \| غایب 2 \| مرخصی 1 \| تأخیر 1 \| تعیین‌نشده 1/);
   assert.equal(JSON.stringify(durable), before);
   assert.equal(
@@ -130,9 +135,9 @@ test("annual general compatibility renders four direct grades without vocational
   const { c, classroom } = annualFixture({ general: true }),
     text = c.parentReportV24(classroom.students[0], classroom),
     html = c.detailedV24(classroom, "student");
-  assert.match(text, /ارزشیابی ۱: 0\.00/);
-  assert.match(text, /ارزشیابی ۴: 10\.00/);
-  assert.doesNotMatch(text, /عملی|نظری|undefined/);
+  assert.match(text, /ارزشیابی ۱: 0 — تکمیل/);
+  assert.match(text, /ارزشیابی ۴: 10 — تکمیل/);
+  assert.doesNotMatch(text, /عملی|نظری|undefined|\nنهایی|میانگین/);
   assert.match(html, /data-grade-mode="general"/);
   assert.doesNotMatch(html, /data-karnameh-field="practical"/);
 });

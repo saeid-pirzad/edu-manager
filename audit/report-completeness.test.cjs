@@ -157,8 +157,9 @@ test("removing the review disclosure preserves internal unclassified assessment 
           lessonName: "<درس>",
           studentId: "a",
           general: true,
-          complete: true,
-          passed: null,
+          components: [
+            { assessmentId: "assessment-1", complete: true, passed: null },
+          ],
         },
       ],
     },

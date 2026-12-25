@@ -15,10 +15,10 @@
     mergeAnnualClass,
     academicYear,
   }) {
-    function calcV24(c, l, sid, source = getData()) {
+    function calcV24(c, l, sid, source = getData(), options) {
       if (l.gradeMode === "kardanesh" && l.assessmentScores)
         return {
-          ...academicYearAssessmentResult(l, sid),
+          ...academicYearAssessmentResult(l, sid, options),
           practical: null,
           theory: null,
           avgM: null,
@@ -68,24 +68,29 @@
       return grades.weights(lesson);
     }
 
-    function assessmentResult(lesson, sid, stage = "final") {
-      return grades.assessment(lesson, sid, stage);
+    function assessmentResult(lesson, sid, stage = "final", options) {
+      return grades.assessment(lesson, sid, stage, options);
     }
-    function academicYearAssessmentResult(lesson, studentId) {
-      const settings = grades.settings(lesson),
-        general = lesson.gradingPolicy?.subjectType === "general",
+    function independentAssessments(components) {
+      return {
+        components,
+        complete: components.every((stage) => stage.complete),
+        final: null,
+        passed: null,
+        threshold: null,
+      };
+    }
+    function academicYearAssessmentResult(lesson, studentId, options) {
+      const { practicalWeight } = grades.settings(lesson),
         components = [1, 2, 3, 4].map((number) => {
           const assessmentId = "assessment-" + number;
           return {
             assessmentId,
-            ...assessmentResult(lesson, studentId, assessmentId),
-            practicalWeight: settings.practicalWeight,
+            ...assessmentResult(lesson, studentId, assessmentId, options),
+            practicalWeight,
           };
         });
-      return {
-        components,
-        ...grades.annual(components, { general, threshold: settings.passMin }),
-      };
+      return independentAssessments(components);
     }
     function assertCompatibleTermLessons(reference, candidate) {
       if (!reference || !candidate) return;
@@ -197,13 +202,12 @@
         }
     }
     function annualGradeRows(parts, schoolId, classId, studentId = "") {
-      if (parts.length === 1 && parts[0].period.scope === "academic-year")
-        return academicYearGradeRows(
-          parts[0].data,
-          schoolId,
-          classId,
-          studentId,
-        );
+      if (parts.length === 1 && parts[0].period.scope === "academic-year") {
+        const { period, data } = parts[0];
+        return academicYearGradeRows(data, schoolId, classId, studentId, {
+          roundUp: !period.closed || period.assessmentRounding === "quarter-up",
+        });
+      }
       assertAnnualLessonCompatibility(parts, schoolId, classId);
       parts = [...parts].sort(
         (a, b) =>
@@ -234,7 +238,6 @@
         }
       for (const identity of identities.values()) {
         const components = [];
-        let annualThreshold = 14;
         for (const term of ["اول", "دوم"]) {
           const part = parts.find((item) => item.period.term === term);
           const lesson = part?.data.schools
@@ -252,7 +255,6 @@
               "نوع درس در دو نوبت یکسان نیست؛ گزارش سالانه این درس قابل محاسبه نیست.",
             );
           const settings = grades.settings(lesson || {});
-          if (lesson) annualThreshold = settings.passMin;
           for (const stage of ["midterm", "final"]) {
             const r = lesson
               ? assessmentResult(lesson, identity.studentId, stage)
@@ -272,16 +274,18 @@
         }
         rows.push({
           ...identity,
-          components,
-          ...grades.annual(components, {
-            general: identity.general,
-            threshold: annualThreshold,
-          }),
+          ...independentAssessments(components),
         });
       }
       return rows;
     }
-    function academicYearGradeRows(data, schoolId, classId, studentId = "") {
+    function academicYearGradeRows(
+      data,
+      schoolId,
+      classId,
+      studentId = "",
+      options,
+    ) {
       const rows = [];
       for (const classroom of data.schools.find(
         (school) => school.id === schoolId,
@@ -302,7 +306,7 @@
               lessonId: lesson.id,
               lessonName: lesson.name,
               general,
-              ...academicYearAssessmentResult(lesson, student.id),
+              ...academicYearAssessmentResult(lesson, student.id, options),
             });
           }
         }

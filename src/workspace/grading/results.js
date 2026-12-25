@@ -16,14 +16,28 @@ const gradingResults = EduGradingResults({
   },
 });
 
+function useWorkspaceAssessmentRounding(period = workspace) {
+  return (
+    period?.scope !== "academic-year" ||
+    !period.closed ||
+    period.assessmentRounding === "quarter-up"
+  );
+}
 function calcV24(c, l, sid, source = db) {
-  return gradingResults.calcV24(c, l, sid, source);
+  const options =
+    l.gradeMode === "kardanesh" && l.assessmentScores
+      ? { roundUp: useWorkspaceAssessmentRounding() }
+      : undefined;
+  return gradingResults.calcV24(c, l, sid, source, options);
 }
 function assessmentWeights(lesson) {
   return gradingResults.assessmentWeights(lesson);
 }
-function assessmentResult(lesson, sid, stage = "final") {
-  return gradingResults.assessmentResult(lesson, sid, stage);
+function assessmentResult(lesson, sid, stage = "final", period) {
+  const options = /^assessment-[1-4]$/.test(stage)
+    ? { roundUp: useWorkspaceAssessmentRounding(period) }
+    : undefined;
+  return gradingResults.assessmentResult(lesson, sid, stage, options);
 }
 function assertCompatibleTermLessons(reference, candidate) {
   return gradingResults.assertCompatibleTermLessons(reference, candidate);

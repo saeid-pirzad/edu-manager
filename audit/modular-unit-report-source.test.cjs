@@ -289,12 +289,13 @@ test("historical module grading retains direct module scores and independent raw
     [row] = c.annualTechnicalRows(parts, "school", "class", "student");
   assert.equal(row.unitBased, undefined);
   assert.equal(row.term, "سالانه");
-  assert.equal(row.final, 12);
-  assert.equal(row.passed, true);
+  assert.equal(row.final, null);
+  assert.equal(row.passed, null);
   assert.equal(row.complete, true);
   assert.equal(row.modules[0].continuous, 2);
   assert.equal(row.modules[0].competency, 2);
   assert.equal(row.modules[0].final, 12);
+  assert.equal(row.modules[0].passed, true);
   assert.equal(row.modules[0].threshold, 12);
   assert.deepEqual(
     plain(

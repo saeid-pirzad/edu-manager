@@ -128,7 +128,13 @@ function textReport(m) {
     );
     for (const row of academicReview.rows)
       lines.push(
-        [row.className, row.lessonName, row.moduleName, row.unitName]
+        [
+          row.className,
+          row.lessonName,
+          row.assessmentName,
+          row.moduleName,
+          row.unitName,
+        ]
           .filter(Boolean)
           .join(" / ") +
           ": کامل " +
@@ -157,6 +163,7 @@ function textReport(m) {
             row.studentName,
             row.className,
             row.lessonName,
+            row.assessmentName,
             row.moduleName,
             row.unitName,
           ]
@@ -238,12 +245,19 @@ function textReport(m) {
             : " | نمره یا فعالیتی ثبت نشده"),
       );
   }
-  if (m.currentGrades.some((grade) => !grade.unitBased)) {
+  const legacyCurrentGrades = m.currentGrades.filter(
+    (grade) =>
+      grade.method !== "modular" &&
+      !grade.unitBased &&
+      !grade.modules?.length &&
+      !grade.components?.length,
+  );
+  if (legacyCurrentGrades.length) {
     lines.push(
       "",
       "آخرین وضعیت تجمعی درس‌ها تا زمان تهیه گزارش؛ محدود به بازه بالا نیست",
     );
-    for (const g of m.currentGrades.filter((grade) => !grade.unitBased))
+    for (const g of legacyCurrentGrades)
       lines.push(
         g.lessonName +
           ": " +
@@ -259,7 +273,7 @@ function textReport(m) {
       );
   }
   if (m.currentGrades.some((g) => !g.unitBased && g.modules?.length)) {
-    lines.push("", "جزئیات تجمعی پودمان‌ها تا زمان تهیه گزارش");
+    lines.push("", "نمرات پودمان‌ها تا زمان تهیه گزارش");
     for (const g of m.currentGrades.filter((grade) => !grade.unitBased))
       for (const p of g.modules || [])
         lines.push(
@@ -314,11 +328,9 @@ function textReport(m) {
           grade.lessonName +
           (grade.method === "modular" ? " | سالانه" : " | نوبت " + grade.term),
       );
-      if (!grade.unitBased)
+      if (grade.method === "legacy-unit")
         lines.push(
-          (grade.method === "legacy-unit"
-            ? "نتیجه روش قدیمی (پودمان رسمی نیست): "
-            : "نتیجه درس: ") +
+          "نتیجه روش قدیمی: " +
             root.EduV24.finalText(grade) +
             (grade.complete ? "" : " — ناقص"),
         );
@@ -366,35 +378,29 @@ function textReport(m) {
     }
   }
   if (m.annualGrades?.length) {
-    lines.push("", "نمرات چهار مرحله سال — میانگین برابر چهار مرحله");
+    const { stageLabel, resultLabel } = globalThis.EduReportAcademicSummary;
+    lines.push("", "نمرات چهار مرحلهٔ ارزشیابی");
     for (const grade of m.annualGrades) {
       lines.push(
         grade.className + " | " + grade.studentName + " | " + grade.lessonName,
       );
       for (const item of grade.components)
         lines.push(
-          (item.stage === "midterm" ? "میان‌ترم " : "پایان‌ترم ") +
-            item.term +
+          stageLabel(item) +
+            ": " +
             (grade.general
-              ? ": نمره " + (item.theory ?? "ثبت نشده")
-              : ": عملی " +
-                (item.practical ?? "ثبت نشده") +
-                "، تئوری " +
-                (item.theory ?? "ثبت نشده")) +
-            "، ترکیبی " +
-            root.EduV24.finalText(item),
+              ? "نمره " + (item.theory ?? "ثبت نشده")
+              : "عملی " +
+                (globalThis.EduReportGrades.practicalForResult(item, {
+                  display: true,
+                }) ?? "ثبت نشده") +
+                "، نظری " +
+                (item.theory ?? "ثبت نشده") +
+                "، نتیجه " +
+                root.EduV24.finalText(item)) +
+            " — " +
+            resultLabel(item),
         );
-      lines.push(
-        "نهایی سالانه: " +
-          root.EduV24.finalText(grade) +
-          (grade.complete
-            ? grade.general
-              ? " — تکمیل"
-              : grade.passed
-                ? " — قبول"
-                : " — نیازمند جبران"
-            : " — ناقص؛ هر چهار نمره لازم است"),
-      );
     }
   }
   if (m.author?.trim()) lines.push("", "تنظیم‌کننده: " + m.author.trim());

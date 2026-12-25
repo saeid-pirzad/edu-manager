@@ -5,6 +5,7 @@ async function malformedFrozenReport() {
     original = backup.activeWorkspace;
   const period = backup.stores.catalog.find((p) => p.id === original);
   backup.stores.undo = [];
+  delete backup.requiredFeatures;
   backup.stores.reports = [
     {
       id: "malformed_report",

@@ -33,6 +33,7 @@ async function setup() {
   fixture.reportDrafts = { [ids.workspace]: {} };
   fixture.snapshotNotes = [];
   for (const key of Object.keys(fixture.stores)) fixture.stores[key] = [];
+  delete fixture.requiredFeatures;
   const lesson = {
     id: ids.lesson,
     name: "Synthetic local course",

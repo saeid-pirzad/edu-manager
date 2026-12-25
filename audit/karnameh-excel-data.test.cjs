@@ -236,6 +236,54 @@ test("class export preserves registration order, leading-zero codes and explicit
   assert.ok(rows.every((row) => typeof row[0] === "string"));
 });
 
+test("current workbook keeps imported grading precision while ordinary values remain numeric", async () => {
+  const f = fixture(),
+    part = structuredClone(f.parts[0]),
+    classroom = part.data.schools[0].classes[0],
+    [dual, general] = classroom.lessons;
+  part.period.scope = "academic-year";
+  Object.assign(dual.gradingPolicy, { dualConfigurable: true, passMin: 20 });
+  dual.assessmentScores = {
+    "assessment-1": { student_0: { practical: 17, theory: 14 } },
+    "assessment-2": { student_0: { practical: 20, theory: 19 } },
+    "assessment-3": {
+      student_0: { practical: 20, theory: 19.999999999999996 },
+    },
+  };
+  general.assessmentScores = {
+    "assessment-1": { student_0: { theory: 16.101234 } },
+    "assessment-2": { student_0: { theory: 19.999999999999996 } },
+  };
+  const before = JSON.stringify(part),
+    workbook = f.build({ parts: [part], classroom }),
+    stages = data(workbook, "کاردانش")[0].slice(7, 16);
+  assert.ok(Math.abs(stages[0] - 17.214285714285715) < 1e-12);
+  assert.deepEqual(stages.slice(1), [
+    14,
+    16.25,
+    20,
+    19,
+    19.7,
+    20,
+    "19.999999999999996",
+    "19.9999999999999988 (کمتر از 20)",
+  ]);
+  assert.deepEqual(data(workbook, "عمومی")[0].slice(5, 7), [
+    16.101234,
+    "19.999999999999996",
+  ]);
+  const parts = storedParts(
+    Buffer.from(await f.c.xlsxWorkbook(workbook).arrayBuffer()),
+  );
+  for (const name of ["کاردانش", "عمومی"]) {
+    const index = workbook.findIndex((sheet) => sheet.name === name),
+      xml = parts.get(`xl/worksheets/sheet${index + 1}.xml`);
+    assert.match(xml, /t="inlineStr"><is><t[^>]*>19\.999999999999996<\/t>/);
+    assert.doesNotMatch(xml, /<v>19\.999999999999996<\/v>/);
+  }
+  assert.equal(JSON.stringify(part), before);
+});
+
 for (const lessonId of ["dual", "general", "modular", "legacy"])
   test(
     "lesson-filtered workbook includes every class pupil and only annual lesson " +

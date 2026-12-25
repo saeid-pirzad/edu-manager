@@ -52,12 +52,13 @@ module.exports = async function unifiedBackup() {
       (p) => p.id === original.activeWorkspace,
     );
   for (const name of Object.keys(fixture.stores)) fixture.stores[name] = [];
+  delete fixture.requiredFeatures;
   fixture.reportDrafts = {};
   fixture.gradeDrafts = [];
   for (const i of [0, 1, 2]) {
     const year = 1403 + i + "-" + (1404 + i);
     const id = "unified-period-" + i;
-    fixture.stores.catalog.push({
+    const period = {
       ...structuredClone(base),
       id,
       year,
@@ -65,7 +66,10 @@ module.exports = async function unifiedBackup() {
       closed: i < 2,
       revision: 1,
       reportNotesRecovery: {},
-    });
+    };
+    delete period.closedAt;
+    delete period.closedReportId;
+    fixture.stores.catalog.push(period);
     for (const raw of original.stores.records.filter(
       (r) => r.workspace === base.id,
     )) {

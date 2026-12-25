@@ -28,7 +28,10 @@ function fixture() {
       fs.readFileSync(path.join(__dirname, "../src", file), "utf8"),
       c,
     );
-  c.assessmentContext = { hasDrafts: () => false };
+  c.assessmentContext = {
+    hasDrafts: () => false,
+    dispose: async () => {},
+  };
   c.workspace = {
     id: "first",
     year: "1405-1406",

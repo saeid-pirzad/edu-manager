@@ -2,6 +2,12 @@
 function karnamehSheetNumber(value) {
   return String(value).replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[digit]);
 }
+function karnamehAssessmentValue(component, field) {
+  if (field === "result") return null;
+  return field === "practical"
+    ? EduReportGrades.practicalForResult(component, { display: true })
+    : component?.[field];
+}
 function karnamehReportStudents(c) {
   return getSortedStudents({
     students: [
@@ -222,7 +228,7 @@ function individualKarnameh(c, options = {}) {
                 return fields
                   .map(([field, title]) =>
                     karnamehSheetCell(
-                      field === "result" ? null : component?.[field],
+                      karnamehAssessmentValue(component, field),
                       lesson.name + " · " + stage.label + " · " + title,
                       {
                         field,
@@ -738,7 +744,7 @@ function classKarnamehLessons(c, options = {}) {
                 return fields
                   .map(([field, label]) =>
                     karnamehSheetCell(
-                      field === "result" ? null : component?.[field],
+                      karnamehAssessmentValue(component, field),
                       lesson.name + " · " + stage.label + " · " + label,
                       {
                         field,

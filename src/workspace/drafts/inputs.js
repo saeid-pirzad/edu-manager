@@ -27,17 +27,14 @@ function gradeInput(input) {
   if (row) row.dataset.editState = parsed.ok ? "pending" : "error";
   const note = input.parentElement?.querySelector(".grade-note");
   if (note) {
-    note.textContent = parsed.ok ? "در انتظار ذخیره" : parsed.message;
-    note.dataset.state = parsed.ok ? "pending" : "error";
+    const message = parsed.ok ? "در انتظار ذخیره" : parsed.message;
+    if (note.textContent !== message) note.textContent = message;
+    const state = parsed.ok ? "pending" : "error";
+    if (note.dataset.state !== state) note.dataset.state = state;
   }
   if (row?.querySelector('.grade-note[data-state="error"]'))
     row.dataset.editState = "error";
   storeDrafts();
-  setStatus(
-    parsed.ok ? "ویرایش در انتظار ذخیره است." : parsed.message,
-    parsed.ok ? "pending" : "error",
-    captureSaveFeedback(),
-  );
   clearTimeout(draftTimer);
   if (parsed.ok)
     draftTimer = setTimeout(() => flushDrafts().catch(() => {}), 180);

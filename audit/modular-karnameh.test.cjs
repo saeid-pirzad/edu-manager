@@ -33,6 +33,7 @@ function fixture() {
     "legacy/grading/kardanesh.js",
     "services/grading-results.js",
     "workspace/grading/results.js",
+    "workspace/courses/results.js",
     "workspace/reports/student.js",
   ])
     vm.runInContext(
@@ -40,6 +41,7 @@ function fixture() {
       c,
     );
   c.old = { calcStudentLesson: c.legacy_calcStudentLesson };
+  c.gradeStatus = c.policyStatus;
   return c;
 }
 
@@ -125,7 +127,9 @@ test("modular karnameh reveals completed modules even while the course remains i
     assert.ok(textNodes(rows[0]).includes(value), value);
   assert.match(rows[1], /پودمان ثبت‌نشده/);
   assert.equal(textNodes(rows[1]).filter((value) => value === "—").length, 3);
-  assert.doesNotMatch(html, /report-grade-status|نیازمند جبران|قبول/);
+  assert.match(rows[0], /قبول/);
+  assert.doesNotMatch(rows[1], /نیازمند جبران|قبول/);
+  assert.doesNotMatch(html, /report-modular-final/);
 });
 
 test("failed modules keep numeric results and zero mostamar is not treated as missing", () => {
@@ -136,14 +140,16 @@ test("failed modules keep numeric results and zero mostamar is not treated as mi
   ]);
   const result = c.calcV24(classroom([lesson]), lesson, "student");
   assert.equal(result.complete, true);
-  assert.equal(result.passed, false);
+  assert.equal(result.passed, null);
   assert.equal(result.final, null);
+  assert.ok(result.modules.every((pod) => pod.passed === false));
   const html = c.modularOverviewCell(lesson, "student");
   const rows = sections(html, "report-module-row");
   assert.ok(textNodes(rows[0]).includes("0"));
   assert.ok(textNodes(rows[0]).includes("5.00"));
   assert.ok(textNodes(rows[1]).includes("6.00"));
-  assert.doesNotMatch(html, /report-grade-status|نیازمند جبران|قبول/);
+  assert.ok(rows.every((row) => row.includes("نیازمند جبران")));
+  assert.doesNotMatch(html, /report-modular-final|قبول/);
 });
 
 test("partially entered module preserves its raw value without inventing a result", () => {
@@ -211,7 +217,7 @@ test("an unstarted second term leaves one annual modular course without term pla
   assert.doesNotMatch(html, /نوبت اول|نوبت دوم/);
 });
 
-test("annual modular karnameh unites disjoint module grades across snapshots into one aggregate", () => {
+test("annual modular karnameh unites disjoint records while retaining each module's result", () => {
   const c = fixture(),
     first = modular(c, [
       module("one", "پودمان اول", { m: 3, c: 3 }),
@@ -234,10 +240,9 @@ test("annual modular karnameh unites disjoint module grades across snapshots int
     totals = sections(html, "report-modular-final");
   assert.equal(courses.length, 1);
   assert.equal(rows.length, 2);
-  assert.equal(totals.length, 1);
+  assert.equal(totals.length, 0);
   assert.ok(textNodes(rows[0]).includes("18.00"));
   assert.ok(textNodes(rows[1]).includes("12.00"));
-  assert.ok(textNodes(totals[0]).includes("15.00"));
   assert.doesNotMatch(html, /نوبت اول|نوبت دوم|report-modular-conflict/);
   assert.equal(JSON.stringify(parts), before);
 });
@@ -258,7 +263,7 @@ test("annual modular karnameh deduplicates equal module grades and keeps zero mo
   assert.equal(rows.length, 1);
   assert.ok(textNodes(rows[0]).includes("0"));
   assert.ok(textNodes(rows[0]).includes("15.00"));
-  assert.equal(sections(html, "report-modular-final").length, 1);
+  assert.equal(sections(html, "report-modular-final").length, 0);
 });
 
 test("annual modular karnameh never arbitrarily picks one conflicting score", () => {
@@ -302,8 +307,8 @@ test("annual technical report produces one formal modular row per student and co
     assert.equal(rows[0].lessonId, "modular");
     assert.equal(rows[0].studentId, "student");
     assert.equal(rows[0].complete, true);
-    assert.equal(rows[0].passed, true);
-    assert.equal(rows[0].final, 17.5);
+    assert.equal(rows[0].passed, null);
+    assert.equal(rows[0].final, null);
     assert.deepEqual(
       Array.from(rows[0].modules, (pod) => pod.final),
       [15, 20],

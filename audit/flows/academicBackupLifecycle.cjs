@@ -208,11 +208,13 @@ module.exports = async function academicBackupLifecycle() {
     );
     check(
       "ACADEMIC09",
-      "annual evaluation still combines both original terms and all four stages after restore",
+      "the report retains all four original assessment results after restore",
       snapshot.parts[0].period.id === first &&
         snapshot.parts[1].period.id === second &&
         grades[0].complete &&
-        Math.abs(grades[0].final - (firstGrade + 20) / 2) < 1e-8,
+        grades[0].final === null &&
+        grades[0].components.map((stage) => stage.final).join() ===
+          [firstGrade, firstGrade, 20, 20].join(),
     );
     goReports();
     setReportTab("karnameh");

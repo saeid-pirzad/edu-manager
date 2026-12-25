@@ -144,6 +144,31 @@ test("grade feedback is bound to the exact assessment stage and survives same-ed
   f.context.paintStatus();
   assert.equal(final.hidden, true);
 });
+test("inline grade saves keep routine banners hidden alongside an independently visible session write", () => {
+  const f = modalFixture(),
+    grades = f.open("grades", "lesson-a", "assessment-1"),
+    gradeScope = f.context.captureSaveFeedback({ gradeInput: true });
+  f.context.busy = 1;
+  f.context.paintStatus(gradeScope);
+  assert.equal(f.element.hidden, true);
+  assert.equal(grades.hidden, true);
+  f.context.setStatus("ورودی ناقص", "pending", gradeScope);
+  const session = f.open("session", "session-a"),
+    sessionScope = f.context.captureSaveFeedback();
+  f.context.busy++;
+  f.context.paintStatus(sessionScope);
+  assert.equal(f.element.hidden, false);
+  assert.equal(session.dataset.state, "pending");
+  f.context.busy--;
+  f.context.paintStatus(gradeScope, { completed: true });
+  assert.equal(f.element.hidden, false);
+  assert.equal(session.hidden, false);
+  f.context.busy--;
+  f.context.paintStatus(sessionScope, { completed: true });
+  assert.equal(f.element.hidden, true);
+  f.context.setStatus("مقدار نمره ذخیره نشد", "error", gradeScope);
+  assert.equal(f.element.hidden, false);
+});
 test("unrelated backup statuses and read-only report modals receive no editor feedback", () => {
   const f = modalFixture(),
     grades = f.open("grades", "lesson-a");

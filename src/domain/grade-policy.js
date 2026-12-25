@@ -16,19 +16,50 @@
       ? { n, d: 10n ** BigInt(scale) }
       : { n: n * 10n ** BigInt(-scale), d: 1n };
   }
-  function atLeast(a, b) {
-    const x = decimal(a),
-      y = decimal(b);
-    return x.n * y.d >= y.n * x.d;
+  function atLeast(grade, threshold) {
+    const minimum = decimal(threshold);
+    return grade.n * minimum.d >= minimum.n * grade.d;
   }
-  function combine(a, b, weight, minimum) {
-    const x = decimal(a),
-      y = decimal(b),
-      w = decimal(weight);
-    const n = x.n * y.d * w.n + y.n * x.d * (100n * w.d - w.n),
-      d = 100n * w.d * x.d * y.d;
-    const t = decimal(minimum);
-    return { final: finiteRatio(n, d), passed: n * t.d >= t.n * d };
+  function weightedGrade(practical, theory, weight) {
+    return {
+      n:
+        practical.n * theory.d * weight.n +
+        theory.n * practical.d * (100n * weight.d - weight.n),
+      d: 100n * weight.d * practical.d * theory.d,
+    };
+  }
+  function decimalText(grade) {
+    if (grade.n === 0n) return "0";
+    // Both weighted grades and display projections have a power-of-ten denominator.
+    const digits = grade.n.toString(),
+      scale = grade.d.toString().length - 1,
+      exponent = digits.length - scale - 1,
+      significant = digits.replace(/0+$/, "");
+    if (exponent < -6)
+      return (
+        significant[0] +
+        (significant.length > 1 ? "." + significant.slice(1) : "") +
+        "e" +
+        exponent
+      );
+    const padded = digits.padStart(scale + 1, "0"),
+      fraction = padded.slice(-scale).replace(/0+$/, "");
+    return padded.slice(0, -scale) + (fraction ? "." + fraction : "");
+  }
+  function quarterAdjustment(raw, theory, weight) {
+    const quarter = (4n * raw.n + raw.d - 1n) / raw.d;
+    if (quarter * raw.d === 4n * raw.n) return null;
+    if (weight.n === 0n) return { quarterRoundingUnavailable: true };
+    // Solve the weighted formula for the practical grade, keeping theory fixed.
+    const practical = {
+      n:
+        quarter * 100n * weight.d * theory.d -
+        4n * (100n * weight.d - weight.n) * theory.n,
+      d: 4n * weight.n * theory.d,
+    };
+    if (practical.n > 20n * practical.d)
+      return { quarterRoundingUnavailable: true };
+    return { practical, final: { n: quarter, d: 4n } };
   }
   function defaults(method = "dual", year = "") {
     return {
@@ -194,7 +225,7 @@
           passMin: 14,
         };
   }
-  function dual(p, practical, theory) {
+  function dual(p, practical, theory, { roundUp = false } = {}) {
     if (p.subjectType === "general")
       return {
         final: theory ?? null,
@@ -210,16 +241,56 @@
         complete: false,
         reason: "هر دو نمره نظری و عملی لازم است.",
       };
-    const r = combine(practical, theory, p.practicalWeight, p.passMin),
+    const rawPractical = decimal(practical),
+      theoryGrade = decimal(theory),
+      weight = decimal(p.practicalWeight),
+      raw = weightedGrade(rawPractical, theoryGrade, weight),
+      adjustment = roundUp ? quarterAdjustment(raw, theoryGrade, weight) : null,
+      practicalGrade = adjustment?.practical || rawPractical,
+      finalGrade = adjustment?.final || raw,
+      final = finiteRatio(finalGrade.n, finalGrade.d),
+      practicalPassed = atLeast(practicalGrade, p.practicalMin),
+      finalPassed = atLeast(finalGrade, p.passMin),
       reasons = [];
-    if (!atLeast(theory, p.theoryMin))
+    if (!atLeast(theoryGrade, p.theoryMin))
       reasons.push("نظری کمتر از " + p.theoryMin);
-    if (!atLeast(practical, p.practicalMin))
-      reasons.push("عملی کمتر از " + p.practicalMin);
-    if (!r.passed) reasons.push("نهایی کمتر از " + p.passMin);
+    if (!practicalPassed) reasons.push("عملی کمتر از " + p.practicalMin);
+    if (!finalPassed) reasons.push("نهایی کمتر از " + p.passMin);
+    let roundingDetails = {};
+    if (adjustment?.practical) {
+      const adjustedPractical = finiteRatio(practicalGrade.n, practicalGrade.d);
+      roundingDetails = {
+        rawFinal: finiteRatio(raw.n, raw.d),
+        adjustedPractical,
+      };
+      if (
+        !practicalPassed &&
+        Number(adjustedPractical.toFixed(6)) >= p.practicalMin
+      )
+        roundingDetails.adjustedPracticalDisplay =
+          Number((practicalGrade.n * 1000000n) / practicalGrade.d) / 1000000;
+      if (
+        !practicalPassed &&
+        gradeWorkbookNumber(adjustedPractical) >= p.practicalMin
+      ) {
+        const scale = 10n ** 15n;
+        roundingDetails.adjustedPracticalWorkbookDisplay = decimalText({
+          n: (practicalGrade.n * scale) / practicalGrade.d,
+          d: scale,
+        });
+      }
+    } else if (adjustment?.quarterRoundingUnavailable) {
+      roundingDetails.quarterRoundingUnavailable = true;
+      const inWorkbook = decimal(gradeWorkbookNumber(final));
+      if (inWorkbook.n * raw.d !== raw.n * inWorkbook.d) {
+        roundingDetails.exactFinal = decimalText(raw);
+        if (!finalPassed) roundingDetails.exactFinalBelowMinimum = true;
+      }
+    }
     return {
-      ...r,
-      passed: r.passed && !reasons.length,
+      final,
+      ...roundingDetails,
+      passed: reasons.length === 0,
       complete: true,
       reason: reasons.join("؛ "),
       threshold: p.passMin,
@@ -261,6 +332,7 @@
       threshold: p.moduleMin,
     };
   }
+  // Retained for validating historical frozen reports that stored lesson totals.
   function moduleAggregate(modules) {
     const present = modules.filter((x) => x.final != null),
       complete = modules.length > 0 && modules.every((x) => x.complete);
@@ -326,7 +398,15 @@
       name: pod.name,
       ...moduleResult(p, ownScoreRecord(pod.podScores, sid)),
     }));
-    return { modules, ...moduleAggregate(modules) };
+    const complete = modules.length > 0 && modules.every((pod) => pod.complete);
+    return {
+      modules,
+      complete,
+      final: null,
+      passed: null,
+      provisionalAverage: null,
+      reason: complete ? "" : "پودمان ناقص",
+    };
   }
   function unitBased(policy) {
     return policy?.method === "modular" && policy.modularScope === "unit";
@@ -454,6 +534,8 @@
     validate,
     parse,
     dual,
+    assessment: (p, practical, theory) =>
+      dual(p, practical, theory, { roundUp: true }),
     dualSettings,
     moduleResult,
     moduleAggregate,

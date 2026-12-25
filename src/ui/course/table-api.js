@@ -361,13 +361,7 @@ function table(c, l, sid, editable = false) {
     }
     h += "</tbody></table></div>";
   }
-  h +=
-    "<h4>نتیجه درس</h4><table><thead><tr><th>هنرجو</th><th>نهایی قابل ثبت</th><th>میانگین محاسباتی</th><th>وضعیت</th></tr></thead><tbody>";
-  for (const st of students) {
-    const r = api.calc(c, l, st.id);
-    h += `<tr><td>${esc(st.name)}</td><td data-course-final="${l.id}|${st.id}">${api.finalText(r)}</td><td data-course-mean="${l.id}|${st.id}">${r.provisionalAverage == null ? "—" : r.provisionalAverage.toFixed(2)}</td><td data-course-status="${l.id}|${st.id}">${esc(api.status(r))}</td></tr>`;
-  }
-  return h + "</tbody></table></div>";
+  return h + "</div>";
 }
 installCourseTableEvents();
 return {

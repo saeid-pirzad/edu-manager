@@ -143,10 +143,13 @@ async function deletionFlow() {
     },
   };
   const normalized = EduV24.normalizeDB(data),
-    fixture = structuredClone(original);
-  fixture.stores.catalog = fixture.stores.catalog
-    .filter((period) => period.id === active)
-    .map((period) => ({ ...period, year: "1405-1406", closed: false }));
+    fixture = structuredClone(original),
+    period = fixture.stores.catalog.find((entry) => entry.id === active);
+  period.year = "1405-1406";
+  period.closed = false;
+  delete period.closedAt;
+  delete period.closedReportId;
+  fixture.stores.catalog = [period];
   fixture.stores.records = [
     ...EduWorkspaceRecords.create({ clone: structuredClone }).collectRecords(
       normalized,
@@ -159,6 +162,7 @@ async function deletionFlow() {
   }));
   for (const name of ["events", "undo", "reports", "gradeDrafts", "backups"])
     fixture.stores[name] = [];
+  delete fixture.requiredFeatures;
   fixture.reportDrafts = {};
   const restore = async () => {
       closeModal();

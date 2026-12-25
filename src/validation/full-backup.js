@@ -109,6 +109,40 @@ globalThis.EduFullBackupValidator = Object.freeze({
       for (const name of backupStores)
         if (!Array.isArray(value.stores?.[name]))
           throw Error("بخش پشتیبان ناقص است: " + name);
+      // Older deliveries declared only the database schema. New deliveries
+      // also identify frozen report rules that a reader must implement.
+      if (value.requiredFeatures !== undefined) {
+        const features = value.requiredFeatures;
+        if (
+          !Array.isArray(features) ||
+          new Set(features).size !== features.length ||
+          features.some((feature) => typeof feature !== "string")
+        )
+          throw Error("فهرست قابلیت‌های موردنیاز پشتیبان معتبر نیست.");
+        if (
+          features.some(
+            (feature) =>
+              feature !== "frozen-independent-grades-v1" &&
+              feature !== "frozen-quarter-up-v1",
+          )
+        )
+          throw Error(
+            "این پشتیبان به نسخهٔ جدیدتری از کلاس‌یار نیاز دارد. برنامه را به‌روز کنید و دوباره فایل را بازیابی کنید.",
+          );
+        if (
+          features.includes("frozen-independent-grades-v1") !==
+            value.stores.reports.some(
+              (row) => row?.gradeAggregation === "none",
+            ) ||
+          features.includes("frozen-quarter-up-v1") !==
+            value.stores.reports.some(
+              (row) => row?.assessmentRounding === "quarter-up",
+            )
+        )
+          throw Error(
+            "قابلیت‌های اعلام‌شدهٔ پشتیبان با کارنامه‌های آن هم‌خوان نیست.",
+          );
+      }
       if (
         value.reportDrafts !== undefined &&
         (!value.reportDrafts ||
@@ -274,6 +308,25 @@ globalThis.EduFullBackupValidator = Object.freeze({
               legacy: (row.db?.schemaVersion || 23) < 24,
             });
         }
+      for (const { period } of periods) {
+        if (!Object.hasOwn(period, "closedReportId")) continue;
+        if (
+          period.scope !== "academic-year" ||
+          !period.closed ||
+          !isSafeRecordId(period.closedReportId) ||
+          !value.stores.reports.some(
+            (report) =>
+              report.id === period.closedReportId &&
+              report.workspace === period.id &&
+              report.year === period.year &&
+              report.scope === "academic-year" &&
+              report.at === period.closedAt,
+          )
+        )
+          throw Error(
+            "کارنامهٔ ثابت انتخاب‌شده با اطلاعات بستن سال تحصیلی سازگار نیست.",
+          );
+      }
       const undoIds = new Set();
       for (const undo of value.stores.undo) {
         if (undoIds.has(undo.id))

@@ -41,9 +41,9 @@ async function prepareReviewFixture() {
     studentId: student.id,
     studentName: student.name,
     studentCode: student.code,
-    final: index === 1 ? null : index === 0 ? 0 : 18,
+    final: null,
     complete: index !== 1,
-    passed: index === 1 ? null : index !== 0,
+    passed: null,
     components: ["اول", "دوم"].flatMap((term) =>
       ["midterm", "final"].map((stage) => ({
         term,
@@ -52,6 +52,7 @@ async function prepareReviewFixture() {
         theory: index === 1 ? null : index === 0 ? 0 : 18,
         final: index === 1 ? null : index === 0 ? 0 : 18,
         complete: index !== 1,
+        passed: index === 1 ? null : index !== 0,
       })),
     ),
   }));
@@ -378,15 +379,15 @@ async function run(env) {
         data.quality.recorded === 5 &&
         data.quality.unknown === 1 &&
         data.quality.partialSessions === 1 &&
-        data.academic.totals.assessments === 33 &&
-        data.academic.totals.incomplete === 2 &&
-        data.academic.totals.needsCompensation === 2 &&
-        data.academic.followup.length === 4 &&
+        data.academic.totals.assessments === 42 &&
+        data.academic.totals.incomplete === 5 &&
+        data.academic.totals.needsCompensation === 5 &&
+        data.academic.followup.length === 10 &&
         data.parentQuality.expected === 1 &&
         data.parentQuality.recorded === 1 &&
         data.parentQuality.completionRate === 100 &&
-        data.parentAcademic.totals.assessments === 1 &&
-        data.parentAcademic.totals.needsCompensation === 1,
+        data.parentAcademic.totals.assessments === 4 &&
+        data.parentAcademic.totals.needsCompensation === 4,
       observed: data,
     });
     for (const audience of ["management", "parent"]) {

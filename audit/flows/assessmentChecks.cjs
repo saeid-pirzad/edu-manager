@@ -69,12 +69,15 @@ async function assessmentChecks() {
     grade = rows[0];
   check(
     "G07",
-    "annual grade is equal mean of all four assessments",
+    "all four assessments retain separate weighted results and statuses",
     rows.length === 1 &&
-      grade.components.length === 4 &&
-      grade.final === 15.8 &&
+      grade.components.map((stage) => stage.final).join() === "13,14,16.2,20" &&
+      grade.components.map((stage) => stage.passed).join() ===
+        "false,true,true,true" &&
+      grade.final === null &&
+      grade.passed === null &&
       grade.complete,
-    { final: grade.final },
+    { components: grade?.components },
   );
   delete second.schools[0].classes[0].lessons[0].kardaneshScores.student_a
     .midtermTheory;
@@ -86,8 +89,10 @@ async function assessmentChecks() {
   )[0];
   check(
     "G08",
-    "missing component prevents annual average and is not counted as zero",
+    "missing component affects only its own assessment and recording completeness",
     !incomplete.complete &&
+      incomplete.components.map((stage) => stage.final).join() ===
+        "13,14,,20" &&
       incomplete.final === null &&
       incomplete.passed === null,
   );

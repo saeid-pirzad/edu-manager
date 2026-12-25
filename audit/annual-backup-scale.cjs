@@ -229,7 +229,10 @@ async function installDifferentDestination() {
     active = source.activeWorkspace,
     period = source.stores.catalog.find((row) => row.id === active);
   destination.activeWorkspace = id;
-  destination.stores.catalog = [{ ...period, id, reportNotesRecovery: {} }];
+  const destinationPeriod = { ...period, id, reportNotesRecovery: {} };
+  delete destinationPeriod.closedAt;
+  delete destinationPeriod.closedReportId;
+  destination.stores.catalog = [destinationPeriod];
   destination.stores.records = destination.stores.records
     .filter((row) => row.workspace === active)
     .map((row) => ({ ...row, workspace: id, key: id + "|" + row.logical }));
@@ -245,6 +248,7 @@ async function installDifferentDestination() {
   ];
   for (const name of ["backups", "reports", "undo"])
     destination.stores[name] = [];
+  delete destination.requiredFeatures;
   destination.gradeDrafts = [];
   destination.reportDrafts = { [id]: {} };
   destination.deputyExportIdentity.token = "destination-only-token";

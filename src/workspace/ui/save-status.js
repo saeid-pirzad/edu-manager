@@ -1,5 +1,7 @@
 // Feedback stays with the editor that started the write, including after a re-render.
 let pendingModalSaveScope = null;
+let inlineGradeWrites = 0;
+const inlineGradeFeedback = "inline-grade";
 function modalSaveFeedbackTarget() {
   const body = document.querySelector?.("#modal:not(.hidden) #modalBody");
   if (!body) return null;
@@ -28,14 +30,16 @@ function modalSaveFeedbackTarget() {
     host: session || input.closest(".gradebook") || body,
   };
 }
-function captureSaveFeedback() {
-  return modalSaveFeedbackTarget()?.scope || null;
+function captureSaveFeedback({ gradeInput = false } = {}) {
+  return gradeInput
+    ? inlineGradeFeedback
+    : modalSaveFeedbackTarget()?.scope || null;
 }
-function paintModalSaveFeedback() {
+function paintModalSaveFeedback(showBusy) {
   const target = modalSaveFeedbackTarget();
   if (!target) return;
   let notice = target.host.querySelector("[data-modal-save-feedback]");
-  const pending = busy > 0 && pendingModalSaveScope === target.scope;
+  const pending = showBusy && pendingModalSaveScope === target.scope;
   const matching = status.feedbackScope === target.scope;
   if (!notice && !pending && !matching) return;
   if (!notice) {
@@ -64,15 +68,27 @@ function setStatus(message, type = "saved", feedbackScope = null) {
   paintStatus();
 }
 
-function paintStatus(feedbackScope) {
-  if (arguments.length) pendingModalSaveScope = feedbackScope;
+function paintStatus(feedbackScope, { completed = false } = {}) {
+  if (feedbackScope === inlineGradeFeedback)
+    inlineGradeWrites += completed ? -1 : 1;
+  else if (arguments.length && !completed)
+    pendingModalSaveScope = feedbackScope;
+  const showBusy = busy > inlineGradeWrites;
   const el = document.getElementById("saveStatus");
   if (el) {
-    el.textContent = busy ? "در حال ذخیره…" : status.message;
-    el.dataset.state = busy ? "pending" : status.type;
-    el.hidden = !busy && (status.type === "saved" || !status.message);
+    const showMessage =
+      !!status.message &&
+      status.type !== "saved" &&
+      (status.type === "error" || status.feedbackScope !== inlineGradeFeedback);
+    el.textContent = showBusy
+      ? "در حال ذخیره…"
+      : showMessage
+        ? status.message
+        : "";
+    el.dataset.state = showBusy ? "pending" : status.type;
+    el.hidden = !showBusy && !showMessage;
   }
-  paintModalSaveFeedback();
-  if (!busy) pendingModalSaveScope = null;
+  paintModalSaveFeedback(showBusy);
+  if (!showBusy) pendingModalSaveScope = null;
   syncControlLocks();
 }

@@ -65,23 +65,4 @@ function refreshPolicyResults() {
           ? "passed"
           : "review";
   }
-  for (const el of document.querySelectorAll(
-    "[data-course-final],[data-course-mean],[data-course-status]",
-  )) {
-    const key =
-        el.dataset.courseFinal ||
-        el.dataset.courseMean ||
-        el.dataset.courseStatus,
-      [lid, sid] = key.split("|"),
-      l = getLessonObj(c, lid);
-    if (!l) continue;
-    const r = calcV24(c, l, sid);
-    el.textContent = el.dataset.courseFinal
-      ? finalText(r)
-      : el.dataset.courseMean
-        ? r.provisionalAverage == null
-          ? "—"
-          : r.provisionalAverage.toFixed(2)
-        : policyStatus(r);
-  }
 }

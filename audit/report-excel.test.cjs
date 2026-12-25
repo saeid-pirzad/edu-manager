@@ -11,6 +11,8 @@ const read = (name) =>
 function fixture(audience = "management", mode = "daily") {
   const c = vm.createContext({ Blob, TextEncoder, Intl });
   for (const name of [
+    "domain/grade-math.js",
+    "domain/grade-policy.js",
     "workspace/domain/defaults-numbers.js",
     "domain/calendar.js",
     "domain/academic-year.js",
@@ -19,6 +21,7 @@ function fixture(audience = "management", mode = "daily") {
     "domain/reporting/parent-performance.js",
     "domain/reporting/periodic-model.js",
     "domain/reporting/completeness.js",
+    "domain/reporting/academic-results.js",
     "domain/reporting/academic-summary.js",
     "reports/periodic/xlsx-workbook.js",
     "reports/periodic/text.js",
@@ -134,7 +137,7 @@ test("parent Excel contains only the chosen pupil across every sheet and every d
     );
   }
 });
-test("annual Excel exports raw stages and configured weights without turning missing grades into zero", () => {
+test("annual Excel exports effective stages and configured weights without turning missing grades into zero", () => {
   const { c, m } = fixture("management", "annual");
   const components = [0, 1, 2, 3].map((i) => ({
     term: i < 2 ? "اول" : "دوم",
@@ -146,6 +149,26 @@ test("annual Excel exports raw stages and configured weights without turning mis
     complete: true,
     passed: false,
   }));
+  Object.assign(components[1], {
+    practical: 17,
+    adjustedPractical: 17.214285714285715,
+    theory: 14,
+    final: 16.25,
+    passed: true,
+  });
+  const policy = {
+    dualConfigurable: true,
+    practicalWeight: 99.999999,
+    theoryMin: 0,
+    practicalMin: 0,
+    passMin: 20,
+  };
+  Object.assign(components[3], {
+    ...c.EduPolicy.assessment(policy, 20, 19.999999),
+    practical: 20,
+    theory: 19.999999,
+    practicalWeight: policy.practicalWeight,
+  });
   m.annualGrades = [
     {
       className: "کلاس",
@@ -181,14 +204,72 @@ test("annual Excel exports raw stages and configured weights without turning mis
     ),
     [0, 20, 70, 30, 6],
   );
-  assert.equal(s.find((x) => x.name === "نتیجه سالانه").rows[1][9], 6);
+  assert.deepEqual(
+    Array.from(
+      s.find((x) => x.name === "امتحانات چهار مرحله").rows[2].slice(7, 12),
+    ),
+    [17.214285714285715, 14, 70, 30, 16.25],
+  );
+  assert.deepEqual(
+    Array.from(
+      s.find((x) => x.name === "امتحانات چهار مرحله").rows[4].slice(7, 12),
+    ),
+    [20, 19.999999, 99.999999, 0.000001, "19.99999999999999 (کمتر از 20)"],
+  );
+  assert.ok(!s.some((x) => x.name === "نتیجه سالانه"));
   components[2].complete = false;
   components[2].final = null;
   m.annualGrades[0].complete = false;
   m.annualGrades[0].final = null;
   s = c.excelReportSheets(m);
-  assert.equal(s.find((x) => x.name === "نتیجه سالانه").rows[1][9], null);
+  assert.equal(
+    s.find((x) => x.name === "امتحانات چهار مرحله").rows[3][11],
+    null,
+  );
   assert.equal(s.find((x) => x.name === "پودمان‌ها").rows[1][7], null);
+});
+
+test("periodic workbook preserves imported written and direct grades at the Excel precision boundary", () => {
+  const { c, m } = fixture("management", "annual"),
+    theory = 19.999999999999996,
+    vocationalPolicy = {
+      dualConfigurable: true,
+      practicalWeight: 70,
+      theoryMin: 0,
+      practicalMin: 0,
+      passMin: 20,
+    },
+    identity = { className: "کلاس", studentName: "علی", studentCode: "001" },
+    component = { stage: "midterm", term: "اول", theory };
+  m.annualGrades = [
+    {
+      ...identity,
+      lessonName: "کاردانش",
+      components: [
+        {
+          ...component,
+          ...c.EduPolicy.assessment(vocationalPolicy, 20, theory),
+          practical: 20,
+          practicalWeight: 70,
+        },
+      ],
+    },
+    {
+      ...identity,
+      general: true,
+      lessonName: "عمومی",
+      components: [
+        { ...component, final: theory, complete: true, passed: null },
+      ],
+    },
+  ];
+  const [, vocational, general] = c
+    .excelReportSheets(m)
+    .find((sheet) => sheet.name === "امتحانات چهار مرحله").rows;
+  assert.equal(vocational[8], "19.999999999999996");
+  assert.equal(vocational[11], "19.9999999999999988 (کمتر از 20)");
+  assert.equal(general[8], "19.999999999999996");
+  assert.equal(general[11], general[8]);
 });
 function unzipStored(bytes) {
   const files = new Map();
@@ -411,10 +492,7 @@ test("annual modular work-unit export labels each independent term rather than t
       ["دوم", 14, 16, null],
     ],
   );
-  assert.equal(
-    sheets.find((sheet) => sheet.name === "نتیجه فنی").rows.length,
-    2,
-  );
+  assert.ok(!sheets.some((sheet) => sheet.name === "نتیجه فنی"));
   assert.equal(
     sheets.find((sheet) => sheet.name === "پودمان‌ها").rows.length,
     2,
@@ -472,8 +550,6 @@ test("grade export preserves shared below-threshold display guards while normal 
     const sheets = c.excelReportSheets(m);
     for (const [name, column] of [
       ["امتحانات چهار مرحله", 11],
-      ["نتیجه سالانه", 6],
-      ["نتیجه فنی", 6],
       ["پودمان‌ها", 7],
     ])
       assert.equal(
@@ -485,7 +561,7 @@ test("grade export preserves shared below-threshold display guards while normal 
         Buffer.from(await c.xlsxWorkbook(sheets).arrayBuffer()),
       ),
       sheetIndex =
-        sheets.findIndex((sheet) => sheet.name === "نتیجه سالانه") + 1,
+        sheets.findIndex((sheet) => sheet.name === "امتحانات چهار مرحله") + 1,
       xml = workbook.get("xl/worksheets/sheet" + sheetIndex + ".xml");
     if (typeof expected === "string") assert.ok(xml.includes(expected));
     else assert.ok(xml.includes("<v>" + expected + "</v>"));

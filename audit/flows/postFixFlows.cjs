@@ -4,6 +4,17 @@ module.exports = async function postFixFlows() {
     record = (id, name, pass, observed = {}) =>
       cases.push({ id, name, pass: !!pass, observed }),
     slots = ["assessment-1", "assessment-2", "assessment-3", "assessment-4"],
+    hasRoundedStages = (stages) =>
+      stages?.length === slots.length &&
+      stages.every(
+        (stage, index) =>
+          stage.assessmentId === slots[index] &&
+          stage.practical === 18 &&
+          stage.theory === 12 &&
+          stage.rawFinal === 16.2 &&
+          stage.final === 16.25 &&
+          Math.abs(stage.adjustedPractical - 18.07142857142857) < 1e-10,
+      ),
     main = () =>
       db.schools
         .find((s) => s.id === "school_a")
@@ -50,12 +61,25 @@ module.exports = async function postFixFlows() {
           "school_a",
           "class_a",
           "student_a",
-        )[0];
+        )[0],
+        serialized = JSON.parse(JSON.stringify(row));
       record(
         "P0" + (index + 1),
-        "tiny imported inputs retain their finite annual result",
-        row.final === value && JSON.parse(JSON.stringify(row)).final === value,
-        { value, final: row.final },
+        "tiny imported inputs retain their original marks and the quarter result after JSON serialization",
+        row.final === null &&
+          row.components.length === slots.length &&
+          serialized.components.length === slots.length &&
+          row.components.every(
+            (stage, index) =>
+              stage.assessmentId === slots[index] &&
+              stage.practical === value &&
+              stage.theory === value &&
+              stage.rawFinal === value &&
+              stage.final === 0.25 &&
+              serialized.components[index].rawFinal === value &&
+              serialized.components[index].final === 0.25,
+          ),
+        { value, results: row.components.map((stage) => stage.final) },
       );
     }
     const session = db.sessions.find((s) => s.lessonId === "lesson_dual"),
@@ -224,25 +248,126 @@ module.exports = async function postFixFlows() {
       grade = frozen.classes[0].students[0].lessons[0];
     record(
       "P10",
-      "annual frozen reports preserve all four raw assessment pairs",
-      grade.assessments?.version === 2 &&
-        grade.assessments.stages.length === 4 &&
-        grade.assessments.stages.every((s) => s.final === 16.2),
+      "annual frozen reports preserve raw and rounded assessment results without aggregate grades",
+      frozen.gradeAggregation === "none" &&
+        frozen.assessmentRounding === "quarter-up" &&
+        frozen.classes[0].students[0].average === null &&
+        grade.final === null &&
+        grade.passed === null &&
+        grade.assessments?.version === 2 &&
+        hasRoundedStages(grade.assessments.stages),
     );
     await EduV24.showFrozenReport(frozen.id);
     record(
       "P11",
-      "annual assessment labels render without undefined semester fields",
+      "annual assessment labels render without aggregate grade or undefined semester fields",
       document
         .getElementById("modalBody")
         .textContent.includes(
           "\u0627\u0631\u0632\u0634\u06cc\u0627\u0628\u06cc",
         ) &&
+        !document.querySelector("#modalBody .frozen-average") &&
         !document.getElementById("modalBody").textContent.includes("undefined"),
+    );
+    {
+      closeModal();
+      goSchool("school_a");
+      goClass("class_a");
+      goLesson("lesson_dual");
+      setTab("grades");
+      const stage = document.querySelector(
+        '#lessonGradesArea button[data-stage="assessment-3"]',
+      );
+      stage?.click();
+      for (let attempt = 0; attempt < 80; attempt++) {
+        if (stage?.getAttribute("aria-pressed") === "true") break;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      const final = document.querySelector(
+          '#lessonGradesArea [data-assessment-final="student_a"]',
+        ),
+        row = final?.closest(".assessment-student"),
+        roundingNote = row?.querySelector("[data-assessment-rounding]"),
+        fields = [...(row?.querySelectorAll("input[data-grade]") || [])].map(
+          (field) => ({
+            value: field.value,
+            readOnly: field.disabled || field.readOnly,
+          }),
+        );
+      record(
+        "P11-CLOSED-GRADEBOOK",
+        "switching assessments in a closed year retains the rounded result and read-only entered grades",
+        stage?.getAttribute("aria-pressed") === "true" &&
+          final?.dataset.stage === "assessment-3" &&
+          final?.textContent === "16.25" &&
+          roundingNote?.hidden === false &&
+          fields.map((field) => field.value).join(",") === "18,12" &&
+          fields.every((field) => field.readOnly),
+        {
+          stage: final?.dataset.stage,
+          final: final?.textContent,
+          fields,
+          note: roundingNote?.textContent,
+        },
+      );
+    }
+    const closedCatalog = (await readAll("catalog")).find(
+      (item) => item.id === owner,
+    );
+    const closedAssessment = async () => {
+      const { parts } = await EduV24.prepareReportSnapshot({ annual: true });
+      return EduV24.annualGradeRows(
+        parts,
+        "school_a",
+        "class_a",
+        "student_a",
+      ).find((row) => row.lessonId === "lesson_dual").components[0];
+    };
+    const currentClosure = await closedAssessment();
+    const legacyClosure = structuredClone(frozen);
+    delete legacyClosure.assessmentRounding;
+    for (const classroom of legacyClosure.classes)
+      for (const student of classroom.students)
+        for (const lesson of student.lessons)
+          if (lesson.assessments?.version === 2)
+            lesson.assessments.stages = lesson.assessments.stages.map(
+              ({ assessmentId, practicalWeight, practical, theory }) => ({
+                assessmentId,
+                practicalWeight,
+                practical,
+                theory,
+                ...EduPolicy.dual(lesson.policy || {}, practical, theory),
+              }),
+            );
+    const legacyCatalog = { ...closedCatalog };
+    delete legacyCatalog.closedReportId;
+    let oldClosure;
+    try {
+      await put("reports", legacyClosure);
+      await put("catalog", legacyCatalog);
+      oldClosure = await closedAssessment();
+    } finally {
+      await put("reports", frozen);
+      await put("catalog", closedCatalog);
+    }
+    record(
+      "P11-CLOSURE",
+      "ordinary reports and their exports follow the issued rule for both older and current closed years",
+      closedCatalog.closedReportId === frozen.id &&
+        currentClosure.final === 16.25 &&
+        oldClosure.final === 16.2 &&
+        oldClosure.adjustedPractical === undefined,
+      {
+        issuedReport: closedCatalog.closedReportId,
+        current: currentClosure.final,
+        older: oldClosure.final,
+      },
     );
     const historical = structuredClone(frozen);
     historical.id = "legacy_report_without_assessments";
     delete historical.scope;
+    delete historical.gradeAggregation;
+    delete historical.assessmentRounding;
     historical.term = "\u0627\u0648\u0644";
     const oldGrade = {
       ...structuredClone(grade),
@@ -293,6 +418,17 @@ module.exports = async function postFixFlows() {
     closeModal();
     await EduV24.reopenPeriod();
     closeModal();
+    const openCatalog = (await readAll("catalog")).find(
+      (item) => item.id === owner,
+    );
+    record(
+      "P14-REOPEN",
+      "reopening removes the current closure reference and resumes current grading while retaining the archive",
+      openCatalog.closed === false &&
+        !Object.hasOwn(openCatalog, "closedReportId") &&
+        (await closedAssessment()).final === 16.25 &&
+        (await readAll("reports")).some((item) => item.id === frozen.id),
+    );
     const immutable = JSON.stringify(
       (await readAll("reports")).find((r) => r.id === frozen.id),
     );
@@ -332,16 +468,20 @@ module.exports = async function postFixFlows() {
     EduPeriodicReports.selectScope("school_a", "class_a");
     render();
     await new Promise((r) => setTimeout(r, 80));
-    const annual = await EduPeriodicReports.generate();
+    const annual = await EduPeriodicReports.generate(),
+      gradeRow = (model) =>
+        model?.annualGrades.find(
+          (row) =>
+            row.studentId === "student_a" && row.lessonId === "lesson_dual",
+        ),
+      hasIndependentGrades = (row) =>
+        row?.final === null && hasRoundedStages(row.components);
     record(
       "P18",
       "annual reports use one year owner and all four assessments",
       annual?.periods.length === 1 &&
         annual.periods[0].id === owner &&
-        annual.annualGrades.find(
-          (row) =>
-            row.studentId === "student_a" && row.lessonId === "lesson_dual",
-        ).final === 16.2,
+        hasIndependentGrades(gradeRow(annual)),
     );
     const note = "Annual year note retained during restore";
     EduPeriodicReports.note(note);
@@ -418,10 +558,7 @@ module.exports = async function postFixFlows() {
     record(
       "P23",
       "restored annual reports retain grades and year-scoped notes",
-      restored?.annualGrades.find(
-        (row) =>
-          row.studentId === "student_a" && row.lessonId === "lesson_dual",
-      ).final === 16.2 && restored.note === note,
+      hasIndependentGrades(gradeRow(restored)) && restored.note === note,
     );
   } catch (error) {
     record("P99", "annual post-fix flow completed", false, {

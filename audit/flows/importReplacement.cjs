@@ -81,6 +81,7 @@ module.exports = async function importReplacement() {
       makeFull = (data, prefix, terms) => {
         const result = structuredClone(original);
         for (const name of Object.keys(result.stores)) result.stores[name] = [];
+        delete result.requiredFeatures;
         result.reportDrafts = {};
         result.gradeDrafts = [];
         result.snapshotNotes = [];
@@ -88,7 +89,7 @@ module.exports = async function importReplacement() {
           const id = prefix + "-" + index,
             copy = structuredClone(data);
           copy.settings.academicTerm = term;
-          result.stores.catalog.push({
+          const period = {
             ...structuredClone(basePeriod),
             id,
             year: copy.settings.academicYear,
@@ -97,7 +98,10 @@ module.exports = async function importReplacement() {
             closed: index < terms.length - 1,
             revision: 1,
             reportNotesRecovery: {},
-          });
+          };
+          delete period.closedAt;
+          delete period.closedReportId;
+          result.stores.catalog.push(period);
           const { schools, sessions, ...meta } = copy,
             records = [
               [

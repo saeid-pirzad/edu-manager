@@ -250,10 +250,15 @@ async function annualChecks() {
     );
     record(
       "Y09",
-      "student report displays four original assessments while its export retains their equal annual average",
+      "student report and its export retain the four original assessments without an aggregate grade",
       parent?.annualGrades.length === 1 &&
-        parent.annualGrades[0].final === 15.8 &&
-        EduPeriodicReports.textReport(parent).includes("15.80") &&
+        parent.annualGrades[0].final === null &&
+        JSON.stringify(
+          parent.annualGrades[0].components.map((stage) => stage.final),
+        ) === JSON.stringify([13, 14, 16.2, 20]) &&
+        !/نهایی سالانه|میانگین برابر چهار/.test(
+          EduPeriodicReports.textReport(parent),
+        ) &&
         JSON.stringify(
           [
             ...document.querySelectorAll(

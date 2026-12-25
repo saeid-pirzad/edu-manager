@@ -447,7 +447,8 @@ test("deputy readonly grade rows contain four term stages, direct general grades
   assert.equal(modular.modules[0].m, 0);
   assert.equal(modular.modules[0].final, 15);
   assert.equal(modular.stages.length, 0);
-  assert.equal(modular.result.final, 15);
+  assert.equal(modular.result.final, null);
+  assert.equal(modular.result.passed, null);
 });
 test("deputy refuses conflicting annual modular scores and invalid competency increments", () => {
   const p = packet({ two: true, modular: true });

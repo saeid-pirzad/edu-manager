@@ -113,6 +113,45 @@ test("frozen annual modules preserve detached per-student raw inputs, exact zero
   assert.equal(JSON.stringify(snapshot), before);
 });
 
+test("closing the current year requires every module grade and keeps the individual results in the frozen report", () => {
+  const { c, lesson, report } = fixture();
+  c.workspace.scope = "academic-year";
+  const progress = c.finalReportData();
+  assert.equal(progress.missing.length, 2);
+  assert.match(progress.missing[0], /پودمان 2$/);
+  assert.match(progress.missing[1], /پودمان 3$/);
+
+  lesson.poudmans[2].podScores.student.c = 2;
+  lesson.poudmans[3].podScores.student = { m: 2, c: 2 };
+  assert.equal(c.finalReportData().missing.length, 0);
+  const snapshot = {
+    ...report(),
+    scope: "academic-year",
+    gradeAggregation: "none",
+  };
+  delete snapshot.term;
+  const student = snapshot.classes[0].students[0],
+    saved = student.lessons[0];
+  assert.equal(student.average, null);
+  assert.equal(saved.passed, null);
+  assert.equal(saved.final, null);
+  assert.equal(saved.modules[1].passed, false);
+  assert.equal(saved.modules[1].final, 10);
+  assert.equal(c.validateFrozenReport(snapshot), true);
+  const html = c.frozenLessonRows(saved, { independent: true });
+  assert.match(html, /18\.50/);
+  assert.match(html, /10\.00/);
+  assert.match(html, /نیازمند جبران/);
+  assert.doesNotMatch(html, /نهایی درس|report-modular-final/);
+
+  const withoutVersion = structuredClone(snapshot);
+  delete withoutVersion.classes[0].students[0].lessons[0].policy.version;
+  assert.throws(() => c.validateFrozenReport(withoutVersion));
+  const withoutPolicy = structuredClone(snapshot);
+  withoutPolicy.classes[0].students[0].lessons[0].policy = null;
+  assert.throws(() => c.validateFrozenReport(withoutPolicy));
+});
+
 test("frozen module rows reveal completed, failed, partial and empty modules with their real inputs", () => {
   const { c, report } = fixture(),
     lesson = report().classes[0].students[0].lessons[0],

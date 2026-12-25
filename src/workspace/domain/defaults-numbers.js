@@ -74,13 +74,22 @@ function weightedKardanesh(practical, theory) {
 function finalText(result) {
   if (result.final == null) return "—";
   const text = result.final.toFixed(2);
+  if (result.exactFinal != null)
+    return (
+      result.exactFinal +
+      (result.exactFinalBelowMinimum && Number(text) >= result.threshold
+        ? " (کمتر از " + result.threshold + ")"
+        : "")
+    );
   if (
     result.threshold != null &&
     result.final < result.threshold &&
     Number(text) >= result.threshold
   )
     return String(result.final) + " (کمتر از " + result.threshold + ")";
-  return result.passed === false && result.final < 14 && text === "14.00"
-    ? String(result.final) + " (کمتر از ۱۴)"
+  if (result.passed === false && result.final < 14 && text === "14.00")
+    return String(result.final) + " (کمتر از ۱۴)";
+  return result.quarterRoundingUnavailable && Number(text) !== result.final
+    ? String(result.final)
     : text;
 }

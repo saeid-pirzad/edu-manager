@@ -9,6 +9,7 @@ function fixture(phase, mutation) {
     backupWrites = [],
     reads = [],
     messages = [],
+    disposed = [],
     hooks = { durableInstallation: "source-installation" };
   let pending = false,
     complete,
@@ -32,7 +33,12 @@ function fixture(phase, mutation) {
     }),
     busy: 0,
     drafts: new Map(),
-    assessmentContext: { hasDrafts: () => pending },
+    assessmentContext: {
+      hasDrafts: () => pending,
+      dispose: async ({ abandon }) => {
+        disposed.push({ abandon, closed: c.workspace.closed });
+      },
+    },
     flushDrafts: async () => {},
     assertWorkspaceReadable() {},
     assertEntityWritable() {},
@@ -132,7 +138,7 @@ function fixture(phase, mutation) {
     c,
   );
   c.finalReportData = () => ({ classes: [], missing: [] });
-  return { c, writes, backupWrites, hooks, messages };
+  return { c, writes, backupWrites, hooks, messages, disposed };
 }
 for (const [phase, mutation] of [
   ["writer", "assessment"],
@@ -161,7 +167,7 @@ for (const [phase, mutation] of [
 }
 
 test("finalization stores its fixed report and guards without an operation backup", async () => {
-  const { c, writes, backupWrites } = fixture();
+  const { c, writes, backupWrites, disposed } = fixture();
   await c.finalizePeriod();
   assert.equal(c.workspace.closed, true);
   assert.equal(c.workspace.revision, 2);
@@ -170,6 +176,7 @@ test("finalization stores its fixed report and guards without an operation backu
     ["catalog", "reports", "events"],
   );
   assert.deepEqual(backupWrites, []);
+  assert.deepEqual(disposed, [{ abandon: true, closed: true }]);
 });
 
 test("finalization refuses an exhausted revision before any catalog, frozen report or history write", async () => {

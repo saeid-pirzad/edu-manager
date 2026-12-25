@@ -52,13 +52,14 @@ function toggleModularScope() {
     : "حد قبولی هر پودمان";
 }
 function syncTheoryWeight() {
-  const value = api.asciiDigits(val("practicalWeight"));
-  const numeric = Number(value);
-  const valid =
-    /^\d+(?:\.\d{1,6})?$/.test(value) && numeric >= 0 && numeric <= 100;
-  document.getElementById("course_theoryWeight").value = valid
-    ? String(Number((100 - numeric).toFixed(6)))
-    : "";
+  const practical = courseNumberValue("practicalWeight"),
+    field = document.getElementById("course_theoryWeight");
+  if (practical == null || practical < 0 || practical > 100) {
+    field.value = "";
+    return;
+  }
+  const { theory } = root.EduReportGrades.weightsForPractical(practical);
+  field.value = practical > 0 && theory === 100 ? "≈ 100" : String(theory);
 }
 function error(e) {
   if (!showRecordEditorError(e, "courseError")) api.error(e);

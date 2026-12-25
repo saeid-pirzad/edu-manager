@@ -45,6 +45,7 @@ async function setup() {
   fixture.reportDrafts = {};
   fixture.snapshotNotes = [];
   for (const store of Object.keys(fixture.stores)) fixture.stores[store] = [];
+  delete fixture.requiredFeatures;
   for (const [id, term, kind] of [
     [ids.first, "اول", "first"],
     [ids.second, "دوم", "second"],
@@ -864,8 +865,11 @@ async function preparePdfVariant(kind) {
           lesson.name =
             "درس آزمایشی طراحی و آماده‌سازی محتوای آموزشی شماره " + (index + 1);
           lesson.gradingPolicy.code = "PDF-STRESS-" + index;
+          lesson.gradingPolicy.dualConfigurable = true;
+          lesson.gradingPolicy.practicalWeight = 60;
+          // A result of 13.999 cannot reach 14 by raising a practical grade already at 20.
           for (const bank of Object.values(lesson.assessmentScores))
-            bank.grid_student_12 = { practical: 13.999, theory: 13.999 };
+            bank.grid_student_12 = { practical: 20, theory: 4.9975 };
           return lesson;
         }),
         modular,
@@ -1071,14 +1075,17 @@ async function run(env) {
     );
     check(
       "RAW_GRADES",
-      "The full student table retains practical/theory values and four independent weighted stage results",
+      "The full student table shows effective practical, unchanged theory, and four independent weighted results",
       same(
         numbers(current.assessment[0]),
-        [10, 20, 13, 18, 14, 16.8, 18, 16, 17.4, 20, 18, 19.4],
+        [10, 20, 13, 18.285714, 14, 17, 18.142857, 16, 17.5, 20, 18, 19.4],
       ) &&
         same(
           numbers(current.assessment[1]),
-          [17, 13, 15.8, 17, 13, 15.8, 19, 18, 18.7, 19, 18, 18.7],
+          [
+            17.285714, 13, 16, 17.285714, 13, 16, 19.071429, 18, 18.75,
+            19.071429, 18, 18.75,
+          ],
         ),
       current.assessment,
     );
@@ -1185,28 +1192,28 @@ async function run(env) {
         "first-midterm",
         [
           [10, 20, 13],
-          [17, 13, 15.8],
+          [17.285714, 13, 16],
         ],
       ],
       [
         "first-final",
         [
-          [18, 14, 16.8],
-          [17, 13, 15.8],
+          [18.285714, 14, 17],
+          [17.285714, 13, 16],
         ],
       ],
       [
         "second-midterm",
         [
-          [18, 16, 17.4],
-          [19, 18, 18.7],
+          [18.142857, 16, 17.5],
+          [19.071429, 18, 18.75],
         ],
       ],
       [
         "second-final",
         [
           [20, 18, 19.4],
-          [19, 18, 18.7],
+          [19.071429, 18, 18.75],
         ],
       ],
     ];
@@ -1214,7 +1221,7 @@ async function run(env) {
       const view = await call(chooseStage, "assessment", key);
       check(
         "STAGE_" + key,
-        "Selected assessment stage shows only its exact raw scores: " + key,
+        "Selected assessment stage shows only its effective scores: " + key,
         view.sameReport &&
           view.sameStudent &&
           view.onlyOnePressed &&
@@ -1355,7 +1362,7 @@ async function run(env) {
     const detailsShot = await shot("student-12-full-390", true);
     check(
       "DETAIL_PREVIEW",
-      "The selected student's full raw-grade sheet was captured",
+      "The selected student's full grade sheet was captured",
       true,
       { screenshot: detailsShot },
     );
@@ -1368,8 +1375,8 @@ async function run(env) {
       printStage.sameReport &&
         printStage.sameStudent &&
         same(printStage.values, [
-          [18, 16, 17.4],
-          [19, 18, 18.7],
+          [18.142857, 16, 17.5],
+          [19.071429, 18, 18.75],
         ]) &&
         printModule.sameReport &&
         printModule.sameStudent &&

@@ -62,15 +62,19 @@ test("parent grades and attendance use captured durable data throughout", () => 
   assert.equal(JSON.stringify(durable), before);
 });
 
-test("old module-based parent reports retain module results and course final", () => {
+test("module-based parent reports retain each module's score and status", () => {
   const { c, lesson, classroom } = fixture();
   lesson.gradingPolicy.version = 1;
   delete lesson.gradingPolicy.modularScope;
-  for (const pod of lesson.poudmans) pod.podScores.student = { m: 0, c: 3 };
+  lesson.poudmans[0].podScores.student = { m: 0, c: 3 };
+  lesson.poudmans[1].podScores.student = { m: 0, c: 1 };
   const text = c.parentReportV24(classroom.students[0], classroom);
-  assert.match(text, /پودمان 0: مستمر 0 \| شایستگی 3 \| 15\.00/);
-  assert.match(text, /نهایی:? 15\.00/);
-  assert.doesNotMatch(text, /واحد 0:|واحد 1:/);
+  assert.match(text, /پودمان 0: مستمر 0 \| شایستگی 3 \| 15\.00 \/ قبول/);
+  assert.match(
+    text,
+    /پودمان 1: مستمر 0 \| شایستگی 1 \| 5\.00 \/ نیازمند جبران/,
+  );
+  assert.doesNotMatch(text, /واحد 0:|واحد 1:|\nنهایی|میانگین/);
 });
 
 test("live and immutable unit rows expose each result's own status without module totals", () => {

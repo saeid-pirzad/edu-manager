@@ -1,14 +1,17 @@
 function finalReportData() {
   const classes = [];
+  const independent = workspace.scope === "academic-year";
   let missing = [];
   for (const school of db.schools)
     for (const c of school.classes) {
       const students = getSortedStudents(c).map((st) => {
         const lessons = c.lessons.map((l) => {
-          const result = calcV24(c, l, st.id);
+          const result = calcV24(c, l, st.id),
+            modular = l.gradingPolicy?.method === "modular",
+            unitBased = EduPolicy.unitBased(l.gradingPolicy);
           const assessments =
             l.gradeMode === "kardanesh"
-              ? workspace.scope === "academic-year"
+              ? independent
                 ? { version: 2, stages: result.components }
                 : {
                     version: 1,
@@ -54,10 +57,10 @@ function finalReportData() {
             }
           // The first term freezes progress without ending annual modules.
           const annualModuleInProgress =
-            l.gradingPolicy?.method === "modular" &&
+            !independent &&
+            modular &&
             (workspace.termKind || academicTermKind(workspace.term)) ===
               "first";
-          const unitBased = EduPolicy.unitBased(l.gradingPolicy);
           if (unitBased && !annualModuleInProgress)
             for (const module of result.modules) {
               if (!module.units.length)
@@ -84,11 +87,28 @@ function finalReportData() {
                       unit.name,
                   );
             }
+          if (independent && modular && !unitBased) {
+            const incomplete = result.modules.filter(
+              (module) => !module.complete,
+            );
+            if (!result.modules.length)
+              missing.push(c.name + " / " + st.name + " / " + l.name);
+            for (const module of incomplete)
+              missing.push(
+                c.name + " / " + st.name + " / " + l.name + " / " + module.name,
+              );
+          }
+          const hasIndependentResults = independent && (assessments || modular),
+            summary =
+              !independent && modular && !unitBased
+                ? EduPolicy.moduleAggregate(result.modules)
+                : result;
           if (
             !unitBased &&
             !annualModuleInProgress &&
-            result.final === null &&
-            result.passed !== false
+            !hasIndependentResults &&
+            summary.final === null &&
+            summary.passed !== false
           )
             missing.push(c.name + " / " + st.name + " / " + l.name);
           return {
@@ -111,14 +131,14 @@ function finalReportData() {
                   inputs: { m: inputs.m ?? null, c: inputs.c ?? null },
                 };
               }) || null,
-            reason: result.reason || "",
+            reason: hasIndependentResults ? "" : summary.reason || "",
             teacher: l.teacher || "",
             practical: result.practical ?? null,
             theory: result.theory ?? null,
             mostamar: result.avgM,
             payani: result.avgP,
-            final: result.final,
-            passed: result.passed ?? null,
+            final: hasIndependentResults ? null : summary.final,
+            passed: hasIndependentResults ? null : (summary.passed ?? null),
           };
         });
         const averagedLessons = lessons.filter((lesson) => !lesson.unitBased);
@@ -128,6 +148,7 @@ function finalReportData() {
           code: st.code || "",
           lessons,
           average:
+            !independent &&
             averagedLessons.length &&
             averagedLessons.every((l) => l.final !== null)
               ? averagedLessons.reduce((n, l) => n + l.final, 0) /
@@ -221,7 +242,11 @@ async function finalizePeriod() {
       workspace: context.id,
       year: workspace.year,
       ...(workspace.scope === "academic-year"
-        ? { scope: "academic-year" }
+        ? {
+            scope: "academic-year",
+            gradeAggregation: "none",
+            assessmentRounding: "quarter-up",
+          }
         : { term: workspace.term }),
       at,
       classes: report.classes,
@@ -256,6 +281,9 @@ async function finalizePeriod() {
         ...request.result,
         closed: true,
         closedAt: at,
+        ...(snapshot.scope === "academic-year"
+          ? { closedReportId: snapshot.id }
+          : {}),
         revision: EduRevision.next(request.result.revision),
       };
       tx.objectStore("catalog").put(finalizedWorkspace);
@@ -287,7 +315,14 @@ async function finalizePeriod() {
   });
   if (workspace.id !== context.id || workspace.revision !== context.revision)
     return;
-  workspace = finalizedWorkspace;
+  workspace =
+    snapshot.scope === "academic-year"
+      ? {
+          ...finalizedWorkspace,
+          assessmentRounding: snapshot.assessmentRounding,
+        }
+      : finalizedWorkspace;
+  await assessmentContext.dispose({ abandon: true });
   await openPeriods();
   render();
 }
@@ -328,6 +363,7 @@ async function reopenPeriod() {
         closed: false,
         revision: EduRevision.next(request.result.revision),
       };
+      delete reopenedWorkspace.closedReportId;
       tx.objectStore("catalog").put(reopenedWorkspace);
       tx.objectStore("events").add({
         workspace: context.id,
@@ -353,6 +389,7 @@ async function reopenPeriod() {
   if (workspace.id !== context.id || workspace.revision !== context.revision)
     return;
   workspace = reopenedWorkspace;
+  await assessmentContext.dispose({ abandon: true });
   await openPeriods();
   render();
 }

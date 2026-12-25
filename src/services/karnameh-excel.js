@@ -72,14 +72,7 @@ globalThis.EduKarnamehExcel = function ({
       member = (student) => (active.has(student.id) ? "فعال" : "بایگانی"),
       finite = (value) =>
         typeof value === "number" && Number.isFinite(value) ? value : null,
-      result = (value) => {
-        if (value?.complete !== true || finite(value.final) === null)
-          return null;
-        // Normal grades stay numeric. Preserve the shared report's explicit text
-        // only when two-decimal Excel formatting would disguise a failed threshold.
-        const display = finalText(value);
-        return display === value.final.toFixed(2) ? value.final : display;
-      },
+      result = (value) => EduReportGrades.finalForWorkbook(value, finalText),
       status = (value) =>
         value?.complete !== true
           ? "ناقص"
@@ -164,19 +157,16 @@ globalThis.EduKarnamehExcel = function ({
         ],
         [
           "نمرات کاردانش",
-          "هر مرحله مستقل از عملی و نظری با ضرایب همان درس محاسبه می‌شود؛ نمرهٔ سالانه در این خروجی وجود ندارد.",
+          "نمرهٔ هر مرحله از عملی و نظری با ضرایب همان درس محاسبه می‌شود.",
         ],
-        [
-          "نمرات عمومی",
-          "چهار نمرهٔ مستقیم؛ نمرهٔ عملی یا میانگین ساختگی اضافه نشده است.",
-        ],
+        ["نمرات عمومی", "هر مرحله یک نمرهٔ مستقیم از ۲۰ دارد."],
         [
           "نمرات پودمانی",
-          "نمرهٔ رسمی هر پودمان از مستمر و شایستگی همان پودمان محاسبه می‌شود؛ نوبت‌ها نمرهٔ مستقل برای یک پودمان رسمی ندارند.",
+          "نمرهٔ هر پودمان از مستمر و شایستگی همان پودمان در سال تحصیلی محاسبه می‌شود.",
         ],
         [
           "نمره‌دهی واحد کار پودمانی",
-          "در روش واحد کار، مستمر و شایستگی هر واحد مستقل و سالانه است؛ پودمان فقط دسته‌بندی است و نمرهٔ نهایی پودمان یا درس محاسبه نمی‌شود.",
+          "هر واحد کار مستمر، شایستگی و نتیجهٔ مستقل خود را دارد و زیر پودمان مربوط می‌آید.",
         ],
         [
           "جزئیات واحد کار",
@@ -238,11 +228,14 @@ globalThis.EduKarnamehExcel = function ({
                   ? item.assessmentId === stage.assessmentId
                   : item.term === stage.term && item.stage === stage.stage,
               );
+              const theory = EduReportGrades.directForWorkbook(value?.theory);
               return isGeneral
-                ? [finite(value?.theory)]
+                ? [theory]
                 : [
-                    finite(value?.practical),
-                    finite(value?.theory),
+                    EduReportGrades.practicalForResult(value, {
+                      workbook: true,
+                    }),
+                    theory,
                     result(value),
                   ];
             });

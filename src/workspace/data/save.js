@@ -247,7 +247,7 @@ function saveDBV24(scope = {}, { feedbackScope = captureSaveFeedback() } = {}) {
     })
     .finally(() => {
       busy--;
-      paintStatus();
+      paintStatus(feedbackScope, { completed: true });
     });
   writer = operation;
   return operation;

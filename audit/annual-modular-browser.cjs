@@ -371,25 +371,28 @@ async function annualModularFlow() {
         JSON.stringify(values) === JSON.stringify([0, 3, 15, 4, 2, 14]),
       { values, fields, moduleNames },
     );
-    const aggregateSnapshot = await EduV24.prepareReportSnapshot({
+    const gradeSnapshot = await EduV24.prepareReportSnapshot({
         annual: true,
       }),
-      aggregate = EduV24.annualTechnicalRows(
-        aggregateSnapshot.parts,
+      result = EduV24.annualTechnicalRows(
+        gradeSnapshot.parts,
         ids.school,
         ids.classroom,
         ids.student,
       ).find((row) => row.lessonId === ids.modular);
     check(
       "ANNUAL_MODULE08",
-      "The domain retains its whole-year aggregate while the grade sheet has no annual display column",
-      aggregate?.final === 14.5 &&
-        aggregate.complete &&
+      "The domain and grade sheet retain both module results without an annual aggregate",
+      result?.final === null &&
+        result.passed === null &&
+        result.complete &&
+        JSON.stringify(result.modules.map((module) => module.final)) ===
+          JSON.stringify([15, 14]) &&
         !course.querySelector("[data-karnameh-field=annual]") &&
         !document.querySelector(
           ".karnameh-year-document [data-karnameh-stage=annual]",
         ),
-      { final: aggregate?.final, fields },
+      { final: result?.final, fields },
     );
     const backup = await EduV24.snapshotInstallation(),
       catalogIds = backup.stores.catalog

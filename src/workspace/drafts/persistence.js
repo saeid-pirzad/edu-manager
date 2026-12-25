@@ -180,7 +180,11 @@ function storeDrafts() {
       }
       draftRecoveryFailed = false;
       if (localFailure && entry.entries.length)
-        setStatus("پیش‌نویس پایدار محفوظ است؛ در انتظار ثبت نمره.", "pending");
+        setStatus(
+          "پیش‌نویس پایدار محفوظ است؛ در انتظار ثبت نمره.",
+          "pending",
+          captureSaveFeedback({ gradeInput: true }),
+        );
     })
     .catch((error) => {
       if (error.code === "INSTALLATION_CHANGED")

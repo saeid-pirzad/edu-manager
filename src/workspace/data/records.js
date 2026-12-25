@@ -58,11 +58,69 @@ async function synchronizeAnnualForRead(id) {
     };
   }
 }
+
+function readWorkspaceReportPeriod(transaction, id) {
+  const catalog = transaction.objectStore("catalog").get(id);
+  return new Promise((resolve, reject) => {
+    catalog.onerror = () => reject(catalog.error);
+    catalog.onsuccess = () => {
+      const period = catalog.result;
+      if (period?.scope !== "academic-year" || !period.closed) {
+        resolve(period);
+        return;
+      }
+      const reports = transaction.objectStore("reports");
+      const matchesClosure = (report) =>
+        report?.workspace === period.id &&
+        report.scope === "academic-year" &&
+        report.year === period.year &&
+        report.at === period.closedAt;
+      const finish = (report) =>
+        resolve({
+          ...period,
+          assessmentRounding:
+            report?.assessmentRounding === "quarter-up"
+              ? "quarter-up"
+              : "exact",
+        });
+      if (Object.hasOwn(period, "closedReportId")) {
+        if (!isSafeRecordId(period.closedReportId)) {
+          reject(Error("شناسهٔ کارنامهٔ ثابتِ بستن این سال معتبر نیست."));
+          return;
+        }
+        const request = reports.get(period.closedReportId);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          if (matchesClosure(request.result)) finish(request.result);
+          else reject(Error("کارنامهٔ ثابتِ بستن این سال در دسترس نیست."));
+        };
+        return;
+      }
+      // Older annual closures identify their report by the original timestamp.
+      // A converted legacy year can be closed without an annual snapshot.
+      if (!period.closedAt) {
+        finish(null);
+        return;
+      }
+      const request = reports.openCursor();
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor || matchesClosure(cursor.value)) finish(cursor?.value);
+        else cursor.continue();
+      };
+    };
+  });
+}
+
 async function readWorkspaceSnapshot(id) {
-  const tx = connection.transaction(["catalog", "records"], "readonly");
+  const tx = connection.transaction(
+    ["catalog", "records", "reports"],
+    "readonly",
+  );
   const done = transactionDone(tx);
   const [period, rows, epoch] = await Promise.all([
-    requestPromise(tx.objectStore("catalog").get(id)),
+    readWorkspaceReportPeriod(tx, id),
     requestPromise(workspaceRecordRequest(tx.objectStore("records"), id)),
     requestPromise(tx.objectStore("records").get(RESET_RECORD_KEY)),
     done,

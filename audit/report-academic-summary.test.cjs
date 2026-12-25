@@ -29,16 +29,22 @@ function identity(studentId, values = {}) {
     ...values,
   };
 }
+function assessment(studentId, { final, complete, passed, ...identityFields }) {
+  return identity(studentId, {
+    ...identityFields,
+    components: [{ assessmentId: "assessment-1", final, complete, passed }],
+  });
+}
 
 test("academic summary separates recorded zero, missing grades and complete general grades with explicit denominators", () => {
   const build = fixture(),
     model = {
       audience: "management",
       annualGrades: [
-        identity("zero", { final: 0, complete: true, passed: false }),
-        identity("missing", { final: null, complete: false, passed: null }),
-        identity("passed", { final: 14, complete: true, passed: true }),
-        identity("general", {
+        assessment("zero", { final: 0, complete: true, passed: false }),
+        assessment("missing", { final: null, complete: false, passed: null }),
+        assessment("passed", { final: 14, complete: true, passed: true }),
+        assessment("general", {
           lessonId: "general",
           lessonName: "عمومی",
           general: true,
@@ -160,9 +166,9 @@ test("parent summaries cannot expose another learner or another class even if th
       class: { id: "class" },
       student: { id: "selected" },
       annualGrades: [
-        identity("selected", { complete: false, passed: null }),
-        identity("private", { complete: false, passed: null }),
-        identity("selected", {
+        assessment("selected", { complete: false, passed: null }),
+        assessment("private", { complete: false, passed: null }),
+        assessment("selected", {
           classId: "private-class",
           className: "PRIVATE",
           complete: false,
@@ -218,7 +224,7 @@ test("official modules use module results, legacy records stay separate and empt
 
 test("shared names do not merge classes or lessons, and repeated source rows cannot inflate counts", () => {
   const build = fixture(),
-    first = identity("student", { complete: true, passed: true }),
+    first = assessment("student", { complete: true, passed: true }),
     model = {
       annualGrades: [
         first,
@@ -235,7 +241,9 @@ test("shared names do not merge classes or lessons, and repeated source rows can
     build({ annualGrades: [...model.annualGrades].reverse() }),
     summary,
   );
-  model.annualGrades.push({ ...first, passed: false });
+  model.annualGrades.push(
+    assessment("student", { complete: true, passed: false }),
+  );
   assert.throws(() => build(model), /تکراری و متعارض/);
 });
 
@@ -250,7 +258,7 @@ test("an empty academic report has null rates instead of fabricated success", ()
 
 test("follow-up preserves names, literal codes and assessment context without adding successful or unclassified learners", () => {
   const build = fixture(),
-    failed = identity("selected", {
+    failed = assessment("selected", {
       studentName: "نام <هنرجو>",
       studentCode: "۰۰۱-A",
       complete: true,
@@ -260,9 +268,9 @@ test("follow-up preserves names, literal codes and assessment context without ad
       annualGrades: [
         failed,
         structuredClone(failed),
-        identity("missing", { complete: false, passed: null }),
-        identity("successful", { complete: true, passed: true }),
-        identity("general", {
+        assessment("missing", { complete: false, passed: null }),
+        assessment("successful", { complete: true, passed: true }),
+        assessment("general", {
           general: true,
           complete: true,
           passed: null,
@@ -281,9 +289,10 @@ test("follow-up preserves names, literal codes and assessment context without ad
       className: "کلاس اول",
       lessonId: "lesson",
       lessonName: "درس اول",
+      assessmentName: "ارزشیابی 1",
       moduleName: "",
       unitName: "",
-      kind: "annual",
+      kind: "assessment",
       status: "needsCompensation",
     },
   );
@@ -426,13 +435,13 @@ test("summary consumes real annual grade projections and competency policy resul
     },
     before = plain(model),
     summary = plain(context.EduReportAcademicSummary.build(model));
-  assert.equal(summary.totals.assessments, 3);
-  assert.equal(summary.totals.complete, 3);
+  assert.equal(summary.totals.assessments, 6);
+  assert.equal(summary.totals.complete, 6);
   assert.equal(summary.totals.passed, 1);
-  assert.equal(summary.totals.needsCompensation, 2);
+  assert.equal(summary.totals.needsCompensation, 5);
   assert.equal(summary.totals.students, 1);
   assert.equal(summary.totals.courses, 2);
-  assert.equal(summary.followup.length, 2);
+  assert.equal(summary.followup.length, 5);
   assert.ok(
     summary.followup.every(
       (row) =>
@@ -442,6 +451,12 @@ test("summary consumes real annual grade projections and competency policy resul
   assert.equal(
     summary.rows.find((row) => row.unitId === "one").needsCompensation,
     1,
+  );
+  assert.deepEqual(
+    summary.rows
+      .filter((row) => row.kind === "assessment")
+      .map((row) => row.assessmentName),
+    ["میان‌ترم اول", "پایان‌ترم اول", "میان‌ترم دوم", "پایان‌ترم دوم"],
   );
   assert.equal(summary.rows.find((row) => row.unitId === "two").passed, 1);
   assert.deepEqual(plain(model), before);

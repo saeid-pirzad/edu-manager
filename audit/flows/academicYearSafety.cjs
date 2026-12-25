@@ -202,6 +202,7 @@ module.exports = async function academicYearSafety() {
             (period) => period.id === original.activeWorkspace,
           );
         for (const name of Object.keys(result.stores)) result.stores[name] = [];
+        delete result.requiredFeatures;
         result.version = 2;
         result.schemaVersion = 26;
         result.activeWorkspace = ids.period;
@@ -219,6 +220,8 @@ module.exports = async function academicYearSafety() {
           reportNotesRecovery: {},
         });
         delete result.stores.catalog[0].scope;
+        delete result.stores.catalog[0].closedAt;
+        delete result.stores.catalog[0].closedReportId;
         const { schools, sessions, ...meta } = structuredClone(source),
           rows = [
             [

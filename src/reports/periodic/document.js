@@ -366,13 +366,12 @@ function periodicReportBodyHtml(
         "</h4>" +
         (grade.unitBased
           ? "<p>ارزشیابی مستقل واحدهای کار؛ پودمان فقط دسته‌بندی است.</p>"
-          : "<p>" +
-            (grade.method === "legacy-unit"
-              ? "روش قدیمی؛ نتیجه زیر نمره رسمی پودمان نیست: "
-              : "نتیجه درس: ") +
-            esc(root.EduV24.finalText(grade)) +
-            (grade.complete ? "" : " — ناقص") +
-            "</p>");
+          : grade.method === "legacy-unit"
+            ? "<p>نتیجه روش قدیمی: " +
+              esc(root.EduV24.finalText(grade)) +
+              (grade.complete ? "" : " — ناقص") +
+              "</p>"
+            : "");
       if (grade.unitBased)
         h += table(
           ["پودمان", "واحد کار", "مستمر", "شایستگی", "نتیجه واحد", "وضعیت"],
@@ -414,8 +413,9 @@ function periodicReportBodyHtml(
     h += "</section>";
   }
   if (!gradeHtml && m.annualGrades?.length) {
+    const { stageLabel, resultLabel } = globalThis.EduReportAcademicSummary;
     h +=
-      '<section class="annual-grades"><h3>نمرات چهار مرحله سال</h3><p>هر مرحله طبق تنظیمات همان درس محاسبه می‌شود؛ نهایی سالانه میانگین برابر چهار مرحله است. نمره ثبت‌نشده، صفر نیست.</p><div class="assessment-students">';
+      '<section class="annual-grades"><h3>نمرات چهار مرحلهٔ ارزشیابی</h3><div class="assessment-students">';
     for (const grade of m.annualGrades) {
       h +=
         '<article class="assessment-student"><h4>' +
@@ -426,54 +426,52 @@ function periodicReportBodyHtml(
       for (const item of grade.components)
         h +=
           "<span>" +
-          (item.assessmentId
-            ? "ارزشیابی " + item.assessmentId.slice(-1)
-            : (item.stage === "midterm" ? "میان‌ترم " : "پایان‌ترم ") +
-              esc(item.term)) +
+          esc(stageLabel(item)) +
           ": <strong>" +
-          esc(root.EduV24.finalText(item)) +
-          "</strong><br>" +
+          esc(
+            grade.general ? (item.theory ?? "—") : root.EduV24.finalText(item),
+          ) +
+          "</strong> · " +
+          esc(resultLabel(item)) +
           (grade.general
-            ? "نمره " + esc(item.theory ?? "—")
-            : "عملی " +
-              esc(item.practical ?? "—") +
+            ? ""
+            : "<br>عملی " +
+              esc(
+                globalThis.EduReportGrades.practicalForResult(item, {
+                  display: true,
+                }) ?? "—",
+              ) +
               " · تئوری " +
               esc(item.theory ?? "—")) +
           "</span>";
-      h +=
-        "</div><p>نهایی سالانه: <strong>" +
-        esc(root.EduV24.finalText(grade)) +
-        "</strong> · " +
-        (grade.complete
-          ? grade.general
-            ? "تکمیل"
-            : grade.passed
-              ? "قبول"
-              : "نیازمند جبران"
-          : "ناقص؛ هر چهار نمره لازم است") +
-        "</p></article>";
+      h += "</div></article>";
     }
     h += "</div></section>";
   }
-  if (m.currentGrades.some((grade) => !grade.unitBased))
+  const legacyCurrentGrades = m.currentGrades.filter(
+    (grade) =>
+      grade.method !== "modular" &&
+      !grade.unitBased &&
+      !grade.modules?.length &&
+      !grade.components?.length,
+  );
+  if (legacyCurrentGrades.length)
     h +=
       '<h3>آخرین وضعیت تجمعی نمرات درس‌ها</h3><p class="periodic-method">این بخش وضعیت فعلی درس است، محدود به بازه گزارش نیست و ممکن است نمرات خارج از این بازه را شامل شود.</p>' +
       table(
         ["درس", "عملی فعلی", "نظری فعلی", "نهایی فعلی", "وضعیت", "قواعد"],
-        m.currentGrades
-          .filter((g) => !g.unitBased)
-          .map((g) => [
-            g.lessonName,
-            g.method === "dual" ? num(g.practical) : "—",
-            g.method === "dual" ? num(g.theory) : "—",
-            g.final,
-            g.status,
-            g.policy,
-          ]),
+        legacyCurrentGrades.map((g) => [
+          g.lessonName,
+          g.method === "dual" ? num(g.practical) : "—",
+          g.method === "dual" ? num(g.theory) : "—",
+          g.final,
+          g.status,
+          g.policy,
+        ]),
       );
   if (m.currentGrades.some((g) => !g.unitBased && g.modules?.length))
     h +=
-      "<h3>جزئیات تجمعی پودمان‌ها</h3>" +
+      "<h3>نمرات پودمان‌ها</h3>" +
       table(
         ["درس / پودمان", "مستمر", "شایستگی", "نمره پودمان", "وضعیت و دلیل"],
         m.currentGrades

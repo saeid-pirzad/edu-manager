@@ -260,7 +260,7 @@ test("unit frozen validation rejects forged raw values, results, identities and 
   assert.throws(() => c.validateFrozenReport(fakeAverage));
 });
 
-test("a unit-based course does not make another course average incomplete or supply an aggregate of its own", () => {
+test("legacy term snapshots preserve their old average while live and new annual results keep modules and units independent", () => {
   const { c, classroom, report } = fixture({ complete: true });
   const policy = plain(c.EduPolicy.defaults("modular", "1405-1406"));
   classroom.lessons.push({
@@ -283,10 +283,24 @@ test("a unit-based course does not make another course average incomplete or sup
   const results = classroom.lessons.map((lesson) =>
     c.calcV24(classroom, lesson, "student"),
   );
-  assert.equal(c.averageLabel(results).missing, 0);
-  assert.equal(c.averageLabel(results).average, 18);
+  assert.equal(c.averageLabel(results).applicable, false);
+  assert.equal(c.averageLabel(results).average, null);
   snapshot.classes[0].students[0].average = 19;
   assert.throws(() => c.validateFrozenReport(snapshot));
+
+  c.workspace.scope = "academic-year";
+  const annual = {
+    ...report(),
+    scope: "academic-year",
+    gradeAggregation: "none",
+  };
+  delete annual.term;
+  const student = annual.classes[0].students[0];
+  assert.equal(student.average, null);
+  assert.ok(student.lessons.every((lesson) => lesson.final === null));
+  assert.equal(student.lessons[0].modules[0].units[0].final, 15);
+  assert.equal(student.lessons[1].modules[0].final, 18);
+  assert.equal(c.validateFrozenReport(annual), true);
 });
 
 test("unit frozen validation rejects forged provisional averages at both course and module levels", () => {

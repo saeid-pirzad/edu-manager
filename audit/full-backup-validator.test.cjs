@@ -28,9 +28,7 @@ const dependencies = {
   isSafeRecordId: (x) => typeof x === "string" && /^[a-z0-9_]+$/.test(x),
   validateReportNotes() {},
   decodeWorkspaceRecords: (rows) => ({
-    data: {
-      settings: rows.find((row) => row.logical === "meta").value.settings,
-    },
+    data: rows.find((row) => row.logical === "meta").value,
   }),
   validateFrozenReport() {},
   normalizeDB() {},
@@ -86,10 +84,87 @@ const fixture = () => ({
     reports: [],
   },
 });
+const annualFixture = () => {
+  const value = fixture();
+  value.version = 3;
+  value.schemaVersion = 27;
+  const [period] = value.stores.catalog,
+    [{ value: meta }] = value.stores.records;
+  period.scope = "academic-year";
+  delete period.term;
+  delete meta.settings.academicTerm;
+  meta.schemaVersion = 27;
+  return value;
+};
 
 test("old full backups remain valid without a sender-identity module or field", () => {
   assert.equal(c.EduDeputyExportIdentity, undefined);
   assert.equal(validate(fixture()).length, 1);
+});
+
+test("full backup checks declared report compatibility and still restores deliveries without a declaration", () => {
+  const value = annualFixture(),
+    [period] = value.stores.catalog;
+  value.stores.reports.push({
+    id: "fixed",
+    workspace: period.id,
+    gradeAggregation: "none",
+    assessmentRounding: "quarter-up",
+  });
+  assert.equal(validate(value).length, 1);
+  assert.equal(
+    Object.hasOwn(validate.normalize(value), "requiredFeatures"),
+    false,
+  );
+
+  value.requiredFeatures = [
+    "frozen-independent-grades-v1",
+    "frozen-quarter-up-v1",
+  ];
+  const serialized = JSON.stringify(value);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(validate.normalize(value))).requiredFeatures,
+    value.requiredFeatures,
+  );
+  assert.equal(JSON.stringify(value), serialized);
+
+  value.requiredFeatures = ["frozen-quarter-up-v2"];
+  assert.throws(() => validate(value), /نسخهٔ جدیدتری از کلاس‌یار/);
+  value.requiredFeatures = ["frozen-independent-grades-v1"];
+  assert.throws(() => validate(value), /با کارنامه‌های آن هم‌خوان نیست/);
+  value.requiredFeatures = ["frozen-quarter-up-v1", "frozen-quarter-up-v1"];
+  assert.throws(() => validate(value), /فهرست قابلیت‌های موردنیاز/);
+});
+
+test("full backup ties the active closure to the exact annual report without requiring a link in older files", () => {
+  const value = annualFixture(),
+    [period] = value.stores.catalog,
+    report = {
+      id: "fixed",
+      workspace: period.id,
+      year: period.year,
+      scope: "academic-year",
+      at: "2026-10-28T00:00:00Z",
+    };
+  period.closed = true;
+  period.closedAt = report.at;
+  value.stores.reports.push(report);
+  assert.equal(validate(value).length, 1);
+  period.closedReportId = report.id;
+  assert.equal(validate(value).length, 1);
+  for (const [target, field, invalid] of [
+    [period, "closedReportId", "other"],
+    [period, "closedReportId", null],
+    [period, "closed", false],
+    [period, "closedAt", "2026-10-29T00:00:00Z"],
+    [report, "year", "1406-1407"],
+    [report, "scope", "term"],
+  ]) {
+    const original = target[field];
+    target[field] = invalid;
+    assert.throws(() => validate(value), /کارنامهٔ ثابت انتخاب‌شده/);
+    target[field] = original;
+  }
 });
 
 test("archived full backups remain readable at the last two safe revisions", () => {

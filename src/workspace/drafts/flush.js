@@ -1,5 +1,5 @@
 async function flushDrafts({ strict = false } = {}) {
-  const feedbackScope = captureSaveFeedback();
+  const feedbackScope = captureSaveFeedback({ gradeInput: true });
   if (resetBusy || connectionRetired)
     throw Error("ثبت هنگام پاک‌سازی یا تغییر بانک متوقف است.");
   await assessmentContext.flush({ strict });
@@ -135,7 +135,7 @@ async function flushDrafts({ strict = false } = {}) {
     else
       setStatus(
         "برخی ورودی‌ها هنوز ذخیره نشده‌اند؛ پیام کنار کادر را بررسی کنید.",
-        "error",
+        "pending",
         feedbackScope,
       );
     refreshGradeResults();

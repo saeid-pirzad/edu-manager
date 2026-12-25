@@ -301,6 +301,11 @@
         }),
       );
       delete stores.drafts;
+      const requiredFeatures = [];
+      if (stores.reports.some((row) => row.gradeAggregation === "none"))
+        requiredFeatures.push("frozen-independent-grades-v1");
+      if (stores.reports.some((row) => row.assessmentRounding === "quarter-up"))
+        requiredFeatures.push("frozen-quarter-up-v1");
       return {
         format: "EduManager.FullBackup",
         version: stores.catalog.every((row) => row.scope === "academic-year")
@@ -317,6 +322,7 @@
         stores,
         reportDrafts,
         gradeDrafts,
+        ...(requiredFeatures.length ? { requiredFeatures } : {}),
         ...(deputyExportIdentity ? { deputyExportIdentity } : {}),
       };
     }

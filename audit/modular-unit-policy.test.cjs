@@ -67,8 +67,10 @@ test("modular scope is explicit and missing scope preserves the historical modul
     /سطح ارزشیابی/,
   );
   const result = policy.lesson(legacy, pods(), "student");
-  assert.equal(result.final, 20);
-  assert.equal(result.passed, true);
+  assert.equal(result.final, null);
+  assert.equal(result.passed, null);
+  assert.equal(result.modules[0].final, 20);
+  assert.equal(result.modules[0].passed, true);
   assert.equal(result.modules[0].units, undefined);
   assert.deepEqual(
     plain(

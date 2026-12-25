@@ -1,7 +1,12 @@
 function excelReportSheets(m) {
-  const sheets = [],
+  const {
+      build: buildAcademicSummary,
+      stageLabel,
+      resultLabel,
+    } = globalThis.EduReportAcademicSummary,
+    sheets = [],
     attendanceReview = globalThis.EduReportCompleteness.build(m),
-    academicReview = globalThis.EduReportAcademicSummary.build(m);
+    academicReview = buildAcademicSummary(m);
   const sheet = (name, headers, rows, widths) =>
     sheets.push({ name, rows: [headers, ...rows], widths });
   const counts = (row) => [
@@ -20,21 +25,8 @@ function excelReportSheets(m) {
     "تأخیر (زیرمجموعه حاضر)",
     "تعیین‌نشده",
   ];
-  const result = (grade) =>
-    !grade.complete
-      ? "ناقص"
-      : grade.passed == null
-        ? "تکمیل"
-        : grade.passed
-          ? "قبول"
-          : "نیازمند جبران";
-  const safe = (grade) => {
-    if (grade.complete !== true || !Number.isFinite(grade.final)) return null;
-    // Keep ordinary grades numeric, but do not let Excel's two-decimal format
-    // make a below-threshold result appear to meet its acceptance threshold.
-    const display = root.EduV24.finalText(grade);
-    return display === grade.final.toFixed(2) ? grade.final : display;
-  };
+  const safe = (grade) =>
+    globalThis.EduReportGrades.finalForWorkbook(grade, root.EduV24.finalText);
   let dateFormatter, weekdayFormatter;
   const date = (value) =>
     (dateFormatter ??= new Intl.DateTimeFormat("fa-IR", {
@@ -209,6 +201,7 @@ function excelReportSheets(m) {
       [
         "کلاس",
         "درس",
+        "مرحله",
         "پودمان",
         "واحد کار",
         "نوع ارزشیابی",
@@ -224,10 +217,11 @@ function excelReportSheets(m) {
       academicReview.rows.map((row) => [
         row.className,
         row.lessonName,
+        row.assessmentName,
         row.moduleName,
         row.unitName,
         {
-          annual: "نتیجه سالانه درس",
+          assessment: "مرحلهٔ ارزشیابی",
           module: "پودمان",
           unit: "واحد کار مستقل",
         }[row.kind],
@@ -244,12 +238,22 @@ function excelReportSheets(m) {
   if (academicReview.followup.length)
     sheet(
       "پیگیری ارزشیابی",
-      ["کلاس", "کد دانش‌آموزی", "هنرجو", "درس", "پودمان", "واحد کار", "وضعیت"],
+      [
+        "کلاس",
+        "کد دانش‌آموزی",
+        "هنرجو",
+        "درس",
+        "مرحله",
+        "پودمان",
+        "واحد کار",
+        "وضعیت",
+      ],
       academicReview.followup.map((row) => [
         row.className,
         String(row.studentCode ?? ""),
         row.studentName,
         row.lessonName,
+        row.assessmentName,
         row.moduleName,
         row.unitName,
         row.status === "incomplete" ? "نمره ناقص" : "نیازمند جبران",
@@ -362,8 +366,7 @@ function excelReportSheets(m) {
       (g) => m.audience !== "parent" || g.studentId === m.student?.id,
     );
   if (m.annualGrades?.length) {
-    const rows = [],
-      annual = [];
+    const rows = [];
     for (const g of eligible(m.annualGrades)) {
       const identity = [
         g.className,
@@ -372,21 +375,23 @@ function excelReportSheets(m) {
         g.lessonName,
         g.general ? "عمومی" : "کاردانش",
       ];
-      for (const c of g.components)
+      for (const c of g.components) {
+        const theory = globalThis.EduReportGrades.directForWorkbook(c.theory);
+        const weight = g.general
+          ? { practical: null, theory: null }
+          : globalThis.EduReportGrades.weightsForPractical(c.practicalWeight);
         rows.push([
           ...identity,
           m.academicYear,
-          c.assessmentId
-            ? "ارزشیابی " + c.assessmentId.slice(-1)
-            : (c.stage === "midterm" ? "میان‌ترم " : "پایان‌ترم ") + c.term,
-          c.practical,
-          c.theory,
-          g.general ? null : c.practicalWeight,
-          g.general ? null : 100 - c.practicalWeight,
-          safe(c),
-          result(c),
+          stageLabel(c),
+          globalThis.EduReportGrades.practicalForResult(c, { workbook: true }),
+          theory,
+          weight.practical,
+          weight.theory,
+          g.general ? theory : safe(c),
+          resultLabel(c),
         ]);
-      annual.push([...identity, ...g.components.map(safe), safe(g), result(g)]);
+      }
     }
     const identityHeaders = [
       "کلاس",
@@ -409,19 +414,6 @@ function excelReportSheets(m) {
         "وضعیت",
       ],
       rows,
-    );
-    sheet(
-      "نتیجه سالانه",
-      [
-        ...identityHeaders,
-        "ارزشیابی ۱",
-        "ارزشیابی ۲",
-        "ارزشیابی ۳",
-        "ارزشیابی ۴",
-        "میانگین چهار مرحله",
-        "وضعیت",
-      ],
-      annual,
     );
   }
   if (m.technicalGrades?.length) {
@@ -452,17 +444,23 @@ function excelReportSheets(m) {
               unit.inputs.m,
               unit.inputs.c,
               safe(unit),
-              result(unit),
+              resultLabel(unit),
             ]);
         continue;
       }
-      totals.push([...identity, safe(g), result(g), g.provisionalAverage]);
+      if (g.method === "legacy-unit")
+        totals.push([
+          ...identity,
+          safe(g),
+          resultLabel(g),
+          g.provisionalAverage,
+        ]);
       for (const p of g.modules || [])
         modules.push([
           ...identity,
           p.name,
           safe(p),
-          result(p),
+          resultLabel(p),
           p.reason,
           p.continuous,
           p.competency,
@@ -497,24 +495,26 @@ function excelReportSheets(m) {
       "دامنهٔ ثبت",
       "روش",
     ];
-    sheet(
-      "نتیجه فنی",
-      [...headers, "نمره درس", "وضعیت", "میانگین موقت روش قدیمی"],
-      totals,
-    );
-    sheet(
-      "پودمان‌ها",
-      [
-        ...headers,
-        "پودمان",
-        "نمره",
-        "وضعیت",
-        "توضیح",
-        "مستمر پودمان",
-        "شایستگی",
-      ],
-      modules,
-    );
+    if (totals.length)
+      sheet(
+        "نتیجه فنی",
+        [...headers, "نمره درس", "وضعیت", "میانگین موقت روش قدیمی"],
+        totals,
+      );
+    if (modules.length)
+      sheet(
+        "پودمان‌ها",
+        [
+          ...headers,
+          "پودمان",
+          "نمره",
+          "وضعیت",
+          "توضیح",
+          "مستمر پودمان",
+          "شایستگی",
+        ],
+        modules,
+      );
     if (units.length)
       sheet(
         "واحدهای کار",
@@ -581,7 +581,6 @@ function excelReportSheets(m) {
     "فعالیت‌ها",
     "خلاصه ارزشیابی",
     "پیگیری ارزشیابی",
-    "نتیجه سالانه",
     "امتحانات چهار مرحله",
     "نتیجه فنی",
     "پودمان‌ها",

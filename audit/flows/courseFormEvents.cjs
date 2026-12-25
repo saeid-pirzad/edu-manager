@@ -439,6 +439,47 @@ module.exports = async function courseFormEvents() {
       document.getElementById("course_passMin").value === "12",
   );
   EduV24.course.cancelEditor();
+  const importedWeight = {
+    ...structuredClone(configured),
+    id: uid(),
+    name: "درس با ضریب واردشده",
+    gradingPolicy: {
+      ...configured.gradingPolicy,
+      practicalWeight: 1e-16,
+    },
+  };
+  await EduV24.course.open("", importedWeight);
+  await EduV24.course.save();
+  await EduV24.course.open(importedWeight.id);
+  document.querySelector("[data-record-enable-edit]")?.click();
+  const importedPracticalField = document.getElementById(
+      "course_practicalWeight",
+    ),
+    importedTheoryField = document.getElementById("course_theoryWeight"),
+    preservedTheory = importedTheoryField.value;
+  importedPracticalField.value = "0.0000001";
+  importedPracticalField.dispatchEvent(new Event("input", { bubbles: true }));
+  let newExoticWeightRejected = false;
+  try {
+    await EduV24.course.save();
+  } catch (failure) {
+    newExoticWeightRejected = failure.fieldId === "course_practicalWeight";
+  }
+  importedPracticalField.value = "1e-16";
+  importedPracticalField.dispatchEvent(new Event("input", { bubbles: true }));
+  document.getElementById("course_name").value = "تغییر نام درس واردشده";
+  await EduV24.course.save();
+  const renamedImport = classroom.lessons.find(
+    (lesson) => lesson.id === importedWeight.id,
+  );
+  check(
+    "CF33",
+    "an unchanged imported weight stays readable and survives renaming without accepting newly typed excess precision",
+    preservedTheory === "≈ 100" &&
+      newExoticWeightRejected &&
+      renamedImport?.name === "تغییر نام درس واردشده" &&
+      renamedImport.gradingPolicy.practicalWeight === 1e-16,
+  );
   goSchools();
   return results;
 };

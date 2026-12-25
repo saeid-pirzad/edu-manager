@@ -544,7 +544,19 @@ test("shared reporting APIs are frozen and expose only their explicit host-indep
     ["EduReportModel", ["build"]],
     [
       "EduReportGrades",
-      ["settings", "weights", "assessment", "annual", "modular", "stages"],
+      [
+        "settings",
+        "weights",
+        "assessment",
+        "practicalForResult",
+        "finalForWorkbook",
+        "directForWorkbook",
+        "withAssessmentPrecision",
+        "weightsForPractical",
+        "annual",
+        "modular",
+        "stages",
+      ],
     ],
   ]) {
     const api = c[name];

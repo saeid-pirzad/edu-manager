@@ -29,6 +29,7 @@ function fixture() {
     finalText: (r) => (r.final == null ? "—" : r.final.toFixed(2)),
     gradeStatus: (r) => (r.complete ? "تکمیل" : "در انتظار ثبت نمره"),
   });
+  vm.runInContext(source("src/domain/reporting/academic-results.js"), context);
   vm.runInContext(source("src/workspace/reports/student.js"), context);
   return { context, c };
 }
@@ -44,14 +45,19 @@ test("term reports show zero and distinguish missing final scores from midterm s
   assert.match(html, /در انتظار ثبت نمره/);
   assert.match(html, /scope="col">عملی/);
 });
-test("general report shows one grade per stage and no vocational component columns", () => {
+test("general report displays exact direct grades and no vocational component columns", () => {
   const { context, c } = fixture();
+  context.assessmentResult = (lesson, studentId, stage) => {
+    const theory = stage === "midterm" ? 0 : 16.1234;
+    return { theory, final: theory, complete: true };
+  };
   const html = context.termAssessmentReport(c, {
     name: "ریاضی",
     gradingPolicy: { subjectType: "general" },
   });
   assert.doesNotMatch(html, /scope="col">عملی|scope="col">نظری/);
-  assert.match(html, /<strong>0\.00<\/strong>/);
+  assert.match(html, /<strong>0<\/strong>/);
+  assert.match(html, /<strong>16\.1234<\/strong>/);
   assert.match(html, /نوبت اول/);
 });
 test("grade status styling distinguishes missing, failed and passed scores without treating zero as missing", () => {

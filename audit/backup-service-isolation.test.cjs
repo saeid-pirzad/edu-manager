@@ -133,6 +133,30 @@ test("full-backup services run without application globals and keep concurrent i
   assert.equal(b.gradeDrafts[0].entries[0].value, "second");
 });
 
+test("backup delivery declares required frozen grade rules without modifying archived results or the database version", async () => {
+  const f = backupFixture("annual");
+  f.rows.catalog[0].scope = "academic-year";
+  f.rows.reports.push({ id: "historical" });
+  const old = await f.service.snapshot();
+  assert.equal(old.version, 3);
+  assert.equal(old.schemaVersion, 27);
+  assert.equal(Object.hasOwn(old, "requiredFeatures"), false);
+
+  f.rows.reports.push({
+    id: "frozen",
+    gradeAggregation: "none",
+    assessmentRounding: "quarter-up",
+  });
+  const current = JSON.parse(JSON.stringify(await f.service.snapshot()));
+  assert.equal(current.version, old.version);
+  assert.equal(current.schemaVersion, old.schemaVersion);
+  assert.deepEqual(current.requiredFeatures, [
+    "frozen-independent-grades-v1",
+    "frozen-quarter-up-v1",
+  ]);
+  assert.deepEqual(current.stores.reports, f.rows.reports);
+});
+
 test("full-backup ports read the latest writer and refuse retired state before draft persistence", async () => {
   const f = backupFixture("first"),
     write = deferred();

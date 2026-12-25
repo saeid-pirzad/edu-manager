@@ -41,20 +41,26 @@ function validateFrozenReport(report) {
   });
 }
 
-function frozenLessonRows(lesson) {
+function frozenLessonRows(
+  lesson,
+  { independent = false, roundedAssessments = false } = {},
+) {
   if (lesson.policy?.method === "modular" && lesson.modules?.length)
     return (
       "<tr><td>" +
       esc(lesson.name) +
       '</td><td colspan="4">' +
-      modularReportGrades(lesson.modules, lesson) +
+      modularReportGrades(lesson.modules, lesson, { independent }) +
       "</td><td>" +
       (EduPolicy.unitBased(lesson.policy)
         ? "ارزشیابی مستقل واحدهای کار"
-        : esc(gradeStatus(lesson))) +
+        : independent
+          ? "ارزشیابی مستقل پودمان‌ها"
+          : esc(gradeStatus(lesson))) +
       "</td></tr>"
     );
   const dual = lesson.mode === "kardanesh";
+  const general = lesson.policy?.subjectType === "general";
   const annual = lesson.assessments?.version === 2;
   const stages = annual
     ? [0, 1, 2, 3]
@@ -63,16 +69,22 @@ function frozenLessonRows(lesson) {
       : ["final"];
   return stages
     .map((stage) => {
-      const result = annual
+      const saved = annual
         ? lesson.assessments.stages[stage]
         : dual
           ? lesson.assessments?.[stage] || (stage === "final" ? lesson : null)
           : lesson;
+      const result =
+        roundedAssessments && dual && annual && saved
+          ? EduReportGrades.withAssessmentPrecision(saved, lesson.policy)
+          : saved;
       const practical = result
-        ? lesson.policy?.subjectType === "general"
+        ? general
           ? null
           : dual
-            ? result.practical
+            ? roundedAssessments
+              ? EduReportGrades.practicalForResult(result, { display: true })
+              : result.practical
             : lesson.payani
         : null;
       const theory = result ? (dual ? result.theory : lesson.mostamar) : null;
@@ -92,7 +104,11 @@ function frozenLessonRows(lesson) {
         "</td><td>" +
         esc(theory ?? "—") +
         "</td><td>" +
-        (result ? finalText(result) : "—") +
+        (result
+          ? roundedAssessments && general
+            ? esc(theory ?? "—")
+            : finalText(result)
+          : "—") +
         "</td><td>" +
         esc(
           result
@@ -123,6 +139,8 @@ async function showFrozenReport(id) {
   if (report.workspace !== origin)
     throw Error("این کارنامه متعلق به سال تحصیلی انتخاب‌شده نیست.");
   validateFrozenReport(report);
+  const independent = report.gradeAggregation === "none";
+  const roundedAssessments = report.assessmentRounding === "quarter-up";
   showModal(
     "کارنامه نهایی ثابت",
     '<div class="frozen-report"><header class="frozen-report-heading"><h2>' +
@@ -141,10 +159,20 @@ async function showFrozenReport(id) {
                 (st) =>
                   '<article class="frozen-student"><h4>' +
                   esc(st.name) +
-                  '</h4><div class="table-scroll"><table><thead><tr><th>درس</th><th>مرحله</th><th>عملی / پایانی</th><th>نظری / مستمر</th><th>میانگین / نتیجه</th><th>وضعیت</th></tr></thead><tbody>' +
-                  st.lessons.map(frozenLessonRows).join("") +
+                  '</h4><div class="table-scroll"><table><thead><tr><th>درس</th><th>مرحله</th><th>عملی / پایانی</th><th>نظری / مستمر</th><th>' +
+                  (independent ? "نتیجه" : "میانگین / نتیجه") +
+                  "</th><th>وضعیت</th></tr></thead><tbody>" +
+                  st.lessons
+                    .map((lesson) =>
+                      frozenLessonRows(lesson, {
+                        independent,
+                        roundedAssessments,
+                      }),
+                    )
+                    .join("") +
                   "</tbody></table></div>" +
-                  (st.lessons.some(
+                  (!independent &&
+                  st.lessons.some(
                     (lesson) => !EduPolicy.unitBased(lesson.policy),
                   )
                     ? '<p class="frozen-average">' +
@@ -169,7 +197,9 @@ async function showFrozenReport(id) {
 }
 
 function averageLabel(results) {
-  results = results.filter((result) => !result.unitBased);
+  results = results.filter(
+    (result) => !result.unitBased && !result.modules && !result.components,
+  );
   const numeric = results.filter((r) => Number.isFinite(r.final));
   const missing = results.filter(
     (r) => r.complete === false || (r.final == null && r.passed !== false),
@@ -216,13 +246,14 @@ function scoreSource(c, l, p, u, sid, field) {
 }
 
 function gradeReportStatus(result, label) {
-  if (result.unitBased) {
+  if (result.unitBased || Array.isArray(result.modules)) {
     const complete = result.complete === true;
+    const items = result.unitBased ? "واحدهای کار" : "پودمان‌ها";
     return (
       '<span class="report-grade-status is-' +
       (complete ? "complete" : "pending") +
       '">' +
-      (complete ? "واحدهای کار تکمیل شده" : "واحدهای کار در حال تکمیل") +
+      (complete ? items + " تکمیل شده" : items + " در حال تکمیل") +
       "</span>"
     );
   }
@@ -273,7 +304,12 @@ function assessmentOverviewCell(lesson, sid, parts = null, classId = "") {
             : lesson;
         if (source && parts) assertCompatibleTermLessons(lesson, source);
         const result = source
-          ? assessmentResult(source, sid, stage)
+          ? assessmentResult(
+              source,
+              sid,
+              stage,
+              annual ? parts?.[0]?.period : undefined,
+            )
           : { practical: null, theory: null, final: null, complete: false };
         return (
           '<div class="report-lesson-stage"><span class="report-stage-title">' +
@@ -287,14 +323,17 @@ function assessmentOverviewCell(lesson, sid, parts = null, classId = "") {
           (general
             ? ""
             : '<span><span class="report-score-label">عملی</span> <b>' +
-              esc(result.practical ?? "—") +
+              esc(
+                EduReportGrades.practicalForResult(result, { display: true }) ??
+                  "—",
+              ) +
               '</b></span><span><span class="report-score-label">نظری</span> <b>' +
               esc(result.theory ?? "—") +
               "</b></span>") +
           '<span><span class="report-score-label">' +
           (general ? "نمره" : "میانگین") +
           "</span> <strong>" +
-          finalText(result) +
+          (general ? esc(result.theory ?? "—") : finalText(result)) +
           "</strong></span></div></div>"
         );
       })
@@ -317,7 +356,7 @@ function karnamehLessons(parts, schoolId, classroom) {
 
 // Both live and immutable reports use the same module rows. Older frozen
 // reports have results only: absent component inputs stay absent, never inferred.
-function modularReportGrades(modules, result) {
+function modularReportGrades(modules, result, { independent = false } = {}) {
   const unitBased =
     result.unitBased === true || EduPolicy.unitBased(result.policy);
   const gradeRow = (item, unit = false) =>
@@ -336,7 +375,7 @@ function modularReportGrades(modules, result) {
     '</b></span><span><span class="report-score-label">نتیجه</span><strong>' +
     finalText(item) +
     "</strong>" +
-    (unit
+    (unit || independent
       ? '<small class="report-unit-status">' +
         esc(gradeStatus(item)) +
         "</small>"
@@ -359,7 +398,7 @@ function modularReportGrades(modules, result) {
           : gradeRow(module),
       )
       .join("") +
-    (unitBased
+    (unitBased || independent
       ? ""
       : '<div class="report-modular-final"><span>نهایی درس</span><strong>' +
         finalText(result) +
@@ -404,6 +443,7 @@ function modularOverviewCell(
             ),
           })),
       result,
+      { independent: true },
     );
   }
   const annual = parts?.[0]?.period.scope === "academic-year";
@@ -945,9 +985,11 @@ function termAssessmentReport(c, lesson, sid = "") {
     (general
       ? "عمومی · نمره از ۲۰"
       : "عملی " +
-        weights.practical.toLocaleString("fa-IR") +
+        weights.practical.toLocaleString("fa-IR", {
+          maximumFractionDigits: 6,
+        }) +
         "٪ · نظری " +
-        weights.theory.toLocaleString("fa-IR") +
+        weights.theory.toLocaleString("fa-IR", { maximumFractionDigits: 6 }) +
         "٪ · نتیجهٔ وزنی از ۲۰") +
     "</p>";
   if (!students.length)
@@ -978,12 +1020,14 @@ function termAssessmentReport(c, lesson, sid = "") {
         (general
           ? ""
           : "<td>" +
-            esc(r.practical ?? "—") +
+            esc(
+              EduReportGrades.practicalForResult(r, { display: true }) ?? "—",
+            ) +
             "</td><td>" +
             esc(r.theory ?? "—") +
             "</td>") +
         "<td><strong>" +
-        finalText(r) +
+        (general ? esc(r.theory ?? "—") : finalText(r)) +
         "</strong></td><td>" +
         gradeReportStatus(r, gradeStatus(r)) +
         "</td></tr>";
@@ -1090,7 +1134,11 @@ function detailedV24(c, sid) {
           "</td><td>" +
           ((l.gradeMode === "kardanesh" ? r.theory : r.avgM) ?? "—") +
           '</td><td class="report-final-cell"><strong>' +
-          (r.unitBased ? "نمرات مستقل واحدهای کار" : finalText(r)) +
+          (r.unitBased
+            ? "نمرات مستقل واحدهای کار"
+            : r.modules
+              ? "نمرات مستقل پودمان‌ها"
+              : finalText(r)) +
           "</strong></td><td>" +
           gradeReportStatus(
             r,
@@ -1222,25 +1270,26 @@ function parentReportV24(st, c, source = db) {
     "\n";
   for (const l of c.lessons) {
     const r = calcV24(c, l, st.id, source),
-      attendance = annual ? annualReportAttendance(c, l, st.id, source) : r.att;
+      attendance = annual ? annualReportAttendance(c, l, st.id, source) : r.att,
+      modular = l.gradingPolicy?.method === "modular",
+      annualAssessment = annual && l.assessmentScores;
     text +=
       "\n" +
       l.name +
       "\n" +
       (l.gradeMode === "kardanesh"
-        ? (annual && l.assessmentScores
+        ? (annualAssessment
             ? EduReportGrades.stages(true)
             : ["midterm", "final"]
           )
             .map((stage) => {
-              const annualStage = annual && l.assessmentScores,
-                result = assessmentResult(
-                  l,
-                  st.id,
-                  annualStage ? stage.assessmentId : stage,
-                );
+              const result = assessmentResult(
+                l,
+                st.id,
+                annualAssessment ? stage.assessmentId : stage,
+              );
               return (
-                (annualStage
+                (annualAssessment
                   ? stage.label
                   : (stage === "midterm" ? "میان‌ترم" : "پایان‌ترم") +
                     " نوبت " +
@@ -1249,20 +1298,24 @@ function parentReportV24(st, c, source = db) {
                 (l.gradingPolicy?.subjectType === "general"
                   ? ""
                   : "عملی " +
-                    (result.practical ?? "—") +
+                    (EduReportGrades.practicalForResult(result, {
+                      display: true,
+                    }) ?? "—") +
                     " | نظری " +
                     (result.theory ?? "—") +
                     " | ") +
-                finalText(result) +
+                (l.gradingPolicy?.subjectType === "general"
+                  ? (result.theory ?? "—")
+                  : finalText(result)) +
                 " — " +
                 gradeStatus(result)
               );
             })
             .join("\n")
-        : l.gradingPolicy?.method === "modular"
+        : modular
           ? modularReportText(l, r, st.id)
           : "مستمر " + (r.avgM ?? "—") + " | پایانی " + (r.avgP ?? "—")) +
-      (r.unitBased
+      (annualAssessment || modular
         ? ""
         : "\nنهایی " +
           finalText(r) +
@@ -1280,6 +1333,7 @@ function parentReportV24(st, c, source = db) {
       (annual ? " | تعیین‌نشده " + attendance.unknown : "") +
       "\n";
   }
+  if (annual) return text;
   const mean = averageLabel(c.lessons.map((l) => calcV24(c, l, st.id, source)));
   return mean.applicable
     ? text +

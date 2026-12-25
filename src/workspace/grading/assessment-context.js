@@ -108,8 +108,10 @@ const assessmentContext = (() => {
     input.setAttribute("aria-invalid", item.error ? "true" : "false");
     const note = input.parentElement?.querySelector(".grade-note");
     if (note) {
-      note.textContent = item.error || "در انتظار ذخیره";
-      note.dataset.state = item.error ? "error" : "pending";
+      const message = item.error || "در انتظار ذخیره";
+      if (note.textContent !== message) note.textContent = message;
+      const state = item.error ? "error" : "pending";
+      if (note.dataset.state !== state) note.dataset.state = state;
     }
     const row = input.closest?.(".assessment-student");
     if (row)
@@ -309,7 +311,11 @@ const assessmentContext = (() => {
         }
         context.persistenceError = "";
         if (localFailure && entry.entries.length)
-          setStatus("پیش‌نویس این مرحله در بانک داخلی محفوظ است.", "pending");
+          setStatus(
+            "پیش‌نویس این مرحله در بانک داخلی محفوظ است.",
+            "pending",
+            captureSaveFeedback({ gradeInput: true }),
+          );
         return written;
       })
       .catch((error) => {
@@ -705,11 +711,6 @@ const assessmentContext = (() => {
     clearTimeout(context.timer);
     if (parsed.ok)
       context.timer = setTimeout(() => flush().catch(() => {}), 180);
-    setStatus(
-      parsed.ok ? "نمرهٔ این مرحله در انتظار ذخیره است." : parsed.message,
-      parsed.ok ? "pending" : "error",
-      captureSaveFeedback(),
-    );
   }
   function clear(input) {
     const context = inputContext(input);
@@ -964,7 +965,7 @@ const assessmentContext = (() => {
     return snapshot;
   }
   async function flush({ strict = false } = {}) {
-    const feedbackScope = captureSaveFeedback();
+    const feedbackScope = captureSaveFeedback({ gradeInput: true });
     if (flushingAssessment) {
       await flushingAssessment;
       if (strict && selected?.entries.size)
@@ -1043,7 +1044,7 @@ const assessmentContext = (() => {
       })
       .finally(() => {
         busy--;
-        paintStatus();
+        paintStatus(feedbackScope, { completed: true });
         flushingAssessment = null;
       });
     await flushingAssessment;

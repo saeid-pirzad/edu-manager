@@ -11,7 +11,7 @@ const read = (file) =>
   plain = (value) => JSON.parse(JSON.stringify(value));
 
 function fixture() {
-  const context = vm.createContext({ structuredClone });
+  const context = vm.createContext({ structuredClone, workspace: {} });
   // Actual shared policies/math, with no browser, storage or workspace runtime.
   for (const file of [
     "domain/grade-math.js",
@@ -75,6 +75,39 @@ function lesson(
   };
 }
 
+test("precise practical projections keep below-minimum adjusted grades visible", () => {
+  const c = fixture(),
+    grades = c.EduReportGrades,
+    policy = {
+      ...c.EduPolicy.defaults("dual", "1405-1406"),
+      dualConfigurable: true,
+      practicalMin: 20,
+    },
+    practical = 19.99,
+    theory = 19.166666666666668,
+    result = {
+      practical,
+      theory,
+      ...c.EduPolicy.assessment(policy, practical, theory),
+    };
+  assert.equal(result.final, 19.75);
+  assert.equal(result.passed, false);
+  assert.equal(grades.practicalForResult(result, { display: true }), 19.999999);
+  assert.equal(
+    grades.practicalForResult(result, { workbook: true }),
+    "19.999999999999999",
+  );
+  const prior = { ...result };
+  delete prior.adjustedPracticalDisplay;
+  delete prior.adjustedPracticalWorkbookDisplay;
+  const restored = grades.withAssessmentPrecision(prior, policy);
+  assert.equal(
+    grades.practicalForResult(restored, { display: true }),
+    19.999999,
+  );
+  assert.equal(prior.adjustedPracticalDisplay, undefined);
+});
+
 function parts(first, second = structuredClone(first)) {
   return [first, second].map((course, index) => ({
     period: {
@@ -137,7 +170,8 @@ test("academic report core is independent of DOM, storage and teacher state", ()
   assert.equal(Object.isFrozen(c.EduReportGrades), true);
   assert.equal(c.EduReportGrades.assessment(lesson(c), "student").final, 14);
   assert.equal(
-    c.EduReportGrades.modular(lesson(c, { modular: true }), "student").final,
+    c.EduReportGrades.modular(lesson(c, { modular: true }), "student")
+      .modules[0].final,
     12,
   );
 });
@@ -236,7 +270,7 @@ test("stage results ignore inherited score records and never mutate raw inputs",
   assert.equal(c.assessmentResult(course, "student").complete, false);
 });
 
-test("annual core uses four raw stage components, not rounded or supplied final values", () => {
+test("historical frozen totals use four raw stage components, not supplied final values", () => {
   const c = fixture(),
     components = Array.from({ length: 4 }, () => ({
       practical: 18,
@@ -283,10 +317,15 @@ test("annual teacher rows preserve order, four stages, exact tiny grades and gen
           "classroom",
           "student",
         );
-      assert.equal(row.final, grade);
+      assert.equal(row.final, null);
       assert.equal(row.complete, true);
-      assert.equal(row.passed, general ? null : grade >= 14);
-      assert.equal(row.threshold, general ? null : 14);
+      assert.equal(row.passed, null);
+      assert.equal(row.threshold, null);
+      for (const stage of row.components) {
+        assert.equal(stage.final, grade);
+        assert.equal(stage.passed, general ? null : grade >= 14);
+        assert.equal(stage.threshold ?? null, general ? null : 14);
+      }
       assert.deepEqual(
         plain(row.components.map((item) => [item.term, item.stage])),
         [
@@ -312,7 +351,7 @@ test("missing second-term assessments remain incomplete rather than zero", () =>
   ]);
 });
 
-test("annual acceptance uses only the four-stage average even when component minima fail", () => {
+test("each stage retains its own unmet minima without giving the lesson a passing status", () => {
   const c = fixture(),
     course = lesson(c);
   Object.assign(course.gradingPolicy, {
@@ -336,8 +375,8 @@ test("annual acceptance uses only the four-stage average even when component min
   assert.ok(row.components.every((stage) => stage.final === 14));
   assert.ok(row.components.every((stage) => stage.passed === false));
   assert.equal(row.complete, true);
-  assert.equal(row.final, 14);
-  assert.equal(row.passed, true);
+  assert.equal(row.final, null);
+  assert.equal(row.passed, null);
 });
 
 test("teacher and deputy policy stages are identical including legacy deputy fallback metadata", () => {
@@ -412,7 +451,8 @@ test("annual modular teacher traversal still merges terms once with archived stu
     rows = c.annualTechnicalRows(versions, "school", "classroom");
   assert.equal(rows.length, 2);
   assert.equal(rows[0].term, "سالانه");
-  assert.equal(rows[0].final, 12);
+  assert.equal(rows[0].final, null);
+  assert.equal(rows[0].modules[0].final, 12);
   assert.equal(rows[0].modules[0].continuous, 2);
   assert.equal(rows[0].modules[0].competency, 2);
   assert.equal(rows[0].modules[0].threshold, 12);
@@ -460,8 +500,9 @@ test("annual modular unit details retain both terms, zero, blank inputs and prov
       archived = rows.find((item) => item.studentId === "archived");
     assert.equal(rows.length, 2);
     assert.equal(row.term, "سالانه");
-    assert.equal(row.final, 12);
+    assert.equal(row.final, null);
     assert.equal(row.modules.length, 1);
+    assert.equal(row.modules[0].final, 12);
     assert.deepEqual(plain(row.units), expected);
     assert.deepEqual(
       plain(
