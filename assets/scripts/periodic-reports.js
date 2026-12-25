@@ -529,37 +529,39 @@ get(key)};const add=(name,content)=>entries.push([encoder.encode(name),encoder.e
 names.add(sheet.name.toLowerCase());const banner=sheet.banner||[];const headerRow=banner.length?banner.length+1:1;const rowOffset=headerRow-1;if(!sheet.rows.length||
 sheet.rows.length+rowOffset>1048576)throw Error("تعداد ردیف‌ها بیش از ظرفیت اکسل است؛ محدوده گزارش را کوچک‌تر کنید.");
 const width=Math.max(...sheet.rows.slice(0,1).map(row=>row.length));if(!width||width>16384)throw Error("تعداد ستون‌های اکسل معتبر نیست.");
-if(sheet.columnStyles&&(!Array.isArray(sheet.columnStyles)||sheet.columnStyles.length>width||sheet.columnStyles.some(options=>options!=null&&(typeof options!=="\
-object"||Array.isArray(options)||options.format!=null&&options.format!=="text"||options.direction!=null&&!["context","ltr","rtl"].includes(options.direction)))))
-throw Error("قالب ستون اکسل معتبر نیست.");const sheetRows=sheet.entryRows?Array.from({length:sheet.entryRows+1},(_,i)=>sheet.rows[i]||Array(
-width).fill("")):sheet.rows;const range2="A1:"+column(width-1)+(sheetRows.length+rowOffset);const rows=sheetRows.map((row,ri)=>{if(row.length>width)throw Error(
-"ستون‌های گزارش با عنوان‌ها یکسان نیستند.");return'<row r="'+(ri+1+rowOffset)+'"'+(ri===0?' ht="30" customHeight="1"':sheet.
-entryRows?' ht="42" customHeight="1"':"")+">"+row.map((value,ci)=>{if((value==null||value==="")&&!sheet.entryRows)return"";const ref=column(ci)+(ri+1+rowOffset);
-const options=ri?sheet.columnStyles?.[ci]:null;let style=ri===0?1:ri%2?0:2;if(ri&&sheet.entryRows)style=ri%2?10:11;if(ri&&typeof value==="number"&&options?.format!==
-"text")style=ri%2?3:4;if(ri&&String(sheet.rows[0][ci]).startsWith("وضعیت")){if(["قبول","تکمیل","حاضر","تدریس‌شده"].includes(value))style=
-5;else if(value==="غایب")style=7;else if(value)style=6}style=columnStyle(style,options);if(typeof value==="number"){if(!Number.isFinite(value))throw Error("\
-مقدار عددی گزارش معتبر نیست.");if(options?.format!=="text")return'<c r="'+ref+'" s="'+style+'"><v>'+value+"</v></c>"}const text=String(value);
-if(text.length>32767)throw Error("متن یک سلول بیش از ظرفیت اکسل است؛ از خروجی متن یا JSON استفاده کنید.");return'\
-<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c>"}).join("")+"</row>"}).join("");const columnWidths=sheet.rows[0].
-map((header,ci)=>{if(sheet.widths?.[ci])return sheet.widths[ci];let longest=String(header).length;for(const row of sheet.rows.slice(1,201))longest=Math.max(longest,
-String(row[ci]??"").length);return Math.min(45,Math.max(14,Math.ceil(longest*1.15)+3))});const columns=sheet.rows[0].map((_,i)=>'<col min="'+(i+1)+'" max="'+(i+
-1)+'" width="'+columnWidths[i]+'" customWidth="1"'+(sheet.columnStyles?.[i]?' style="'+columnStyle(sheet.entryRows?10:0,sheet.columnStyles[i])+'"':"")+"/>").join(
-"");const bannerRows=banner.map((text,i)=>{if(String(text).length>32767)throw Error("سربرگ گزارش بیش از ظرفیت اکسل است.");return'<row\
- r="'+(i+1)+'" ht="'+(i===0?30:Math.min(409,Math.max(26,Math.ceil(String(text).length/Math.max(18,columnWidths.reduce((sum,value)=>sum+value,0)*.8))*18+10)))+'"\
- customHeight="1"><c r="A'+(i+1)+'" s="'+(i===0?8:9)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c></row>"}).join("");add("xl/worksheet\
-s/sheet"+(index+1)+".xml",'<worksheet xmlns="'+ns+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="'+range2+'"/><sheetViews><sheetView rightToL\
-eft="1" showGridLines="0" workbookViewId="0"><pane ySplit="'+headerRow+'" topLeftCell="A'+(headerRow+1)+'" activePane="bottomLeft" state="frozen"/><selection pa\
-ne="bottomLeft" activeCell="A'+(headerRow+1)+'" sqref="A'+(headerRow+1)+'"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24"/><cols>'+columns+"</co\
-ls><sheetData>"+bannerRows+rows+"</sheetData>"+(sheet.filter===false?"":'<autoFilter ref="A'+headerRow+":"+column(width-1)+(sheetRows.length+rowOffset)+'"/>')+(banner.
-length&&width>1?'<mergeCells count="'+banner.length+'">'+banner.map((_,i)=>'<mergeCell ref="A'+(i+1)+":"+column(width-1)+(i+1)+'"/>').join("")+"</mergeCells>":"")+
-(sheet.validations?.length?'<dataValidations count="'+sheet.validations.length+'">'+sheet.validations.map(rule=>{if(!/^[A-Z]+[1-9][0-9]*:[A-Z]+[1-9][0-9]*$/.test(
-rule.ref)||rule.type&&rule.type!=="list")throw Error("اعتبارسنجی ستون اکسل معتبر نیست.");return'<dataValidation type="'+(rule.type||"\
-none")+'" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorStyle="stop" errorTitle="نوع سؤال نامعتبر" error="نوع سؤال را از فهرست انتخاب کنید." pro\
-mptTitle="'+xml(rule.title)+'" prompt="'+xml(rule.prompt)+'" sqref="'+rule.ref+'">'+(rule.formula?"<formula1>"+xml(rule.formula)+"</formula1>":"")+"</dataValida\
-tion>"}).join("")+"</dataValidations>":"")+'<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orien\
-tation="'+(width>7?"landscape":"portrait")+'" fitToWidth="1" fitToHeight="0"/><headerFooter><oddHeader>&amp;R&amp;A&amp;Lکلاس‌یار</oddHeader><oddFooter>&amp;Cصف\
-حه &amp;P از &amp;N</oddFooter></headerFooter></worksheet>')}add("xl/workbook.xml",'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView/></b\
-ookViews><sheets>'+sheets.map((sheet,i)=>'<sheet name="'+xml(sheet.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+"</sheets><definedNames>"+sheets.
+if(sheet.hiddenColumns!=null&&(!Array.isArray(sheet.hiddenColumns)||sheet.hiddenColumns.some(index2=>!Number.isInteger(index2)||index2<0||index2>=width)))throw Error(
+"ستون پنهان اکسل معتبر نیست.");const hiddenColumns=new Set(sheet.hiddenColumns??[]);if(hiddenColumns.size>=width)throw Error("گزارش اکسل س\
+تون قابل مشاهده ندارد.");if(sheet.columnStyles&&(!Array.isArray(sheet.columnStyles)||sheet.columnStyles.length>width||sheet.columnStyles.some(
+options=>options!=null&&(typeof options!=="object"||Array.isArray(options)||options.format!=null&&options.format!=="text"||options.direction!=null&&!["context",
+"ltr","rtl"].includes(options.direction)))))throw Error("قالب ستون اکسل معتبر نیست.");const sheetRows=sheet.entryRows?Array.from({length:sheet.
+entryRows+1},(_,i)=>sheet.rows[i]||Array(width).fill("")):sheet.rows;const range2="A1:"+column(width-1)+(sheetRows.length+rowOffset);const rows=sheetRows.map((row,ri)=>{
+if(row.length>width)throw Error("ستون‌های گزارش با عنوان‌ها یکسان نیستند.");return'<row r="'+(ri+1+rowOffset)+'"'+(ri===0?' \
+ht="30" customHeight="1"':sheet.entryRows?' ht="42" customHeight="1"':"")+">"+row.map((value,ci)=>{if((value==null||value==="")&&!sheet.entryRows)return"";const ref=column(
+ci)+(ri+1+rowOffset);const options=ri?sheet.columnStyles?.[ci]:null;let style=ri===0?1:ri%2?0:2;if(ri&&sheet.entryRows)style=ri%2?10:11;if(ri&&typeof value==="n\
+umber"&&options?.format!=="text")style=ri%2?3:4;if(ri&&String(sheet.rows[0][ci]).startsWith("وضعیت")){if(["قبول","تکمیل","حاضر","تدریس‌شده"].
+includes(value))style=5;else if(value==="غایب")style=7;else if(value)style=6}style=columnStyle(style,options);if(typeof value==="number"){if(!Number.isFinite(
+value))throw Error("مقدار عددی گزارش معتبر نیست.");if(options?.format!=="text")return'<c r="'+ref+'" s="'+style+'"><v>'+value+"</v></c>"}
+const text=String(value);if(text.length>32767)throw Error("متن یک سلول بیش از ظرفیت اکسل است؛ از خروجی متن یا JSON استفاده کنید.");
+return'<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c>"}).join("")+"</row>"}).join("");const columnWidths=sheet.
+rows[0].map((header,ci)=>{if(sheet.widths?.[ci])return sheet.widths[ci];let longest=String(header).length;for(const row of sheet.rows.slice(1,201))longest=Math.
+max(longest,String(row[ci]??"").length);return Math.min(45,Math.max(14,Math.ceil(longest*1.15)+3))});const columns=sheet.rows[0].map((_,i)=>'<col min="'+(i+1)+'\
+" max="'+(i+1)+'" width="'+columnWidths[i]+'" customWidth="1"'+(hiddenColumns.has(i)?' hidden="1"':"")+(sheet.columnStyles?.[i]?' style="'+columnStyle(sheet.entryRows?
+10:0,sheet.columnStyles[i])+'"':"")+"/>").join("");const bannerRows=banner.map((text,i)=>{if(String(text).length>32767)throw Error("سربرگ گزارش بیش از ظرفیت اکس\
+ل است.");return'<row r="'+(i+1)+'" ht="'+(i===0?30:Math.min(409,Math.max(26,Math.ceil(String(text).length/Math.max(18,columnWidths.reduce((sum,value)=>sum+value,
+0)*.8))*18+10)))+'" customHeight="1"><c r="A'+(i+1)+'" s="'+(i===0?8:9)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(text)+"</t></is></c></row>"}).join("");
+add("xl/worksheets/sheet"+(index+1)+".xml",'<worksheet xmlns="'+ns+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="'+range2+'"/><sheetViews><s\
+heetView rightToLeft="1" showGridLines="0" workbookViewId="0"><pane ySplit="'+headerRow+'" topLeftCell="A'+(headerRow+1)+'" activePane="bottomLeft" state="froze\
+n"/><selection pane="bottomLeft" activeCell="A'+(headerRow+1)+'" sqref="A'+(headerRow+1)+'"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24"/><col\
+s>'+columns+"</cols><sheetData>"+bannerRows+rows+"</sheetData>"+(sheet.filter===false?"":'<autoFilter ref="A'+headerRow+":"+column(width-1)+(sheetRows.length+rowOffset)+
+'"/>')+(banner.length&&width>1?'<mergeCells count="'+banner.length+'">'+banner.map((_,i)=>'<mergeCell ref="A'+(i+1)+":"+column(width-1)+(i+1)+'"/>').join("")+"<\
+/mergeCells>":"")+(sheet.validations?.length?'<dataValidations count="'+sheet.validations.length+'">'+sheet.validations.map(rule=>{if(!/^[A-Z]+[1-9][0-9]*:[A-Z]+[1-9][0-9]*$/.
+test(rule.ref)||rule.type&&rule.type!=="list")throw Error("اعتبارسنجی ستون اکسل معتبر نیست.");return'<dataValidation type="'+(rule.type||
+"none")+'" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorStyle="stop" errorTitle="نوع سؤال نامعتبر" error="نوع سؤال را از فهرست انتخاب کنید." pr\
+omptTitle="'+xml(rule.title)+'" prompt="'+xml(rule.prompt)+'" sqref="'+rule.ref+'">'+(rule.formula?"<formula1>"+xml(rule.formula)+"</formula1>":"")+"</dataValid\
+ation>"}).join("")+"</dataValidations>":"")+'<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orie\
+ntation="'+(width>7?"landscape":"portrait")+'" fitToWidth="1" fitToHeight="0"/><headerFooter><oddHeader>&amp;R&amp;A&amp;Lکلاس‌یار</oddHeader><oddFooter>&amp;Cص\
+فحه &amp;P از &amp;N</oddFooter></headerFooter></worksheet>')}add("xl/workbook.xml",'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView/><\
+/bookViews><sheets>'+sheets.map((sheet,i)=>'<sheet name="'+xml(sheet.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+"</sheets><definedNames>"+sheets.
 map((sheet,i)=>'<definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">'+xml("'"+sheet.name.replace(/'/g,"''")+"'!$1:$"+(sheet.banner?.length?sheet.banner.
 length+1:1))+"</definedName>").join("")+"</definedNames></workbook>");add("xl/_rels/workbook.xml.rels",'<Relationships xmlns="http://schemas.openxmlformats.org/\
 package/2006/relationships">'+sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'<\
@@ -592,32 +594,33 @@ name.length,true);c.setUint32(42,offset,true);directory.push(central,name);direc
 const end=new Uint8Array(22),e=new DataView(end.buffer);e.setUint32(0,101010256,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);e.setUint32(
 12,directorySize,true);e.setUint32(16,offset,true);return new Blob([...chunks,...directory,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheet\
 ml.sheet"})}function excelReportSheets(m){const{build:buildAcademicSummary,stageLabel,resultLabel}=globalThis.EduReportAcademicSummary,sheets=[],attendanceReview=globalThis.
-EduReportCompleteness.build(m),academicReview=buildAcademicSummary(m);const sheet=(name,headers,rows,widths)=>sheets.push({name,rows:[headers,...rows],widths});
-const counts=row=>[row.sessions,(row.present||0)+(row.late||0),row.absent,row.leave,row.late,row.unknown];const countHeaders=["جلسه","حاضر با احتساب تأخیر",
-"غایب","مرخصی","تأخیر (زیرمجموعه حاضر)","تعیین‌نشده"];const safe=grade=>globalThis.EduReportGrades.finalForWorkbook(grade,
-root.EduV24.finalText);let dateFormatter,weekdayFormatter;const date=value=>(dateFormatter??=new Intl.DateTimeFormat("fa-IR",{year:"numeric",month:"2-digit",day:"\
-2-digit",timeZone:"UTC"})).format(new Date(value+"T12:00:00Z"));const weekday=value=>(weekdayFormatter??=new Intl.DateTimeFormat("fa-IR",{weekday:"long",timeZone:"\
-UTC"})).format(new Date(value+"T12:00:00Z"));const preparedAt=new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Tehran"}).format(
-new Date(m.generatedAt));const metadata=[["نوع گزارش",m.studentReport?"گزارش دانش‌آموز":{daily:"روزانه",weekly:"هفتگی",monthly:"\
-ماهانه",annual:"سال تحصیلی"}[m.mode]],["مخاطب",m.audience==="parent"?"اولیا — فقط هنرجوی انتخاب‌شده":"مدیریت مدرس\
-ه"],["وضعیت داده",m.summary.sessions?"جلسات و ثبت‌های همین محدوده در شیت‌های داده آمده‌اند.":m.annualGrades?.
-length||m.technicalGrades?.length?"جلسه‌ای در این محدوده ثبت نشده است؛ نمرات موجود در شیت‌های امتحان آمده‌اند.":
+EduReportCompleteness.build(m),academicReview=buildAcademicSummary(m);const sheet=(name,headers,rows,widths,hiddenColumns)=>sheets.push({name,rows:[headers,...rows],
+widths,...hiddenColumns?{hiddenColumns}:{}});const counts=row=>[row.sessions,(row.present||0)+(row.late||0),row.absent,row.leave,row.late,row.unknown];const countHeaders=[
+"جلسه","حاضر با احتساب تأخیر","غایب","مرخصی","تأخیر (زیرمجموعه حاضر)","تعیین‌نشده"];const safe=grade=>globalThis.
+EduReportGrades.finalForWorkbook(grade,root.EduV24.finalText);let dateFormatter,weekdayFormatter;const date=value=>(dateFormatter??=new Intl.DateTimeFormat("fa-\
+IR",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"UTC"})).format(new Date(value+"T12:00:00Z"));const weekday=value=>(weekdayFormatter??=new Intl.DateTimeFormat(
+"fa-IR",{weekday:"long",timeZone:"UTC"})).format(new Date(value+"T12:00:00Z"));const preparedAt=new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"sh\
+ort",timeZone:"Asia/Tehran"}).format(new Date(m.generatedAt));const metadata=[["نوع گزارش",m.studentReport?"گزارش دانش‌آموز":{daily:"روزا\
+نه",weekly:"هفتگی",monthly:"ماهانه",annual:"سال تحصیلی"}[m.mode]],["مخاطب",m.audience==="parent"?"اولیا — فقط هنرجوی انتخاب‌شده":
+"مدیریت مدرسه"],["وضعیت داده",m.summary.sessions?"جلسات و ثبت‌های همین محدوده در شیت‌های داده آمده‌اند.":
+m.annualGrades?.length||m.technicalGrades?.length?"جلسه‌ای در این محدوده ثبت نشده است؛ نمرات موجود در شیت‌های امتحان آمده‌اند.":
 "هیچ جلسه یا نمره‌ای برای این محدوده در گزارش موجود نیست؛ تاریخ، مدرسه و کلاس انتخاب‌شده را بررسی کنید."],
 ["مدرسه",m.school.name],["کلاس",m.class?.name||"همه کلاس‌ها"],["هنرجو",m.student?.name||"همه هنرجویان محدوده"],["کد هن\
 رجو",m.student?.code==null?"":String(m.student.code)],["سال تحصیلی",m.academicYear],["دامنهٔ ثبت","سال تحصیلی"],["از تاریخ",
 date(m.start)],["تا تاریخ",date(m.end)],...m.studentReport?[["بازهٔ حضور و فعالیت",date(m.start)+" تا "+date(m.end)],["بازهٔ نمرات رسمی",
-"کل سال تحصیلی"]]:[],["زمان تهیه (شمسی)",preparedAt],["تنظیم‌کننده",m.author],["توضیحات",m.note],...countHeaders.map((header,i)=>[
-header,counts(m.summary)[i]]),["تعداد هنرجویان با سابقه جلسه",m.summary.students],["نرخ حضور (درصد)",m.summary.attendanceRate],
-["ثبت حضور · کل نفرـجلسه",attendanceReview.expected],["ثبت حضور · ثبت‌شده",attendanceReview.recorded],["ثبت حضور · تعیین‌نشده",
-attendanceReview.unknown],["تکمیل ثبت حضور (درصد؛ متفاوت از نرخ حضور)",attendanceReview.completionRate],["جلسات با حضور ناتمام",
-attendanceReview.partialSessions+attendanceReview.unrecordedSessions],["جلسات فاقد مشاهدهٔ حضور",attendanceReview.emptyRosterSessions],["مبن\
-ای تکمیل حضور","فقط جلسات ثبت‌شده؛ حاضر، تأخیر، غایب و مرخصی ثبت‌شده‌اند. جلسهٔ فاقد مشاهده در درصد محاسبه نمی‌شود."],
-...academicReview.rows.length?[["ارزشیابی رسمی · کامل",academicReview.totals.complete],["ارزشیابی رسمی · ناقص",academicReview.
-totals.incomplete],["ارزشیابی رسمی · قبول",academicReview.totals.passed],["ارزشیابی رسمی · نیازمند جبران",academicReview.
-totals.needsCompensation],["ارزشیابی رسمی · بدون معیار قبولی",academicReview.totals.unclassified],["مبنای خلاصهٔ ارزشیابی",
-"وضعیت فعلی نمرات رسمی سال در زمان تهیهٔ گزارش؛ ناقص به معنی مردودی نیست. درصد قبولی فقط از نتایج کامل و دارای معیار قبولی است. واحدهای کار مستقل‌اند؛ نمرهٔ تجم\
-یعی پودمان یا درس برای آن‌ها ساخته نمی‌شود."]]:[],...academicReview.totals.unconfiguredRecords?[["ساختار ارزشیابی نیازمند ب\
-ررسی",academicReview.totals.unconfiguredRecords+" پرونده فاقد ساختار پودمان یا واحد کار است؛ کامل فرض نشده است."]]:
+"کل سال تحصیلی"]]:[],["زمان تهیه (شمسی)",preparedAt],["تنظیم‌کننده",m.author],["توضیحات",m.note],...m.annualGrades?.some(
+grade=>!grade.general)?[["نمایش کاردانش","عملی و نهایی برای خواندن در گزارش نمایش داده می‌شوند. مقدار محاسباتی در ستون پنهان «نهایی دقیق» قابل دسترس\
+ی است."]]:[],...countHeaders.map((header,i)=>[header,counts(m.summary)[i]]),["تعداد هنرجویان با سابقه جلسه",m.summary.students],["نر\
+خ حضور (درصد)",m.summary.attendanceRate],["ثبت حضور · کل نفرـجلسه",attendanceReview.expected],["ثبت حضور · ثبت‌شده",attendanceReview.
+recorded],["ثبت حضور · تعیین‌نشده",attendanceReview.unknown],["تکمیل ثبت حضور (درصد؛ متفاوت از نرخ حضور)",attendanceReview.
+completionRate],["جلسات با حضور ناتمام",attendanceReview.partialSessions+attendanceReview.unrecordedSessions],["جلسات فاقد مشاهدهٔ حضور",
+attendanceReview.emptyRosterSessions],["مبنای تکمیل حضور","فقط جلسات ثبت‌شده؛ حاضر، تأخیر، غایب و مرخصی ثبت‌شده‌اند. جلسهٔ فاقد مشاهده در درصد محا\
+سبه نمی‌شود."],...academicReview.rows.length?[["ارزشیابی رسمی · کامل",academicReview.totals.complete],["ارزشیابی رسمی · ناقص",
+academicReview.totals.incomplete],["ارزشیابی رسمی · قبول",academicReview.totals.passed],["ارزشیابی رسمی · نیازمند جبران",
+academicReview.totals.needsCompensation],["ارزشیابی رسمی · بدون معیار قبولی",academicReview.totals.unclassified],["مبنای خلاصهٔ ارزشی\
+ابی","وضعیت فعلی نمرات رسمی سال در زمان تهیهٔ گزارش؛ ناقص به معنی مردودی نیست. درصد قبولی فقط از نتایج کامل و دارای معیار قبولی است. واحدهای کار مستقل‌اند؛ ن\
+مرهٔ تجمیعی پودمان یا درس برای آن‌ها ساخته نمی‌شود."]]:[],...academicReview.totals.unconfiguredRecords?[["ساختار ارز\
+شیابی نیازمند بررسی",academicReview.totals.unconfiguredRecords+" پرونده فاقد ساختار پودمان یا واحد کار است؛ کامل فرض نشده است."]]:
 [],...academicReview.totals.excludedLegacyRecords?[["روش قدیمی واحدی","سوابق روش قدیمی واحدی، نمرهٔ رسمی پودمان نیستند و در خلاصهٔ رسمی شمارش نمی‌ش\
 وند."]]:[],["ثبت‌های فعالیت",m.summary.recordedMarks],...(m.technicalGrades||[]).some(grade=>grade.method==="modular"&&!grade.unitBased)?[["واح\
 د کار در روش نمره‌دهی پودمان","در روش ثبت نمره برای پودمان، واحدهای کار جزئیات آموزشی‌اند؛ نتیجهٔ رسمی از مستمر و شایستگی پودمان محاسبه \
@@ -646,47 +649,49 @@ score.value,score.note])}}const contextHeaders=["تاریخ شمسی","روز ه
 "واحد کار"];sheet("جلسات",[...contextHeaders,...countHeaders.slice(1),"ثبت فعالیت"],sessions);sheet("حضور و غیاب",[...contextHeaders,
 "کد دانش‌آموزی","هنرجو","وضعیت","دقیقه تأخیر"],attendance);sheet("فعالیت‌ها",[...contextHeaders,"کد دانش‌آموزی",
 "هنرجو","نوع فعالیت","نمره یا امتیاز","یادداشت"],activities);const eligible=rows=>(rows||[]).filter(g=>m.audience!=="parent"||g.
-studentId===m.student?.id);if(m.annualGrades?.length){const rows=[];for(const g of eligible(m.annualGrades)){const identity=[g.className,String(g.studentCode??""),
-g.studentName,g.lessonName,g.general?"عمومی":"کاردانش"];for(const c of g.components){const theory=globalThis.EduReportGrades.directForWorkbook(c.theory);
-const weight=g.general?{practical:null,theory:null}:globalThis.EduReportGrades.weightsForPractical(c.practicalWeight);rows.push([...identity,m.academicYear,stageLabel(
-c),globalThis.EduReportGrades.practicalForResult(c,{workbook:true,...g.practicalPresentation}),theory,weight.practical,weight.theory,g.general?theory:globalThis.
-EduReportGrades.assessmentFinalForReport(c,safe,g.practicalPresentation),resultLabel(c)])}}const identityHeaders=["کلاس","کد دانش‌آموزی","هنرجو",
-"درس","نوع درس"];sheet("امتحانات چهار مرحله",[...identityHeaders,"سال تحصیلی","مرحله","عملی","نظری","وزن عملی (%\
-)","وزن نظری (%)","نمره مرحله","وضعیت"],rows)}if(m.technicalGrades?.length){const totals=[],modules=[],competencyUnits=[],units=[];for(const g of eligible(
-m.technicalGrades)){const identity=[g.className,String(g.studentCode??""),g.studentName,g.lessonName,g.term,g.method==="legacy-unit"?"روش قدیمی واحد کار؛ غیررسم\
-ی":g.unitBased?"واحد کار پودمانی سالانه":"پودمانی سالانه"];if(g.unitBased){for(const module of g.modules)for(const unit of module.
-units)competencyUnits.push([...identity,module.name,unit.name,unit.inputs.m,unit.inputs.c,safe(unit),resultLabel(unit)]);continue}if(g.method==="legacy-unit")totals.
-push([...identity,safe(g),resultLabel(g),g.provisionalAverage]);for(const p of g.modules||[])modules.push([...identity,p.name,safe(p),resultLabel(p),p.reason,p.
-continuous,p.competency]);for(const u of g.units||[]){const unitIdentity=[...identity];unitIdentity[4]=u.term||g.term;units.push([...unitIdentity,u.moduleName,u.
-unitName,u.mostamar,u.payani,null])}for(const u of g.legacyUnits||[])units.push([...identity,u.moduleName,u.unitName,u.mostamar,u.payani,u.final])}const headers=[
-"کلاس","کد دانش‌آموزی","هنرجو","درس","دامنهٔ ثبت","روش"];if(totals.length)sheet("نتیجه فنی",[...headers,"نمره درس",
-"وضعیت","میانگین موقت روش قدیمی"],totals);if(modules.length)sheet("پودمان‌ها",[...headers,"پودمان","نمره","وضعیت",
-"توضیح","مستمر پودمان","شایستگی"],modules);if(units.length)sheet("واحدهای کار",[...headers,"پودمان","واحد کار","مس\
-تمر","پایانی","نمره ترکیبی"],units);if(competencyUnits.length)sheet("واحدهای کار پودمانی",[...headers,"پودمان","واحد ک\
-ار","مستمر","شایستگی","نتیجه واحد","وضعیت واحد"],competencyUnits)}const reportTitle=m.studentReport?"دانش‌آموز":{daily:"\
-روزانه",weekly:"هفتگی",monthly:"ماهانه",annual:"سال تحصیلی"}[m.mode];const schoolScope="فیلتر محدوده — مدرسه: "+m.school.
-name+"  |  کلاس: "+(m.class?.name||"همه کلاس‌ها")+(m.student?"  |  هنرجو: "+m.student.name+" · کد "+(m.student.code||"ثبت‌نشده"):
-"");const dateScope="فیلتر زمانی — بازه: "+date(m.start)+" تا "+date(m.end)+"  |  سال تحصیلی: "+m.academicYear;const audience=m.audience===
-"parent"?"ویژه اولیا؛ یک هنرجو":"مدیریت مدرسه";for(const item of sheets)item.banner=["گزارش "+reportTitle+"  |  "+item.name,schoolScope+
-"  |  "+audience,dateScope+(m.studentReport?"  |  نمرات رسمی: کل سال تحصیلی":"")+"  |  دبیر: "+excelTeacherName(m)];const priority=["پرو\
-نده عملکرد","شواهد عملکرد","حضور و غیاب","پیگیری حضور","فعالیت‌ها","خلاصه ارزشیابی","پیگیری ارزشیا\
-بی","امتحانات چهار مرحله","نتیجه فنی","پودمان‌ها","واحدهای کار","واحدهای کار پودمانی","آمار هنرج\
-ویان","آمار درس‌ها","جلسات","آمار روزها","خلاصه"];return sheets.filter(s=>s.name==="خلاصه"||s.rows.length>1).sort((a,b)=>priority.
-indexOf(a.name)-priority.indexOf(b.name))}function excelTeacherName(m){const specified=String(m.author||"").trim();if(specified)return specified;const teachers=[
-...new Set((m.sessions||[]).map(s=>String(s.teacher||"").trim()).filter(Boolean))];return teachers.length===1?teachers[0]:teachers.length?"چند دبیر":"نام\
- دبیر ثبت نشده"}function excelReportFilename(m){const teacher=Array.from(excelTeacherName(m),c=>c.charCodeAt(0)<32||'\\/:*?"<>|'.includes(c)?"-":c).join(
-"").slice(0,70).replace(/[. ]+$/g,"");const parts=Object.fromEntries(new Intl.DateTimeFormat("fa-IR-u-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit",hour:"\
-2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",timeZone:"Asia/Tehran"}).formatToParts(new Date(m.generatedAt)).map(p=>[p.type,p.value]));const stamp=parts.
-year+"-"+parts.month+"-"+parts.day+"_"+parts.hour+"-"+parts.minute+"-"+parts.second;const type=m.studentReport?"دانش‌آموز":{daily:"روزانه",weekly:"\
-هفتگی",monthly:"ماهانه",annual:"سالانه"}[m.mode];return teacher+"_"+stamp+"_گزارش-"+type+".xlsx"}let excelShareSession=null;function excelShareMessage(session,text,state="\
-ready"){if(excelShareSession!==session||!session.panel.isConnected||session.invalid)return;const status=session.panel.querySelector("[data-report-share-status]");
-status.textContent=text;status.dataset.state=state}function invalidateExcelShare(message,session=excelShareSession,owner=null){if(!session||excelShareSession!==
-session)return;if(owner&&session.prepared!==owner.prepared)return;excelShareMessage(session,message,"error");session.invalid=true;session.file=null;session.blob=
-null;for(const selector of["[data-report-share-send]","[data-report-share-download]"])session.panel.querySelector(selector).disabled=true}function checkExcelShare(session){
-if(!session||excelShareSession!==session||!session.panel.isConnected||document.getElementById("modal").classList.contains("hidden"))throw Error("پنجره ارسال بست\
-ه شده است؛ فایل اکسل را دوباره آماده کنید.");const current=context();if(session.invalid||!session.validate(session.prepared)||!current.
-ready||!current.authenticated||current.blocked||current.retired||current.resetting||current.saving||current.pendingDrafts||current.id!==session.prepared.context.
-id||current.revision!==session.prepared.context.revision)throw Error("اطلاعات یا محدوده گزارش تغییر کرده است؛ پنجره را ببندید و اکسل را دوباره آماده کنید.")}
+studentId===m.student?.id);if(m.annualGrades?.length){const grades=eligible(m.annualGrades),hasVocational=grades.some(grade=>!grade.general);const rows=[];for(const g of grades){
+const identity=[g.className,String(g.studentCode??""),g.studentName,g.lessonName,g.general?"عمومی":"کاردانش"];for(const c of g.components){const theory=globalThis.
+EduReportGrades.directForWorkbook(c.theory);const weight=g.general?{practical:null,theory:null}:globalThis.EduReportGrades.weightsForPractical(c.practicalWeight);
+rows.push([...identity,m.academicYear,stageLabel(c),globalThis.EduReportGrades.practicalForResult(c,{workbook:true,...g.practicalPresentation}),theory,weight.practical,
+weight.theory,g.general?theory:globalThis.EduReportGrades.assessmentFinalForReport(c,safe,g.practicalPresentation),resultLabel(c),...hasVocational?[g.general?null:
+globalThis.EduReportGrades.exactAssessmentForWorkbook(c)]:[]])}}const identityHeaders=["کلاس","کد دانش‌آموزی","هنرجو","درس","نوع درس"];
+const gradeHeaders=[...identityHeaders,"سال تحصیلی","مرحله","عملی (نمایشی)","نظری","وزن عملی (%)","وزن نظری (%)","نمره\
+ مرحله","وضعیت",...hasVocational?["نهایی دقیق"]:[]];sheet("امتحانات چهار مرحله",gradeHeaders,rows,void 0,hasVocational?[gradeHeaders.
+length-1]:void 0)}if(m.technicalGrades?.length){const totals=[],modules=[],competencyUnits=[],units=[];for(const g of eligible(m.technicalGrades)){const identity=[
+g.className,String(g.studentCode??""),g.studentName,g.lessonName,g.term,g.method==="legacy-unit"?"روش قدیمی واحد کار؛ غیررسمی":g.unitBased?
+"واحد کار پودمانی سالانه":"پودمانی سالانه"];if(g.unitBased){for(const module of g.modules)for(const unit of module.units)competencyUnits.
+push([...identity,module.name,unit.name,unit.inputs.m,unit.inputs.c,safe(unit),resultLabel(unit)]);continue}if(g.method==="legacy-unit")totals.push([...identity,
+safe(g),resultLabel(g),g.provisionalAverage]);for(const p of g.modules||[])modules.push([...identity,p.name,safe(p),resultLabel(p),p.reason,p.continuous,p.competency]);
+for(const u of g.units||[]){const unitIdentity=[...identity];unitIdentity[4]=u.term||g.term;units.push([...unitIdentity,u.moduleName,u.unitName,u.mostamar,u.payani,
+null])}for(const u of g.legacyUnits||[])units.push([...identity,u.moduleName,u.unitName,u.mostamar,u.payani,u.final])}const headers=["کلاس","کد دانش‌آموزی",
+"هنرجو","درس","دامنهٔ ثبت","روش"];if(totals.length)sheet("نتیجه فنی",[...headers,"نمره درس","وضعیت","میانگین موقت روش قد\
+یمی"],totals);if(modules.length)sheet("پودمان‌ها",[...headers,"پودمان","نمره","وضعیت","توضیح","مستمر پودمان","شایستگ\
+ی"],modules);if(units.length)sheet("واحدهای کار",[...headers,"پودمان","واحد کار","مستمر","پایانی","نمره ترکیبی"],units);
+if(competencyUnits.length)sheet("واحدهای کار پودمانی",[...headers,"پودمان","واحد کار","مستمر","شایستگی","نتیجه واحد",
+"وضعیت واحد"],competencyUnits)}const reportTitle=m.studentReport?"دانش‌آموز":{daily:"روزانه",weekly:"هفتگی",monthly:"ماهانه",
+annual:"سال تحصیلی"}[m.mode];const schoolScope="فیلتر محدوده — مدرسه: "+m.school.name+"  |  کلاس: "+(m.class?.name||"همه کلاس‌ها")+
+(m.student?"  |  هنرجو: "+m.student.name+" · کد "+(m.student.code||"ثبت‌نشده"):"");const dateScope="فیلتر زمانی — بازه: "+date(
+m.start)+" تا "+date(m.end)+"  |  سال تحصیلی: "+m.academicYear;const audience=m.audience==="parent"?"ویژه اولیا؛ یک هنرجو":"مدیریت م\
+درسه";for(const item of sheets)item.banner=["گزارش "+reportTitle+"  |  "+item.name,schoolScope+"  |  "+audience,dateScope+(m.studentReport?"  |  نمرات \
+رسمی: کل سال تحصیلی":"")+"  |  دبیر: "+excelTeacherName(m)];const priority=["پرونده عملکرد","شواهد عملکرد","حضور و غیا\
+ب","پیگیری حضور","فعالیت‌ها","خلاصه ارزشیابی","پیگیری ارزشیابی","امتحانات چهار مرحله","نتیجه فن\
+ی","پودمان‌ها","واحدهای کار","واحدهای کار پودمانی","آمار هنرجویان","آمار درس‌ها","جلسات","آمار\
+ روزها","خلاصه"];return sheets.filter(s=>s.name==="خلاصه"||s.rows.length>1).sort((a,b)=>priority.indexOf(a.name)-priority.indexOf(b.name))}function excelTeacherName(m){
+const specified=String(m.author||"").trim();if(specified)return specified;const teachers=[...new Set((m.sessions||[]).map(s=>String(s.teacher||"").trim()).filter(
+Boolean))];return teachers.length===1?teachers[0]:teachers.length?"چند دبیر":"نام دبیر ثبت نشده"}function excelReportFilename(m){const teacher=Array.
+from(excelTeacherName(m),c=>c.charCodeAt(0)<32||'\\/:*?"<>|'.includes(c)?"-":c).join("").slice(0,70).replace(/[. ]+$/g,"");const parts=Object.fromEntries(new Intl.
+DateTimeFormat("fa-IR-u-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",timeZone:"Asia/T\
+ehran"}).formatToParts(new Date(m.generatedAt)).map(p=>[p.type,p.value]));const stamp=parts.year+"-"+parts.month+"-"+parts.day+"_"+parts.hour+"-"+parts.minute+"\
+-"+parts.second;const type=m.studentReport?"دانش‌آموز":{daily:"روزانه",weekly:"هفتگی",monthly:"ماهانه",annual:"سالانه"}[m.mode];
+return teacher+"_"+stamp+"_گزارش-"+type+".xlsx"}let excelShareSession=null;function excelShareMessage(session,text,state="ready"){if(excelShareSession!==session||
+!session.panel.isConnected||session.invalid)return;const status=session.panel.querySelector("[data-report-share-status]");status.textContent=text;status.dataset.
+state=state}function invalidateExcelShare(message,session=excelShareSession,owner=null){if(!session||excelShareSession!==session)return;if(owner&&session.prepared!==
+owner.prepared)return;excelShareMessage(session,message,"error");session.invalid=true;session.file=null;session.blob=null;for(const selector of["[data-report-sh\
+are-send]","[data-report-share-download]"])session.panel.querySelector(selector).disabled=true}function checkExcelShare(session){if(!session||excelShareSession!==
+session||!session.panel.isConnected||document.getElementById("modal").classList.contains("hidden"))throw Error("پنجره ارسال بسته شده است؛ فایل اکسل را دوباره آم\
+اده کنید.");const current=context();if(session.invalid||!session.validate(session.prepared)||!current.ready||!current.authenticated||current.blocked||current.
+retired||current.resetting||current.saving||current.pendingDrafts||current.id!==session.prepared.context.id||current.revision!==session.prepared.context.revision)
+throw Error("اطلاعات یا محدوده گزارش تغییر کرده است؛ پنجره را ببندید و اکسل را دوباره آماده کنید.")}
 function canShareExcel(file){try{return!!(globalThis.isSecureContext&&file&&typeof navigator.share==="function"&&typeof navigator.canShare==="function"&&navigator.
 canShare({files:[file]}))}catch{return false}}function openExcelShare(prepared,blob,name,{validate=isPreparedCurrent}={}){if(!validate(prepared))throw Error("گز\
 ارش تغییر کرده است؛ فایل اکسل را دوباره آماده کنید.");const model=prepared.model;let file=null;try{if(typeof File==="fu\

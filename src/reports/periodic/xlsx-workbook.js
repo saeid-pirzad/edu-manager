@@ -77,6 +77,17 @@ function xlsxWorkbook(sheets) {
     const width = Math.max(...sheet.rows.slice(0, 1).map((row) => row.length));
     if (!width || width > 16384) throw Error("تعداد ستون‌های اکسل معتبر نیست.");
     if (
+      sheet.hiddenColumns != null &&
+      (!Array.isArray(sheet.hiddenColumns) ||
+        sheet.hiddenColumns.some(
+          (index) => !Number.isInteger(index) || index < 0 || index >= width,
+        ))
+    )
+      throw Error("ستون پنهان اکسل معتبر نیست.");
+    const hiddenColumns = new Set(sheet.hiddenColumns ?? []);
+    if (hiddenColumns.size >= width)
+      throw Error("گزارش اکسل ستون قابل مشاهده ندارد.");
+    if (
       sheet.columnStyles &&
       (!Array.isArray(sheet.columnStyles) ||
         sheet.columnStyles.length > width ||
@@ -180,6 +191,7 @@ function xlsxWorkbook(sheets) {
           '" width="' +
           columnWidths[i] +
           '" customWidth="1"' +
+          (hiddenColumns.has(i) ? ' hidden="1"' : "") +
           (sheet.columnStyles?.[i]
             ? ' style="' +
               columnStyle(sheet.entryRows ? 10 : 0, sheet.columnStyles[i]) +

@@ -447,7 +447,7 @@ function refreshGradeResults() {
 
 async function openBulkV24(lid) {
   const ensureCurrent = preserveAsyncTarget({ classScoped: true });
-  await flushDrafts({ strict: true });
+  await flushDrafts({ lessonScope: { classId: state.classId, lessonId: lid } });
   ensureCurrent();
   const c = getClassObj(state.schoolId, state.classId),
     l = getLessonObj(c, lid);

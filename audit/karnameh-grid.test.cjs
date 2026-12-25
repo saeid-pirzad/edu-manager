@@ -365,6 +365,70 @@ test("current individual and class report cards show the same rounded practical 
   assert.equal(JSON.stringify(part), before);
 });
 
+test("vocational results label component failures and practical scores pending theory", () => {
+  const f = fixture(),
+    part = structuredClone(f.parts[0]),
+    classroom = part.data.schools[0].classes[0],
+    dual = classroom.lessons[0],
+    options = { ...f.options, parts: [part], source: part.data };
+  part.period.scope = "academic-year";
+  Object.assign(dual.gradingPolicy, { dualConfigurable: true, theoryMin: 15 });
+  dual.assessmentScores = {
+    "assessment-1": { student_0: { practical: 17, theory: 14 } },
+    "assessment-2": { student_0: { practical: 17, theory: 16 } },
+    "assessment-3": { student_0: { practical: 17.13 } },
+  };
+  const tableClass = "karnameh-assessment-table",
+    individualRow = lessonRow(
+      f.c.individualKarnameh(classroom, {
+        ...options,
+        student: classroom.students[0],
+      }),
+      tableClass,
+      dual.name,
+    ),
+    classRow = tableRows(
+      table(f.c.classKarnamehLessons(classroom, options), tableClass),
+    )[0];
+  for (const row of [individualRow, classRow]) {
+    assert.equal(cells(row)[2], "16.25");
+    assert.match(
+      row.html,
+      /<small class="karnameh-remedial-label"[^>]*>نیازمند جبران<\/small>/,
+    );
+    assert.equal(row.html.match(/class="karnameh-remedial-label"/g)?.length, 1);
+    assert.match(row.html, /aria-label="[^"]*موقت؛ ارزشیابی تکمیل نشده[^"]*"/);
+    assert.match(
+      row.html,
+      /<small class="karnameh-provisional-label"[^>]*>موقت<\/small>/,
+    );
+    assert.equal(
+      row.html.match(/class="karnameh-provisional-label"/g)?.length,
+      1,
+    );
+    assert.deepEqual(cells(row).slice(6, 9), ["17.13", "—", "—"]);
+  }
+});
+
+test("class reports request all scoped assessment rows once and skip them for a modular selection", () => {
+  const f = fixture({ count: 40 }),
+    requested = [],
+    annual = f.c.annualGradeRows;
+  f.c.annualGradeRows = (...args) => {
+    requested.push(args.slice(1));
+    return annual(...args);
+  };
+  const report = f.c.classKarnamehLessons(f.classroom, f.options);
+  assert.deepEqual(requested, [["school", f.classroom.id]]);
+  assert.equal(
+    tableRows(table(report, "karnameh-assessment-table")).length,
+    41,
+  );
+  assert.equal(tableRows(table(report, "karnameh-general-table")).length, 41);
+  f.c.classKarnamehLessons(f.classroom, { ...f.options, lessonId: "modular" });
+  assert.deepEqual(requested, [["school", f.classroom.id]]);
+});
+
 test("individual grade builders request the selected pupil rather than the full roster", () => {
   const f = fixture(),
     requested = [],
@@ -1007,7 +1071,7 @@ test("stage metadata matches the actual four-stage assessment and general header
         : "عمومی";
     const row = lessonRow(html, className, lesson);
     assert.equal(cells(row).length, width * 4);
-    assert.doesNotMatch(row.html, /\bhidden(?:\s|=|>)/);
+    assert.doesNotMatch(row.html, /\shidden(?:\s|=|>)/);
   }
   assert.equal(sheet(f), html);
 });
@@ -1040,7 +1104,7 @@ test("stage metadata derives positional module groups from actual table headers 
   assert.deepEqual(cells(row), ["5", "3", "20", "5", "3", "20"]);
   assert.ok(row.html.includes(esc("پودمان <یک>")));
   assert.ok(row.html.includes("پودمان دیگر"));
-  assert.doesNotMatch(row.html, /\bhidden(?:\s|=|>)/);
+  assert.doesNotMatch(row.html, /\shidden(?:\s|=|>)/);
   const legacy = plain(
     f.c.karnamehTableStageGroups(
       stageTableFixture(html, "karnameh-legacy-table"),

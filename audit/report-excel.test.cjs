@@ -216,6 +216,9 @@ test("annual Excel exports effective stages and configured weights without turni
     ),
     [20, 19.999999, 99.999999, 0.000001, 19.99],
   );
+  const grades = s.find((x) => x.name === "امتحانات چهار مرحله");
+  assert.deepEqual(Array.from(grades.hiddenColumns), [13]);
+  assert.equal(grades.rows[4][13], "19.99999999999999");
   assert.ok(!s.some((x) => x.name === "نتیجه سالانه"));
   components[2].complete = false;
   components[2].final = null;
@@ -268,8 +271,10 @@ test("periodic workbook preserves imported written and direct grades at the Exce
     .find((sheet) => sheet.name === "امتحانات چهار مرحله").rows;
   assert.equal(vocational[8], "19.999999999999996");
   assert.equal(vocational[11], 19.99);
+  assert.equal(vocational[13], "19.9999999999999988");
   assert.equal(general[8], "19.999999999999996");
   assert.equal(general[11], general[8]);
+  assert.equal(general[13], null);
 });
 function unzipStored(bytes) {
   const files = new Map();

@@ -20,6 +20,7 @@ function fixture() {
     flushing: null,
     drafts: new Map(),
     db: { settings: {} },
+    workspace: { id: "year", revision: 1 },
     storeDrafts: async () => {},
     setStatus() {},
     refreshGradeResults() {},
@@ -113,6 +114,27 @@ test("formal work-unit drafts save independent components and preserve zero", as
   assert.equal(result.final, null);
   assert.equal(result.provisionalAverage, null);
   assert.equal(result.modules[0].final, null);
+});
+
+test("lesson-scoped save leaves the unrelated invalid draft for an explicit global review", async () => {
+  const { c, lesson, classroom, entry, writes } = fixture();
+  classroom.lessons.push({ ...structuredClone(lesson), id: "other" });
+  c.drafts.set("one-m", entry("one", "m", "4"));
+  const unrelated = entry("one", "m", "99", { lid: "other" });
+  c.drafts.set("other-m", unrelated);
+
+  await c.flushDrafts({
+    strict: true,
+    lessonScope: { classId: "class", lessonId: "lesson" },
+  });
+  assert.equal(writes.length, 1);
+  assert.equal(lesson.poudmans[0].units[0].competencyScores.student.m, 4);
+  assert.deepEqual([...c.drafts.values()], [unrelated]);
+  await assert.rejects(c.flushDrafts({ strict: true }), (error) => {
+    assert.deepEqual(Array.from(error.gradeDraftItems), [unrelated]);
+    return true;
+  });
+  assert.equal(writes.length, 1);
 });
 
 test("clearing one work-unit component preserves its sibling and other unit", async () => {

@@ -1,3 +1,36 @@
+function dismissWorkspaceModal({ checkPending = false } = {}) {
+  const overlay = document.getElementById("modal");
+  if (overlay.classList.contains("hidden")) return;
+  const body = document.getElementById("modalBody"),
+    gradeEditor = body.querySelector?.("[data-grade-edit-surface]"),
+    content = body.firstChild;
+  if (
+    !(gradeEditor || checkPending) ||
+    !(drafts.size || assessmentContext.hasDrafts())
+  )
+    return closeModal();
+  const lessonScope = gradeEditor
+    ? {
+        classId: gradeEditor.dataset.gradeEditClass,
+        lessonId: gradeEditor.dataset.gradeEditSurface,
+      }
+    : null;
+  const stillOpen = () =>
+    document.getElementById("modal") === overlay &&
+    !overlay.classList.contains("hidden") &&
+    document.getElementById("modalBody") === body &&
+    (gradeEditor
+      ? body.querySelector("[data-grade-edit-surface]") === gradeEditor
+      : body.firstChild === content);
+  return flushDrafts({ strict: true, lessonScope })
+    .then(() => {
+      if (stillOpen()) closeModal();
+    })
+    .catch((error) => {
+      if (stillOpen()) handleError(error);
+    });
+}
+
 function installUI() {
   installWorkspaceActions();
   installGradeEvents();
@@ -59,21 +92,7 @@ function installUI() {
     if (overlay.classList.contains("hidden")) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      if (drafts.size || assessmentContext.hasDrafts()) {
-        const body = document.getElementById("modalBody"),
-          content = body.firstChild;
-        flushDrafts({ strict: true })
-          .then(() => {
-            if (
-              document.getElementById("modal") === overlay &&
-              !overlay.classList.contains("hidden") &&
-              document.getElementById("modalBody") === body &&
-              body.firstChild === content
-            )
-              closeModal();
-          })
-          .catch(handleError);
-      } else closeModal();
+      dismissWorkspaceModal({ checkPending: true });
       return;
     }
     if (event.key === "Tab") {

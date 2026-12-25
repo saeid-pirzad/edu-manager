@@ -1,27 +1,28 @@
-async function flushDrafts({ strict = false } = {}) {
+async function flushDrafts({ strict = false, lessonScope = null } = {}) {
   const feedbackScope = captureSaveFeedback({ gradeInput: true });
   if (resetBusy || connectionRetired)
     throw Error("ثبت هنگام پاک‌سازی یا تغییر بانک متوقف است.");
-  await assessmentContext.flush({ strict });
-  clearTimeout(draftTimer);
-  if (flushing) {
+  const inScope = (item) =>
+    !lessonScope ||
+    (item.classId === lessonScope.classId && item.lid === lessonScope.lessonId);
+  await assessmentContext.flush({ strict, lessonScope });
+  if (!lessonScope) clearTimeout(draftTimer);
+  while (flushing) {
     await flushing;
-    if (strict && drafts.size)
-      throw Error("نمره ذخیره‌نشده یا نامعتبر وجود دارد.");
-    return;
+    if (!lessonScope) {
+      if (strict && drafts.size)
+        throw Error("نمره ذخیره‌نشده یا نامعتبر وجود دارد.");
+      return;
+    }
   }
-  const invalid = [...drafts.values()].filter(
-    (x) => !x.remove && !parseDraft(x).ok,
-  );
-  if (strict && [...drafts.values()].some((x) => x.review))
-    throw Error("پیش‌نویس تعارض نیازمند بررسی و تأیید است.");
-  if (strict && invalid.length)
-    throw Object.assign(
-      Error("ورودی نامعتبر یا خالی را اصلاح کنید یا با آیکن پاک‌کن حذف کنید."),
-      { gradeDraftItems: invalid },
+  const pending = [...drafts].filter(([, item]) => inScope(item));
+  if (strict)
+    assertValidGradeDrafts(
+      pending.map(([, item]) => item),
+      lessonScope,
     );
-  const entries = [...drafts.entries()].filter(
-    ([, x]) => !x.review && (x.remove || parseDraft(x).ok),
+  const entries = pending.filter(
+    ([, item]) => !item.review && (item.remove || parseDraft(item).ok),
   );
   if (!entries.length) return;
   if (db.settings.password && !isAuthenticated)
@@ -112,10 +113,12 @@ async function flushDrafts({ strict = false } = {}) {
         if (Object.keys(target).length) bank[item.sid] = target;
         else delete bank[item.sid];
       }
+      const previousWorkspace = workspace;
       await saveDBV24(
         { classId, action: "ثبت نمره (" + c.name + ")" },
         { feedbackScope },
       );
+      assessmentContext.acceptUnrelatedGradeWrite?.(previousWorkspace);
       for (const [key, item] of items)
         if (drafts.get(key) === item) drafts.delete(key);
       await storeDrafts();
@@ -159,8 +162,34 @@ async function flushDrafts({ strict = false } = {}) {
       flushing = null;
     });
   await flushing;
-  if (drafts.size && [...drafts.values()].some((x) => !x.error && !x.review))
+  if (drafts.size && [...drafts.values()].some((x) => !x.error && !x.review)) {
+    clearTimeout(draftTimer);
     draftTimer = setTimeout(() => flushDrafts().catch(() => {}), 180);
+  }
+  if (strict && lessonScope) {
+    const remaining = [...drafts.values()].filter(inScope);
+    if (remaining.length) {
+      assertValidGradeDrafts(remaining, lessonScope);
+      throw Object.assign(Error("نمره‌ای در این درس هنوز ذخیره نشده است."), {
+        gradeDraftItems: remaining,
+      });
+    }
+  }
+}
+
+function assertValidGradeDrafts(items, lessonScope) {
+  const review = items.filter((item) => item.review);
+  if (review.length) {
+    const error = Error("پیش‌نویس تعارض نیازمند بررسی و تأیید است.");
+    if (lessonScope) error.gradeDraftItems = review;
+    throw error;
+  }
+  const invalid = items.filter((item) => !item.remove && !parseDraft(item).ok);
+  if (invalid.length)
+    throw Object.assign(
+      Error("ورودی نامعتبر یا خالی را اصلاح کنید یا با آیکن پاک‌کن حذف کنید."),
+      { gradeDraftItems: invalid },
+    );
 }
 
 async function recoverDrafts() {

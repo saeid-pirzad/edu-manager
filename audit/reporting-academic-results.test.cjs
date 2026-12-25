@@ -139,6 +139,74 @@ test("report rounding stays separate from the exact assessment and never display
   assert.equal(limit.passed, false);
 });
 
+test("Kardanesh report rounds decimal ties and preserves both sides of configured minimums", () => {
+  const c = fixture(),
+    grades = c.EduReportGrades,
+    policy = {
+      ...c.EduPolicy.defaults("dual", "1405-1406"),
+      dualConfigurable: true,
+      passMin: 19.701,
+    },
+    presentation = grades.practicalPresentation(
+      { gradingPolicy: policy },
+      true,
+    );
+  const nearPass = c.EduPolicy.assessment(policy, 20, 19.006667),
+    tie = c.EduPolicy.assessment(policy, 20, 19.95);
+  assert.equal(nearPass.final, 19.7020001);
+  assert.equal(nearPass.passed, true);
+  assert.equal(
+    grades.assessmentFinalForReport(nearPass, c.finalText, presentation),
+    19.71,
+  );
+  assert.equal(tie.final, 19.985);
+  assert.equal(
+    grades.assessmentFinalForReport(tie, c.finalText, presentation),
+    19.99,
+  );
+
+  const practicalPolicy = {
+      ...policy,
+      practicalMin: 16.30571342857143,
+      passMin: 14,
+    },
+    practical = 16,
+    theory = 16.120002,
+    belowPractical = {
+      practical,
+      theory,
+      ...c.EduPolicy.assessment(practicalPolicy, practical, theory),
+    };
+  assert.equal(belowPractical.adjustedPractical, practicalPolicy.practicalMin);
+  assert.equal(belowPractical.passed, false);
+  assert.equal(
+    grades.practicalForResult(belowPractical, {
+      ...grades.practicalPresentation({ gradingPolicy: practicalPolicy }, true),
+      display: true,
+    }),
+    16.3,
+  );
+
+  const incomplete = {
+    practical: 17.139,
+    theory: null,
+    ...c.EduPolicy.assessment(policy, 17.139, null),
+  };
+  assert.equal(
+    grades.practicalForResult(incomplete, { ...presentation, display: true }),
+    17.13,
+  );
+  assert.equal(
+    grades.practicalForResult(incomplete, { ...presentation, workbook: true }),
+    17.13,
+  );
+  assert.equal(
+    grades.assessmentFinalForReport(incomplete, c.finalText, presentation),
+    null,
+  );
+  assert.equal(grades.exactAssessmentForWorkbook(incomplete), null);
+});
+
 function parts(first, second = structuredClone(first)) {
   return [first, second].map((course, index) => ({
     period: {

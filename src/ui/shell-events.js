@@ -4,7 +4,11 @@
 // call the stable entry points at event time; no code is evaluated from markup.
 (() => {
   const bindings = [
-    ["modalClose", "click", () => closeModal()],
+    [
+      "modalClose",
+      "click",
+      () => (globalThis.EduV24?.dismissWorkspaceModal || closeModal)(),
+    ],
     ["importFile", "change", (event) => handleImport(event)],
     ["excelFile", "change", (event) => handleExcelImport(event)],
   ];

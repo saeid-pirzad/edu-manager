@@ -128,13 +128,16 @@
     );
   }
 
-  function reportScore(value, exclusiveMaximum = null) {
-    const displayed = Number(value.toFixed(2));
-    if (exclusiveMaximum == null || displayed < exclusiveMaximum)
-      return displayed;
-    const minimum = fraction(exclusiveMaximum);
-    const cents = (100n * minimum.n + minimum.d - 1n) / minimum.d - 1n;
-    return Math.max(0, Number(cents) / 100);
+  function reportScore(grade, threshold = null) {
+    const cents = (200n * grade.n + grade.d) / (2n * grade.d);
+    if (threshold == null) return Number(cents) / 100;
+    const minimum = fraction(threshold),
+      passingCents = (100n * minimum.n + minimum.d - 1n) / minimum.d,
+      passed = grade.n * minimum.d >= minimum.n * grade.d;
+    if (passed && cents < passingCents) return Number(passingCents) / 100;
+    if (!passed && cents >= passingCents)
+      return Number(passingCents - 1n) / 100;
+    return Number(cents) / 100;
   }
 
   root.EduReportGrades = Object.freeze({
@@ -156,7 +159,8 @@
     weightsForPractical,
     assessment,
     practicalPresentation(lesson, roundPractical) {
-      return { roundPractical, practicalMin: settings(lesson).practicalMin };
+      const { practicalMin, practicalWeight } = settings(lesson);
+      return { roundPractical, practicalMin, practicalWeight };
     },
     practicalForResult(
       result,
@@ -164,7 +168,8 @@
         display = false,
         workbook = false,
         roundPractical,
-        practicalMin = 0,
+        practicalMin,
+        practicalWeight = result?.practicalWeight,
       } = {},
     ) {
       const adjusted = result?.adjustedPractical;
@@ -176,18 +181,34 @@
       ) {
         // The quarter mark is a report projection. Official results and thresholds
         // still use the exact assessment calculation.
-        const rounded = Math.ceil(value * 4) / 4;
-        if (
-          result.adjustedPracticalDisplay != null ||
-          result.adjustedPracticalWorkbookDisplay != null
-        )
-          return reportScore(
-            result.adjustedPracticalDisplay ?? value,
-            practicalMin || value,
-          );
-        return value < practicalMin && rounded >= practicalMin
-          ? reportScore(value, practicalMin)
-          : rounded;
+        const priorBoundedValue =
+          practicalMin == null
+            ? (result.adjustedPracticalDisplay ??
+              result.adjustedPracticalWorkbookDisplay)
+            : null;
+        if (result.complete === false || priorBoundedValue != null) {
+          const recorded = fraction(priorBoundedValue ?? value);
+          return Number((100n * recorded.n) / recorded.d) / 100;
+        }
+        const exact =
+          adjusted != null &&
+          Number.isFinite(practicalWeight) &&
+          practicalWeight > 0 &&
+          Number.isFinite(result.theory) &&
+          Number.isFinite(result.final)
+            ? practicalForWeightedFinal(
+                fraction(result.final),
+                fraction(result.theory),
+                fraction(practicalWeight),
+              )
+            : fraction(value);
+        const rounded = Number((4n * exact.n + exact.d - 1n) / exact.d) / 4;
+        if (practicalMin != null && rounded >= practicalMin) {
+          const minimum = fraction(practicalMin);
+          if (exact.n * minimum.d < minimum.n * exact.d)
+            return reportScore(exact, practicalMin);
+        }
+        return rounded;
       }
       if (adjusted == null) return result?.practical ?? null;
       if (workbook) return result.adjustedPracticalWorkbookDisplay ?? adjusted;
@@ -204,12 +225,9 @@
           result?.quarterRoundingUnavailable)
       ))
         return formatFinal(result);
-      const { final, threshold, exactFinalBelowMinimum } = result;
       return reportScore(
-        final,
-        threshold != null && (exactFinalBelowMinimum || final < threshold)
-          ? threshold
-          : null,
+        fraction(result.exactFinal ?? result.final),
+        result.threshold,
       );
     },
     withAssessmentPrecision(result, policy) {
@@ -243,6 +261,16 @@
       if (result.quarterRoundingUnavailable) return result.final;
       const display = formatFinal(result);
       return display === result.final.toFixed(2) ? result.final : display;
+    },
+    exactAssessmentForWorkbook(result) {
+      if (result?.complete !== true || !Number.isFinite(result.final))
+        return null;
+      return (
+        result.exactFinal ??
+        (gradeWorkbookNumber(result.final) === result.final
+          ? result.final
+          : String(result.final))
+      );
     },
     directForWorkbook(value) {
       if (!Number.isFinite(value)) return null;

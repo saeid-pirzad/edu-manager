@@ -112,11 +112,12 @@ globalThis.EduKarnamehExcel = function ({
           (teachers.join("، ") || "ثبت‌نشده"),
       ],
       sheets = [],
-      sheet = (name, headers, rows, widths) => {
+      sheet = (name, headers, rows, widths, hiddenColumns) => {
         sheets.push({
           name,
           rows: [headers, ...rows],
           widths,
+          ...(hiddenColumns ? { hiddenColumns } : {}),
           banner: [...banner],
         });
       };
@@ -157,7 +158,7 @@ globalThis.EduKarnamehExcel = function ({
         ],
         [
           "نمرات کاردانش",
-          "نمرهٔ هر مرحله از عملی و نظری با ضرایب همان درس محاسبه می‌شود.",
+          "نمرهٔ عملی گرد شده برای نمایش است. نتیجه و وضعیت هر مرحله از محاسبهٔ دقیق می‌آیند. برای محاسبه در اکسل، ستون‌های پنهان «نهایی دقیق» را نمایان کنید.",
         ],
         ["نمرات عمومی", "هر مرحله یک نمرهٔ مستقیم از ۲۰ دارد."],
         [
@@ -222,12 +223,14 @@ globalThis.EduKarnamehExcel = function ({
         if (lesson.gradeMode === "kardanesh") {
           const row = academic.get(JSON.stringify([student.id, lesson.id])),
             isGeneral = lesson.gradingPolicy?.subjectType === "general",
-            components = stages.flatMap((stage) => {
-              const value = row?.components.find((item) =>
+            assessments = stages.map((stage) =>
+              row?.components.find((item) =>
                 item.assessmentId
                   ? item.assessmentId === stage.assessmentId
                   : item.term === stage.term && item.stage === stage.stage,
-              );
+              ),
+            ),
+            components = assessments.flatMap((value) => {
               const theory = EduReportGrades.directForWorkbook(value?.theory);
               return isGeneral
                 ? [theory]
@@ -252,6 +255,12 @@ globalThis.EduKarnamehExcel = function ({
               weights.practical,
               weights.theory,
               ...components,
+              ...assessments.map((value) =>
+                value?.passed === false && value.reason
+                  ? status(value) + " — " + value.reason
+                  : status(value),
+              ),
+              ...assessments.map(EduReportGrades.exactAssessmentForWorkbook),
             ]);
           }
         } else if (lesson.gradingPolicy?.method === "modular") {
@@ -345,13 +354,25 @@ globalThis.EduKarnamehExcel = function ({
           "سهم عملی (%)",
           "سهم نظری (%)",
           ...stages.flatMap((stage) => [
-            stage.label + " · عملی",
+            stage.label + " · عملی (نمایشی)",
             stage.label + " · نظری",
             stage.label + " · نتیجه",
           ]),
+          ...stages.map((stage) => "وضعیت · " + stage.label),
+          ...stages.map((stage) => "نهایی دقیق · " + stage.label),
         ],
         vocational,
-        [...widths, 17, 17, ...Array(12).fill(22)],
+        [
+          ...widths,
+          17,
+          17,
+          ...stages.flatMap(() => [22, 22, 22]),
+          ...stages.map(() => 35),
+          ...stages.map(() => 22),
+        ],
+        stages.map(
+          (_, index) => headers.length + 2 + stages.length * 4 + index,
+        ),
       );
     if (general.length)
       sheet(

@@ -34,6 +34,9 @@ test("shell events bind explicit controls and resolve current handlers at dispat
   context.handleImport = () => calls.push("updated");
   listeners.get("importFile:change")(event);
   assert.equal(calls.at(-1), "updated");
+  context.EduV24 = { dismissWorkspaceModal: () => calls.push("dismissed") };
+  listeners.get("modalClose:click")();
+  assert.equal(calls.at(-1), "dismissed");
 });
 
 test("shell markup has no executable inline handlers and missing controls fail clearly", () => {

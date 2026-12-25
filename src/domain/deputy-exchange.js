@@ -400,6 +400,7 @@
       "id",
       "termKind",
       "scope",
+      "assessmentRounding",
       "previousSources",
       "revision",
       "closed",
@@ -417,6 +418,13 @@
       typeof value.closed !== "boolean"
     )
       fail("ترم فایل نامعتبر است.");
+    if (
+      value.assessmentRounding !== undefined &&
+      (value.scope !== "academic-year" ||
+        !value.closed ||
+        !["exact", "quarter-up"].includes(value.assessmentRounding))
+    )
+      fail("شیوهٔ گردکردن نمرات سال تحصیلی نامعتبر است.");
     if (value.previousSources !== undefined)
       unique(array(value.previousSources, 2), (source) => {
         object(source, ["id", "role", "revision"]);
@@ -820,6 +828,14 @@
           ...(metadata.scope === "academic-year"
             ? {
                 scope: "academic-year",
+                ...(metadata.closed === true
+                  ? {
+                      assessmentRounding:
+                        metadata.assessmentRounding === undefined
+                          ? "exact"
+                          : metadata.assessmentRounding,
+                    }
+                  : {}),
                 ...(metadata.legacySources
                   ? { previousSources: structuredClone(metadata.legacySources) }
                   : {}),
@@ -1059,7 +1075,8 @@
     incoming = validate(incoming);
     if (previous) previous = validate(previous);
     let status = previous ? "duplicate" : "new",
-      metadataChanged = false;
+      metadataChanged = false,
+      retainRounding = false;
     const updatedPeriods = [];
     if (previous) {
       if (
@@ -1104,17 +1121,30 @@
             "شناسهٔ منبع ترم تغییر کرده است؛ کد مستقل یا بررسی دبیر لازم است.",
             "DEPUTY_COLLISION",
           );
-        if (
-          next.revision === old.revision &&
-          canonical(next) !== canonical(old)
-        )
-          fail(
-            "دو محتوای متفاوت با یک شمارهٔ بازبینی؛ فایل جدید از دبیر بگیرید.",
-            "DEPUTY_CONFLICT",
-          );
-        if (next.revision > old.revision) {
+        if (next.revision === old.revision) {
+          const { assessmentRounding: beforeRounding, ...before } = old,
+            { assessmentRounding: afterRounding, ...after } = next;
+          if (
+            canonical(after) !== canonical(before) ||
+            (beforeRounding !== undefined &&
+              afterRounding !== undefined &&
+              beforeRounding !== afterRounding)
+          )
+            fail(
+              "دو محتوای متفاوت با یک شمارهٔ بازبینی؛ فایل جدید از دبیر بگیرید.",
+              "DEPUTY_CONFLICT",
+            );
+          // A re-export may supply the closure rule missing from an older packet.
+          // An old copy of the same revision cannot erase that rule again.
+          if (beforeRounding === undefined && afterRounding !== undefined) {
+            status = "update";
+            updatedPeriods.push(next.scope);
+          }
+          if (beforeRounding !== undefined && afterRounding === undefined)
+            retainRounding = true;
+        } else {
           status = "update";
-          updatedPeriods.push(next.termKind);
+          updatedPeriods.push(next.termKind || next.scope);
         }
       }
       for (const next of annualUpgrade ? [] : incoming.periods)
@@ -1127,7 +1157,8 @@
         canonical(previous.school) !== canonical(incoming.school)
       )
         fail("مشخصات فایل با بازبینی قبلی ناسازگار است.", "DEPUTY_CONFLICT");
-      metadataChanged = previous.sender.name !== incoming.sender.name;
+      metadataChanged =
+        !retainRounding && previous.sender.name !== incoming.sender.name;
       if (metadataChanged) status = "update";
     }
     const before = inventory(previous),
@@ -1256,6 +1287,8 @@
                     stage,
                     {
                       fallbackPolicy,
+                      // Earlier packets used quarter-up even after closure.
+                      roundUp: term.assessmentRounding !== "exact",
                     },
                   ),
                 });

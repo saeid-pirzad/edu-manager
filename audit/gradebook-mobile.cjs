@@ -1241,6 +1241,113 @@ async function gradeEditAccessFlow(modal) {
   return cases;
 }
 
+async function gradeDraftScopeFlow() {
+  const classroom = getClassObj(state.schoolId, state.classId);
+  const original = classroom.lessons.find((item) => item.id === state.lessonId);
+  const other = classroom.lessons.find(
+    (item) => item.gradingPolicy?.subjectType === "general",
+  );
+  const wait = async (predicate) => {
+    for (let attempt = 0; attempt < 160; attempt++) {
+      if (predicate()) return true;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    return false;
+  };
+  const edit = (selector) =>
+    document
+      .querySelector(selector)
+      ?.closest("[data-grade-edit-surface]")
+      .querySelector("[data-grade-edit-action]")
+      .click();
+  const input = (selector) => document.querySelector(selector);
+  const enter = (selector, value) => {
+    const field = input(selector);
+    field.value = value;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  const page = '#lessonGradesArea input[data-grade="1"]';
+  const modal = '#modal:not(.hidden) input[data-grade="1"]';
+  const pending = () => EduV24.getReportContext().pendingDrafts;
+  const cases = [];
+  closeModal();
+  goLesson(original.id);
+  setTab("grades");
+  document
+    .querySelector(
+      '#lessonGradesArea .assessment-navigation [aria-pressed="true"]',
+    )
+    .click();
+  if (!(await wait(() => !!input(page)?.dataset.assessmentContext)))
+    throw Error("Missing contextual grade editor in draft scope fixture.");
+  edit(page);
+  enter(page, "21");
+  goLesson(other.id);
+  setTab("grades");
+  edit(page);
+  const otherInput = input(page),
+    otherStudent = otherInput.dataset.student,
+    otherStage = EduAcademicYearModel.gradeField(otherInput.dataset.field).slot,
+    revised = otherInput.value === "11" ? "12" : "11";
+  enter(page, revised);
+  edit(page);
+  const otherLocked = await wait(
+    () =>
+      input(page)?.closest("[data-grade-mode]").dataset.gradeMode === "view",
+  );
+  const otherSaved = getClassObj(state.schoolId, state.classId).lessons.find(
+    (item) => item.id === other.id,
+  ).assessmentScores[otherStage]?.[otherStudent]?.theory;
+  cases.push({
+    id: "GRADE_EDIT_ACCESS_UNRELATED_DRAFT",
+    name: "Ending editing saves and locks this lesson while another lesson's invalid draft is retained",
+    pass: otherLocked && otherSaved === Number(revised) && pending() === 1,
+    observed: { otherLocked, otherSaved, pending: pending() },
+  });
+
+  goLesson(original.id);
+  await openBulkScoreModal(original.id);
+  const editableDraft =
+    input(modal)?.value === "21" &&
+    input(modal)?.getAttribute("aria-invalid") === "true";
+  edit(modal);
+  document.getElementById("modalClose").click();
+  const xReference = await wait(
+    () =>
+      !!document.querySelector(
+        "#modal:not(.hidden) [data-grade-draft-reference-modal]",
+      ),
+  );
+  const preservedAfterX =
+    pending() === 1 && input(modal)?.value === "21" && !input(modal)?.readOnly;
+  document.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const preservedAfterEscape = pending() === 1 && input(modal)?.value === "21";
+  enter(modal, "18");
+  document.getElementById("modalClose").click();
+  const correctedAndClosed = await wait(() => !input(modal) && pending() === 0);
+  cases.push({
+    id: "GRADE_EDIT_ACCESS_MODAL_DISMISS_DRAFT",
+    name: "The close button and Escape both retain and locate an invalid draft, and correction reopens the close path",
+    pass:
+      editableDraft &&
+      xReference &&
+      preservedAfterX &&
+      preservedAfterEscape &&
+      correctedAndClosed,
+    observed: {
+      editableDraft,
+      xReference,
+      preservedAfterX,
+      preservedAfterEscape,
+      correctedAndClosed,
+    },
+  });
+  return cases;
+}
+
 if (require.main === module)
   main({
     stage: "gradebook-mobile-layout",
@@ -1391,6 +1498,9 @@ if (require.main === module)
             "(" + gradeEditAccessFlow.toString() + ")(" + modal + ")",
           )),
         );
+      cases.push(
+        ...(await evaluate("(" + gradeDraftScopeFlow.toString() + ")()")),
+      );
     },
   }).catch((error) => {
     console.error(error);

@@ -258,6 +258,14 @@
   #printRoot .karnameh-sheet-value[data-grade-tone="remedial"] {
     color: var(--status-danger);
   }
+  #printRoot :is(.karnameh-remedial-label, .karnameh-provisional-label) {
+    display: block;
+    margin-top: 0.6mm;
+    color: var(--theme-ink);
+    font-size: 8pt !important;
+    font-weight: 600;
+    line-height: 1.35 !important;
+  }
   #printRoot .karnameh-legacy-cell {
     text-align: start !important;
   }

@@ -2,14 +2,25 @@
 function karnamehSheetNumber(value) {
   return String(value).replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[digit]);
 }
-function karnamehAssessmentValue(component, field, practicalPresentation) {
-  if (field === "result") return null;
-  return field === "practical"
-    ? EduReportGrades.practicalForResult(component, {
-        display: true,
-        ...practicalPresentation,
-      })
-    : component?.[field];
+function karnamehAssessmentCell(
+  component,
+  field,
+  label,
+  practicalPresentation,
+) {
+  const value =
+    field === "practical"
+      ? EduReportGrades.practicalForResult(component, {
+          display: true,
+          ...practicalPresentation,
+        })
+      : component?.[field];
+  return karnamehSheetCell(value, label, {
+    field,
+    assessmentPresentation: practicalPresentation,
+    result: field === "result" ? component || { complete: false } : null,
+    provisional: field === "practical" && component?.complete === false,
+  });
 }
 function karnamehReportStudents(c) {
   return getSortedStudents({
@@ -59,19 +70,24 @@ function karnamehSheetCell(
     note = "",
     unitContext = null,
     assessmentPresentation,
+    provisional = false,
   } = {},
 ) {
   const complete = result ? result.complete === true : Number.isFinite(value);
   const hasGrade = complete && Number.isFinite(result ? result.final : value);
   const failed = complete && result?.passed === false;
-  const tone = !complete ? "pending" : failed ? "remedial" : "complete";
+  const isProvisional = provisional && hasGrade;
+  const tone =
+    !complete || isProvisional ? "pending" : failed ? "remedial" : "complete";
   const status = !complete
     ? "تکمیل نشده"
-    : failed
-      ? "نیازمند جبران"
-      : result?.passed === true
-        ? "قبول"
-        : "ثبت‌شده";
+    : isProvisional
+      ? "موقت؛ ارزشیابی تکمیل نشده"
+      : failed
+        ? "نیازمند جبران"
+        : result?.passed === true
+          ? "قبول"
+          : "ثبت‌شده";
   const display = hasGrade
     ? karnamehSheetNumber(
         result
@@ -120,7 +136,15 @@ function karnamehSheetCell(
     esc(label + "؛ " + status + (hasGrade ? "؛ " + display : "")) +
     '">' +
     esc(display) +
-    "</span></td>"
+    "</span>" +
+    (field === "result" && failed && hasGrade
+      ? '<small class="karnameh-remedial-label" aria-hidden="true">' +
+        status +
+        "</small>"
+      : isProvisional
+        ? '<small class="karnameh-provisional-label" aria-hidden="true">موقت</small>'
+        : "") +
+    "</td>"
   );
 }
 function karnamehLessonName(lesson, index, note = "", context = "") {
@@ -242,21 +266,11 @@ function individualKarnameh(c, options = {}) {
                 );
                 return fields
                   .map(([field, title]) =>
-                    karnamehSheetCell(
-                      karnamehAssessmentValue(
-                        component,
-                        field,
-                        row?.practicalPresentation,
-                      ),
+                    karnamehAssessmentCell(
+                      component,
+                      field,
                       lesson.name + " · " + stage.label + " · " + title,
-                      {
-                        field,
-                        assessmentPresentation: row?.practicalPresentation,
-                        result:
-                          field === "result"
-                            ? component || { complete: false }
-                            : null,
-                      },
+                      row?.practicalPresentation,
                     ),
                   )
                   .join("");
@@ -667,6 +681,14 @@ function classKarnamehLessons(c, options = {}) {
   const stages = EduReportGrades.stages(
     parts.some((part) => part.period.scope === "academic-year"),
   );
+  const academicRows = new Map(
+    lessons.some((lesson) => lesson.gradeMode === "kardanesh")
+      ? annualGradeRows(parts, schoolId, c.id).map((row) => [
+          JSON.stringify([row.studentId, row.lessonId]),
+          row,
+        ])
+      : [],
+  );
   return lessons
     .map((lesson) => {
       const assessment = lesson.gradeMode === "kardanesh";
@@ -751,8 +773,8 @@ function classKarnamehLessons(c, options = {}) {
         .map((student, index) => {
           let cells;
           if (assessment) {
-            const row = annualGradeRows(parts, schoolId, c.id, student.id).find(
-              (item) => item.lessonId === lesson.id,
+            const row = academicRows.get(
+              JSON.stringify([student.id, lesson.id]),
             );
             cells = stages
               .map((stage) => {
@@ -763,21 +785,11 @@ function classKarnamehLessons(c, options = {}) {
                 );
                 return fields
                   .map(([field, label]) =>
-                    karnamehSheetCell(
-                      karnamehAssessmentValue(
-                        component,
-                        field,
-                        row?.practicalPresentation,
-                      ),
+                    karnamehAssessmentCell(
+                      component,
+                      field,
                       lesson.name + " · " + stage.label + " · " + label,
-                      {
-                        field,
-                        assessmentPresentation: row?.practicalPresentation,
-                        result:
-                          field === "result"
-                            ? component || { complete: false }
-                            : null,
-                      },
+                      row?.practicalPresentation,
                     ),
                   )
                   .join("");

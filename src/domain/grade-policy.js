@@ -51,15 +51,11 @@
     if (quarter * raw.d === 4n * raw.n) return null;
     if (weight.n === 0n) return { quarterRoundingUnavailable: true };
     // Solve the weighted formula for the practical grade, keeping theory fixed.
-    const practical = {
-      n:
-        quarter * 100n * weight.d * theory.d -
-        4n * (100n * weight.d - weight.n) * theory.n,
-      d: 4n * weight.n * theory.d,
-    };
+    const final = { n: quarter, d: 4n },
+      practical = practicalForWeightedFinal(final, theory, weight);
     if (practical.n > 20n * practical.d)
       return { quarterRoundingUnavailable: true };
-    return { practical, final: { n: quarter, d: 4n } };
+    return { practical, final };
   }
   function defaults(method = "dual", year = "") {
     return {

@@ -91,19 +91,20 @@ value)?value:null,result=value=>EduReportGrades.finalForWorkbook(value,finalText
 teacher||"")],preparedAt=new Intl.DateTimeFormat("fa-IR",{calendar:"persian",dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(prepared),scope=(studentId?
 "هنرجو: "+students[0].name+" · کد "+String(students[0].code??""):"تمام هنرجویان کلاس؛ فعال و بایگانی")+(lessonId?" · درس: "+
 lessons[0].name:""),banner=["کارنامهٔ نمرات · "+classroom.name,"مدرسه: "+school.name+" | سال تحصیلی: "+year,"محدوده: "+scope,"\
-تهیه‌شده در "+preparedAt+" | دبیر: "+(teachers.join("، ")||"ثبت‌نشده")],sheets2=[],sheet=(name,headers2,rows,widths2)=>{sheets2.push({name,
-rows:[headers2,...rows],widths:widths2,banner:[...banner]})};sheet("مشخصات و راهنما",["عنوان","مقدار"],[["نوع گزارش","کارنامهٔ نم\
-رات سال تحصیلی؛ مراحل امتحان، نمرات پودمان و واحدهای کار مستقل"],["مدرسه",school.name],["کلاس",classroom.
-name],["سال تحصیلی",String(year)],["محدوده",scope],["تعداد هنرجویان انتخاب‌شده",students.length],[annual?"محدودهٔ زمانی":
-"نوبت اول",annual?"تمام سال تحصیلی":scoped.some(part=>part.period.term==="اول")?"موجود":"موجود نیست؛ نمرات این نوبت خالی‌اند"],
-[annual?"ارزشیابی‌ها":"نوبت دوم",annual?"چهار مرحلهٔ مستقل در یک سال":scoped.some(part=>part.period.term==="دوم")?"م\
-وجود":"موجود نیست؛ نمرات این نوبت خالی‌اند"],["دبیر",teachers.join("، ")||"ثبت‌نشده"],["زمان تهیه (شمسی)",
-preparedAt],["ترتیب هنرجویان","ترتیب ثبت در کلاس؛ پس از هنرجویان فعال، سوابق بایگانی با وضعیت مشخص آمده‌اند."],
-["نمرات کاردانش","نمرهٔ هر مرحله از عملی و نظری با ضرایب همان درس محاسبه می‌شود."],["نمرات عمومی",
-"هر مرحله یک نمرهٔ مستقیم از ۲۰ دارد."],["نمرات پودمانی","نمرهٔ هر پودمان از مستمر و شایستگی همان پودمان در سال تحصیلی م\
-حاسبه می‌شود."],["نمره‌دهی واحد کار پودمانی","هر واحد کار مستمر، شایستگی و نتیجهٔ مستقل خود را دارد و زیر پودمان مربوط می‌آید\
-."],["جزئیات واحد کار","برگهٔ «جزئیات واحد کار» مربوط به ورودی‌های واحدی روش قبلی در هر نوبت است؛ نمرات مستقل روش جدید در برگهٔ «واحدهای کار پودمان\
-ی» می‌آیند. سوابق واحدی قدیمی از همان محاسبهٔ کارنامه، شامل اولویت ثبت گروهی بر جلسه، خوانده می‌شوند."],
+تهیه‌شده در "+preparedAt+" | دبیر: "+(teachers.join("، ")||"ثبت‌نشده")],sheets2=[],sheet=(name,headers2,rows,widths2,hiddenColumns)=>{sheets2.
+push({name,rows:[headers2,...rows],widths:widths2,...hiddenColumns?{hiddenColumns}:{},banner:[...banner]})};sheet("مشخصات و راهنما",["عنوان","\
+مقدار"],[["نوع گزارش","کارنامهٔ نمرات سال تحصیلی؛ مراحل امتحان، نمرات پودمان و واحدهای کار مستقل"],
+["مدرسه",school.name],["کلاس",classroom.name],["سال تحصیلی",String(year)],["محدوده",scope],["تعداد هنرجویان انتخاب‌شده",
+students.length],[annual?"محدودهٔ زمانی":"نوبت اول",annual?"تمام سال تحصیلی":scoped.some(part=>part.period.term==="اول")?"موج\
+ود":"موجود نیست؛ نمرات این نوبت خالی‌اند"],[annual?"ارزشیابی‌ها":"نوبت دوم",annual?"چهار مرحلهٔ مستقل در یک \
+سال":scoped.some(part=>part.period.term==="دوم")?"موجود":"موجود نیست؛ نمرات این نوبت خالی‌اند"],["دبیر",teachers.join(
+"، ")||"ثبت‌نشده"],["زمان تهیه (شمسی)",preparedAt],["ترتیب هنرجویان","ترتیب ثبت در کلاس؛ پس از هنرجویان فعال، سوابق بایگانی ب\
+ا وضعیت مشخص آمده‌اند."],["نمرات کاردانش","نمرهٔ عملی گرد شده برای نمایش است. نتیجه و وضعیت هر مرحله از محاسبهٔ دقیق می‌آیند. برا\
+ی محاسبه در اکسل، ستون‌های پنهان «نهایی دقیق» را نمایان کنید."],["نمرات عمومی","هر مرحله یک نمرهٔ م\
+ستقیم از ۲۰ دارد."],["نمرات پودمانی","نمرهٔ هر پودمان از مستمر و شایستگی همان پودمان در سال تحصیلی محاسبه می‌شود."],
+["نمره‌دهی واحد کار پودمانی","هر واحد کار مستمر، شایستگی و نتیجهٔ مستقل خود را دارد و زیر پودمان مربوط می‌آید."],
+["جزئیات واحد کار","برگهٔ «جزئیات واحد کار» مربوط به ورودی‌های واحدی روش قبلی در هر نوبت است؛ نمرات مستقل روش جدید در برگهٔ «واحدهای کار پودمانی» م\
+ی‌آیند. سوابق واحدی قدیمی از همان محاسبهٔ کارنامه، شامل اولویت ثبت گروهی بر جلسه، خوانده می‌شوند."],
 ["راهنما","سلول خالی یعنی ثبت‌نشده، ناقص یا نامرتبط؛ صفر نمرهٔ واقعی است. این فایل گزارش است و برای بازیابی سیستم نیست."]],
 [34,100]);sheets2[0].filter=false;const headers=["کد هنرجو","هنرجو","وضعیت عضویت","درس","دبیر"],widths=[17,27,17,35,24],stages=EduReportGrades.
 stages(scoped.some(part=>part.period.scope==="academic-year")),academic=new Map(annualGradeRows(scoped,schoolId,classroom.id,studentId).map(row=>[JSON.stringify(
@@ -111,28 +112,31 @@ stages(scoped.some(part=>part.period.scope==="academic-year")),academic=new Map(
 gradeMode!=="kardanesh"&&lesson.gradingPolicy?.method!=="modular").map(lesson=>lesson.id)),legacyRows=legacyIds.size?annualTechnicalRows(scoped,schoolId,classroom.
 id,studentId).filter(row=>legacyIds.has(row.lessonId)):[],legacyIndex=new Map;for(const row of legacyRows){const key=JSON.stringify([row.studentId,row.lessonId,
 row.term]);if(!legacyIndex.has(key))legacyIndex.set(key,row)}for(const student of students){for(const lesson of lessons){const prefix=identity(student,lesson);if(lesson.
-gradeMode==="kardanesh"){const row=academic.get(JSON.stringify([student.id,lesson.id])),isGeneral=lesson.gradingPolicy?.subjectType==="general",components=stages.
-flatMap(stage=>{const value=row?.components.find(item=>item.assessmentId?item.assessmentId===stage.assessmentId:item.term===stage.term&&item.stage===stage.stage);
-const theory=EduReportGrades.directForWorkbook(value?.theory);return isGeneral?[theory]:[EduReportGrades.practicalForResult(value,{workbook:true,...row?.practicalPresentation}),
-theory,EduReportGrades.assessmentFinalForReport(value,result,row?.practicalPresentation)]});if(isGeneral)general.push([...prefix,...components]);else{const weights=assessmentWeights(
-lesson);vocational.push([...prefix,weights.practical,weights.theory,...components])}}else if(lesson.gradingPolicy?.method==="modular"){const merged=annualModularLesson(
-scoped,schoolId,classroom.id,lesson,student.id),grade=EduReportGrades.modular(merged,student.id);for(const pod of lesson.poudmans){const raw=ownScoreRecord(merged.
-poudmans.find(item=>item.id===pod.id)?.podScores,student.id),value=grade.modules.find(item=>item.id===pod.id);if(grade.unitBased){for(const unit of value.units)
-competencyUnits.push([...prefix,pod.name,unit.name,finite(unit.inputs.m),finite(unit.inputs.c),result(unit),status(unit)]);continue}modular.push([...prefix,pod.
-name,finite(raw.m),finite(raw.c),result(value),status(value)])}for(const term of grade.unitBased?[]:annual?["سالانه"]:["اول","دوم"]){const part=annual?
-scoped[0]:scoped.find(item=>item.period.term===term),course=part&&locate(part)?.classes.find(item=>item.id===classroom.id)?.lessons.find(item=>item.id===lesson.
-id);for(const pod of course?.poudmans||[])for(const unit of pod.units||[]){const raw=ownScoreRecord(unit.unitScores,student.id),m=finite(raw.m),p=finite(raw.p);
-if(m!==null||p!==null)units.push([...prefix,term,pod.name,unit.name,m,p])}}}else{for(const term of annual?["سالانه"]:["اول","دوم"]){const row=legacyIndex.
-get(JSON.stringify([student.id,lesson.id,term]));if(row)for(const unit of row.legacyUnits?.length?row.legacyUnits:[null])legacy.push([...prefix,term,unit?.moduleName||
-"",unit?.unitName||"",finite(unit?.mostamar),finite(unit?.payani),finite(unit?.final),result(row),status(row)])}}}}if(vocational.length)sheet("کاردانش",[
-...headers,"سهم عملی (%)","سهم نظری (%)",...stages.flatMap(stage=>[stage.label+" · عملی",stage.label+" · نظری",stage.label+" · نتیجه"])],
-vocational,[...widths,17,17,...Array(12).fill(22)]);if(general.length)sheet("عمومی",[...headers,...stages.map(stage=>stage.label+" · نمره")],general,[
-...widths,...Array(4).fill(24)]);if(modular.length)sheet("پودمانی",[...headers,"پودمان","مستمر پودمان","شایستگی","نتیجه پودمان",
-"وضعیت پودمان"],modular,[...widths,32,19,16,19,23]);if(units.length)sheet("جزئیات واحد کار",[...headers,"نوبت","پودمان","واحد \
-کار","مستمر واحد","پایانی واحد"],units,[...widths,14,28,30,19,19]);if(competencyUnits.length)sheet("واحدهای کار پودمانی",
-[...headers,"پودمان","واحد کار","مستمر واحد","شایستگی واحد","نتیجه واحد","وضعیت واحد"],competencyUnits,[...widths,
-28,30,19,19,19,23]);if(legacy.length)sheet("سوابق واحدی",[...headers,"نوبت","پودمان","واحد کار","مستمر","پایانی","نتیجه وا\
-حد","نتیجه درس در نوبت","وضعیت درس در نوبت"],legacy,[...widths,14,28,30,18,18,20,23,23]);return[...sheets2.slice(1),sheets2[0]]}return Object.
+gradeMode==="kardanesh"){const row=academic.get(JSON.stringify([student.id,lesson.id])),isGeneral=lesson.gradingPolicy?.subjectType==="general",assessments=stages.
+map(stage=>row?.components.find(item=>item.assessmentId?item.assessmentId===stage.assessmentId:item.term===stage.term&&item.stage===stage.stage)),components=assessments.
+flatMap(value=>{const theory=EduReportGrades.directForWorkbook(value?.theory);return isGeneral?[theory]:[EduReportGrades.practicalForResult(value,{workbook:true,
+...row?.practicalPresentation}),theory,EduReportGrades.assessmentFinalForReport(value,result,row?.practicalPresentation)]});if(isGeneral)general.push([...prefix,
+...components]);else{const weights=assessmentWeights(lesson);vocational.push([...prefix,weights.practical,weights.theory,...components,...assessments.map(value=>value?.
+passed===false&&value.reason?status(value)+" — "+value.reason:status(value)),...assessments.map(EduReportGrades.exactAssessmentForWorkbook)])}}else if(lesson.
+gradingPolicy?.method==="modular"){const merged=annualModularLesson(scoped,schoolId,classroom.id,lesson,student.id),grade=EduReportGrades.modular(merged,student.
+id);for(const pod of lesson.poudmans){const raw=ownScoreRecord(merged.poudmans.find(item=>item.id===pod.id)?.podScores,student.id),value=grade.modules.find(item=>item.
+id===pod.id);if(grade.unitBased){for(const unit of value.units)competencyUnits.push([...prefix,pod.name,unit.name,finite(unit.inputs.m),finite(unit.inputs.c),result(
+unit),status(unit)]);continue}modular.push([...prefix,pod.name,finite(raw.m),finite(raw.c),result(value),status(value)])}for(const term of grade.unitBased?[]:annual?
+["سالانه"]:["اول","دوم"]){const part=annual?scoped[0]:scoped.find(item=>item.period.term===term),course=part&&locate(part)?.classes.find(item=>item.
+id===classroom.id)?.lessons.find(item=>item.id===lesson.id);for(const pod of course?.poudmans||[])for(const unit of pod.units||[]){const raw=ownScoreRecord(unit.
+unitScores,student.id),m=finite(raw.m),p=finite(raw.p);if(m!==null||p!==null)units.push([...prefix,term,pod.name,unit.name,m,p])}}}else{for(const term of annual?
+["سالانه"]:["اول","دوم"]){const row=legacyIndex.get(JSON.stringify([student.id,lesson.id,term]));if(row)for(const unit of row.legacyUnits?.length?row.
+legacyUnits:[null])legacy.push([...prefix,term,unit?.moduleName||"",unit?.unitName||"",finite(unit?.mostamar),finite(unit?.payani),finite(unit?.final),result(row),
+status(row)])}}}}if(vocational.length)sheet("کاردانش",[...headers,"سهم عملی (%)","سهم نظری (%)",...stages.flatMap(stage=>[stage.label+" · ع\
+ملی (نمایشی)",stage.label+" · نظری",stage.label+" · نتیجه"]),...stages.map(stage=>"وضعیت · "+stage.label),...stages.map(stage=>"نهایی \
+دقیق · "+stage.label)],vocational,[...widths,17,17,...stages.flatMap(()=>[22,22,22]),...stages.map(()=>35),...stages.map(()=>22)],stages.map((_,index)=>headers.
+length+2+stages.length*4+index));if(general.length)sheet("عمومی",[...headers,...stages.map(stage=>stage.label+" · نمره")],general,[...widths,...Array(
+4).fill(24)]);if(modular.length)sheet("پودمانی",[...headers,"پودمان","مستمر پودمان","شایستگی","نتیجه پودمان","وضعیت پو\
+دمان"],modular,[...widths,32,19,16,19,23]);if(units.length)sheet("جزئیات واحد کار",[...headers,"نوبت","پودمان","واحد کار","مست\
+مر واحد","پایانی واحد"],units,[...widths,14,28,30,19,19]);if(competencyUnits.length)sheet("واحدهای کار پودمانی",[...headers,"پو\
+دمان","واحد کار","مستمر واحد","شایستگی واحد","نتیجه واحد","وضعیت واحد"],competencyUnits,[...widths,28,30,19,19,
+19,23]);if(legacy.length)sheet("سوابق واحدی",[...headers,"نوبت","پودمان","واحد کار","مستمر","پایانی","نتیجه واحد",
+"نتیجه درس در نوبت","وضعیت درس در نوبت"],legacy,[...widths,14,28,30,18,18,20,23,23]);return[...sheets2.slice(1),sheets2[0]]}return Object.
 freeze({sheets})};(function(root){"use strict";root.EduInstallationBackup=function({getState,storage,drafts,reports,identity}){function portableGradeDrafts(rows,periods,snapshotNotes=[]){
 const storedRows=[],ids=new Set(periods.map(period=>period.id));let keys;try{keys=Object.keys(storage.local())}catch(error){snapshotNotes.push("خواندن پیش‌نویس‌\
 های محلی ممکن نشد؛ نسخه بانک و حافظه حفظ شد.");keys=[]}for(const key of keys){const match=/^Edu24\.drafts\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)/.

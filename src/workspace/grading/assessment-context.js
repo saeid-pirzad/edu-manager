@@ -674,6 +674,46 @@ const assessmentContext = (() => {
     }
     return context;
   }
+  function acceptUnrelatedGradeWrite(previous) {
+    const context = selected;
+    if (
+      !context?.entries.size ||
+      !previous ||
+      context.period.scope !== "academic-year" ||
+      context.origin.id !== previous.id ||
+      context.origin.revision !== previous.revision ||
+      workspace.id !== previous.id ||
+      workspace.revision !== previous.revision + 1 ||
+      context.connection !== connection ||
+      !sameInstallation(context) ||
+      workspace.closed ||
+      context.password !== db.settings.password ||
+      context.persistenceError ||
+      context.stale ||
+      !context.authenticated ||
+      flushingAssessment ||
+      blocked ||
+      resetBusy ||
+      periodLoading ||
+      connectionRetired
+    )
+      return;
+    const classroom = getClass(db, context.schoolId, context.classroom.id),
+      lesson = classroom?.lessons.find((item) => item.id === context.lesson.id);
+    // Only advance across this tab's completed grade write when the parked
+    // lesson and its roster are identical to the data the draft was made on.
+    if (
+      JSON.stringify(lesson) !== JSON.stringify(context.lesson) ||
+      JSON.stringify(classroom?.students) !==
+        JSON.stringify(context.classroom.students)
+    )
+      return;
+    context.origin.revision = workspace.revision;
+    context.period = clone(workspace);
+    for (const item of context.entries.values())
+      item.baseRevision = workspace.revision;
+    persist(context).catch(() => {});
+  }
   function cell(classroom, lesson, student, field, { value = null } = {}) {
     const context = resolve(classroom, lesson);
     if (!context)
@@ -988,23 +1028,36 @@ const assessmentContext = (() => {
     }
     return snapshot;
   }
-  async function flush({ strict = false } = {}) {
+  async function flush({ strict = false, lessonScope = null } = {}) {
     const feedbackScope = captureSaveFeedback({ gradeInput: true });
-    if (flushingAssessment) {
+    while (flushingAssessment) {
       await flushingAssessment;
-      if (strict && selected?.entries.size)
-        throw Error("ورودی ذخیره‌نشدهٔ مرحله را بررسی کنید.");
-      return;
+      if (!lessonScope) {
+        if (strict && selected?.entries.size)
+          throw Error("ورودی ذخیره‌نشدهٔ مرحله را بررسی کنید.");
+        return;
+      }
     }
     const context = selected;
-    if (!context || !context.entries.size) return;
+    if (
+      !context?.entries.size ||
+      (lessonScope &&
+        (context.classroom.id !== lessonScope.classId ||
+          context.lesson.id !== lessonScope.lessonId))
+    )
+      return;
     clearTimeout(context.timer);
     if (strict) {
       const entries = [...context.entries.values()];
-      if (entries.some((item) => item.review))
-        throw Error(
+      const review = entries.filter((item) => item.review);
+      if (review.length) {
+        const error = Error(
           "ابتدا پیش‌نویس نامعتبر یا نیازمند بررسی این مرحله را اصلاح کنید.",
         );
+        if (lessonScope)
+          error.gradeDraftItems = draftReferences(context, review);
+        throw error;
+      }
       const invalid = entries.filter(
         (item) => !item.remove && !parseGrade(item.value).ok,
       );
@@ -1082,8 +1135,15 @@ const assessmentContext = (() => {
         flushingAssessment = null;
       });
     await flushingAssessment;
-    if (strict && context.entries.size)
-      throw Error("ورودی ذخیره‌نشدهٔ مرحله را بررسی کنید.");
+    if (strict && context.entries.size) {
+      const error = Error("ورودی ذخیره‌نشدهٔ مرحله را بررسی کنید.");
+      if (lessonScope)
+        error.gradeDraftItems = draftReferences(
+          context,
+          context.entries.values(),
+        );
+      throw error;
+    }
     if (
       [...context.entries.values()].some(
         (item) => !item.review && (item.remove || parseGrade(item.value).ok),
@@ -1195,6 +1255,7 @@ const assessmentContext = (() => {
     refreshInput,
     flush,
     apply,
+    acceptUnrelatedGradeWrite,
     dispose,
     readOnly,
     workspaceChanged,

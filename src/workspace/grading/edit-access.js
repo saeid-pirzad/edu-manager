@@ -134,7 +134,10 @@ async function toggleGradeEditing(button) {
   access.finishing = true;
   syncControlLocks();
   try {
-    await flushDrafts({ strict: true });
+    await flushDrafts({
+      strict: true,
+      lessonScope: { classId: access.classId, lessonId: access.lessonId },
+    });
     if (gradeEditAccess[scope] === access) gradeEditAccess[scope] = null;
   } finally {
     access.finishing = false;

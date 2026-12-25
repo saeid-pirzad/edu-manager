@@ -14,6 +14,7 @@ for (const file of [
   "domain/grade-policy.js",
   "domain/reporting/academic-results.js",
   "domain/deputy-exchange.js",
+  "services/grading-results.js",
 ])
   vm.runInContext(
     fs.readFileSync(path.join(__dirname, "../src", file), "utf8"),
@@ -149,6 +150,23 @@ function fixture({ two = false, modular = false, general = false } = {}) {
 }
 const packet = (options) => exchange.build(fixture(options));
 const error = (code) => (failure) => failure.code === code;
+function annualFixture({ closed = false, assessmentRounding } = {}) {
+  const source = fixture(),
+    { period, data } = source.parts[0],
+    lesson = data.schools[0].classes[0].lessons[0];
+  Object.assign(period, { scope: "academic-year", closed });
+  delete period.termKind;
+  if (assessmentRounding !== undefined)
+    period.assessmentRounding = assessmentRounding;
+  delete lesson.kardaneshScores;
+  lesson.assessmentScores = {
+    "assessment-1": { student: { practical: 17, theory: 14 } },
+    "assessment-2": { student: { practical: 20, theory: 19 } },
+    "assessment-3": { student: { practical: 0, theory: 0 } },
+    "assessment-4": { student: { theory: 14 } },
+  };
+  return source;
+}
 function unitFixture(two = true) {
   const source = fixture({ two, modular: true });
   for (const part of source.parts) {
@@ -206,6 +224,118 @@ test("deputy validation returns a detached packet", () => {
     validated = exchange.validate(original);
   original.periods[0].sessions[0].attendance.student = "absent";
   assert.equal(validated.periods[0].sessions[0].attendance.student, "late:0");
+});
+test("closed annual deputy snapshots round-trip the teacher's assessment mode", () => {
+  const teacherGrades = context.EduGradingResults({
+    grades: context.EduReportGrades,
+    knownStudents: ({ students, archivedStudents }) => [
+      ...students,
+      ...archivedStudents,
+    ],
+  });
+  for (const [assessmentRounding, final] of [
+    ["exact", 16.1],
+    ["quarter-up", 16.25],
+    [undefined, 16.1],
+  ]) {
+    const source = annualFixture({ closed: true, assessmentRounding }),
+      before = clone(source),
+      restored = exchange.validate(json(exchange.build(source))),
+      row = exchange
+        .gradeRows(restored)
+        .find((item) => item.studentId === "student"),
+      [teacher] = teacherGrades.annualGradeRows(
+        source.parts,
+        source.schoolId,
+        row.classId,
+        row.studentId,
+      );
+    assert.equal(restored.version, 2);
+    assert.equal(
+      restored.periods[0].assessmentRounding,
+      assessmentRounding ?? "exact",
+    );
+    assert.deepEqual(json(row.stages.map((stage) => stage.final)), [
+      final,
+      19.7,
+      0,
+      null,
+    ]);
+    const results = (stages) =>
+      json(
+        stages.map(({ final, passed, adjustedPractical }) => [
+          final,
+          passed,
+          adjustedPractical,
+        ]),
+      );
+    assert.deepEqual(results(row.stages), results(teacher.components));
+    assert.equal(row.stages[0].practical, 17);
+    assert.equal(row.stages[0].theory, 14);
+    assert.deepEqual(source, before);
+  }
+});
+
+test("old annual deputy packets without a closure rule keep quarter-up behavior", () => {
+  const original = exchange.build(annualFixture({ closed: true }));
+  delete original.periods[0].assessmentRounding;
+  const open = exchange.build(annualFixture());
+  for (const output of [original, open]) {
+    const restored = exchange.validate(json(output)),
+      row = exchange
+        .gradeRows(restored)
+        .find((item) => item.studentId === "student");
+    assert.equal(
+      Object.hasOwn(restored.periods[0], "assessmentRounding"),
+      false,
+    );
+    assert.deepEqual(json(row.stages.map((stage) => stage.final)), [
+      16.25,
+      19.7,
+      0,
+      null,
+    ]);
+  }
+});
+
+test("deputy accepts a same-revision closure rule repair without accepting conflicting or downgraded data", () => {
+  const known = exchange.build(
+      annualFixture({ closed: true, assessmentRounding: "exact" }),
+    ),
+    old = clone(known);
+  delete old.periods[0].assessmentRounding;
+  const repair = exchange.plan(old, known);
+  assert.equal(repair.status, "update");
+  assert.deepEqual(json(repair.updatedPeriods), ["academic-year"]);
+  assert.equal(exchange.plan(known, old).status, "duplicate");
+  old.sender.name = "نام قبلی دبیر";
+  assert.equal(exchange.plan(known, old).status, "duplicate");
+
+  const conflict = clone(known);
+  conflict.periods[0].assessmentRounding = "quarter-up";
+  assert.throws(() => exchange.plan(known, conflict), error("DEPUTY_CONFLICT"));
+  conflict.periods[0].revision++;
+  assert.equal(exchange.plan(known, conflict).status, "update");
+  assert.throws(() => exchange.plan(conflict, known), error("DEPUTY_STALE"));
+  const changed = clone(known);
+  changed.periods[0].sessions[0].attendance.student = "absent";
+  assert.throws(() => exchange.plan(old, changed), error("DEPUTY_CONFLICT"));
+});
+
+test("deputy accepts only a known closure rule on closed annual packets", () => {
+  const open = exchange.build(annualFixture()),
+    closed = exchange.build(annualFixture({ closed: true })),
+    legacy = packet();
+  for (const [valid, marker] of [
+    [open, "exact"],
+    [legacy, "quarter-up"],
+    [closed, "nearest"],
+    [closed, null],
+  ]) {
+    const invalid = clone(valid);
+    invalid.periods[0].assessmentRounding = marker;
+    assert.throws(() => exchange.validate(invalid), error("DEPUTY_INVALID"));
+  }
 });
 test("deputy same payload and revision are idempotent regardless of delivery id/time or object key order", () => {
   const original = packet(),

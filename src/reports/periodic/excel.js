@@ -7,8 +7,13 @@ function excelReportSheets(m) {
     sheets = [],
     attendanceReview = globalThis.EduReportCompleteness.build(m),
     academicReview = buildAcademicSummary(m);
-  const sheet = (name, headers, rows, widths) =>
-    sheets.push({ name, rows: [headers, ...rows], widths });
+  const sheet = (name, headers, rows, widths, hiddenColumns) =>
+    sheets.push({
+      name,
+      rows: [headers, ...rows],
+      widths,
+      ...(hiddenColumns ? { hiddenColumns } : {}),
+    });
   const counts = (row) => [
     row.sessions,
     (row.present || 0) + (row.late || 0),
@@ -88,6 +93,14 @@ function excelReportSheets(m) {
     ["زمان تهیه (شمسی)", preparedAt],
     ["تنظیم‌کننده", m.author],
     ["توضیحات", m.note],
+    ...(m.annualGrades?.some((grade) => !grade.general)
+      ? [
+          [
+            "نمایش کاردانش",
+            "عملی و نهایی برای خواندن در گزارش نمایش داده می‌شوند. مقدار محاسباتی در ستون پنهان «نهایی دقیق» قابل دسترسی است.",
+          ],
+        ]
+      : []),
     ...countHeaders.map((header, i) => [header, counts(m.summary)[i]]),
     ["تعداد هنرجویان با سابقه جلسه", m.summary.students],
     ["نرخ حضور (درصد)", m.summary.attendanceRate],
@@ -366,8 +379,10 @@ function excelReportSheets(m) {
       (g) => m.audience !== "parent" || g.studentId === m.student?.id,
     );
   if (m.annualGrades?.length) {
+    const grades = eligible(m.annualGrades),
+      hasVocational = grades.some((grade) => !grade.general);
     const rows = [];
-    for (const g of eligible(m.annualGrades)) {
+    for (const g of grades) {
       const identity = [
         g.className,
         String(g.studentCode ?? ""),
@@ -399,6 +414,13 @@ function excelReportSheets(m) {
                 g.practicalPresentation,
               ),
           resultLabel(c),
+          ...(hasVocational
+            ? [
+                g.general
+                  ? null
+                  : globalThis.EduReportGrades.exactAssessmentForWorkbook(c),
+              ]
+            : []),
         ]);
       }
     }
@@ -409,20 +431,24 @@ function excelReportSheets(m) {
       "درس",
       "نوع درس",
     ];
+    const gradeHeaders = [
+      ...identityHeaders,
+      "سال تحصیلی",
+      "مرحله",
+      "عملی (نمایشی)",
+      "نظری",
+      "وزن عملی (%)",
+      "وزن نظری (%)",
+      "نمره مرحله",
+      "وضعیت",
+      ...(hasVocational ? ["نهایی دقیق"] : []),
+    ];
     sheet(
       "امتحانات چهار مرحله",
-      [
-        ...identityHeaders,
-        "سال تحصیلی",
-        "مرحله",
-        "عملی",
-        "نظری",
-        "وزن عملی (%)",
-        "وزن نظری (%)",
-        "نمره مرحله",
-        "وضعیت",
-      ],
+      gradeHeaders,
       rows,
+      undefined,
+      hasVocational ? [gradeHeaders.length - 1] : undefined,
     );
   }
   if (m.technicalGrades?.length) {

@@ -249,6 +249,7 @@ test("current workbook keeps imported grading precision while ordinary values re
     "assessment-3": {
       student_0: { practical: 20, theory: 19.999999999999996 },
     },
+    "assessment-4": { student_0: { practical: 20, theory: 19.99 } },
   };
   general.assessmentScores = {
     "assessment-1": { student_0: { theory: 16.101234 } },
@@ -256,7 +257,8 @@ test("current workbook keeps imported grading precision while ordinary values re
   };
   const before = JSON.stringify(part),
     workbook = f.build({ parts: [part], classroom }),
-    stages = data(workbook, "کاردانش")[0].slice(7, 16);
+    row = data(workbook, "کاردانش")[0],
+    stages = row.slice(7, 16);
   assert.equal(stages[0], 17.25);
   assert.deepEqual(stages.slice(1), [
     14,
@@ -268,6 +270,12 @@ test("current workbook keeps imported grading precision while ordinary values re
     "19.999999999999996",
     19.99,
   ]);
+  assert.deepEqual(row.slice(16, 19), [20, 19.99, 19.99]);
+  assert.deepEqual(row.slice(23), [16.25, 19.7, "19.9999999999999988", 19.997]);
+  assert.deepEqual(
+    plain(sheet(workbook, "کاردانش").hiddenColumns),
+    [23, 24, 25, 26],
+  );
   assert.deepEqual(data(workbook, "عمومی")[0].slice(5, 7), [
     16.101234,
     "19.999999999999996",
@@ -280,8 +288,37 @@ test("current workbook keeps imported grading precision while ordinary values re
       xml = parts.get(`xl/worksheets/sheet${index + 1}.xml`);
     assert.match(xml, /t="inlineStr"><is><t[^>]*>19\.999999999999996<\/t>/);
     assert.doesNotMatch(xml, /<v>19\.999999999999996<\/v>/);
+    if (name === "کاردانش") {
+      assert.match(xml, /<col min="27"[^>]+hidden="1"/);
+      assert.match(xml, /<c r="AA6" s="\d+"><v>19\.997<\/v><\/c>/);
+      assert.match(xml, /t="inlineStr"><is><t[^>]*>19\.9999999999999988<\/t>/);
+    }
   }
   assert.equal(JSON.stringify(part), before);
+});
+
+test("the vocational workbook distinguishes a failed theory minimum from a passing result with the same final", () => {
+  const f = fixture(),
+    part = structuredClone(f.parts[0]),
+    classroom = part.data.schools[0].classes[0],
+    [lesson] = classroom.lessons;
+  part.period.scope = "academic-year";
+  Object.assign(lesson.gradingPolicy, {
+    dualConfigurable: true,
+    passMin: 14,
+    theoryMin: 0,
+  });
+  lesson.assessmentScores = {
+    "assessment-1": { student_0: { practical: 17, theory: 14 } },
+  };
+  const passing = data(f.build({ parts: [part], classroom }), "کاردانش")[0];
+  lesson.gradingPolicy.theoryMin = 15;
+  const failed = data(f.build({ parts: [part], classroom }), "کاردانش")[0];
+  assert.equal(passing[9], 16.25);
+  assert.equal(failed[9], passing[9]);
+  assert.equal(passing[19], "قبول");
+  assert.equal(failed[19], "نیازمند جبران — نظری کمتر از 15");
+  assert.equal(failed[23], 16.25);
 });
 
 for (const lessonId of ["dual", "general", "modular", "legacy"])
@@ -369,10 +406,10 @@ test("four independent Kardanesh stages reuse exact raw inputs and domain result
     row = data(sheets, "کاردانش")[0],
     headers = sheet(sheets, "کاردانش").rows[0];
   assert.deepEqual(
-    row.slice(5),
+    row.slice(5, 19),
     [70, 30, 0, 0, 0, 18, 12, 16.2, 10, 20, 13, 20, 20, 20],
   );
-  assert.equal(headers.length, 19);
+  assert.equal(headers.length, 27);
   assert.ok(headers.every((header) => !header.includes("سالانه")));
   const calculated = f.c.annualGradeRows(
     f.parts,
@@ -381,7 +418,7 @@ test("four independent Kardanesh stages reuse exact raw inputs and domain result
     "student_0",
   )[0];
   assert.deepEqual(
-    row.slice(7).filter((_, index) => index % 3 === 2),
+    row.slice(7, 19).filter((_, index) => index % 3 === 2),
     plain(calculated.components.map((item) => item.final)),
   );
 });
@@ -424,7 +461,7 @@ test("general courses expose only four direct grades and ignore unrelated practi
 test("zero grades remain numbers in every relevant sheet", () => {
   const f = fixture(),
     sheets = f.build({ studentId: "student_2" });
-  assert.deepEqual(data(sheets, "کاردانش")[0].slice(7), Array(12).fill(0));
+  assert.deepEqual(data(sheets, "کاردانش")[0].slice(7, 19), Array(12).fill(0));
   assert.deepEqual(data(sheets, "عمومی")[0].slice(5), [0, 0, 0, 0]);
   assert.deepEqual(
     data(sheets, "جزئیات واحد کار").map((row) => row.slice(-2)),
@@ -435,7 +472,7 @@ test("zero grades remain numbers in every relevant sheet", () => {
   );
   assert.ok(
     data(sheets, "کاردانش")[0]
-      .slice(7)
+      .slice(7, 19)
       .every((value) => typeof value === "number"),
   );
 });
@@ -939,7 +976,7 @@ test("configured threshold exceptions use the same report wording while normal a
   assert.equal(typeof row[12], "number");
   assert.ok(
     data(f.build({ studentId: "student_2" }), "کاردانش")[0]
-      .slice(7)
+      .slice(7, 19)
       .every((value) => typeof value === "number" && value === 0),
   );
 });

@@ -125,6 +125,9 @@ module.exports = async function businessConsistency() {
       (row) => row.workspace === exported.activeWorkspace,
     );
     await EduV24.showFrozenReport(report.id);
+    const frozenRows = [
+      ...document.querySelectorAll("#modalBody .frozen-report tbody tr"),
+    ];
     check(
       "BIZ04",
       "restore and historical report preserve custom grades, thresholds and closed state",
@@ -132,7 +135,12 @@ module.exports = async function businessConsistency() {
         report.classes[0].students[0].lessons[0].assessments.stages.every(
           (stage) => stage.threshold === 12,
         ) &&
-        document.getElementById("modalBody").textContent.includes("12.00"),
+        frozenRows.length === 4 &&
+        frozenRows.every(
+          (row) =>
+            Number(row.cells[4].textContent.trim()) === 12 &&
+            row.cells[5].textContent.trim() === "قبول",
+        ),
     );
   } catch (error) {
     cases.push({

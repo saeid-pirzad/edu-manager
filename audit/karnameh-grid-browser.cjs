@@ -239,10 +239,20 @@ function sheetState() {
           const text = normalize(
               cell.querySelector(".karnameh-sheet-value").textContent,
             ),
-            match = text.match(/^-?\d+(?:\.\d+)?/);
+            match = text.match(/^-?\d+(?:\.\d+)?/),
+            remedialLabel = cell.querySelector(".karnameh-remedial-label"),
+            provisionalLabel = cell.querySelector(
+              ".karnameh-provisional-label",
+            );
           return {
             text,
             value: match ? Number(match[0]) : null,
+            remedialLabel: remedialLabel?.getClientRects().length
+              ? remedialLabel.textContent.trim()
+              : "",
+            provisionalLabel: provisionalLabel?.getClientRects().length
+              ? provisionalLabel.textContent.trim()
+              : "",
             note:
               cell.querySelector(".karnameh-module-name")?.textContent.trim() ||
               "",
@@ -767,6 +777,7 @@ function printDesign() {
   const root = document.getElementById("printRoot"),
     table = root.querySelector("table.karnameh-sheet-table"),
     values = [...root.querySelectorAll(".karnameh-sheet-value")],
+    remedialLabels = [...root.querySelectorAll(".karnameh-remedial-label")],
     lessonCells = [...root.querySelectorAll("tbody .karnameh-lesson-name")],
     scoreCells = [...root.querySelectorAll("td[data-karnameh-field]")],
     fonts = values.map(
@@ -825,12 +836,19 @@ function printDesign() {
       ...root.querySelectorAll("tbody tr:not([data-audit-hidden-row])"),
     ].every((row) => getComputedStyle(row).breakInside === "avoid"),
     valueTextFits: values.every(valueFits),
+    remedialLabelsReadable: remedialLabels.every(
+      (label) =>
+        label.textContent.trim() === "نیازمند جبران" &&
+        label.getBoundingClientRect().height > 0 &&
+        valueFits(label),
+    ),
     whitePaper:
       getComputedStyle(document.body).backgroundColor === "rgb(255, 255, 255)",
     minimumScorePoints: minimumFont,
     minimumLessonPoints: minimumLessonWidth,
     headerSpacePixels: headingSpace,
     belowPassingResults: belowPassingResults.length,
+    remedialLabelCount: remedialLabels.length,
   };
 }
 async function preparePdfVariant(kind) {
@@ -1089,6 +1107,13 @@ async function run(env) {
       current.assessment,
     );
     check(
+      "REMEDIAL_STATUS_VISIBLE",
+      "A remedial grade has a visible label, and a passing grade leaves the cell compact",
+      current.assessment[0].cells[2].remedialLabel === "نیازمند جبران" &&
+        current.assessment[0].cells[5].remedialLabel === "",
+      [current.assessment[0].cells[2], current.assessment[0].cells[5]],
+    );
+    check(
       "MODULE_IDENTITY",
       "Module raw inputs and results remain aligned by identity across reversed term order",
       current.modular[0].cells[0].note === "" &&
@@ -1293,11 +1318,13 @@ async function run(env) {
       current,
     );
     await call(selectStudent, "select", 3);
+    await call(chooseStage, "assessment", "second-midterm");
     current = await call(sheetState);
     check(
       "MISSING",
-      "Missing input remains missing in its own stage result",
+      "Missing input stays blank and the recorded practical score is visibly provisional",
       numbers(current.assessment[0])[6] === 18 &&
+        current.assessment[0].cells[6].provisionalLabel === "موقت" &&
         numbers(current.assessment[0])[7] === null &&
         numbers(current.assessment[0])[8] === null &&
         same(numbers(current.modular[0]), [2, 2, 12, null, null, null]),
@@ -1500,6 +1527,7 @@ async function run(env) {
         "repeatedHeaders",
         "rowsStayTogether",
         "valueTextFits",
+        "remedialLabelsReadable",
         "whitePaper",
       ];
       check(
@@ -1508,7 +1536,9 @@ async function run(env) {
           kind +
           " PDF layout keeps typography, identity and cell boundaries readable",
         designKeys.every((key) => design[key]) &&
-          (kind !== "stress" || design.belowPassingResults >= 80),
+          (kind !== "stress" ||
+            (design.belowPassingResults >= 80 &&
+              design.remedialLabelCount >= 80)),
         design,
       );
       const output = await cdp("Page.printToPDF", {

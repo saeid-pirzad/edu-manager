@@ -5,14 +5,22 @@ const { test } = require("node:test"),
   vm = require("node:vm"),
   path = require("node:path");
 
-function fixture({ pending = true, assessment = false } = {}) {
+function fixture({
+  pending = true,
+  assessment = false,
+  gradeEditor = false,
+} = {}) {
   let keydown,
     resolve,
     reject,
     closes = 0,
     hidden = false;
   const errors = [],
-    body = { firstChild: {} },
+    flushes = [],
+    editor = gradeEditor
+      ? { dataset: { gradeEditClass: "class", gradeEditSurface: "lesson" } }
+      : null,
+    body = { firstChild: editor || {}, querySelector: () => editor },
     overlay = { classList: { contains: () => hidden } },
     elements = new Map([
       ["modal", overlay],
@@ -37,7 +45,10 @@ function fixture({ pending = true, assessment = false } = {}) {
     channel: null,
     drafts: new Map(pending && !assessment ? [["pending", {}]] : []),
     assessmentContext: { hasDrafts: () => pending && assessment },
-    flushDrafts: () => completion,
+    flushDrafts: (options) => {
+      flushes.push(JSON.parse(JSON.stringify(options)));
+      return completion;
+    },
     closeModal() {
       closes++;
       hidden = true;
@@ -56,9 +67,11 @@ function fixture({ pending = true, assessment = false } = {}) {
     body,
     elements,
     errors,
+    flushes,
     resolve,
     reject,
     escape: () => keydown({ key: "Escape", preventDefault() {} }),
+    clickClose: () => c.dismissWorkspaceModal(),
     hide: () => {
       hidden = true;
     },
@@ -114,4 +127,35 @@ test("Escape without pending drafts closes immediately", () => {
   const f = fixture({ pending: false });
   f.escape();
   assert.equal(f.closes(), 1);
+});
+
+for (const event of ["escape", "clickClose"]) {
+  test(`grade modal ${event} validates only its lesson and keeps the editor on error`, async () => {
+    const f = fixture({ gradeEditor: true });
+    const error = Error("Invalid grade in this lesson");
+    f[event]();
+    assert.deepEqual(f.flushes, [
+      { strict: true, lessonScope: { classId: "class", lessonId: "lesson" } },
+    ]);
+    f.reject(error);
+    await f.settle();
+    assert.equal(f.closes(), 0);
+    assert.deepEqual(f.errors, [error]);
+  });
+}
+
+test("removing a grade warning during save does not supersede the modal editor", async () => {
+  const f = fixture({ gradeEditor: true });
+  f.clickClose();
+  f.body.firstChild = {};
+  f.resolve();
+  await f.settle();
+  assert.equal(f.closes(), 1);
+});
+
+test("the close button of a non-grade modal ignores unrelated grade drafts", () => {
+  const f = fixture();
+  f.clickClose();
+  assert.equal(f.closes(), 1);
+  assert.equal(f.flushes.length, 0);
 });

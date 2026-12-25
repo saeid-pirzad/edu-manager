@@ -553,6 +553,7 @@ test("shared reporting APIs are frozen and expose only their explicit host-indep
         "practicalPresentation",
         "finalForWorkbook",
         "directForWorkbook",
+        "exactAssessmentForWorkbook",
         "withAssessmentPrecision",
         "weightsForPractical",
         "annual",

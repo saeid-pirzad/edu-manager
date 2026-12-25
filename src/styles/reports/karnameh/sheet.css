@@ -374,6 +374,16 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  .karnameh-sheet-score > .karnameh-remedial-label {
+    margin-top: 2px;
+    color: var(--status-danger);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .karnameh-sheet-score > .karnameh-provisional-label {
+    margin-top: 2px;
+    line-height: 1.4;
+  }
   #app .karnameh-student-sheet .karnameh-sheet-note,
   .karnameh-subject-section > small {
     display: block;

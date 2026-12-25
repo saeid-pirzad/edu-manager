@@ -167,6 +167,7 @@ function installRuntimeAPI() {
     gradeInput,
     clearGrade,
     flushDrafts,
+    dismissWorkspaceModal,
     openBackups,
     exportFullBackup,
     openBackupShare,
