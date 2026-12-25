@@ -510,15 +510,28 @@ async function deletionFlow() {
       document.getElementById("printRoot")?.remove();
       document.getElementById("printPageStyle")?.remove();
     }
+    const storedLesson = (await read("records"))
+      .find(
+        (row) =>
+          row.workspace === active && row.logical === "class:" + sourceClass.id,
+      )
+      ?.value.lessons.find((lesson) => lesson.id === vocational.id);
+    const storedStage =
+      storedLesson?.assessmentScores["assessment-2"][student.id];
+    const stageValues = values(stageReport);
+    // The report rounds the adjusted practical to a quarter for display only.
+    const expectedStages = [10, 20, 14, 19.25, 12, 16.25];
     check(
       "DUAL_REPORT_COMPONENTS_MATCH_INPUT",
-      same(values(stageReport).slice(3, 6), [19.083333, 12, 16.25]),
-      values(stageReport),
+      storedStage?.practical === 19 &&
+        storedStage?.theory === 12 &&
+        same(stageValues.slice(3, 6), expectedStages.slice(3)),
+      { stored: storedStage, displayed: stageValues.slice(3, 6) },
     );
     check(
       "DUAL_REPORT_STAGES_MATCH",
-      same(values(stageReport).slice(0, 6), [10, 20, 14, 19.083333, 12, 16.25]),
-      values(stageReport),
+      same(stageValues.slice(0, 6), expectedStages),
+      stageValues,
     );
     check(
       "KARNAMEH_FOUR_STAGES_NO_FABRICATED_SECOND",

@@ -1461,6 +1461,34 @@ async function run({ cdp, evaluate, cases, delay }) {
           editor,
         );
       }
+      if (
+        !baseline &&
+        ["grades", "grades-final", "modular-grades"].includes(name)
+      ) {
+        // Check the locked view's text before testing editable field outlines.
+        await evaluate("(" + settleThemePaint.toString() + ")()");
+        const { sampled, failed, unsupported } = await inspect();
+        const editing = await evaluate(`(() => {
+          const book = document.querySelector('#lessonGradesArea [data-grade-edit-surface]');
+          const grades = [...(book?.querySelectorAll('input[data-grade="1"]') || [])];
+          const startedLocked = grades.length > 0 && grades.every((input) => input.readOnly);
+          book?.querySelector('[data-grade-edit-action]')?.click();
+          return {
+            startedLocked,
+            canEdit: book?.dataset.gradeMode === 'edit' && grades.every((input) => !input.readOnly && !input.disabled)
+          };
+        })()`);
+        add(
+          `THEME_GRADE_VIEW_TEXT_${width}_${name}`,
+          `Read-only ${name} text remains readable before enabling ${width}px grade entry`,
+          editing.startedLocked && sampled >= 5 && failed.length === 0,
+          { sampled, failed, unsupported },
+        );
+        if (!editing.canEdit)
+          throw Error(
+            `Theme view ${name} did not enable grade editing at ${width}px`,
+          );
+      }
       await evaluate("(" + settleThemePaint.toString() + ")()");
       const observed = await inspect();
       measurements.push({ width, view: name, ...observed });
