@@ -5,9 +5,6 @@
     align-items: end;
     gap: 16px;
   }
-  .modular-gradebook .assessment-inputs {
-    grid-template-columns: minmax(0, 0.75fr) minmax(145px, 1.25fr);
-  }
   .modular-gradebook .assessment-student:focus-within {
     background: var(--theme-surface-subtle);
     box-shadow: inset 0 0 0 1px var(--theme-primary-line);
@@ -185,14 +182,6 @@
     width: 100%;
     font-size: 16px;
   }
-  .modular-gradebook .gradebook-result [data-pod-status] {
-    margin-inline-start: auto;
-  }
-}
-@media screen and (max-width: 380px) {
-  .modular-gradebook .assessment-inputs {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media screen {
   .module-draft {
@@ -226,16 +215,13 @@
     background: var(--theme-field);
     font-size: 14px;
   }
-  .module-simple .assessment-inputs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .module-simple .assessment-student:focus-within,
   .module-simple .assessment-student[data-edit-state="error"] {
     background: transparent;
     box-shadow: none;
   }
   .module-simple .gradebook-result :is([data-pod-final], [data-unit-final]) {
-    font-size: 18px;
+    font-size: var(--grade-result-size);
   }
   .module-simple .gradebook-result :is([data-pod-status], [data-unit-status]) {
     color: var(--workflow-muted);
@@ -256,41 +242,8 @@
   .module-simple .module-toolbar > :is(input, select) {
     font-size: 16px;
   }
-  :is(#lessonGradesArea, #modalBody) .module-simple .assessment-students {
-    gap: 0;
-    border-top: 1px solid var(--workflow-line);
-  }
-  :is(#lessonGradesArea, #modalBody) .module-simple .assessment-student {
-    padding: 16px 0;
-    border: 0;
-    border-bottom: 1px solid var(--workflow-line);
-    border-radius: 0;
-    gap: 12px;
-  }
-  .module-simple .gradebook-result {
-    border-top: 0;
-    padding-top: 0;
-  }
 }
 @media screen {
-  :is(#lessonGradesArea, #modalBody) .module-simple input[data-grade] {
-    min-height: 32px;
-    height: 32px;
-    padding: 2px 4px;
-    padding-left: calc(var(--grade-clear-size, 28px) + 4px);
-    border: 1px solid var(--theme-field-line);
-    background: var(--theme-field);
-    color: var(--theme-ink);
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 24px;
-    border-radius: 8px;
-    caret-color: var(--theme-primary);
-    transition:
-      border-color 0.15s,
-      background-color 0.15s,
-      box-shadow 0.15s;
-  }
   :is(#lessonGradesArea, #modalBody)
     .module-simple
     input[data-grade]::placeholder {
@@ -321,84 +274,6 @@
     background: var(--theme-primary-soft);
     color: var(--theme-ink);
   }
-  :is(#lessonGradesArea, #modalBody) .module-simple .grade-editor {
-    --grade-clear-size: 28px;
-    --grade-clear-height: 32px;
-    --grade-clear-icon: 14px;
-    grid-template-columns: minmax(0, 1fr) var(--grade-clear-size);
-  }
-}
-@media screen and (max-width: 600px) {
-  #app #lessonGradesArea > .module-simple {
-    --gradebook-padding: 12px;
-    width: 100%;
-    min-width: 0;
-  }
-  :is(#lessonGradesArea, #modalBody) .module-simple .assessment-student {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 50px;
-    align-items: start;
-    gap: 8px;
-    padding: 14px 0;
-  }
-  .module-simple .gradebook-student {
-    padding-top: 22px;
-  }
-  .module-simple .gradebook-student {
-    overflow: hidden;
-  }
-  :is(#lessonGradesArea, #modalBody) .module-simple .assessment-student h4 {
-    font-size: 12px;
-    line-height: 1.7;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-    max-width: 100%;
-  }
-  .module-simple .assessment-inputs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .module-simple .assessment-inputs label > span {
-    justify-content: center;
-    font-size: 10px;
-  }
-  .module-simple .assessment-inputs label > span small {
-    display: none;
-  }
-  .module-simple .gradebook-result {
-    grid-column: 3;
-    display: grid;
-    gap: 4px;
-    padding: 0;
-    text-align: center;
-    padding-inline-start: 8px;
-  }
-  .module-simple .gradebook-result > span:first-child {
-    font-size: 0;
-  }
-  .module-simple .gradebook-result > span:first-child::after {
-    content: "نهایی";
-    font-size: 10px;
-  }
-  .module-simple .gradebook-result :is([data-pod-final], [data-unit-final]) {
-    display: grid;
-    place-items: center;
-    min-height: 32px;
-    font-size: 14px;
-    white-space: nowrap;
-  }
-  .module-simple .gradebook-result :is([data-pod-status], [data-unit-status]) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .module-simple .grade-note {
-    font-size: 9px;
-    line-height: 1.6;
-  }
 }
 @media screen {
   .module-simple
@@ -421,36 +296,107 @@
   }
 }
 @media screen {
-  :is(#lessonGradesArea, #modalBody) .module-simple .assessment-students {
-    gap: 12px;
-    padding: 12px;
-    border: 1px solid var(--theme-line-soft);
-    border-radius: 16px;
-    background: var(--theme-surface-muted);
+  :is(#lessonGradesArea, #modalBody)
+    .modular-gradebook.module-simple
+    .assessment-students {
+    gap: clamp(8px, 2cqi, 12px);
+    padding: 0;
+    border: 0;
   }
-  :is(#lessonGradesArea, #modalBody) .module-simple .assessment-student {
-    padding: 16px;
+  :is(#lessonGradesArea, #modalBody)
+    .modular-gradebook.module-simple
+    .assessment-student {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    grid-template-areas: "student result" "inputs inputs";
+    gap: 8px;
     border: 1px solid var(--workflow-line);
-    border-radius: 14px;
+    border-radius: 12px;
     background: var(--theme-surface);
-    box-shadow: 0 2px 6px var(--theme-primary-shadow);
+  }
+  .module-simple .gradebook-student {
+    grid-area: student;
+  }
+  :is(#lessonGradesArea, #modalBody)
+    .modular-gradebook.module-simple
+    .assessment-inputs {
+    grid-area: inputs;
+    justify-self: start;
+  }
+  .module-simple .assessment-inputs label > span {
+    min-height: 26px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: center;
+    justify-content: flex-start;
+    gap: 2px 6px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+  .module-simple .gradebook-result {
+    grid-area: result;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 6px;
+    max-width: clamp(112px, 37cqi, 160px);
+    padding: 0;
+    border: 0;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+  .module-simple .gradebook-result :is([data-pod-final], [data-unit-final]) {
+    max-width: 12ch;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+  }
+  .module-simple .gradebook-result :is([data-pod-status], [data-unit-status]) {
+    grid-column: 1 / -1;
+    font-size: 10px;
+    line-height: 1.5;
   }
   .module-simple .assessment-student:focus-within {
     border-color: var(--theme-line);
     background: var(--theme-surface);
     box-shadow: 0 0 0 2px var(--theme-primary-shadow);
   }
-}
-@media screen and (max-width: 600px) {
-  :is(#lessonGradesArea, #modalBody) .module-simple .assessment-students {
-    padding: 6px;
-    gap: 8px;
-    border-radius: 14px;
+
+  @container gradebook-layout (min-width: 620px) {
+    :is(#lessonGradesArea, #modalBody)
+      .modular-gradebook.module-simple
+      .assessment-student {
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--grade-pair-max));
+      grid-template-areas: "student inputs" "result inputs";
+      gap: 4px 16px;
+    }
+    :is(#lessonGradesArea, #modalBody)
+      .modular-gradebook.module-simple
+      .assessment-inputs {
+      justify-self: end;
+    }
+    .module-simple .gradebook-result {
+      justify-self: start;
+      text-align: start;
+    }
   }
-  :is(#lessonGradesArea, #modalBody) .module-simple .assessment-student {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.65fr) 54px;
-    gap: 6px;
-    padding: 10px 8px;
-    border-radius: 10px;
+
+  @container gradebook-layout (min-width: 860px) {
+    :is(#lessonGradesArea, #modalBody)
+      .modular-gradebook.module-simple
+      .assessment-student {
+      grid-template-columns:
+        minmax(0, 1fr) minmax(0, var(--grade-pair-max))
+        minmax(110px, 0.75fr);
+      grid-template-areas: "student inputs result";
+      gap: clamp(12px, 2cqi, 20px);
+    }
+    .module-simple .gradebook-result {
+      grid-template-columns: minmax(0, 1fr);
+      justify-self: stretch;
+      max-width: none;
+      padding-inline-start: 12px;
+      border-inline-start: 1px solid var(--theme-line-soft);
+    }
   }
 }

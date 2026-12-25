@@ -1,44 +1,133 @@
 @media screen {
-  :is(#lessonGradesArea, #modalBody) .gradebook .assessment-inputs {
-    grid-template-columns: repeat(2, minmax(0, 88px));
-    justify-content: end;
-    justify-self: end;
-    gap: 12px;
-    width: 100%;
-    max-width: 188px;
+  .gradebook:is(.assessment-editor, .module-simple) {
+    container: gradebook-layout / inline-size;
+    --grade-field-gap: clamp(8px, 1.8cqi, 14px);
+    --grade-pair-max: min(568px, calc(51cqi + 146px));
+    --grade-single-max: clamp(190px, 60cqi, 340px);
+    --grade-input-height: clamp(52px, calc(46px + 1.5cqi), 62px);
+    --grade-input-font-size: clamp(19px, calc(17px + 0.65cqi), 24px);
+    --grade-result-size: clamp(18px, calc(16px + 0.8cqi), 24px);
+    --grade-eraser-width: clamp(44px, calc(40px + 0.8cqi), 48px);
   }
-  :is(#lessonGradesArea, #modalBody)
-    .gradebook
-    .assessment-inputs.general-inputs {
-    grid-template-columns: minmax(0, 88px);
-    max-width: 88px;
-  }
-  :is(#lessonGradesArea, #modalBody)
-    .gradebook
-    .assessment-inputs
-    label
-    > span {
-    justify-content: center;
-    text-align: center;
-  }
-  :is(#lessonGradesArea, #modalBody) .gradebook .grade-editor {
-    max-width: 88px;
-  }
-}
-@media screen and (max-width: 700px) {
-  :is(#lessonGradesArea, #modalBody) .gradebook .assessment-inputs {
-    grid-template-columns: repeat(2, minmax(0, 64px));
+  :is(#lessonGradesArea, #modalBody) .gradebook .assessment-students {
+    border: 0;
     gap: 8px;
-    max-width: 136px;
+  }
+  :is(#lessonGradesArea, #modalBody) .gradebook .assessment-student {
+    --grade-controls-max: var(--grade-pair-max);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "student" "inputs" "result";
+    gap: 6px clamp(12px, 2cqi, 22px);
+    padding: clamp(7px, 1.45cqi, 14px) clamp(8px, 1.9cqi, 18px);
+    border: 1px solid var(--theme-line-soft);
+    border-radius: 10px;
+    background: var(--theme-surface);
+  }
+  .gradebook .gradebook-student {
+    grid-area: student;
+    gap: 8px;
+  }
+  .gradebook .assessment-inputs {
+    grid-area: inputs;
   }
   :is(#lessonGradesArea, #modalBody)
-    .gradebook
-    .assessment-inputs.general-inputs {
-    grid-template-columns: minmax(0, 64px);
-    max-width: 64px;
+    .assessment-editor
+    .assessment-student:has(.general-inputs) {
+    --grade-controls-max: var(--grade-single-max);
   }
-  :is(#lessonGradesArea, #modalBody) .gradebook .grade-editor {
-    max-width: 64px;
+  .gradebook .assessment-inputs.general-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gradebook .gradebook-result {
+    grid-area: result;
+  }
+  :is(#lessonGradesArea, #modalBody) .gradebook .assessment-inputs label {
+    gap: 4px;
+  }
+  .gradebook .gradebook-number {
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+    border-radius: 7px;
+    font-size: 11px;
+  }
+  .assessment-editor .gradebook-result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--theme-line-soft);
+    text-align: start;
+  }
+  .assessment-editor .gradebook-result [data-assessment-final] {
+    max-width: 100%;
+    min-width: 0;
+    font-size: var(--grade-result-size);
+    overflow-wrap: anywhere;
+  }
+  .assessment-editor .gradebook-result [data-assessment-status] {
+    margin-inline-start: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  @container gradebook-layout (440px <= width < 620px) {
+    :is(#lessonGradesArea, #modalBody)
+      .assessment-editor
+      .assessment-student:has(.general-inputs) {
+      grid-template-columns: minmax(0, var(--grade-controls-max)) minmax(0, 1fr);
+      grid-template-areas: "student student" "inputs result";
+    }
+    .assessment-editor .general-inputs + .gradebook-result {
+      display: grid;
+      gap: 3px;
+      padding: 0;
+      padding-inline-start: 12px;
+      border-top: 0;
+      border-inline-start: 1px solid var(--theme-line-soft);
+    }
+    .assessment-editor
+      .general-inputs
+      + .gradebook-result
+      [data-assessment-status] {
+      margin-inline-start: 0;
+    }
+  }
+  @container gradebook-layout (min-width: 620px) {
+    :is(#lessonGradesArea, #modalBody) .assessment-editor .assessment-student {
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--grade-controls-max));
+      grid-template-areas: "student inputs" "result inputs";
+      gap: 6px 16px;
+    }
+    .assessment-editor .gradebook-student {
+      align-self: end;
+    }
+    .assessment-editor .gradebook-result {
+      align-self: start;
+    }
+    .assessment-editor .gradebook-result [data-assessment-status] {
+      margin-inline-start: 0;
+    }
+  }
+  @container gradebook-layout (min-width: 860px) {
+    :is(#lessonGradesArea, #modalBody) .assessment-editor .assessment-student {
+      grid-template-columns:
+        minmax(0, 1fr) minmax(0, var(--grade-controls-max))
+        minmax(110px, 0.75fr);
+      grid-template-areas: "student inputs result";
+    }
+    .assessment-editor .gradebook-student {
+      align-self: center;
+    }
+    .assessment-editor .gradebook-result {
+      align-self: center;
+      display: grid;
+      padding: 0;
+      padding-inline-start: 14px;
+      border-top: 0;
+      border-inline-start: 1px solid var(--theme-line-soft);
+    }
   }
 }
 @media print {

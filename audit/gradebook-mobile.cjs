@@ -21,45 +21,151 @@ async function gradebookSetup() {
   render();
   return lesson.id;
 }
-async function measure() {
+async function measure(variant = "vocational") {
   await new Promise((resolve) => setTimeout(resolve, 100));
   const root =
-    document.querySelector("#modal:not(.hidden) .assessment-editor") ||
-    document.querySelector("#lessonGradesArea .assessment-editor");
+    document.querySelector("#modal:not(.hidden) .gradebook") ||
+    document.querySelector("#lessonGradesArea .gradebook");
   if (!root) throw Error("Gradebook is not visible");
+  const gradebookWidth = root.getBoundingClientRect().width;
+  const gradebookStyle = getComputedStyle(root);
+  const gradebookContent =
+    root.clientWidth -
+    parseFloat(gradebookStyle.paddingLeft) -
+    parseFloat(gradebookStyle.paddingRight);
+  const expectedInputs = variant === "general" ? 1 : 2;
+  const rows = [...root.querySelectorAll(".assessment-student")].filter(
+    (row) => row.getClientRects().length,
+  );
   const labels = [...root.querySelectorAll(".assessment-inputs label")];
   const headingsFit = labels.every((label) => {
-    const heading = label.querySelector(".assessment-field-heading");
+    const heading = label.querySelector(":scope > span");
+    if (!heading || heading.scrollWidth > heading.clientWidth + 1) return false;
+    if (variant !== "vocational") return true;
     const name = heading?.querySelector("span");
     const weight = heading?.querySelector(".assessment-field-weight");
-    if (!heading || !name || !weight) return false;
+    if (!name || !weight) return false;
     const a = name.getBoundingClientRect(),
       b = weight.getBoundingClientRect();
-    return (
-      heading.scrollWidth <= heading.clientWidth + 1 &&
-      (a.right <= b.left + 1 || b.right <= a.left + 1)
-    );
+    return a.right <= b.left + 1 || b.right <= a.left + 1;
   });
-  const touchTargets = [...root.querySelectorAll(".grade-clear")].every(
-    (button) => {
-      const box = button.getBoundingClientRect();
-      return box.width >= 44 && box.height >= 44;
-    },
-  );
   const fieldsFit = labels.every(
     (label) => label.scrollWidth <= label.clientWidth + 1,
   );
-  const compactMobile =
-    window.innerWidth > 700 ||
-    [...root.querySelectorAll(".assessment-student")].every(
-      (row) => row.getBoundingClientRect().height <= 195,
+  const rowSizes = rows.map((row) => {
+    const inputs = row.querySelector(".assessment-inputs");
+    const fields = [...inputs.querySelectorAll("input[data-grade]")];
+    const clearButtons = [...inputs.querySelectorAll(".grade-clear")];
+    const widths = fields.map((field) => field.getBoundingClientRect().width);
+    const heights = fields.map((field) => field.getBoundingClientRect().height);
+    const fontSizes = fields.map((field) =>
+      Number.parseFloat(getComputedStyle(field).fontSize),
     );
-  const usableInputs = [...root.querySelectorAll("[data-grade]")].every(
-    (input) => input.getBoundingClientRect().width >= 96,
+    const clears = clearButtons.map((button) => {
+      const { width, height } = button.getBoundingClientRect();
+      return { width, height };
+    });
+    const card = row.getBoundingClientRect();
+    const cardStyle = getComputedStyle(row);
+    const group = inputs.getBoundingClientRect();
+    const result = row
+      .querySelector(".gradebook-result")
+      .getBoundingClientRect();
+    const contentLeft =
+      card.left +
+      parseFloat(cardStyle.borderLeftWidth) +
+      parseFloat(cardStyle.paddingLeft);
+    const contentRight =
+      card.right -
+      parseFloat(cardStyle.borderRightWidth) -
+      parseFloat(cardStyle.paddingRight);
+    const spansCard = ({ left, right }) =>
+      Math.abs(left - contentLeft) <= 1 && Math.abs(right - contentRight) <= 1;
+    const resultBelow = result.top >= group.bottom - 1;
+    const resultAbove = result.bottom <= group.top + 1;
+    return {
+      widths,
+      heights,
+      fontSizes,
+      clears,
+      card: { width: card.width, height: card.height },
+      group: group.width,
+      contentWidth: contentRight - contentLeft,
+      resultBelow,
+      resultAbove,
+      resultBeside:
+        !resultBelow &&
+        !resultAbove &&
+        (result.right <= group.left + 1 || result.left >= group.right - 1),
+      groupSpansCard: spansCard(group),
+      resultSpansCard: spansCard(result),
+      fit: [...fields, ...clearButtons].every((field) => {
+        const box = field.getBoundingClientRect();
+        return (
+          box.left >= group.left - 1 &&
+          box.right <= group.right + 1 &&
+          box.top >= group.top - 1 &&
+          box.bottom <= group.bottom + 1
+        );
+      }),
+    };
+  });
+  const touchTargets = rowSizes.every(
+    ({ clears }) =>
+      clears.length === expectedInputs &&
+      clears.every(({ width, height }) => width >= 44 && height >= 44),
   );
-  const resultSeparated = [
-    ...root.querySelectorAll(".assessment-student"),
-  ].every((row) => {
+  const compactMobile =
+    window.innerWidth > 700 || rowSizes.every(({ card }) => card.height <= 210);
+  const minimumWidth =
+    expectedInputs === 1
+      ? gradebookWidth >= 520
+        ? 250
+        : 185
+      : gradebookWidth < 350
+        ? 105
+        : gradebookWidth < 610
+          ? 144
+          : gradebookWidth < 800
+            ? 200
+            : 245;
+  const usableInputs = rowSizes.every(
+    ({ widths, heights, fontSizes, group, fit }) =>
+      fit &&
+      widths.length === expectedInputs &&
+      widths.every((width) => width >= minimumWidth && width <= group + 1) &&
+      heights.every((height) => height >= 52 && height <= 63) &&
+      fontSizes.every((size) => size >= 19 && size <= 24.5),
+  );
+  const uniformInputs =
+    rowSizes.length > 0 &&
+    rowSizes.every(
+      ({ widths, heights, card }) =>
+        widths.every((width) => Math.abs(width - widths[0]) <= 1) &&
+        heights.every(
+          (height) => Math.abs(height - rowSizes[0].heights[0]) <= 1,
+        ) &&
+        Math.abs(card.width - rowSizes[0].card.width) <= 1,
+    );
+  const stackedUsesSpace = rowSizes.every(
+    ({
+      widths,
+      group,
+      resultAbove,
+      resultBelow,
+      groupSpansCard,
+      resultSpansCard,
+    }) =>
+      widths.reduce((total, width) => total + width, 0) >= group - 16 &&
+      (!(resultAbove || resultBelow) || groupSpansCard) &&
+      (!resultBelow || resultSpansCard),
+  );
+  const generalUsesSideLayout =
+    variant !== "general" ||
+    gradebookContent < 440 ||
+    gradebookContent >= 620 ||
+    rowSizes.every(({ resultBeside }) => resultBeside);
+  const resultSeparated = rows.every((row) => {
     const inputs = row
       .querySelector(".assessment-inputs")
       .getBoundingClientRect();
@@ -67,10 +173,11 @@ async function measure() {
       .querySelector(".gradebook-result")
       .getBoundingClientRect();
     return (
-      (result.top >= inputs.bottom ||
-        result.right <= inputs.left ||
-        result.left >= inputs.right) &&
-      result.bottom <= row.getBoundingClientRect().bottom
+      (result.top >= inputs.bottom - 1 ||
+        result.bottom <= inputs.top + 1 ||
+        result.right <= inputs.left + 1 ||
+        result.left >= inputs.right - 1) &&
+      result.bottom <= row.getBoundingClientRect().bottom + 1
     );
   });
   const passMark = root.querySelector(".gradebook-title .gradebook-pass-mark");
@@ -84,16 +191,21 @@ async function measure() {
     fieldsFit,
     compactMobile,
     usableInputs,
+    uniformInputs,
+    stackedUsesSpace,
+    generalUsesSideLayout,
     resultSeparated,
     passMarkFits:
-      !!passMark &&
-      !!passMark.querySelector("bdi").textContent &&
-      passMark.scrollWidth <= passMark.clientWidth + 1 &&
-      markBox.height <= 20 &&
-      (markBox.right <= titleBox.left + 1 ||
-        titleBox.right <= markBox.left + 1) &&
-      markBox.top < titleBox.bottom &&
-      titleBox.top < markBox.bottom,
+      variant === "general"
+        ? !passMark
+        : !!passMark &&
+          !!passMark.querySelector("bdi").textContent &&
+          passMark.scrollWidth <= passMark.clientWidth + 1 &&
+          markBox.height <= 20 &&
+          (markBox.right <= titleBox.left + 1 ||
+            titleBox.right <= markBox.left + 1) &&
+          markBox.top < titleBox.bottom &&
+          titleBox.top < markBox.bottom,
     geometry: Object.fromEntries(
       [
         ".assessment-student",
@@ -105,8 +217,128 @@ async function measure() {
         root.querySelector(selector).getBoundingClientRect().height,
       ]),
     ),
-    rootFits: root.scrollWidth <= root.clientWidth + 1,
+    rowSizes,
+    rootFits:
+      root.scrollWidth <= root.clientWidth + 1 &&
+      document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth + 1,
   };
+}
+function checkGradeGrowth(cases, variant, mode, profiles) {
+  const phone = profiles.get(320);
+  const widePhone = profiles.get(390);
+  const tablet = profiles.get(768);
+  const desktop = profiles.get(1440);
+  const isPaired = variant !== "general";
+  const desktopGrowth = isPaired && mode === "page" ? 12 : -1;
+  const sameArrangement = tablet?.resultBeside === desktop?.resultBeside;
+  cases.push({
+    id: "GRADE_SIZE_GROWTH_" + variant + "_" + mode,
+    name: "Grade fields visibly grow as the editor gains space",
+    pass:
+      !!phone &&
+      !!widePhone &&
+      !!tablet &&
+      !!desktop &&
+      widePhone.widths[0] - phone.widths[0] >= (isPaired ? 24 : 8) &&
+      widePhone.widths[0] >= (isPaired ? 150 : 195) &&
+      tablet.widths[0] - phone.widths[0] >= (isPaired ? 56 : 42) &&
+      (sameArrangement
+        ? desktop.widths[0] - tablet.widths[0] >= desktopGrowth
+        : desktop.widths[0] >= tablet.widths[0] * 0.95) &&
+      tablet.heights[0] - phone.heights[0] >= 2 &&
+      desktop.heights[0] >= tablet.heights[0] &&
+      tablet.fontSizes[0] - phone.fontSizes[0] >= 1 &&
+      desktop.fontSizes[0] >= tablet.fontSizes[0],
+    observed: { phone, widePhone, tablet, desktop },
+  });
+}
+async function prepareGradeLayouts() {
+  closeModal();
+  const { schoolId, classId } = state;
+  const classroom = () => getClassObj(schoolId, classId);
+  const create = async (name, changeId, value) => {
+    goClass(classId);
+    await EduV24.course.open();
+    document.getElementById("course_name").value = name;
+    const control = document.getElementById(changeId);
+    control.value = value;
+    control.dispatchEvent(new Event("change", { bubbles: true }));
+    await EduV24.course.save();
+    return classroom().lessons.find((item) => item.name === name).id;
+  };
+  const module = classroom().lessons.find(
+    (item) =>
+      item.gradingPolicy?.method === "modular" &&
+      !EduPolicy.unitBased(item.gradingPolicy),
+  );
+  const general = await create(
+    "آزمون چینش درس عمومی",
+    "course_subjectType",
+    "general",
+  );
+  const unit = await create("آزمون چینش واحد کار", "course_method", "modular");
+  return { general, module: module.id, unit };
+}
+async function checkGradeLayouts({ cdp, evaluate, cases }, vocationalProfiles) {
+  const lessons = await evaluate("(" + prepareGradeLayouts.toString() + ")()");
+  const widths = [320, 390, 500, 600, 650, 680, 768, 1024, 1440];
+  await cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+  for (const [variant, lessonId] of Object.entries(lessons)) {
+    await evaluate(`(() => {
+      closeModal();
+      goLesson(${JSON.stringify(lessonId)});
+      setTab('grades');
+    })()`);
+    for (const modal of [false, true]) {
+      const profiles = new Map();
+      const mode = modal ? "modal" : "page";
+      if (modal)
+        await evaluate("openBulkScoreModal(" + JSON.stringify(lessonId) + ")");
+      for (const width of widths) {
+        await cdp("Emulation.setDeviceMetricsOverride", {
+          width,
+          height: 900,
+          deviceScaleFactor: 1,
+          mobile: width < 700,
+        });
+        const observed = await evaluate(
+          "(" + measure.toString() + ")(" + JSON.stringify(variant) + ")",
+        );
+        const field = observed.rowSizes[0];
+        const reference = vocationalProfiles.get(mode + width);
+        const matchesVocational =
+          variant === "general" ||
+          (!!field &&
+            !!reference &&
+            Math.abs(field.heights[0] - reference.heights[0]) <= 1 &&
+            Math.abs(field.widths[0] - reference.widths[0]) <= 12);
+        const generalUsesSpace =
+          variant !== "general" ||
+          [500, 600, 650, 680].includes(width) ||
+          (!!field &&
+            !!reference &&
+            field.widths[0] > reference.widths[0] + 30);
+        profiles.set(width, field);
+        cases.push({
+          id: "GRADE_SIZE_" + variant + "_" + width + "_" + mode,
+          name: "Grade fields fit this course type and surface",
+          pass:
+            Object.values(observed).every(Boolean) &&
+            matchesVocational &&
+            generalUsesSpace,
+          observed: {
+            ...observed,
+            matchesVocational,
+            generalUsesSpace,
+            reference,
+          },
+        });
+      }
+      checkGradeGrowth(cases, variant, mode, profiles);
+    }
+  }
+  await evaluate("closeModal()");
 }
 async function prepareGradeTyping(selector) {
   const nextFrame = () =>
@@ -494,15 +726,18 @@ if (require.main === module)
     runExtra: async ({ cdp, evaluate, cases, delay }) => {
       await require("./browser-ready.cjs")({ cdp, evaluate, delay });
       const lessonId = await evaluate("(" + gradebookSetup.toString() + ")()");
+      const vocationalProfiles = new Map();
       for (const modal of [false, true]) {
+        const profiles = new Map();
+        const mode = modal ? "modal" : "page";
         await cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
         if (modal)
           await evaluate(
             "openBulkScoreModal(" + JSON.stringify(lessonId) + ")",
           );
         for (const width of [
-          320, 360, 390, 430, 600, 700, 701, 768, 820, 900, 1024, 1280, 1440,
-          1920,
+          320, 360, 390, 430, 500, 600, 650, 680, 700, 701, 768, 820, 900, 1024,
+          1280, 1440, 1920,
         ]) {
           await cdp("Emulation.setDeviceMetricsOverride", {
             width,
@@ -511,6 +746,8 @@ if (require.main === module)
             mobile: width < 700,
           });
           const observed = await evaluate("(" + measure.toString() + ")()");
+          vocationalProfiles.set(mode + width, observed.rowSizes[0]);
+          profiles.set(width, observed.rowSizes[0]);
           if (width >= 701 && width <= 1100)
             observed.singleColumn = await evaluate(
               "getComputedStyle((document.querySelector('#modal:not(.hidden) .assessment-editor') || document.querySelector('#lessonGradesArea .assessment-editor')).querySelector('.assessment-students')).gridTemplateColumns.split(' ').length === 1",
@@ -522,6 +759,7 @@ if (require.main === module)
             observed,
           });
         }
+        checkGradeGrowth(cases, "vocational", mode, profiles);
         await cdp("Emulation.setTouchEmulationEnabled", {
           enabled: true,
           maxTouchPoints: 5,
@@ -598,6 +836,7 @@ if (require.main === module)
         "#lessonGradesArea .module-simple",
         "module",
       );
+      await checkGradeLayouts({ cdp, evaluate, cases }, vocationalProfiles);
       await checkPrecisionRounding({ cdp, evaluate, cases, delay });
       await evaluate("delete window.__gradeTypingProbe");
     },

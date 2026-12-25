@@ -792,12 +792,16 @@
   #modal button:not(.grade-clear) {
     min-height: 46px;
   }
-  #app :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]),
-  #modal
+  :is(#app, #modal)
     :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) {
+    scroll-margin-block: 90px;
+  }
+  :is(#app, #modal)
+    :is(input, select, textarea):not([type="checkbox"]):not(
+      [type="radio"]
+    ):where(:not([data-grade])) {
     /* Legacy editors have inline em sizes; touch readability takes precedence. */
     font-size: 16px !important;
-    scroll-margin-block: 90px;
   }
   #modal :is(input[type="checkbox"], input[type="radio"]) {
     width: 22px;
