@@ -185,7 +185,11 @@ function modularGradebook(c, l, students, studentId = "") {
     esc(l.id) +
     '" data-module-student="' +
     esc(studentId || "") +
-    '"><header class="module-simple-heading gradebook-heading directory-overview-heading"><span class="directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="dashboard-directory-copy"><div class="gradebook-title"><h3>' +
+    '" data-grade-edit-surface="' +
+    esc(l.id) +
+    '" data-grade-edit-class="' +
+    esc(c.id) +
+    '" data-grade-mode="view"><header class="module-simple-heading gradebook-heading directory-overview-heading"><span class="directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="dashboard-directory-copy"><div class="gradebook-title"><h3>' +
     esc(l.name) +
     '</h3><span class="gradebook-pass-mark">حد قبولی <bdi>' +
     policy.moduleMin.toLocaleString("fa-IR", { maximumSignificantDigits: 17 }) +
@@ -193,7 +197,8 @@ function modularGradebook(c, l, students, studentId = "") {
     (unitBased ? "پودمانی · واحد کار" : "پودمانی · مستمر و شایستگی") +
     '</p></div><span class="lesson-count"><strong>' +
     students.length.toLocaleString("fa-IR") +
-    "</strong> <span>هنرجو</span></span></header>";
+    "</strong> <span>هنرجو</span></span></header>" +
+    (students.length && selected ? api.gradeEditNoticeHtml?.() || "" : "");
   h +=
     '<div class="module-toolbar"><select data-module-picker aria-label="انتخاب پودمان">' +
     l.poudmans
@@ -278,9 +283,18 @@ function table(c, l, sid, editable = false) {
   let h =
     '<div class="card course-grades"' +
     moduleScope +
+    (editable
+      ? ' data-grade-edit-surface="' +
+        esc(l.id) +
+        '" data-grade-edit-class="' +
+        esc(c.id) +
+        '" data-grade-mode="view"'
+      : "") +
     "><h3>" +
     esc(l.name) +
-    "</h3><p>" +
+    "</h3>" +
+    (editable && students.length ? api.gradeEditNoticeHtml?.() || "" : "") +
+    "<p>" +
     esc(P.describe(l)) +
     "</p><p>ابلاغیه " +
     esc(policy.circularNumber || "ثبت نشده") +

@@ -62,6 +62,10 @@ function frozenLessonRows(
   const dual = lesson.mode === "kardanesh";
   const general = lesson.policy?.subjectType === "general";
   const annual = lesson.assessments?.version === 2;
+  const practicalPresentation = EduReportGrades.practicalPresentation(
+    { gradingPolicy: lesson.policy },
+    roundedAssessments && annual,
+  );
   const stages = annual
     ? [0, 1, 2, 3]
     : dual
@@ -88,7 +92,10 @@ function frozenLessonRows(
           ? null
           : dual
             ? roundedAssessments
-              ? EduReportGrades.practicalForResult(result, { display: true })
+              ? EduReportGrades.practicalForResult(result, {
+                  display: true,
+                  ...practicalPresentation,
+                })
               : result.practical
             : lesson.payani
         : null;
@@ -112,7 +119,11 @@ function frozenLessonRows(
         (result
           ? roundedAssessments && general
             ? esc(theory ?? "—")
-            : finalText(result)
+            : (EduReportGrades.assessmentFinalForReport(
+                result,
+                finalText,
+                practicalPresentation,
+              ) ?? "—")
           : "—") +
         "</td><td>" +
         esc(
@@ -289,6 +300,10 @@ function gradeReportStatus(result, label) {
 function assessmentOverviewCell(lesson, sid, parts = null, classId = "") {
   const general = lesson.gradingPolicy?.subjectType === "general";
   const annual = !!lesson.assessmentScores;
+  const practicalPresentation = EduReportGrades.practicalPresentation(
+    lesson,
+    annual && useWorkspaceAssessmentRounding(parts?.[0]?.period),
+  );
   const stages = annual
     ? EduAcademicYearModel.slots.map((stage) => ({ term: "", stage }))
     : parts
@@ -335,8 +350,10 @@ function assessmentOverviewCell(lesson, sid, parts = null, classId = "") {
             ? ""
             : '<span><span class="report-score-label">عملی</span> <b>' +
               esc(
-                EduReportGrades.practicalForResult(result, { display: true }) ??
-                  "—",
+                EduReportGrades.practicalForResult(result, {
+                  display: true,
+                  ...practicalPresentation,
+                }) ?? "—",
               ) +
               '</b></span><span><span class="report-score-label">نظری</span> <b>' +
               esc(result.theory ?? "—") +
@@ -344,7 +361,13 @@ function assessmentOverviewCell(lesson, sid, parts = null, classId = "") {
           '<span><span class="report-score-label">' +
           (general ? "نمره" : "میانگین") +
           "</span> <strong>" +
-          (general ? esc(result.theory ?? "—") : finalText(result)) +
+          (general
+            ? esc(result.theory ?? "—")
+            : (EduReportGrades.assessmentFinalForReport(
+                result,
+                finalText,
+                practicalPresentation,
+              ) ?? "—")) +
           "</strong></span></div></div>"
         );
       })
@@ -984,6 +1007,10 @@ async function renderAcademicKarnameh(out, filter) {
 function termAssessmentReport(c, lesson, sid = "") {
   const general = lesson.gradingPolicy?.subjectType === "general";
   const weights = assessmentWeights(lesson);
+  const practicalPresentation = EduReportGrades.practicalPresentation(
+    lesson,
+    !!lesson.assessmentScores && useWorkspaceAssessmentRounding(),
+  );
   const students = getSortedStudents(
     sid ? { students: knownStudents(c) } : c,
   ).filter((st) => !sid || st.id === sid);
@@ -1032,13 +1059,22 @@ function termAssessmentReport(c, lesson, sid = "") {
           ? ""
           : "<td>" +
             esc(
-              EduReportGrades.practicalForResult(r, { display: true }) ?? "—",
+              EduReportGrades.practicalForResult(r, {
+                display: true,
+                ...practicalPresentation,
+              }) ?? "—",
             ) +
             "</td><td>" +
             esc(r.theory ?? "—") +
             "</td>") +
         "<td><strong>" +
-        (general ? esc(r.theory ?? "—") : finalText(r)) +
+        (general
+          ? esc(r.theory ?? "—")
+          : (EduReportGrades.assessmentFinalForReport(
+              r,
+              finalText,
+              practicalPresentation,
+            ) ?? "—")) +
         "</strong></td><td>" +
         gradeReportStatus(r, gradeStatus(r)) +
         "</td></tr>";
@@ -1283,7 +1319,11 @@ function parentReportV24(st, c, source = db) {
     const r = calcV24(c, l, st.id, source),
       attendance = annual ? annualReportAttendance(c, l, st.id, source) : r.att,
       modular = l.gradingPolicy?.method === "modular",
-      annualAssessment = annual && l.assessmentScores;
+      annualAssessment = annual && l.assessmentScores,
+      practicalPresentation = EduReportGrades.practicalPresentation(
+        l,
+        !!annualAssessment && useWorkspaceAssessmentRounding(),
+      );
     text +=
       "\n" +
       l.name +
@@ -1311,13 +1351,18 @@ function parentReportV24(st, c, source = db) {
                   : "عملی " +
                     (EduReportGrades.practicalForResult(result, {
                       display: true,
+                      ...practicalPresentation,
                     }) ?? "—") +
                     " | نظری " +
                     (result.theory ?? "—") +
                     " | ") +
                 (l.gradingPolicy?.subjectType === "general"
                   ? (result.theory ?? "—")
-                  : finalText(result)) +
+                  : (EduReportGrades.assessmentFinalForReport(
+                      result,
+                      finalText,
+                      practicalPresentation,
+                    ) ?? "—")) +
                 " — " +
                 gradeStatus(result)
               );

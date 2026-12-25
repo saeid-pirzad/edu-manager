@@ -2,10 +2,13 @@
 function karnamehSheetNumber(value) {
   return String(value).replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[digit]);
 }
-function karnamehAssessmentValue(component, field) {
+function karnamehAssessmentValue(component, field, practicalPresentation) {
   if (field === "result") return null;
   return field === "practical"
-    ? EduReportGrades.practicalForResult(component, { display: true })
+    ? EduReportGrades.practicalForResult(component, {
+        display: true,
+        ...practicalPresentation,
+      })
     : component?.[field];
 }
 function karnamehReportStudents(c) {
@@ -50,7 +53,13 @@ function createKarnamehStudentNavigation(c, student) {
 function karnamehSheetCell(
   value,
   label,
-  { result = null, field = "", note = "", unitContext = null } = {},
+  {
+    result = null,
+    field = "",
+    note = "",
+    unitContext = null,
+    assessmentPresentation,
+  } = {},
 ) {
   const complete = result ? result.complete === true : Number.isFinite(value);
   const hasGrade = complete && Number.isFinite(result ? result.final : value);
@@ -66,7 +75,13 @@ function karnamehSheetCell(
   const display = hasGrade
     ? karnamehSheetNumber(
         result
-          ? finalText(result)
+          ? field === "result"
+            ? EduReportGrades.assessmentFinalForReport(
+                result,
+                finalText,
+                assessmentPresentation,
+              )
+            : finalText(result)
           : Number(value.toFixed(2)) === value
             ? finalText({ final: value })
             : String(value),
@@ -228,10 +243,15 @@ function individualKarnameh(c, options = {}) {
                 return fields
                   .map(([field, title]) =>
                     karnamehSheetCell(
-                      karnamehAssessmentValue(component, field),
+                      karnamehAssessmentValue(
+                        component,
+                        field,
+                        row?.practicalPresentation,
+                      ),
                       lesson.name + " · " + stage.label + " · " + title,
                       {
                         field,
+                        assessmentPresentation: row?.practicalPresentation,
                         result:
                           field === "result"
                             ? component || { complete: false }
@@ -744,10 +764,15 @@ function classKarnamehLessons(c, options = {}) {
                 return fields
                   .map(([field, label]) =>
                     karnamehSheetCell(
-                      karnamehAssessmentValue(component, field),
+                      karnamehAssessmentValue(
+                        component,
+                        field,
+                        row?.practicalPresentation,
+                      ),
                       lesson.name + " · " + stage.label + " · " + label,
                       {
                         field,
+                        assessmentPresentation: row?.practicalPresentation,
                         result:
                           field === "result"
                             ? component || { complete: false }

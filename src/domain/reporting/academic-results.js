@@ -128,6 +128,15 @@
     );
   }
 
+  function reportScore(value, exclusiveMaximum = null) {
+    const displayed = Number(value.toFixed(2));
+    if (exclusiveMaximum == null || displayed < exclusiveMaximum)
+      return displayed;
+    const minimum = fraction(exclusiveMaximum);
+    const cents = (100n * minimum.n + minimum.d - 1n) / minimum.d - 1n;
+    return Math.max(0, Number(cents) / 100);
+  }
+
   root.EduReportGrades = Object.freeze({
     stages: (annual = true) =>
       [
@@ -146,13 +155,62 @@
     weights,
     weightsForPractical,
     assessment,
-    practicalForResult(result, { display = false, workbook = false } = {}) {
+    practicalPresentation(lesson, roundPractical) {
+      return { roundPractical, practicalMin: settings(lesson).practicalMin };
+    },
+    practicalForResult(
+      result,
+      {
+        display = false,
+        workbook = false,
+        roundPractical,
+        practicalMin = 0,
+      } = {},
+    ) {
       const adjusted = result?.adjustedPractical;
+      const value = adjusted ?? result?.practical ?? null;
+      if (
+        (display || workbook) &&
+        (roundPractical ?? adjusted != null) &&
+        value !== null
+      ) {
+        // The quarter mark is a report projection. Official results and thresholds
+        // still use the exact assessment calculation.
+        const rounded = Math.ceil(value * 4) / 4;
+        if (
+          result.adjustedPracticalDisplay != null ||
+          result.adjustedPracticalWorkbookDisplay != null
+        )
+          return reportScore(
+            result.adjustedPracticalDisplay ?? value,
+            practicalMin || value,
+          );
+        return value < practicalMin && rounded >= practicalMin
+          ? reportScore(value, practicalMin)
+          : rounded;
+      }
       if (adjusted == null) return result?.practical ?? null;
       if (workbook) return result.adjustedPracticalWorkbookDisplay ?? adjusted;
       return display
         ? (result.adjustedPracticalDisplay ?? Number(adjusted.toFixed(6)))
         : adjusted;
+    },
+    assessmentFinalForReport(result, formatFinal, presentation) {
+      if (result?.complete === false || !Number.isFinite(result?.final))
+        return null;
+      if (!(
+        presentation?.roundPractical ??
+        (result?.adjustedPractical != null ||
+          result?.quarterRoundingUnavailable)
+      ))
+        return formatFinal(result);
+      const { final, threshold, exactFinalBelowMinimum } = result;
+      return reportScore(
+        final,
+        threshold != null && (exactFinalBelowMinimum || final < threshold)
+          ? threshold
+          : null,
+      );
     },
     withAssessmentPrecision(result, policy) {
       if (

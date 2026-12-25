@@ -306,6 +306,10 @@
               lessonId: lesson.id,
               lessonName: lesson.name,
               general,
+              practicalPresentation: grades.practicalPresentation(
+                lesson,
+                options?.roundUp !== false,
+              ),
               ...academicYearAssessmentResult(lesson, student.id, options),
             });
           }

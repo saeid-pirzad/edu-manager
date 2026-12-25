@@ -15,7 +15,10 @@ module.exports = async function gradeEvents() {
     "Grade event test",
     EduV24.course.table(classroom, lesson, null, true),
   );
-  const input = document.querySelector('input[data-grade="1"][data-field="m"]');
+  document.querySelector("#modalBody [data-grade-edit-action]").click();
+  const input = document.querySelector(
+    '#modalBody input[data-grade="1"][data-field="m"]',
+  );
   const pod = lesson.poudmans.find((item) => item.id === input.dataset.pod),
     sid = input.dataset.student;
   check(

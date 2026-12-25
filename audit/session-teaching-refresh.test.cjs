@@ -35,6 +35,7 @@ function fixture() {
     body = {
       isConnected: true,
       scrollTop: 0,
+      querySelector: () => null,
       set innerHTML(id) {
         if (root) root.isConnected = false;
         root = makeRoot(id);
@@ -135,6 +136,7 @@ function fixture() {
   for (const file of [
     "ui/dialogs.js",
     "workspace/ui/install.js",
+    "workspace/grading/edit-access.js",
     "workspace/sessions/teaching.js",
     "workspace/sessions/edit-access.js",
   ])

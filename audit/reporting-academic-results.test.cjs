@@ -92,20 +92,51 @@ test("precise practical projections keep below-minimum adjusted grades visible",
     };
   assert.equal(result.final, 19.75);
   assert.equal(result.passed, false);
-  assert.equal(grades.practicalForResult(result, { display: true }), 19.999999);
-  assert.equal(
-    grades.practicalForResult(result, { workbook: true }),
-    "19.999999999999999",
-  );
+  assert.equal(grades.practicalForResult(result, { display: true }), 19.99);
+  assert.equal(grades.practicalForResult(result, { workbook: true }), 19.99);
   const prior = { ...result };
   delete prior.adjustedPracticalDisplay;
   delete prior.adjustedPracticalWorkbookDisplay;
   const restored = grades.withAssessmentPrecision(prior, policy);
-  assert.equal(
-    grades.practicalForResult(restored, { display: true }),
-    19.999999,
-  );
+  assert.equal(grades.practicalForResult(restored, { display: true }), 19.99);
   assert.equal(prior.adjustedPracticalDisplay, undefined);
+});
+
+test("report rounding stays separate from the exact assessment and never displays a failed minimum as passed", () => {
+  const c = fixture(),
+    grades = c.EduReportGrades,
+    policy = {
+      ...c.EduPolicy.defaults("dual", "1405-1406"),
+      dualConfigurable: true,
+      practicalMin: 17.23,
+      passMin: 20,
+    },
+    presentation = grades.practicalPresentation(
+      { gradingPolicy: policy },
+      true,
+    );
+  const adjusted = {
+    practical: 17,
+    theory: 14,
+    ...c.EduPolicy.assessment(policy, 17, 14),
+  };
+  const limit = c.EduPolicy.assessment(policy, 20, 19.999999999999996);
+  assert.equal(adjusted.final, 16.25);
+  assert.equal(grades.practicalForResult(adjusted), adjusted.adjustedPractical);
+  assert.equal(
+    grades.practicalForResult(adjusted, { ...presentation, display: true }),
+    17.21,
+  );
+  assert.equal(
+    grades.assessmentFinalForReport(adjusted, c.finalText, presentation),
+    16.25,
+  );
+  assert.equal(
+    grades.assessmentFinalForReport(limit, c.finalText, presentation),
+    19.99,
+  );
+  assert.equal(limit.exactFinal, "19.9999999999999988");
+  assert.equal(limit.passed, false);
 });
 
 function parts(first, second = structuredClone(first)) {

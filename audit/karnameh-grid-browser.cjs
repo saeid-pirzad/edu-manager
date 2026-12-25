@@ -791,8 +791,11 @@ function printDesign() {
     minimumLessonWidth = Math.min(...widths),
     headingSpace =
       table.getBoundingClientRect().top - root.getBoundingClientRect().top,
-    longValues = values.filter((value) =>
-      value.textContent.includes("کمتر از"),
+    belowPassingResults = values.filter(
+      (value) =>
+        value.dataset.gradeTone === "remedial" &&
+        value.closest('[data-karnameh-field="result"]') &&
+        /^۱۳[.٫]۹۹$/.test(value.textContent.trim()),
     );
   return {
     singleHeader:
@@ -827,8 +830,7 @@ function printDesign() {
     minimumScorePoints: minimumFont,
     minimumLessonPoints: minimumLessonWidth,
     headerSpacePixels: headingSpace,
-    longValueCount: longValues.length,
-    longValueText: longValues[0]?.textContent.trim() || "",
+    belowPassingResults: belowPassingResults.length,
   };
 }
 async function preparePdfVariant(kind) {
@@ -1074,18 +1076,15 @@ async function run(env) {
       { assessment: current.assessmentGroups, modular: current.modularGroups },
     );
     check(
-      "RAW_GRADES",
-      "The full student table shows effective practical, unchanged theory, and four independent weighted results",
+      "ROUNDED_PRACTICAL",
+      "The full student table shows rounded practical, unchanged theory, and four independent weighted results",
       same(
         numbers(current.assessment[0]),
-        [10, 20, 13, 18.285714, 14, 17, 18.142857, 16, 17.5, 20, 18, 19.4],
+        [10, 20, 13, 18.5, 14, 17, 18.25, 16, 17.5, 20, 18, 19.4],
       ) &&
         same(
           numbers(current.assessment[1]),
-          [
-            17.285714, 13, 16, 17.285714, 13, 16, 19.071429, 18, 18.75,
-            19.071429, 18, 18.75,
-          ],
+          [17.5, 13, 16, 17.5, 13, 16, 19.25, 18, 18.75, 19.25, 18, 18.75],
         ),
       current.assessment,
     );
@@ -1192,28 +1191,28 @@ async function run(env) {
         "first-midterm",
         [
           [10, 20, 13],
-          [17.285714, 13, 16],
+          [17.5, 13, 16],
         ],
       ],
       [
         "first-final",
         [
-          [18.285714, 14, 17],
-          [17.285714, 13, 16],
+          [18.5, 14, 17],
+          [17.5, 13, 16],
         ],
       ],
       [
         "second-midterm",
         [
-          [18.142857, 16, 17.5],
-          [19.071429, 18, 18.75],
+          [18.25, 16, 17.5],
+          [19.25, 18, 18.75],
         ],
       ],
       [
         "second-final",
         [
           [20, 18, 19.4],
-          [19.071429, 18, 18.75],
+          [19.25, 18, 18.75],
         ],
       ],
     ];
@@ -1375,8 +1374,8 @@ async function run(env) {
       printStage.sameReport &&
         printStage.sameStudent &&
         same(printStage.values, [
-          [18.142857, 16, 17.5],
-          [19.071429, 18, 18.75],
+          [18.25, 16, 17.5],
+          [19.25, 18, 18.75],
         ]) &&
         printModule.sameReport &&
         printModule.sameStudent &&
@@ -1509,7 +1508,7 @@ async function run(env) {
           kind +
           " PDF layout keeps typography, identity and cell boundaries readable",
         designKeys.every((key) => design[key]) &&
-          (kind !== "stress" || design.longValueCount >= 80),
+          (kind !== "stress" || design.belowPassingResults >= 80),
         design,
       );
       const output = await cdp("Page.printToPDF", {

@@ -257,7 +257,7 @@ test("current workbook keeps imported grading precision while ordinary values re
   const before = JSON.stringify(part),
     workbook = f.build({ parts: [part], classroom }),
     stages = data(workbook, "کاردانش")[0].slice(7, 16);
-  assert.ok(Math.abs(stages[0] - 17.214285714285715) < 1e-12);
+  assert.equal(stages[0], 17.25);
   assert.deepEqual(stages.slice(1), [
     14,
     16.25,
@@ -266,7 +266,7 @@ test("current workbook keeps imported grading precision while ordinary values re
     19.7,
     20,
     "19.999999999999996",
-    "19.9999999999999988 (کمتر از 20)",
+    19.99,
   ]);
   assert.deepEqual(data(workbook, "عمومی")[0].slice(5, 7), [
     16.101234,

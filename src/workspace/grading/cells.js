@@ -26,7 +26,7 @@ function gradeCell(
     draft = drafts.get(key),
     shown = draft ? draft.value : (value ?? "");
   return (
-    '<div class="grade-editor"><input type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-grade="1" data-kind="' +
+    '<div class="grade-editor"><input type="text" inputmode="decimal" autocomplete="off" dir="ltr" readonly aria-readonly="true" data-grade="1" data-kind="' +
     esc(kind) +
     '" data-class="' +
     esc(c.id) +

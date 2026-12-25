@@ -129,6 +129,7 @@ async function deletionFlow() {
         '#modalBody [data-assessment-final="' + student.id + '"]',
       ).textContent === "15.75",
     );
+    document.querySelector("#modalBody [data-grade-edit-action]").click();
     const practicalInput = document.querySelector(
       '#modalBody [data-student="' +
         student.id +

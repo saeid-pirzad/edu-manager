@@ -130,6 +130,7 @@ module.exports = async function seniorReviewFlows() {
     state.classId = "class_a";
     state.lessonId = "lesson_dual";
     await openBulkScoreModal("lesson_dual");
+    document.querySelector("#modalBody [data-grade-edit-action]").click();
     const input = document.querySelector(
       '#modalBody [data-grade][data-student="student_a"][data-field$="Practical"]',
     );

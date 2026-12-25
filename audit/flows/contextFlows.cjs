@@ -36,11 +36,14 @@ async function contextFlows() {
       buildLessonGradesHtml(gradingClass, gradingLesson),
     );
     document.querySelector(".assessment-stage").open = true;
+    document.querySelector("#modalBody [data-grade-edit-action]").click();
     for (const [field, value] of [
       ["midtermPractical", "16"],
       ["midtermTheory", "20"],
     ]) {
-      const input = [...document.querySelectorAll("[data-grade]")].find(
+      const input = [
+        ...document.querySelectorAll("#modalBody [data-grade]"),
+      ].find(
         (x) => x.dataset.student === "student_b" && x.dataset.field === field,
       );
       input.value = value;

@@ -384,11 +384,20 @@ function excelReportSheets(m) {
           ...identity,
           m.academicYear,
           stageLabel(c),
-          globalThis.EduReportGrades.practicalForResult(c, { workbook: true }),
+          globalThis.EduReportGrades.practicalForResult(c, {
+            workbook: true,
+            ...g.practicalPresentation,
+          }),
           theory,
           weight.practical,
           weight.theory,
-          g.general ? theory : safe(c),
+          g.general
+            ? theory
+            : globalThis.EduReportGrades.assessmentFinalForReport(
+                c,
+                safe,
+                g.practicalPresentation,
+              ),
           resultLabel(c),
         ]);
       }

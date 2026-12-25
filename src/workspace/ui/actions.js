@@ -20,6 +20,7 @@ function installWorkspaceActions() {
     ],
     ["record-enable-edit", (button) => enableRecordEditAccess(button)],
     ["session-toggle-edit", (button) => toggleSessionEditing(button)],
+    ["grade-toggle-edit", (button) => toggleGradeEditing(button)],
     ["session-teaching-tab", () => showSessionPanel("teaching")],
     [
       "teaching-topic-edit",

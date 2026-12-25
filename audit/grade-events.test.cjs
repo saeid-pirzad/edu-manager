@@ -19,6 +19,11 @@ function fixture() {
   const context = vm.createContext({
     document,
     requestAnimationFrame: (callback) => frames.push(callback),
+    canEditGradeInput: (input) =>
+      input?.matches?.('input[data-grade="1"]') &&
+      !input.readOnly &&
+      !input.matches(":disabled") &&
+      !input.closest("[inert]"),
     gradeInput: (input) => calls.push(["input", input]),
     clearGrade: (input) => calls.push(["clear", input]),
     flushDrafts: async () => {

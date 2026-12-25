@@ -24,7 +24,7 @@ async function openAssessmentStage(button) {
       state.view === origin.view &&
       state.tab === origin.tab &&
       state.lessonId === origin.lessonId &&
-      (!inModal || editor?.isConnected !== false);
+      (!inModal || !!editor?.closest("#modal:not(.hidden)"));
   try {
     await flushDrafts({ strict: true });
     if (!stillViewing()) return;
@@ -44,15 +44,22 @@ async function openAssessmentStage(button) {
   const pageEditor = button.ownerDocument?.querySelector(
     "#lessonGradesArea > .assessment-editor",
   );
-  if (pageEditor && pageEditor.dataset.assessmentLesson === lessonId) {
+  const samePage =
+    pageEditor && pageEditor.dataset.assessmentLesson === lessonId;
+  if ((inModal && editor) || samePage) {
     const classroom = getClassObj(state.schoolId, state.classId),
       lesson = getLessonObj(classroom, lessonId),
       template = button.ownerDocument.createElement("template");
     template.innerHTML = buildAssessmentEditor(classroom, lesson);
     const updated = template.content.firstElementChild;
     if (inModal)
-      updateAssessmentEditor(editor, updated.cloneNode(true), term, stage);
-    updateAssessmentEditor(pageEditor, updated, term, stage);
+      updateAssessmentEditor(
+        editor,
+        samePage ? updated.cloneNode(true) : updated,
+        term,
+        stage,
+      );
+    if (samePage) updateAssessmentEditor(pageEditor, updated, term, stage);
     applyDrafts();
     lockControls();
     paintStatus();
@@ -60,12 +67,6 @@ async function openAssessmentStage(button) {
   }
   state = { ...origin, lessonId, view: "lesson", tab: "grades" };
   render();
-  if (inModal) {
-    const classroom = getClassObj(state.schoolId, state.classId),
-      lesson = getLessonObj(classroom, state.lessonId);
-    if (classroom && lesson)
-      showModal("ثبت نمرات", buildAssessmentEditor(classroom, lesson));
-  }
 }
 
 function updateAssessmentEditor(editor, updated, term, stage) {
@@ -102,6 +103,15 @@ function assessmentFinalText(result, general) {
     (result.quarterRoundingUnavailable && Number(text) !== result.final)
     ? String(result.final)
     : text;
+}
+
+function gradeEditNoticeHtml() {
+  return (
+    '<div class="grade-edit-notice no-print"><span data-grade-edit-status role="status">فقط مشاهده</span>' +
+    '<button type="button" class="ghost" data-grade-edit-action data-workspace-action="grade-toggle-edit" data-ui-tone="edit" data-ui-variant="soft" aria-pressed="false">' +
+    (globalThis.EduIcons?.html("edit") || "") +
+    "<span data-grade-edit-label>فعال‌کردن ویرایش</span></button></div>"
+  );
 }
 
 function buildAssessmentEditor(c, l) {
@@ -148,7 +158,11 @@ function buildAssessmentEditor(c, l) {
   let html =
     '<div class="card assessment-editor gradebook" data-assessment-lesson="' +
     esc(l.id) +
-    '"><header class="gradebook-heading directory-overview-heading"><span class="gradebook-heading-icon directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="gradebook-heading-content dashboard-directory-copy"><div class="gradebook-title"><h3>' +
+    '" data-grade-edit-surface="' +
+    esc(l.id) +
+    '" data-grade-edit-class="' +
+    esc(c.id) +
+    '" data-grade-mode="view"><header class="gradebook-heading directory-overview-heading"><span class="gradebook-heading-icon directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="gradebook-heading-content dashboard-directory-copy"><div class="gradebook-title"><h3>' +
     esc(l.name) +
     "</h3>" +
     (passMark === null
@@ -160,7 +174,9 @@ function buildAssessmentEditor(c, l) {
     (general ? "عمومی · یک نمره از ۲۰" : "کاردانش · عملی و تئوری") +
     '</span></p></div><span class="gradebook-class-count lesson-count"><strong><bdi>' +
     students.length.toLocaleString("fa-IR") +
-    '</bdi></strong> <span>هنرجو</span></span></header><nav class="assessment-navigation assessment-term-navigation ui-tabs" aria-label="انتخاب مرحلهٔ نمره‌دهی">';
+    "</bdi></strong> <span>هنرجو</span></span></header>" +
+    (students.length ? gradeEditNoticeHtml() : "") +
+    '<nav class="assessment-navigation assessment-term-navigation ui-tabs" aria-label="انتخاب مرحلهٔ نمره‌دهی">';
   for (const item of annual
     ? EduAcademicYearModel.slots.map((slot, index) => ({
         stage: slot,
@@ -448,7 +464,16 @@ async function openBulkV24(lid) {
 }
 
 function buildLegacyUnitEditor(c, l) {
+  const students = getSortedStudents(c);
   let html =
+    '<div data-grade-edit-surface="' +
+    esc(l.id) +
+    '" data-grade-edit-class="' +
+    esc(c.id) +
+    '" data-grade-mode="view">' +
+    (students.length && l.poudmans.some((pod) => pod.units.length)
+      ? gradeEditNoticeHtml()
+      : "") +
     "<p>ورودی فارسی و انگلیسی؛ ذخیره خودکار با نمایش وضعیت. ثبت گروهی بر نمره جلسات اولویت دارد.</p>";
   for (const p of l.poudmans)
     for (const u of p.units)
@@ -456,7 +481,7 @@ function buildLegacyUnitEditor(c, l) {
         '<div class="card"><h3>' +
         esc(p.name + " / " + u.name) +
         "</h3><table><thead><tr><th>دانش‌آموز</th><th>مستمر</th><th>پایانی</th></tr></thead><tbody>" +
-        getSortedStudents(c)
+        students
           .map(
             (st) =>
               "<tr><td>" +
@@ -479,5 +504,5 @@ function buildLegacyUnitEditor(c, l) {
           )
           .join("") +
         "</tbody></table></div>";
-  return html;
+  return html + "</div>";
 }

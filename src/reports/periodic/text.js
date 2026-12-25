@@ -397,11 +397,16 @@ function textReport(m) {
               : "عملی " +
                 (globalThis.EduReportGrades.practicalForResult(item, {
                   display: true,
+                  ...grade.practicalPresentation,
                 }) ?? "ثبت نشده") +
                 "، نظری " +
                 (item.theory ?? "ثبت نشده") +
                 "، نتیجه " +
-                root.EduV24.finalText(item)) +
+                (globalThis.EduReportGrades.assessmentFinalForReport(
+                  item,
+                  root.EduV24.finalText,
+                  grade.practicalPresentation,
+                ) ?? "ثبت نشده")) +
             " — " +
             resultLabel(item),
         );

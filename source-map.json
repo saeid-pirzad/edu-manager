@@ -93,6 +93,7 @@
         "src/workspace/drafts/references.js",
         "src/workspace/drafts/flush.js",
         "src/workspace/grading/cells.js",
+        "src/workspace/grading/edit-access.js",
         "src/workspace/grading/events.js",
         "src/workspace/grading/results.js",
         "src/workspace/grading/assessment-term.js",

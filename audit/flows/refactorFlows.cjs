@@ -82,6 +82,7 @@ async function refactorFlows() {
       attempt++
     )
       await new Promise((resolve) => setTimeout(resolve, 10));
+    document.querySelector("#modalBody [data-grade-edit-action]").click();
     for (const [field, value] of [
       ["practical", "18"],
       ["theory", "12"],

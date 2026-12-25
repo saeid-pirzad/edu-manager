@@ -234,9 +234,14 @@ globalThis.EduKarnamehExcel = function ({
                 : [
                     EduReportGrades.practicalForResult(value, {
                       workbook: true,
+                      ...row?.practicalPresentation,
                     }),
                     theory,
-                    result(value),
+                    EduReportGrades.assessmentFinalForReport(
+                      value,
+                      result,
+                      row?.practicalPresentation,
+                    ),
                   ];
             });
           if (isGeneral) general.push([...prefix, ...components]);

@@ -135,6 +135,8 @@ function installUI() {
 
 function showModalV24(title, html, options) {
   if (old.showModal(title, html, options) === false) return false;
+  if (document.getElementById("modalBody").querySelector(gradeSurfaceSelector))
+    syncControlLocks();
   setTimeout(() => {
     applyDrafts();
     lockControls();

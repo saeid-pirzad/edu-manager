@@ -226,7 +226,7 @@ test("quarter-up snapshots preserve raw inputs, rounded results, and infeasible 
   );
   assert.match(
     f.c.frozenLessonRows(lesson, { roundedAssessments: true }),
-    /<td>17\.214286<\/td><td>14<\/td><td>16\.25<\/td>/,
+    /<td>17\.25<\/td><td>14<\/td><td>16\.25<\/td>/,
   );
   for (const [record, property, value] of [
     [f.report, "assessmentRounding", undefined],

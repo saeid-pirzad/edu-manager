@@ -14,9 +14,10 @@ function contextFromInput(input) {
 }
 
 function gradeInput(input) {
-  if (assessmentContext.handles(input)) return assessmentContext.input(input);
   if (resetBusy || connectionRetired || periodLoading) return;
   if (db.settings.password && !isAuthenticated) return;
+  if (!canEditGradeInput(input)) return;
+  if (assessmentContext.handles(input)) return assessmentContext.input(input);
   const item = contextFromInput(input),
     key = inputKey(item),
     parsed = parseDraft(item);
@@ -41,9 +42,10 @@ function gradeInput(input) {
 }
 
 function clearGrade(input) {
-  if (assessmentContext.handles(input)) return assessmentContext.clear(input);
   if (resetBusy || connectionRetired || periodLoading) return;
   if (db.settings.password && !isAuthenticated) return;
+  if (!canEditGradeInput(input)) return;
+  if (assessmentContext.handles(input)) return assessmentContext.clear(input);
   const item = contextFromInput(input);
   if (
     !confirm(

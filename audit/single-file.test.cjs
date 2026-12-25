@@ -459,8 +459,10 @@ test("a conflict-triggered control lock removes the native gate so recovery cont
   const { f, ui } = fileAccessFixture();
   f.context.workspace = {};
   f.context.document.querySelectorAll = () => [];
-  f.context.syncSessionEditNotice = f.context.syncShamsiDisabledInputs =
-    () => {};
+  f.context.syncSessionEditNotice =
+    f.context.syncGradeEditAccess =
+    f.context.syncShamsiDisabledInputs =
+      () => {};
   vm.runInContext(
     fs.readFileSync(
       path.join(__dirname, "../src/workspace/ui/locks-render.js"),

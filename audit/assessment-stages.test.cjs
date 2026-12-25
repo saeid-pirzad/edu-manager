@@ -127,7 +127,8 @@ test("a protected target-stage authorization failure cannot expose its modal or 
   await assert.rejects(
     context.openAssessmentStage({
       dataset: { term: "دوم", stage: "final" },
-      closest: (selector) => (selector === "#modalBody" ? {} : { dataset: {} }),
+      closest: (selector) =>
+        selector === "#modalBody" ? {} : { dataset: {}, closest: () => ({}) },
     }),
     /login required/,
   );

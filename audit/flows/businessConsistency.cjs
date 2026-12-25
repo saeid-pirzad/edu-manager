@@ -52,6 +52,7 @@ module.exports = async function businessConsistency() {
       student = classroom.students[0];
     goLesson(lesson.id);
     setTab("grades");
+    document.querySelector("#app [data-grade-edit-action]").click();
     for (const stage of [1, 2, 3, 4]) {
       document
         .querySelector(

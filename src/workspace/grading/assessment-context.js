@@ -682,7 +682,7 @@ const assessmentContext = (() => {
       shown = item ? item.value : (value ?? ""),
       locked = readOnly({ dataset: { assessmentContext: context.token } });
     return (
-      '<div class="grade-editor"><input type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-grade="1" data-kind="k" data-assessment-context="' +
+      '<div class="grade-editor"><input type="text" inputmode="decimal" autocomplete="off" dir="ltr" readonly aria-readonly="true" data-grade="1" data-kind="k" data-assessment-context="' +
       esc(context.token) +
       '" data-class="' +
       esc(classroom.id) +
@@ -698,9 +698,7 @@ const assessmentContext = (() => {
       esc(shown) +
       '" placeholder="—" aria-label="' +
       esc(student.name + " " + gradeFieldLabel(lesson, field)) +
-      '"' +
-      (locked ? ' readonly aria-readonly="true"' : "") +
-      '><button type="button" class="ghost grade-clear no-print" data-clear-grade aria-label="پاک‌کردن نمره"' +
+      '"><button type="button" class="ghost grade-clear no-print" data-clear-grade aria-label="پاک‌کردن نمره"' +
       (locked ? " disabled" : "") +
       '>×</button><small class="grade-note" aria-live="polite" data-state="' +
       (item

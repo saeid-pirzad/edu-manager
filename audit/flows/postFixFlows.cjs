@@ -519,6 +519,7 @@ module.exports = async function postFixFlows() {
     state.classId = "class_a";
     state.lessonId = "lesson_dual";
     await openBulkScoreModal("lesson_dual");
+    document.querySelector("#modalBody [data-grade-edit-action]").click();
     let input = document.querySelector(
       '#modalBody [data-grade][data-student="student_a"][data-field$="Practical"]',
     );

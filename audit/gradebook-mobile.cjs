@@ -21,6 +21,15 @@ async function gradebookSetup() {
   render();
   return lesson.id;
 }
+async function enableGradeEditing(evaluate, modal = false) {
+  const selector = modal ? "#modalBody" : "#lessonGradesArea";
+  await evaluate(`(() => {
+    const root = document.querySelector(${JSON.stringify(selector)} + ' [data-grade-mode]');
+    if (root?.dataset.gradeMode === 'edit') return;
+    root?.querySelector('[data-grade-edit-action]')?.click();
+    if (root?.dataset.gradeMode !== 'edit') throw Error('Grade editing could not be enabled: ' + ${JSON.stringify(selector)});
+  })()`);
+}
 async function measure(variant = "vocational") {
   await new Promise((resolve) => setTimeout(resolve, 100));
   const root =
@@ -295,6 +304,7 @@ async function checkGradeLayouts({ cdp, evaluate, cases }, vocationalProfiles) {
       const mode = modal ? "modal" : "page";
       if (modal)
         await evaluate("openBulkScoreModal(" + JSON.stringify(lessonId) + ")");
+      await enableGradeEditing(evaluate, modal);
       for (const width of widths) {
         await cdp("Emulation.setDeviceMetricsOverride", {
           width,
@@ -657,6 +667,7 @@ async function checkPrecisionRounding({ cdp, evaluate, cases, delay }) {
     mobile: true,
   });
   await evaluate("(" + preparePrecisionRounding.toString() + ")()");
+  await enableGradeEditing(evaluate);
   const field = (kind) =>
     `document.querySelector('#lessonGradesArea .assessment-student input[data-field$="${kind}"]')`;
   await evaluate(`window.scrollTo({ top: 0, behavior: 'instant' });
@@ -734,6 +745,7 @@ async function prepareGradeDraftReference(lessonId) {
   goClass(classroom.id);
   goLesson(lesson.id);
   setTab("grades");
+  document.querySelector("#lessonGradesArea [data-grade-edit-action]").click();
   const input = document.querySelector(
     '#lessonGradesArea input[data-field="assessment1Theory"]',
   );
@@ -810,6 +822,12 @@ async function gradeDraftReferenceFlow(fixture) {
         '#lessonGradesArea [data-workspace-action="assessment-stage"][data-stage="assessment-' +
           slot +
           '"]',
+      )
+      ?.click();
+  const enableEditing = () =>
+    document
+      .querySelector(
+        '#lessonGradesArea [data-grade-mode="view"] [data-grade-edit-action]',
       )
       ?.click();
   const hasReference = (text, slot) =>
@@ -898,6 +916,7 @@ async function gradeDraftReferenceFlow(fixture) {
     "GRADE_DRAFT_JUMP_FROM_HOME",
     "The recovered grade action opens its exact field from the dashboard without modifying the grade",
     restoredFocus &&
+      field(1)?.readOnly &&
       field(1)?.value === "21" &&
       field(1)?.getAttribute("aria-invalid") === "true" &&
       afterJump === before &&
@@ -905,6 +924,7 @@ async function gradeDraftReferenceFlow(fixture) {
       EduV24.getReportContext().revision === revision,
     {
       focused: restoredFocus,
+      locked: field(1)?.readOnly,
       attempted: field(1)?.value,
       saved: afterJump,
       prior: before,
@@ -918,6 +938,7 @@ async function gradeDraftReferenceFlow(fixture) {
     goLesson(lessonId);
     setTab("grades");
   }
+  enableEditing();
   enter(field(1), before === 16 ? "17" : "16");
   await EduV24.flushDrafts({ strict: true });
 
@@ -925,6 +946,13 @@ async function gradeDraftReferenceFlow(fixture) {
   const contextual = await wait(() => !!field(3)?.dataset.assessmentContext);
   if (!contextual)
     throw Error("Grade draft fixture did not open an assessment context");
+  check(
+    "GRADE_DRAFT_EDIT_ACCESS_PRESERVED_ON_STAGE_CHANGE",
+    "Changing assessment stages preserves editing within the open gradebook",
+    !field(3).readOnly &&
+      field(3).closest("[data-grade-mode]").dataset.gradeMode === "edit",
+    { readOnly: field(3).readOnly },
+  );
   const beforeContext = await readGrade(3);
   enter(field(3), "");
   selectStage(2);
@@ -947,6 +975,7 @@ async function gradeDraftReferenceFlow(fixture) {
     { notice: invalidNotice, focused: sameFocus, pending: pending() },
   );
   const corrected = beforeContext === 18 ? 17 : 18;
+  enableEditing();
   enter(field(3), String(corrected));
   await EduV24.flushDrafts({ strict: true });
   check(
@@ -1000,9 +1029,215 @@ async function gradeDraftReferenceFlow(fixture) {
     },
   );
   closeModal();
+  enableEditing();
   enter(field(3), String(corrected));
   enter(field(3, "Practical"), String(beforePractical ?? 18));
   await EduV24.flushDrafts({ strict: true });
+  return cases;
+}
+
+async function gradeEditAccessFlow(modal) {
+  const cases = [];
+  const check = (id, name, pass, observed) =>
+    cases.push({
+      id: "GRADE_EDIT_ACCESS_" + id + "_" + (modal ? "modal" : "page"),
+      name,
+      pass: !!pass,
+      observed,
+    });
+  const selector = modal ? "#modal:not(.hidden)" : "#lessonGradesArea";
+  const root = () => document.querySelector(selector + " [data-grade-mode]");
+  const action = () => root()?.querySelector("[data-grade-edit-action]");
+  const field = () => root()?.querySelector("input[data-grade]");
+  const clear = () => field()?.nextElementSibling;
+  const mode = () => root()?.dataset.gradeMode;
+  const pending = () => EduV24.getReportContext().pendingDrafts;
+  const enter = (value) => {
+    const input = field();
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  const wait = async (predicate) => {
+    for (let attempt = 0; attempt < 160; attempt++) {
+      if (predicate()) return true;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    return false;
+  };
+  closeModal();
+  setTab("sessions");
+  setTab("grades");
+  const lessonId = state.lessonId;
+  if (modal) await openBulkScoreModal(lessonId);
+  const input = field();
+  const { slot, field: component } = EduAcademicYearModel.gradeField(
+    input.dataset.field,
+  );
+  const { class: classId, student } = input.dataset;
+  const workspaceId = EduV24.getReportContext().id;
+  const saved = () =>
+    new Promise((resolve, reject) => {
+      const request = EduV24.test
+        .getConnection()
+        .transaction("records")
+        .objectStore("records")
+        .get(workspaceId + "|class:" + classId);
+      request.onsuccess = () => {
+        const lesson = request.result?.value.lessons.find(
+          (item) => item.id === lessonId,
+        );
+        resolve(lesson?.assessmentScores[slot]?.[student]?.[component] ?? null);
+      };
+      request.onerror = () => reject(request.error);
+    });
+  const initial = {
+    mode: mode(),
+    readOnly: input.readOnly,
+    clearDisabled: clear().disabled,
+    actionVisible: !!action()?.getClientRects().length,
+    searchEnabled: !root().querySelector("[data-assessment-search]").disabled,
+    saved: await saved(),
+  };
+  const original = input.value;
+  const replacement = initial.saved === 17 ? 18 : 17;
+  enter(String(replacement));
+  input.value = original;
+  const confirmClear = window.confirm;
+  let confirms = 0;
+  window.confirm = () => {
+    confirms++;
+    return true;
+  };
+  try {
+    clear().click();
+    await EduV24.test.settle();
+    const afterLockedAttempt = {
+      saved: await saved(),
+      pending: pending(),
+      confirms,
+    };
+    check(
+      "LOCKED",
+      "An opened gradebook protects its grades and keeps search and the edit button available",
+      initial.mode === "view" &&
+        initial.readOnly &&
+        initial.clearDisabled &&
+        initial.actionVisible &&
+        initial.searchEnabled &&
+        initial.saved === afterLockedAttempt.saved &&
+        afterLockedAttempt.pending === 0 &&
+        confirms === 0,
+      { initial, afterLockedAttempt },
+    );
+    action().click();
+    const enabled = await wait(
+      () => mode() === "edit" && !field()?.readOnly && !clear()?.disabled,
+    );
+    const backgroundMode = document.querySelector(
+      "#lessonGradesArea [data-grade-mode]",
+    )?.dataset.gradeMode;
+    enter(String(replacement));
+    await EduV24.test.settle();
+    enter("21");
+    action().click();
+    await EduV24.test.settle();
+    await wait(() => mode() !== "edit" || !action()?.disabled);
+    const invalid = {
+      mode: mode(),
+      attempted: field()?.value,
+      marked: field()?.getAttribute("aria-invalid"),
+      pending: pending(),
+      saved: await saved(),
+    };
+    check(
+      "INVALID",
+      "Only explicit editing saves a grade and an invalid entry keeps the editor open",
+      enabled &&
+        (!modal || backgroundMode === "view") &&
+        invalid.mode === "edit" &&
+        invalid.attempted === "21" &&
+        invalid.marked === "true" &&
+        invalid.pending === 1 &&
+        invalid.saved === replacement,
+      { enabled, backgroundMode, invalid },
+    );
+    clear().click();
+    await EduV24.test.settle();
+    action().click();
+    const finished = await wait(() => mode() === "view" && !!field()?.readOnly);
+    const afterClear = {
+      finished,
+      clearDisabled: clear()?.disabled,
+      saved: await saved(),
+      pending: pending(),
+      confirms,
+    };
+    check(
+      "FINISH",
+      "An intentional erase resolves the invalid entry and finishing protects the saved result",
+      finished &&
+        afterClear.clearDisabled &&
+        afterClear.saved === null &&
+        afterClear.pending === 0 &&
+        confirms === 1,
+      afterClear,
+    );
+    action().click();
+    const editingBeforeExit = await wait(() => mode() === "edit");
+    if (modal) {
+      closeModal();
+      await openBulkScoreModal(lessonId);
+    } else {
+      setTab("sessions");
+      setTab("grades");
+    }
+    const reopened = {
+      mode: mode(),
+      readOnly: field()?.readOnly,
+      clearDisabled: clear()?.disabled,
+    };
+    check(
+      "REOPEN",
+      "Leaving an unlocked gradebook resets edit access before it opens again",
+      editingBeforeExit &&
+        reopened.mode === "view" &&
+        reopened.readOnly &&
+        reopened.clearDisabled,
+      reopened,
+    );
+    if (modal) {
+      closeModal();
+      setTab("sessions");
+      await openBulkScoreModal(lessonId);
+      const activeRoot = root();
+      const next = activeRoot.querySelector(
+        '.assessment-navigation button[aria-pressed="false"]',
+      );
+      action().click();
+      next.click();
+      const selected = await wait(
+        () => next.getAttribute("aria-pressed") === "true",
+      );
+      check(
+        "STAGE_FROM_SESSIONS",
+        "Changing the assessment in a modal keeps the same editor and underlying lesson tab",
+        selected &&
+          root() === activeRoot &&
+          mode() === "edit" &&
+          !field()?.readOnly &&
+          state.tab === "sessions",
+        {
+          selected,
+          sameRoot: root() === activeRoot,
+          mode: mode(),
+          tab: state.tab,
+        },
+      );
+    }
+  } finally {
+    window.confirm = confirmClear;
+    closeModal();
+  }
   return cases;
 }
 
@@ -1021,6 +1256,7 @@ if (require.main === module)
           await evaluate(
             "openBulkScoreModal(" + JSON.stringify(lessonId) + ")",
           );
+        await enableGradeEditing(evaluate, modal);
         for (const width of [
           320, 360, 390, 430, 500, 600, 650, 680, 700, 701, 768, 820, 900, 1024,
           1280, 1440, 1920,
@@ -1117,6 +1353,7 @@ if (require.main === module)
         goLesson(lesson.id);
         setTab('grades');
       })()`);
+      await enableGradeEditing(evaluate);
       await checkGradeTyping(
         { cdp, evaluate, cases, delay },
         "#lessonGradesArea .module-simple",
@@ -1148,6 +1385,12 @@ if (require.main === module)
             ")",
         )),
       );
+      for (const modal of [false, true])
+        cases.push(
+          ...(await evaluate(
+            "(" + gradeEditAccessFlow.toString() + ")(" + modal + ")",
+          )),
+        );
     },
   }).catch((error) => {
     console.error(error);

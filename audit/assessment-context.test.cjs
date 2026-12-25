@@ -1325,10 +1325,8 @@ test("a clean annual editor uses the saved course settings while retaining its s
     /data-field="assessment2Theory"[^>]+aria-label="Student تئوری"/,
   );
   assert.match(html, /۶۰٪/);
-  assert.doesNotMatch(
-    html,
-    /data-assessment-context|aria-readonly|صفحه را دوباره بارگذاری/,
-  );
+  assert.match(html, /aria-readonly="true"/);
+  assert.doesNotMatch(html, /data-assessment-context|صفحه را دوباره بارگذاری/);
   assert.equal(context.abandoned, true);
   assert.equal(f.effects.writes.length, 0);
 });

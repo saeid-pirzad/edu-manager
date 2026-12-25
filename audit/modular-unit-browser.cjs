@@ -190,6 +190,9 @@ async function annualUnitFlow() {
       }),
     );
     openGrades();
+    document
+      .querySelector("#lessonGradesArea [data-grade-edit-action]")
+      .click();
     selectUnit(ids.second);
     for (const [component, value] of [
       ["m", "۴"],
@@ -472,6 +475,14 @@ async function run({ cdp, evaluate, cases, delay }) {
         (field) => !field.closest("[hidden]"),
       );
       return {
+        mode: root.dataset.gradeMode,
+        gradesReadOnly: fields.every((field) => field.readOnly),
+        clearsDisabled: [...root.querySelectorAll("[data-clear-grade]")].every(
+          (button) => button.disabled,
+        ),
+        editButtonVisible: !!root
+          .querySelector("[data-grade-edit-action]")
+          .getClientRects().length,
         modulePicker: !!root.querySelector("[data-module-picker]"),
         unitPicker: root.querySelectorAll("[data-unit-picker]:not([hidden])")
           .length,
@@ -486,7 +497,11 @@ async function run({ cdp, evaluate, cases, delay }) {
     });
     check(
       "UNIT_GRADEBOOK",
-      initial.modulePicker &&
+      initial.mode === "view" &&
+        initial.gradesReadOnly &&
+        initial.clearsDisabled &&
+        initial.editButtonVisible &&
+        initial.modulePicker &&
         initial.unitPicker === 1 &&
         initial.mountedModules === 1 &&
         initial.mountedUnits === 1 &&
@@ -498,6 +513,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     );
     const graded = await page(async () => {
       const root = document.querySelector(".unit-gradebook");
+      root.querySelector("[data-grade-edit-action]").click();
       const row = [...root.querySelectorAll(".assessment-student")].find(
         (item) => !item.closest("[hidden]"),
       );
@@ -514,6 +530,7 @@ async function run({ cdp, evaluate, cases, delay }) {
         (item) => item.id === globalThis.__modularUnitLesson,
       );
       return {
+        editing: root.dataset.gradeMode === "edit",
         score:
           lesson.poudmans[0].units[0].competencyScores["reminder-student-a"],
         other: lesson.poudmans[0].units[1].competencyScores,
@@ -523,7 +540,8 @@ async function run({ cdp, evaluate, cases, delay }) {
     });
     check(
       "INDEPENDENT_UNIT_SCORES",
-      graded.score?.m === 4.5 &&
+      graded.editing &&
+        graded.score?.m === 4.5 &&
         graded.score?.c === 3 &&
         Object.keys(graded.other || {}).length === 0 &&
         Object.keys(graded.pod || {}).length === 0 &&
@@ -542,6 +560,9 @@ async function run({ cdp, evaluate, cases, delay }) {
       search.value = "هنرجوی آزمایشی دوم";
       search.dispatchEvent(new Event("input", { bubbles: true }));
       return {
+        editing:
+          root.dataset.gradeMode === "edit" &&
+          fields.every((field) => !field.readOnly),
         fields: fields.length,
         empty: fields.every((field) => field.value === ""),
         visibleStudents: [...root.querySelectorAll(".assessment-student")]
@@ -551,7 +572,8 @@ async function run({ cdp, evaluate, cases, delay }) {
     });
     check(
       "UNIT_SELECTION_AND_SEARCH",
-      switchUnit.fields === 4 &&
+      switchUnit.editing &&
+        switchUnit.fields === 4 &&
         switchUnit.empty &&
         switchUnit.visibleStudents.length === 1 &&
         switchUnit.visibleStudents[0] === "هنرجوی آزمایشی دوم",
@@ -564,6 +586,11 @@ async function run({ cdp, evaluate, cases, delay }) {
       picker.selectedIndex = 1;
       picker.dispatchEvent(new Event("change", { bubbles: true }));
       return {
+        editing:
+          root.dataset.gradeMode === "edit" &&
+          [...root.querySelectorAll("[data-grade]")].every(
+            (field) => !field.readOnly,
+          ),
         activeModule: root.querySelector("[data-module-panel]:not([hidden])")
           .dataset.modulePanel,
         pickerModule: root.querySelector("[data-unit-picker]:not([hidden])")
@@ -577,7 +604,8 @@ async function run({ cdp, evaluate, cases, delay }) {
     });
     check(
       "MODULE_SWITCH",
-      switchModule.activeModule === switchModule.pickerModule &&
+      switchModule.editing &&
+        switchModule.activeModule === switchModule.pickerModule &&
         switchModule.search === "" &&
         switchModule.pickerFocused &&
         switchModule.students === 2,

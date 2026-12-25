@@ -140,19 +140,26 @@ const complete=components.every(item=>item.complete);let final=null,passed=null;
 general?0:item.practical),t=fraction(item.theory),weight=fraction(item.practicalWeight),n=general?t.n:weight.n*p.n*t.d+(100n*weight.d-weight.n)*t.n*p.d,d=general?
 t.d:100n*weight.d*p.d*t.d;total=reduceGradeFraction(total.n*d+n*total.d,total.d*d)}final=finiteRatio(total.n,total.d*4n);const minimum=fraction(threshold);passed=
 general?null:total.n*minimum.d>=minimum.n*total.d*4n}return{complete,final,passed,threshold:general?null:threshold}}function modular(lesson,studentId){return root.
-EduPolicy.lesson(lesson.gradingPolicy,lesson.poudmans,studentId)}root.EduReportGrades=Object.freeze({stages:(annual2=true)=>[{term:"اول",stage:"midterm",label:"\
-میان‌ترم اول"},{term:"اول",stage:"final",label:"پایان‌ترم اول"},{term:"دوم",stage:"midterm",label:"میان‌ترم دوم"},{term:"\
-دوم",stage:"final",label:"پایان‌ترم دوم"}].map((item,index)=>({...item,assessmentId:"assessment-"+(index+1),label:annual2?"ارزشیابی "+(index+
-1).toLocaleString("fa-IR"):item.label})),settings,weights,weightsForPractical,assessment,practicalForResult(result,{display=false,workbook=false}={}){const adjusted=result?.
-adjustedPractical;if(adjusted==null)return result?.practical??null;if(workbook)return result.adjustedPracticalWorkbookDisplay??adjusted;return display?result.adjustedPracticalDisplay??
-Number(adjusted.toFixed(6)):adjusted},withAssessmentPrecision(result,policy){if(!result?.quarterRoundingUnavailable&&result?.adjustedPractical==null)return result;
-const precision=root.EduPolicy.assessment(policy||{},result.practical,result.theory);return{...result,exactFinal:precision.exactFinal,exactFinalBelowMinimum:precision.
-exactFinalBelowMinimum,adjustedPracticalDisplay:precision.adjustedPracticalDisplay,adjustedPracticalWorkbookDisplay:precision.adjustedPracticalWorkbookDisplay}},
-finalForWorkbook(result,formatFinal){if(result?.complete!==true||!Number.isFinite(result.final))return null;if(result.exactFinal!=null)return result.exactFinal===
-String(result.final)&&gradeWorkbookNumber(result.final)===result.final?result.final:formatFinal(result);if(result.quarterRoundingUnavailable)return result.final;
-const display=formatFinal(result);return display===result.final.toFixed(2)?result.final:display},directForWorkbook(value){if(!Number.isFinite(value))return null;
-return gradeWorkbookNumber(value)===value?value:String(value)},annual,modular})})(globalThis);(function(root){"use strict";function build(model){const statuses=[
-"present","late","absent","leave","unknown"],count=value=>Number.isFinite(value)&&value>0?value:0;let expected=0,unknown=0,partialSessions=0,unrecordedSessions=0,
+EduPolicy.lesson(lesson.gradingPolicy,lesson.poudmans,studentId)}function reportScore(value,exclusiveMaximum=null){const displayed=Number(value.toFixed(2));if(exclusiveMaximum==
+null||displayed<exclusiveMaximum)return displayed;const minimum=fraction(exclusiveMaximum);const cents=(100n*minimum.n+minimum.d-1n)/minimum.d-1n;return Math.max(
+0,Number(cents)/100)}root.EduReportGrades=Object.freeze({stages:(annual2=true)=>[{term:"اول",stage:"midterm",label:"میان‌ترم اول"},{term:"اول",
+stage:"final",label:"پایان‌ترم اول"},{term:"دوم",stage:"midterm",label:"میان‌ترم دوم"},{term:"دوم",stage:"final",label:"پایان‌ترم\
+ دوم"}].map((item,index)=>({...item,assessmentId:"assessment-"+(index+1),label:annual2?"ارزشیابی "+(index+1).toLocaleString("fa-IR"):item.label})),settings,
+weights,weightsForPractical,assessment,practicalPresentation(lesson,roundPractical){return{roundPractical,practicalMin:settings(lesson).practicalMin}},practicalForResult(result,{
+display=false,workbook=false,roundPractical,practicalMin=0}={}){const adjusted=result?.adjustedPractical;const value=adjusted??result?.practical??null;if((display||
+workbook)&&(roundPractical??adjusted!=null)&&value!==null){const rounded=Math.ceil(value*4)/4;if(result.adjustedPracticalDisplay!=null||result.adjustedPracticalWorkbookDisplay!=
+null)return reportScore(result.adjustedPracticalDisplay??value,practicalMin||value);return value<practicalMin&&rounded>=practicalMin?reportScore(value,practicalMin):
+rounded}if(adjusted==null)return result?.practical??null;if(workbook)return result.adjustedPracticalWorkbookDisplay??adjusted;return display?result.adjustedPracticalDisplay??
+Number(adjusted.toFixed(6)):adjusted},assessmentFinalForReport(result,formatFinal,presentation){if(result?.complete===false||!Number.isFinite(result?.final))return null;
+if(!(presentation?.roundPractical??(result?.adjustedPractical!=null||result?.quarterRoundingUnavailable)))return formatFinal(result);const{final,threshold,exactFinalBelowMinimum}=result;
+return reportScore(final,threshold!=null&&(exactFinalBelowMinimum||final<threshold)?threshold:null)},withAssessmentPrecision(result,policy){if(!result?.quarterRoundingUnavailable&&
+result?.adjustedPractical==null)return result;const precision=root.EduPolicy.assessment(policy||{},result.practical,result.theory);return{...result,exactFinal:precision.
+exactFinal,exactFinalBelowMinimum:precision.exactFinalBelowMinimum,adjustedPracticalDisplay:precision.adjustedPracticalDisplay,adjustedPracticalWorkbookDisplay:precision.
+adjustedPracticalWorkbookDisplay}},finalForWorkbook(result,formatFinal){if(result?.complete!==true||!Number.isFinite(result.final))return null;if(result.exactFinal!=
+null)return result.exactFinal===String(result.final)&&gradeWorkbookNumber(result.final)===result.final?result.final:formatFinal(result);if(result.quarterRoundingUnavailable)
+return result.final;const display=formatFinal(result);return display===result.final.toFixed(2)?result.final:display},directForWorkbook(value){if(!Number.isFinite(
+value))return null;return gradeWorkbookNumber(value)===value?value:String(value)},annual,modular})})(globalThis);(function(root){"use strict";function build(model){
+const statuses=["present","late","absent","leave","unknown"],count=value=>Number.isFinite(value)&&value>0?value:0;let expected=0,unknown=0,partialSessions=0,unrecordedSessions=0,
 emptyRosterSessions=0;for(const session of model.sessions||[]){const total=statuses.reduce((sum,key)=>sum+count(session.counts[key]),0),missing=count(session.counts.
 unknown);expected+=total;unknown+=missing;if(!total)emptyRosterSessions++;else if(missing===total)unrecordedSessions++;else if(missing)partialSessions++}const recorded=expected-
 unknown,followup=(model.students||[]).filter(student=>student.unknown||student.absent||student.late).map(student=>({studentId:student.studentId,classId:student.

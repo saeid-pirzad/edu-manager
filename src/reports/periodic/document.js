@@ -429,7 +429,13 @@ function periodicReportBodyHtml(
           esc(stageLabel(item)) +
           ": <strong>" +
           esc(
-            grade.general ? (item.theory ?? "—") : root.EduV24.finalText(item),
+            (grade.general
+              ? item.theory
+              : globalThis.EduReportGrades.assessmentFinalForReport(
+                  item,
+                  root.EduV24.finalText,
+                  grade.practicalPresentation,
+                )) ?? "—",
           ) +
           "</strong> · " +
           esc(resultLabel(item)) +
@@ -439,6 +445,7 @@ function periodicReportBodyHtml(
               esc(
                 globalThis.EduReportGrades.practicalForResult(item, {
                   display: true,
+                  ...grade.practicalPresentation,
                 }) ?? "—",
               ) +
               " · تئوری " +

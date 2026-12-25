@@ -30,13 +30,9 @@ function filterAssessmentRows(root) {
       : "دانش‌آموزی با این مشخصات پیدا نشد.";
 }
 function installGradeEvents() {
-  const isEditableGrade = (input) =>
-    input?.matches?.('input[data-grade="1"]') &&
-    !input.matches(":disabled") &&
-    !input.closest("[inert]");
   document.addEventListener("focusin", (event) => {
     const input = event.target;
-    if (isEditableGrade(input) && !input.readOnly) input.select();
+    if (canEditGradeInput(input)) input.select();
   });
   document.addEventListener("input", (event) => {
     if (event.target.dataset?.assessmentSearch !== undefined) {
@@ -45,7 +41,7 @@ function installGradeEvents() {
       filterAssessmentRows(root);
       return;
     }
-    if (isEditableGrade(event.target)) gradeInput(event.target);
+    if (canEditGradeInput(event.target)) gradeInput(event.target);
   });
   document.addEventListener("change", (event) => {
     if (event.target.dataset?.assessmentIncomplete === undefined) return;
@@ -57,7 +53,7 @@ function installGradeEvents() {
       return;
     if (event.key !== "Enter") return;
     const input = event.target;
-    if (!isEditableGrade(input)) return;
+    if (!canEditGradeInput(input)) return;
     if (input.getAttribute?.("aria-invalid") === "true") {
       event.preventDefault();
       return;
@@ -83,23 +79,18 @@ function installGradeEvents() {
   });
   // focusout bubbles, unlike the former inline blur handler.
   document.addEventListener("focusout", (event) => {
-    if (isEditableGrade(event.target)) void flushDrafts().catch(() => {});
+    if (canEditGradeInput(event.target)) void flushDrafts().catch(() => {});
   });
   document.addEventListener("click", (event) => {
     const target = event.target;
-    if (
-      isEditableGrade(target) &&
-      !target.readOnly &&
-      target === document.activeElement
-    ) {
+    if (canEditGradeInput(target) && target === document.activeElement) {
       const value = target.value;
       // The browser may collapse the selection after delivering click.
       requestAnimationFrame(() => {
         if (
           target === document.activeElement &&
           target.value === value &&
-          !target.readOnly &&
-          isEditableGrade(target) &&
+          canEditGradeInput(target) &&
           target.selectionStart === target.selectionEnd
         )
           target.select();
@@ -110,6 +101,6 @@ function installGradeEvents() {
     if (!button || button.matches(":disabled") || button.closest("[inert]"))
       return;
     const input = button.previousElementSibling;
-    if (isEditableGrade(input)) clearGrade(input);
+    if (canEditGradeInput(input)) clearGrade(input);
   });
 }

@@ -208,13 +208,13 @@ test("annual Excel exports effective stages and configured weights without turni
     Array.from(
       s.find((x) => x.name === "امتحانات چهار مرحله").rows[2].slice(7, 12),
     ),
-    [17.214285714285715, 14, 70, 30, 16.25],
+    [17.25, 14, 70, 30, 16.25],
   );
   assert.deepEqual(
     Array.from(
       s.find((x) => x.name === "امتحانات چهار مرحله").rows[4].slice(7, 12),
     ),
-    [20, 19.999999, 99.999999, 0.000001, "19.99999999999999 (کمتر از 20)"],
+    [20, 19.999999, 99.999999, 0.000001, 19.99],
   );
   assert.ok(!s.some((x) => x.name === "نتیجه سالانه"));
   components[2].complete = false;
@@ -267,7 +267,7 @@ test("periodic workbook preserves imported written and direct grades at the Exce
     .excelReportSheets(m)
     .find((sheet) => sheet.name === "امتحانات چهار مرحله").rows;
   assert.equal(vocational[8], "19.999999999999996");
-  assert.equal(vocational[11], "19.9999999999999988 (کمتر از 20)");
+  assert.equal(vocational[11], 19.99);
   assert.equal(general[8], "19.999999999999996");
   assert.equal(general[11], general[8]);
 });

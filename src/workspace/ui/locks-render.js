@@ -1,3 +1,15 @@
+function workspaceControlsReadOnly() {
+  return (
+    fileMode ||
+    blocked ||
+    connectionRetired ||
+    resetBusy ||
+    !ready ||
+    periodLoading ||
+    (db.settings.password && !isAuthenticated)
+  );
+}
+
 function syncControlLocks() {
   // A conflict or authentication transition has its own recovery UI. Never
   // leave a native permission dialog masking it with unusable actions.
@@ -6,14 +18,7 @@ function syncControlLocks() {
     !fileAccessWorkspaceReady()
   )
     resetFileAccessGate();
-  const baseReadonly =
-    fileMode ||
-    blocked ||
-    connectionRetired ||
-    resetBusy ||
-    !ready ||
-    periodLoading ||
-    (db.settings.password && !isAuthenticated);
+  const baseReadonly = workspaceControlsReadOnly();
   const readonly = baseReadonly || !!workspace?.closed;
   const modalBody = document.getElementById("modalBody");
   const modalWrite =
@@ -27,7 +32,10 @@ function syncControlLocks() {
       '[data-control-lock],[data-mutating]:is(input,select,textarea,button),form[data-mutating] :is(input,select,textarea,button),form[aria-busy="true"] :is(input,select,textarea,button)',
     ),
   );
-  if (modalWrite)
+  const modalGradebook = !!modalBody?.querySelector(
+    "[data-grade-edit-surface]",
+  );
+  if (modalWrite && !modalGradebook)
     modalBody
       .querySelectorAll("input,select,textarea")
       .forEach((control) => candidates.add(control));
@@ -40,7 +48,7 @@ function syncControlLocks() {
     const mutation =
       control.dataset.mutating === "1" ||
       (formWrite && (field || control.type === "submit")) ||
-      (modalWrite && field && modalBody.contains(control));
+      (modalWrite && !modalGradebook && field && modalBody.contains(control));
     if (mutation && control.dataset.gregorianTarget === undefined)
       control.dataset.mutating = "1";
     const assessmentInput = assessmentContext.handles(control)
@@ -114,6 +122,7 @@ function syncControlLocks() {
       : "ویرایش فعلاً متوقف است؛ پیام وضعیت ذخیره‌سازی را بررسی کنید.";
   }
   syncSessionEditNotice();
+  syncGradeEditAccess(baseReadonly);
   syncShamsiDisabledInputs();
 }
 const mutatingNames = [

@@ -29,29 +29,76 @@
   .gradebook-pass-mark {
     display: inline-flex;
     flex: none;
-    align-items: baseline;
-    gap: 3px;
-    max-width: 55%;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
     min-width: 0;
-    padding: 1px 5px;
-    border: 1px solid var(--theme-line-soft);
+    padding-block: 1px;
+    padding-inline: 5px 2px;
+    border: 1px solid var(--status-success-line);
     border-radius: 999px;
-    background: var(--theme-surface-muted);
-    color: var(--theme-muted);
+    background: var(--status-success-soft);
+    color: var(--status-success);
     font-size: 10px;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.3;
     white-space: nowrap;
   }
   .gradebook-pass-mark bdi {
-    min-width: 0;
-    font-weight: 600;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    min-width: 1.6em;
+    padding-inline: 4px;
+    border-radius: 999px;
+    background: var(--status-success-fill);
+    color: var(--theme-on-fill);
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
+    text-align: center;
   }
   .gradebook-method {
     overflow-wrap: anywhere;
+  }
+  .grade-edit-notice {
+    --grade-edit-ink: var(--status-warning);
+    --grade-edit-soft: var(--status-warning-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-block: 0 12px;
+  }
+  [data-grade-edit-surface][data-grade-mode="edit"] > .grade-edit-notice {
+    --grade-edit-ink: var(--status-success);
+    --grade-edit-soft: var(--status-success-soft);
+  }
+  .grade-edit-notice [data-grade-edit-status] {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--grade-edit-soft);
+    color: var(--grade-edit-ink);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  :is(#app, #modalBody) .grade-edit-notice button[data-grade-edit-action] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    max-width: 100%;
+    margin: 0;
+    margin-inline-start: auto;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: normal;
+  }
+  :is(#app, #modalBody) .grade-edit-notice [data-grade-edit-action] > svg {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
   }
   .gradebook .assessment-navigation {
     display: grid;

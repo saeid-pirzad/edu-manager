@@ -361,6 +361,7 @@ async function annualFlow() {
   goClass("class_a");
   goLesson("lesson_dual");
   setTab("grades");
+  document.querySelector("#lessonGradesArea [data-grade-edit-action]").click();
   for (const number of [1, 2, 3, 4]) {
     const button = document.querySelector(
       '[data-workspace-action="assessment-stage"][data-stage="assessment-' +
