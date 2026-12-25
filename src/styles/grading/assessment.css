@@ -20,6 +20,36 @@
     margin: 0;
     overflow-wrap: anywhere;
   }
+  .gradebook-title {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+  .gradebook-pass-mark {
+    display: inline-flex;
+    flex: none;
+    align-items: baseline;
+    gap: 3px;
+    max-width: 55%;
+    min-width: 0;
+    padding: 1px 5px;
+    border: 1px solid var(--theme-line-soft);
+    border-radius: 999px;
+    background: var(--theme-surface-muted);
+    color: var(--theme-muted);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .gradebook-pass-mark bdi {
+    min-width: 0;
+    font-weight: 600;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
   .gradebook-method {
     overflow-wrap: anywhere;
   }
@@ -190,9 +220,6 @@
   .gradebook .grade-note[data-state="pending"] {
     color: var(--status-warning);
   }
-  .gradebook .grade-note[data-state="error"] {
-    color: var(--status-danger-on-surface, var(--status-danger-fill));
-  }
   :is(#lessonGradesArea, #modalBody) .gradebook .assessment-stage {
     margin: 0;
     border: 0;
@@ -337,7 +364,7 @@
     --grade-clear-height: 44px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--grade-clear-size);
-    gap: 0;
+    gap: 6px 0;
     width: 100%;
     min-width: 0;
     position: relative;
@@ -383,13 +410,22 @@
   }
   :is(#lessonGradesArea, #modalBody) .grade-note {
     grid-column: 1 / -1;
-    min-height: 21px;
+    align-self: start;
+    justify-self: start;
+    min-height: 17px;
+    max-width: 100%;
     box-sizing: border-box;
-    padding-top: 4px;
+    padding: 1px 5px;
+    border-radius: 5px;
     font-size: 10px;
-    line-height: 1.7;
+    line-height: 1.5;
     color: var(--workflow-muted);
     overflow-wrap: anywhere;
+  }
+  :is(#lessonGradesArea, #modalBody) .grade-note[data-state="error"] {
+    background: var(--status-danger-soft);
+    color: var(--status-danger-on-surface, var(--status-danger-fill));
+    font-weight: 500;
   }
   :is(#lessonGradesArea, #modalBody) input[data-grade]:focus {
     outline: 2px solid var(--theme-focus-soft);

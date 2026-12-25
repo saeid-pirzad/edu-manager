@@ -1152,7 +1152,7 @@ test("a mixed assessment commit must not label a remaining invalid grade as save
   await f.context.flush();
   assert.equal(f.context.pending, 1);
   assert.equal(notes[0].dataset.state, "error");
-  assert.match(notes[0].textContent, /صفر و بیست/);
+  assert.equal(notes[0].textContent, "خارج از بازهٔ ۰ تا ۲۰");
   assert.equal(inputs[0].getAttribute("aria-invalid"), "true");
   assert.equal(notes[1].dataset.state, "saved");
   assert.equal(row.dataset.editState, "error");
@@ -1161,6 +1161,10 @@ test("a mixed assessment commit must not label a remaining invalid grade as save
       .student.theory,
     10,
   );
+  inputs[0].value = "۱۹٫۱۲۳۴۵۶۷";
+  f.context.input(inputs[0]);
+  assert.equal(notes[0].textContent, "۰ تا ۲۰ · حداکثر ۶ اعشار");
+  assert.equal(inputs[0].getAttribute("aria-invalid"), "true");
 });
 
 for (const kind of ["first", "second"])

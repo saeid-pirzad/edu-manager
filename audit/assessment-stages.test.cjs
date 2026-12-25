@@ -43,6 +43,8 @@ function fixture() {
       },
     });
   vm.runInContext(read("workspace/core/async-target.js"), context);
+  vm.runInContext(read("domain/grade-policy.js"), context);
+  vm.runInContext(read("domain/reporting/academic-results.js"), context);
   vm.runInContext(read("workspace/grading/editors.js"), context);
   return { context, calls, selections };
 }
@@ -234,11 +236,18 @@ test("gradebook offers exactly four fixed stage labels for a renamed legacy term
   assert.doesNotMatch(html, /عنوان قدیمی مستقل|periodYear|new-period|دوره/);
 });
 
-test("editable gradebook shows the adjusted practical beside the final while retaining the entered grades", () => {
+test("editable gradebook shows the pass mark once and keeps only the entered grades and concise result in each row", () => {
   const { context } = fixture(),
     students = [{ id: "student", name: "هنرجو" }],
-    lesson = { id: "lesson", name: "درس" };
-  vm.runInContext(read("domain/reporting/academic-results.js"), context);
+    lesson = {
+      id: "lesson",
+      name: "درس",
+      gradingPolicy: {
+        method: "dual",
+        dualConfigurable: true,
+        passMin: 16.25,
+      },
+    };
   context.getSortedStudents = () => students;
   context.assessmentWeights = () => ({
     practical: 70.000001,
@@ -266,27 +275,25 @@ test("editable gradebook shows the adjusted practical beside the final while ret
   assert.match(adjusted, /data-assessment-final=[^>]+>16\.25<\/strong>/);
   assert.match(
     adjusted,
-    /data-assessment-rounding dir="rtl">عملیِ تعدیل‌شده ≈ ۱۷٫۲۱۴۲۸۶<\/small>/,
+    /class="gradebook-pass-mark">حد قبولی <bdi>۱۶٫۲۵<\/bdi>/,
   );
-  result.adjustedPractical = 17.25;
-  assert.match(
-    context.buildAssessmentEditor({}, lesson),
-    /data-assessment-rounding dir="rtl">عملیِ تعدیل‌شده ۱۷٫۲۵<\/small>/,
-  );
+  assert.doesNotMatch(adjusted, /تعدیل‌شده|۱۷٫۲۱۴۲۸۶/);
+  assert.match(adjusted, /data-assessment-rounding hidden>/);
 
   delete result.adjustedPractical;
   result.quarterRoundingUnavailable = true;
   result.final = 13.99999906000001;
   result.passed = false;
+  result.reason = "نهایی کمتر از 16.25";
   const fallback = context.buildAssessmentEditor({}, lesson);
-  assert.match(fallback, /class="gradebook-result" data-assessment-unrounded/);
   assert.match(
     fallback,
     /data-assessment-final=[^>]+>13\.99999906000001<\/strong>/,
   );
+  assert.match(fallback, /data-assessment-rounding>بدون گردکردن<\/small>/);
   assert.match(
     fallback,
-    /data-assessment-rounding dir="rtl">بدون گردکردن<\/small>/,
+    /data-assessment-status title="نهایی کمتر از 16\.25">نیازمند جبران<\/span>/,
   );
   result.exactFinal = "13.99999906000001001";
   assert.match(
@@ -302,7 +309,10 @@ test("editable gradebook shows the adjusted practical beside the final while ret
       gradingPolicy: { subjectType: "general" },
     },
   );
-  assert.doesNotMatch(general, /data-assessment-rounding|midtermPractical/);
+  assert.doesNotMatch(
+    general,
+    /data-assessment-rounding|midtermPractical|gradebook-pass-mark/,
+  );
   assert.match(general, /data-assessment-final=[^>]+>16\.123456<\/strong>/);
 });
 

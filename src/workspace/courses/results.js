@@ -1,4 +1,5 @@
-function policyStatus(r) {
+function policyStatus(r, { compact = false } = {}) {
+  if (compact && r.passed === false) return "نیازمند جبران";
   if (r.unitBased)
     return r.complete
       ? "واحدهای کار تکمیل شده‌اند"
@@ -29,7 +30,8 @@ function refreshPolicyResults() {
       policy = lesson?.gradingPolicy;
     if (policy?.method !== "modular") continue;
     const modules = new Map(lesson.poudmans.map((pod) => [pod.id, pod])),
-      unitBased = EduPolicy.unitBased(policy);
+      unitBased = EduPolicy.unitBased(policy),
+      compact = gradebook.classList.contains("modular-gradebook");
     const selector = unitBased ? "[data-unit-final]" : "[data-pod-final]";
     for (const el of gradebook.querySelectorAll(selector)) {
       const [podId, selectedId, studentId] = (
@@ -51,7 +53,11 @@ function refreshPolicyResults() {
         status = (row || el.closest("tr"))?.querySelector(
           "[data-pod-status],[data-unit-status]",
         );
-      if (status) status.textContent = policyStatus(result);
+      if (status) {
+        status.textContent = policyStatus(result, { compact });
+        if (compact)
+          status.title = result.passed === false ? result.reason || "" : "";
+      }
       if (row)
         row.dataset.resultState = !result.complete
           ? "incomplete"

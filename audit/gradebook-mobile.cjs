@@ -73,6 +73,11 @@ async function measure() {
       result.bottom <= row.getBoundingClientRect().bottom
     );
   });
+  const passMark = root.querySelector(".gradebook-title .gradebook-pass-mark");
+  const markBox = passMark?.getBoundingClientRect();
+  const titleBox = root
+    .querySelector(".gradebook-title h3")
+    .getBoundingClientRect();
   return {
     headingsFit,
     touchTargets,
@@ -80,6 +85,15 @@ async function measure() {
     compactMobile,
     usableInputs,
     resultSeparated,
+    passMarkFits:
+      !!passMark &&
+      !!passMark.querySelector("bdi").textContent &&
+      passMark.scrollWidth <= passMark.clientWidth + 1 &&
+      markBox.height <= 20 &&
+      (markBox.right <= titleBox.left + 1 ||
+        titleBox.right <= markBox.left + 1) &&
+      markBox.top < titleBox.bottom &&
+      titleBox.top < markBox.bottom,
     geometry: Object.fromEntries(
       [
         ".assessment-student",
@@ -153,7 +167,6 @@ async function prepareGradeTyping(selector) {
     modalBody = editor.closest("#modalBody");
   input.scrollIntoView({ block: "center", behavior: "instant" });
   input.focus({ preventScroll: true });
-  input.select();
   const read = () => ({
     focused: document.activeElement === input && input.isConnected,
     top: input.getBoundingClientRect().top,
@@ -162,6 +175,9 @@ async function prepareGradeTyping(selector) {
     value: input.value,
     invalid: input.getAttribute("aria-invalid"),
     note: note.textContent,
+    noteGap:
+      note.getBoundingClientRect().top - input.getBoundingClientRect().bottom,
+    noteBackground: getComputedStyle(note).backgroundColor,
     state: note.dataset.state,
     header: !header.hidden ? header.textContent : "",
     modal:
@@ -176,7 +192,6 @@ async function prepareGradeTyping(selector) {
       throw Error("Grade field was replaced: " + selector);
     if (document.activeElement !== input) {
       input.focus({ preventScroll: true });
-      input.select();
     }
     await nextFrame();
     const current = read();
@@ -243,6 +258,30 @@ async function checkGradeTyping(
   await cdp("Input.insertText", { text: "99" });
   const invalid = await evaluate("__gradeTypingProbe.read()");
   states.push(invalid);
+  if (mode !== "module") {
+    await evaluate("__gradeTypingProbe.input.select()");
+    await cdp("Input.insertText", { text: "۱۹٫۱۲۳۴۵۶۷" });
+    const format = await evaluate(`(() => {
+      const { input, read } = __gradeTypingProbe;
+      const range = document.createRange();
+      range.selectNodeContents(input.parentElement.querySelector(".grade-note"));
+      return {
+        ...read(),
+        lines: new Set([...range.getClientRects()].map((rect) => rect.top)).size,
+      };
+    })()`);
+    cases.push({
+      id: "GRADE_VALIDATION_COPY_390_" + mode,
+      name: "Grade errors are short and the precision hint fits on one line",
+      pass:
+        invalid.note === "خارج از بازهٔ ۰ تا ۲۰" &&
+        format.invalid === "true" &&
+        format.state === "error" &&
+        format.note === "۰ تا ۲۰ · حداکثر ۶ اعشار" &&
+        format.lines === 1,
+      observed: { invalid, format },
+    });
+  }
   await evaluate("__gradeTypingProbe.input.select()");
   for (const text of expected) {
     await cdp("Input.insertText", { text });
@@ -275,6 +314,8 @@ async function checkGradeTyping(
       invalid.invalid === "true" &&
       invalid.state === "error" &&
       !!invalid.note &&
+      invalid.noteGap >= 6 &&
+      invalid.noteBackground !== after.noteBackground &&
       states
         .slice(1)
         .some((state) => state.state === "pending" && state.note) &&
@@ -284,6 +325,73 @@ async function checkGradeTyping(
       !!after.note &&
       stored === Number(expected),
     observed: { contextual, before, states, after, stored, notices },
+  });
+  const selection = () =>
+    evaluate(`(() => {
+      const { input } = __gradeTypingProbe;
+      return {
+        focused: document.activeElement === input,
+        start: input.selectionStart,
+        end: input.selectionEnd,
+        value: input.value,
+      };
+    })()`);
+  const point = await evaluate(`(() => {
+    const { input } = __gradeTypingProbe;
+    input.blur();
+    input.scrollIntoView({ block: "center", behavior: "instant" });
+    const box = input.getBoundingClientRect();
+    return {
+      x: Math.round(box.x + box.width / 2),
+      y: Math.round(box.y + box.height / 2),
+    };
+  })()`);
+  await cdp("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [point],
+  });
+  await cdp("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await delay(350);
+  const touch = await selection();
+  await cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await cdp("Input.dispatchMouseEvent", {
+    type: "mousePressed",
+    button: "left",
+    clickCount: 1,
+    ...point,
+  });
+  await cdp("Input.dispatchMouseEvent", {
+    type: "mouseReleased",
+    button: "left",
+    clickCount: 1,
+    ...point,
+  });
+  await evaluate("new Promise((resolve) => requestAnimationFrame(resolve))");
+  const mouse = await selection();
+  await evaluate(`(() => {
+    const { input } = __gradeTypingProbe;
+    input.blur();
+    input.focus({ preventScroll: true });
+  })()`);
+  const focus = await selection();
+  await cdp("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 5,
+  });
+  cases.push({
+    id: "GRADE_SELECTION_" + mode,
+    name: "Touch, click and focus keep the current grade selected for replacement",
+    pass: [touch, mouse, focus].every(
+      (state) =>
+        state.focused &&
+        state.value === expected &&
+        state.start === 0 &&
+        state.end === expected.length,
+    ),
+    observed: { expected, touch, mouse, focus },
   });
 }
 async function preparePrecisionRounding() {
@@ -338,6 +446,9 @@ async function checkPrecisionRounding({ cdp, evaluate, cases, delay }) {
     const final = row.querySelector('[data-assessment-final]');
     const status = row.querySelector('[data-assessment-status]');
     const note = row.querySelector('[data-assessment-rounding]');
+    const passMark = row.closest('.gradebook').querySelector('.gradebook-pass-mark bdi');
+    const statusText = document.createRange();
+    statusText.selectNodeContents(status);
     return {
       focused: active === document.activeElement,
       top: active.getBoundingClientRect().top,
@@ -347,6 +458,9 @@ async function checkPrecisionRounding({ cdp, evaluate, cases, delay }) {
       weights: [...row.querySelectorAll('.assessment-field-weight bdi')].map((badge) => badge.textContent),
       final: final.textContent,
       status: status.textContent,
+      fullReason: status.title,
+      statusOnOneLine: statusText.getClientRects().length === 1,
+      passMark: passMark.textContent,
       note: note.textContent,
       height: row.getBoundingClientRect().height,
       fits: [row, final, status, note, document.documentElement].every((item) => item.scrollWidth <= item.clientWidth + 1),
@@ -364,7 +478,10 @@ async function checkPrecisionRounding({ cdp, evaluate, cases, delay }) {
       observed.visibleRaw.join() === "20,13.999999" &&
       observed.weights.join() === "۰٫۰۰۰۰۰۱٪,۹۹٫۹۹۹۹۹۹٪" &&
       Number(observed.final) === 13.99999906000001 &&
-      observed.status.includes("کمتر از 14") &&
+      observed.status === "نیازمند جبران" &&
+      observed.statusOnOneLine &&
+      observed.fullReason.includes("کمتر از 14") &&
+      observed.passMark === "۱۴" &&
       observed.note === "بدون گردکردن" &&
       observed.height < 230 &&
       observed.fits,

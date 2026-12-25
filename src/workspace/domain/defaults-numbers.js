@@ -36,17 +36,17 @@ function parseGrade(value) {
     return {
       ok: false,
       empty: true,
-      message: "برای حذف نمره از دکمه پاک‌کردن استفاده کنید.",
+      message: "برای حذف، دکمهٔ × را بزنید.",
     };
   if (!/^(?:\d{1,2}(?:\.\d{1,6})?|\.\d{1,6})$/.test(text))
     return {
       ok: false,
-      message: "عدد صفر تا بیست، با حداکثر شش رقم اعشار وارد کنید.",
+      message: "۰ تا ۲۰ · حداکثر ۶ اعشار",
     };
   const number = Number(text);
   return number >= 0 && number <= 20
     ? { ok: true, value: number }
-    : { ok: false, message: "نمره باید بین صفر و بیست باشد." };
+    : { ok: false, message: "خارج از بازهٔ ۰ تا ۲۰" };
 }
 
 function fraction(value) {

@@ -34,6 +34,10 @@ function installGradeEvents() {
     input?.matches?.('input[data-grade="1"]') &&
     !input.matches(":disabled") &&
     !input.closest("[inert]");
+  document.addEventListener("focusin", (event) => {
+    const input = event.target;
+    if (isEditableGrade(input) && !input.readOnly) input.select();
+  });
   document.addEventListener("input", (event) => {
     if (event.target.dataset?.assessmentSearch !== undefined) {
       const root = event.target.closest(".gradebook");
@@ -82,6 +86,26 @@ function installGradeEvents() {
     if (isEditableGrade(event.target)) void flushDrafts().catch(() => {});
   });
   document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (
+      isEditableGrade(target) &&
+      !target.readOnly &&
+      target === document.activeElement
+    ) {
+      const value = target.value;
+      // The browser may collapse the selection after delivering click.
+      requestAnimationFrame(() => {
+        if (
+          target === document.activeElement &&
+          target.value === value &&
+          !target.readOnly &&
+          isEditableGrade(target) &&
+          target.selectionStart === target.selectionEnd
+        )
+          target.select();
+      });
+      return;
+    }
     const button = event.target.closest?.("button[data-clear-grade]");
     if (!button || button.matches(":disabled") || button.closest("[inert]"))
       return;

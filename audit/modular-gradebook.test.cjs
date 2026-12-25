@@ -187,6 +187,7 @@ test("large modular gradebook renders one unit and refreshes each mounted result
   assert.equal((html.match(/<input data-grade>/g) || []).length, 10);
   assert.equal(calculations, students.length);
   assert.match(html, />12\.345<\/strong>/);
+  assert.match(html, /class="gradebook-pass-mark">حد قبولی <bdi>۱۲<\/bdi>/);
 
   const cellFor = (student) => {
     const status = {},
@@ -201,6 +202,7 @@ test("large modular gradebook renders one unit and refreshes each mounted result
   const cells = students.map(cellFor),
     otherCell = cellFor(students[0]),
     gradebook = (course, rows) => ({
+      classList: { contains: () => true },
       dataset: { moduleClass: classroom.id, moduleLesson: course.id },
       querySelectorAll: () => rows,
     });
@@ -223,4 +225,6 @@ test("large modular gradebook renders one unit and refreshes each mounted result
   assert.ok(cells.every((cell) => cell.status.textContent === "قبول"));
   assert.equal(otherCell.textContent, "10.00");
   assert.equal(otherCell.row.dataset.resultState, "review");
+  assert.equal(otherCell.status.textContent, "نیازمند جبران");
+  assert.match(otherCell.status.title, /نمره واحد کار کمتر از/);
 });

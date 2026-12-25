@@ -311,6 +311,9 @@ module.exports = async function postFixFlows() {
         ),
         row = final?.closest(".assessment-student"),
         roundingNote = row?.querySelector("[data-assessment-rounding]"),
+        passMark = document.querySelector(
+          "#lessonGradesArea .gradebook-pass-mark bdi",
+        ),
         fields = [...(row?.querySelectorAll("input[data-grade]") || [])].map(
           (field) => ({
             value: field.value,
@@ -323,14 +326,16 @@ module.exports = async function postFixFlows() {
         stage?.getAttribute("aria-pressed") === "true" &&
           final?.dataset.stage === "assessment-3" &&
           final?.textContent === "16.25" &&
-          roundingNote?.hidden === false &&
+          roundingNote?.hidden === true &&
+          passMark?.textContent === "۱۴" &&
           fields.map((field) => field.value).join(",") === "18,12" &&
           fields.every((field) => field.readOnly),
         {
           stage: final?.dataset.stage,
           final: final?.textContent,
           fields,
-          note: roundingNote?.textContent,
+          noteHidden: roundingNote?.hidden,
+          passMark: passMark?.textContent,
         },
       );
     }

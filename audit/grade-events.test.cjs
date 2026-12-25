@@ -11,11 +11,14 @@ const source = fs.readFileSync(
 );
 function fixture() {
   const listeners = new Map(),
-    calls = [];
-  const context = vm.createContext({
-    document: {
+    calls = [],
+    frames = [],
+    document = {
       addEventListener: (name, handler) => listeners.set(name, handler),
-    },
+    };
+  const context = vm.createContext({
+    document,
+    requestAnimationFrame: (callback) => frames.push(callback),
     gradeInput: (input) => calls.push(["input", input]),
     clearGrade: (input) => calls.push(["clear", input]),
     flushDrafts: async () => {
@@ -25,12 +28,65 @@ function fixture() {
   });
   vm.runInContext(source, context);
   context.installGradeEvents();
-  return { listeners, calls };
+  return { listeners, calls, document, frames };
 }
 const input = (options = {}) => ({
   matches: (selector) =>
     selector === ":disabled" ? !!options.disabled : !options.unrelated,
-  closest: () => !!options.inert,
+  closest: (selector) => selector === "[inert]" && !!options.inert,
+});
+test("focusing or tapping a grade selects the value while preserving a partial selection", () => {
+  const f = fixture();
+  const field = {
+    ...input(),
+    value: "16.25",
+    selectionStart: 2,
+    selectionEnd: 2,
+    select() {
+      this.selectionStart = 0;
+      this.selectionEnd = this.value.length;
+    },
+  };
+  const selected = () => [field.selectionStart, field.selectionEnd];
+  f.listeners.get("focusin")({ target: field });
+  assert.deepEqual(selected(), [0, 5]);
+  f.document.activeElement = field;
+  f.listeners.get("click")({ target: field });
+  field.selectionStart = field.selectionEnd = 3;
+  f.frames.shift()();
+  assert.deepEqual(selected(), [0, 5]);
+  field.selectionStart = 1;
+  field.selectionEnd = 4;
+  f.listeners.get("click")({ target: field });
+  f.frames.shift()();
+  assert.deepEqual(selected(), [1, 4]);
+  assert.equal(field.value, "16.25");
+  assert.deepEqual(f.calls, []);
+  f.listeners.get("click")({ target: field });
+  field.value = "7";
+  field.selectionStart = field.selectionEnd = 1;
+  f.frames.shift()();
+  assert.deepEqual(selected(), [1, 1]);
+});
+test("read-only, disabled, inert and unrelated fields keep their ordinary selection", () => {
+  const f = fixture();
+  for (const options of [
+    { readOnly: true },
+    { disabled: true },
+    { inert: true },
+    { unrelated: true },
+  ]) {
+    const field = {
+      ...input(options),
+      readOnly: options.readOnly,
+      select: () => assert.fail("field must retain its selection"),
+    };
+    f.document.activeElement = field;
+    f.listeners.get("focusin")({ target: field });
+    f.listeners.get("click")({ target: field });
+  }
+  assert.deepEqual(f.calls, []);
+  assert.equal(f.frames.length, 0);
 });
 test("gradebook search normalizes Persian names without submitting or replacing grade fields", () => {
   const f = fixture();

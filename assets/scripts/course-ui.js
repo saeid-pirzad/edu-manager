@@ -214,26 +214,27 @@ usableStep.toLocaleString("fa-IR",{maximumFractionDigits:6}):"")+"</small></span
 m})+"</label><label><span>شایستگی <small>۱، ۲ یا ۳</small></span>"+api.gradeCell(c,l,st,"c",{kind,pid:pod.id,...unit?{uid:unit.id}:{},value:score.c})+
 '</label></div><div class="gradebook-result"><span>'+(unit?"نمره واحد کار":"نمره پودمان")+(range.maxGrade<20?" · سقف "+range.maxGrade.toLocaleString(
 "fa-IR",{maximumFractionDigits:9}):"")+"</span><strong data-"+kind+'-final="'+resultKey+'">'+api.finalText(result)+"</strong><span data-"+kind+'-status="'+resultKey+
-'">'+esc(api.status(result))+"</span></div></article>"}function modularGradePanel(c,l,students,pod,unit){const range=P.moduleGradeRange(l.gradingPolicy),rows='<\
-div class="assessment-students">'+students.map(student=>modularStudent(c,l,student,pod,unit,range)).join("")+"</div>";return'<section class="module-panel" data-\
-module-panel="'+esc(pod.id)+'" aria-label="'+esc(pod.name)+'">'+(unit?'<section data-unit-panel="'+esc(unit.id)+'" aria-label="'+esc(unit.name)+'"><h4 class="un\
-it-gradebook-title">'+esc(pod.name+" · "+unit.name)+"</h4>"+rows+"</section>":rows)+"</section>"}function modularGradebook(c,l,students,studentId=""){const key=moduleSelectionKey(
-c,l);const selected=l.poudmans.find(p=>p.id===selectedGradeModules.get(key))||l.poudmans[0];const policy=l.gradingPolicy;const unitBased=P.unitBased(policy);let h='\
-<div class="card gradebook modular-gradebook module-simple'+(unitBased?" unit-gradebook":"")+'" data-module-selection-key="'+esc(key)+'" data-module-class="'+esc(
-c.id)+'" data-module-lesson="'+esc(l.id)+'" data-module-student="'+esc(studentId||"")+'"><header class="module-simple-heading gradebook-heading directory-overvi\
-ew-heading"><span class="directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="roun\
-d" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="dashboard-directory-copy"><h3>'+
-esc(l.name)+"</h3><p>"+(unitBased?"پودمانی · واحد کار":"پودمانی · مستمر و شایستگی")+'</p></div><span class="lesson-count"><s\
-trong>'+students.length.toLocaleString("fa-IR")+"</strong> <span>هنرجو</span></span></header>";h+='<div class="module-toolbar"><select data-module-picker a\
-ria-label="انتخاب پودمان">'+l.poudmans.map((pod,index)=>'<option value="'+esc(pod.id)+'"'+(pod.id===selected?.id?" selected":"")+">"+(index+1).toLocaleString(
-"fa-IR")+" · "+esc(pod.name)+"</option>").join("")+"</select>";if(unitBased)for(const pod of l.poudmans){const selectedUnit=gradebookSelectedUnit(pod,key);h+='\
-<select data-unit-picker data-unit-module="'+esc(pod.id)+'" aria-label="انتخاب واحد کار در '+esc(pod.name)+'"'+(pod.id===selected?.id?"":" hidden")+
-">"+pod.units.map((unit,index)=>'<option value="'+esc(unit.id)+'"'+(unit.id===selectedUnit?.id?" selected":"")+">"+(index+1).toLocaleString("fa-IR")+" · "+esc(
-unit.name)+"</option>").join("")+"</select>"}h+='<input type="search" data-assessment-search="" aria-label="جست‌وجوی دانش‌آموز" placeholder="جست‌وجوی دانش‌آموز…\
-" autocomplete="off"></div>';if(unitBased)h+='<p class="unit-gradebook-hint">نمرات هر واحد کار مستقل ثبت می‌شوند.</p>';if(!students.
-length)h+='<div class="empty">ابتدا دانش‌آموزان کلاس را اضافه کنید.</div>';if(selected)h+=modularGradePanel(c,l,students,selected,
-unitBased?gradebookSelectedUnit(selected,key):null);return h+'<p class="gradebook-no-results" role="status" hidden>دانش‌آموزی با این نام پیدا نشد.</p></div>'}
-function table(c,l,sid,editable=false){if(l.assessmentScores&&l.gradeMode==="kardanesh")return api.assessmentTable(c,l,sid,editable);const policy=l.gradingPolicy;
+'" title="'+esc(result.passed===false?result.reason||"":"")+'">'+esc(api.status(result,{compact:true}))+"</span></div></article>"}function modularGradePanel(c,l,students,pod,unit){
+const range=P.moduleGradeRange(l.gradingPolicy),rows='<div class="assessment-students">'+students.map(student=>modularStudent(c,l,student,pod,unit,range)).join(
+"")+"</div>";return'<section class="module-panel" data-module-panel="'+esc(pod.id)+'" aria-label="'+esc(pod.name)+'">'+(unit?'<section data-unit-panel="'+esc(unit.
+id)+'" aria-label="'+esc(unit.name)+'"><h4 class="unit-gradebook-title">'+esc(pod.name+" · "+unit.name)+"</h4>"+rows+"</section>":rows)+"</section>"}function modularGradebook(c,l,students,studentId=""){
+const key=moduleSelectionKey(c,l);const selected=l.poudmans.find(p=>p.id===selectedGradeModules.get(key))||l.poudmans[0];const policy=l.gradingPolicy;const unitBased=P.
+unitBased(policy);let h='<div class="card gradebook modular-gradebook module-simple'+(unitBased?" unit-gradebook":"")+'" data-module-selection-key="'+esc(key)+'\
+" data-module-class="'+esc(c.id)+'" data-module-lesson="'+esc(l.id)+'" data-module-student="'+esc(studentId||"")+'"><header class="module-simple-heading gradebo\
+ok-heading directory-overview-heading"><span class="directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width\
+="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="dash\
+board-directory-copy"><div class="gradebook-title"><h3>'+esc(l.name)+'</h3><span class="gradebook-pass-mark">حد قبولی <bdi>'+policy.moduleMin.toLocaleString(
+"fa-IR",{maximumSignificantDigits:17})+"</bdi></span></div><p>"+(unitBased?"پودمانی · واحد کار":"پودمانی · مستمر و شایستگی")+
+'</p></div><span class="lesson-count"><strong>'+students.length.toLocaleString("fa-IR")+"</strong> <span>هنرجو</span></span></header>";h+='<div class="modu\
+le-toolbar"><select data-module-picker aria-label="انتخاب پودمان">'+l.poudmans.map((pod,index)=>'<option value="'+esc(pod.id)+'"'+(pod.id===selected?.
+id?" selected":"")+">"+(index+1).toLocaleString("fa-IR")+" · "+esc(pod.name)+"</option>").join("")+"</select>";if(unitBased)for(const pod of l.poudmans){const selectedUnit=gradebookSelectedUnit(
+pod,key);h+='<select data-unit-picker data-unit-module="'+esc(pod.id)+'" aria-label="انتخاب واحد کار در '+esc(pod.name)+'"'+(pod.id===selected?.id?
+"":" hidden")+">"+pod.units.map((unit,index)=>'<option value="'+esc(unit.id)+'"'+(unit.id===selectedUnit?.id?" selected":"")+">"+(index+1).toLocaleString("fa-IR")+
+" · "+esc(unit.name)+"</option>").join("")+"</select>"}h+='<input type="search" data-assessment-search="" aria-label="جست‌وجوی دانش‌آموز" placeholder="جست‌وجوی\
+ دانش‌آموز…" autocomplete="off"></div>';if(unitBased)h+='<p class="unit-gradebook-hint">نمرات هر واحد کار مستقل ثبت می‌شوند.</p>';
+if(!students.length)h+='<div class="empty">ابتدا دانش‌آموزان کلاس را اضافه کنید.</div>';if(selected)h+=modularGradePanel(c,l,students,
+selected,unitBased?gradebookSelectedUnit(selected,key):null);return h+'<p class="gradebook-no-results" role="status" hidden>دانش‌آموزی با این نام پیدا نشد.</p><\
+/div>'}function table(c,l,sid,editable=false){if(l.assessmentScores&&l.gradeMode==="kardanesh")return api.assessmentTable(c,l,sid,editable);const policy=l.gradingPolicy;
 if(!policy)return"";const students=gradebookStudents(c,sid);if(editable&&policy.method==="modular")return modularGradebook(c,l,students,sid);const moduleScope=policy.
 method==="modular"?' data-module-class="'+esc(c.id)+'" data-module-lesson="'+esc(l.id)+'"':"";let h='<div class="card course-grades"'+moduleScope+"><h3>"+esc(l.
 name)+"</h3><p>"+esc(P.describe(l))+"</p><p>ابلاغیه "+esc(policy.circularNumber||"ثبت نشده")+" | "+esc(policy.circularDate)+" | "+esc(policy.reference)+
