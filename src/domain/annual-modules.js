@@ -172,6 +172,7 @@
 
   function skeleton(lesson) {
     const result = clone(lesson);
+    delete result.excludedAssessmentScores;
     result.kardaneshScores = {};
     if (result.assessmentScores) {
       result.assessmentScores = Object.fromEntries(

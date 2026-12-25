@@ -43,6 +43,7 @@ const courseUI = EduCourseUI({
   calc: calcV24,
   assessmentTable: annualAssessmentTable,
   gradeCell,
+  lockControls,
   finalText,
   status: policyStatus,
 });

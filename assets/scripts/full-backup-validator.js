@@ -20,10 +20,11 @@ if(value?.format!=="EduManager.FullBackup"||![1,2,3].includes(value.version)||![
 27))throw Error("ساختار پشتیبان کامل پشتیبانی نمی‌شود.");assertSafeDataTree(value);for(const name of backupStores)if(!Array.isArray(
 value.stores?.[name]))throw Error("بخش پشتیبان ناقص است: "+name);if(value.requiredFeatures!==void 0){const features=value.requiredFeatures;if(!Array.
 isArray(features)||new Set(features).size!==features.length||features.some(feature=>typeof feature!=="string"))throw Error("فهرست قابلیت‌های موردنیاز پشتیبان مع\
-تبر نیست.");if(features.some(feature=>feature!=="frozen-independent-grades-v1"&&feature!=="frozen-quarter-up-v1"))throw Error("این پشتیبان به نسخهٔ جدیدت\
-ری از کلاس‌یار نیاز دارد. برنامه را به‌روز کنید و دوباره فایل را بازیابی کنید.");if(features.includes(
-"frozen-independent-grades-v1")!==value.stores.reports.some(row=>row?.gradeAggregation==="none")||features.includes("frozen-quarter-up-v1")!==value.stores.reports.
-some(row=>row?.assessmentRounding==="quarter-up"))throw Error("قابلیت‌های اعلام‌شدهٔ پشتیبان با کارنامه‌های آن هم‌خوان نیست.")}
+تبر نیست.");if(features.some(feature=>feature!=="frozen-independent-grades-v1"&&feature!=="frozen-quarter-up-v1"&&feature!=="frozen-archived-grades-v1"))
+throw Error("این پشتیبان به نسخهٔ جدیدتری از کلاس‌یار نیاز دارد. برنامه را به‌روز کنید و دوباره فایل را بازیابی کنید.");
+if(features.includes("frozen-independent-grades-v1")!==value.stores.reports.some(row=>row?.gradeAggregation==="none")||features.includes("frozen-quarter-up-v1")!==
+value.stores.reports.some(row=>row?.assessmentRounding==="quarter-up")||features.includes("frozen-archived-grades-v1")!==value.stores.reports.some(row=>row?.studentCoverage===
+"active-and-archived-grades"))throw Error("قابلیت‌های اعلام‌شدهٔ پشتیبان با کارنامه‌های آن هم‌خوان نیست.")}
 if(value.reportDrafts!==void 0&&(!value.reportDrafts||typeof value.reportDrafts!=="object"||Array.isArray(value.reportDrafts)))throw Error("فهرست توضیحات پشتیبا\
 ن معتبر نیست.");const ids=new Set,recordsByWorkspace=new Map,recordSets=new Map,periods=[];for(const row of value.stores.records){if(!isDataObject(row)||
 !isSafeRecordId(row.workspace))throw Error("رکورد داده باید متعلق به یک سال تحصیلی معتبر باشد.");if(typeof row.logical===

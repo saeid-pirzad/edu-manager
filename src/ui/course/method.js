@@ -40,7 +40,11 @@ function toggleMethod() {
   document.getElementById("courseAdvanced").hidden =
     val("method") !== "modular";
   const names = document.getElementById("courseNames");
-  if (names) names.hidden = val("method") !== "modular";
+  if (names) names.hidden = !["modular", "legacy-unit"].includes(method.value);
+  const legacy = document.getElementById("courseLegacyUnit");
+  if (legacy) legacy.hidden = method.value !== "legacy-unit";
+  const minimums = document.getElementById("courseComponentMinimums");
+  if (minimums) minimums.hidden = general || method.value !== "dual";
   toggleModularScope();
 }
 function toggleModularScope() {

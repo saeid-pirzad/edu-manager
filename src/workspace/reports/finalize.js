@@ -1,11 +1,15 @@
 function finalReportData() {
-  const classes = [];
+  const classes = [],
+    missing = [];
   const independent = workspace.scope === "academic-year";
-  let missing = [];
   for (const school of db.schools)
     for (const c of school.classes) {
-      const students = getSortedStudents(c).map((st) => {
-        const lessons = c.lessons.map((l) => {
+      const archivedStudents = independent ? c.archivedStudents || [] : [],
+        archivedIds = new Set(archivedStudents.map((student) => student.id)),
+        people = [...getSortedStudents(c), ...archivedStudents];
+      const students = people.flatMap((st) => {
+        const archived = archivedIds.has(st.id);
+        const lessons = c.lessons.flatMap((l) => {
           const result = calcV24(c, l, st.id),
             modular = l.gradingPolicy?.method === "modular",
             unitBased = EduPolicy.unitBased(l.gradingPolicy);
@@ -19,7 +23,7 @@ function finalReportData() {
                     final: assessmentResult(l, st.id, "final"),
                   }
               : null;
-          if (assessments)
+          if (!archived && assessments)
             for (const [stage, r] of assessments.version === 2
               ? assessments.stages.map((r, index) => [
                   "ارزشیابی " + (index + 1),
@@ -61,7 +65,7 @@ function finalReportData() {
             modular &&
             (workspace.termKind || academicTermKind(workspace.term)) ===
               "first";
-          if (unitBased && !annualModuleInProgress)
+          if (!archived && unitBased && !annualModuleInProgress)
             for (const module of result.modules) {
               if (!module.units.length)
                 missing.push(
@@ -87,7 +91,7 @@ function finalReportData() {
                       unit.name,
                   );
             }
-          if (independent && modular && !unitBased) {
+          if (!archived && independent && modular && !unitBased) {
             const incomplete = result.modules.filter(
               (module) => !module.complete,
             );
@@ -104,6 +108,7 @@ function finalReportData() {
                 ? EduPolicy.moduleAggregate(result.modules)
                 : result;
           if (
+            !archived &&
             !unitBased &&
             !annualModuleInProgress &&
             !hasIndependentResults &&
@@ -111,7 +116,7 @@ function finalReportData() {
             summary.passed !== false
           )
             missing.push(c.name + " / " + st.name + " / " + l.name);
-          return {
+          const lesson = {
             id: l.id,
             name: l.name,
             mode: l.gradeMode,
@@ -140,21 +145,28 @@ function finalReportData() {
             final: hasIndependentResults ? null : summary.final,
             passed: hasIndependentResults ? null : (summary.passed ?? null),
           };
+          return archived && !EduFrozenReportValidator.hasRecordedGrades(lesson)
+            ? []
+            : [lesson];
         });
+        if (archived && !lessons.length) return [];
         const averagedLessons = lessons.filter((lesson) => !lesson.unitBased);
-        return {
-          id: st.id,
-          name: st.name,
-          code: st.code || "",
-          lessons,
-          average:
-            !independent &&
-            averagedLessons.length &&
-            averagedLessons.every((l) => l.final !== null)
-              ? averagedLessons.reduce((n, l) => n + l.final, 0) /
-                averagedLessons.length
-              : null,
-        };
+        return [
+          {
+            id: st.id,
+            name: st.name,
+            code: st.code || "",
+            ...(archived ? { membership: "archived" } : {}),
+            lessons,
+            average:
+              !independent &&
+              averagedLessons.length &&
+              averagedLessons.every((l) => l.final !== null)
+                ? averagedLessons.reduce((n, l) => n + l.final, 0) /
+                  averagedLessons.length
+                : null,
+          },
+        ];
       });
       if (c.students.length && !c.lessons.length)
         missing.push(c.name + " / بدون درس");
@@ -246,6 +258,11 @@ async function finalizePeriod() {
             scope: "academic-year",
             gradeAggregation: "none",
             assessmentRounding: "quarter-up",
+            ...(report.classes.some((c) =>
+              c.students.some((student) => student.membership === "archived"),
+            )
+              ? { studentCoverage: "active-and-archived-grades" }
+              : {}),
           }
         : { term: workspace.term }),
       at,

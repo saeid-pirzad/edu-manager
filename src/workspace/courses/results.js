@@ -19,50 +19,45 @@ function policyStatus(r) {
 }
 
 function refreshPolicyResults() {
-  const c = findClass(state.classId);
-  if (!c) return;
-  for (const el of document.querySelectorAll(
-    "[data-pod-final],[data-pod-status]",
+  for (const gradebook of document.querySelectorAll(
+    "[data-module-class][data-module-lesson]",
   )) {
-    const key = el.dataset.podFinal || el.dataset.podStatus,
-      [pid, sid] = key.split("|");
-    const l = c.lessons.find((l) => l.poudmans.some((p) => p.id === pid)),
-      pod = l?.poudmans.find((p) => p.id === pid);
-    if (!l?.gradingPolicy) continue;
-    const r = EduPolicy.moduleResult(
-      l.gradingPolicy,
-      ownScoreRecord(pod.podScores, sid),
-    );
-    el.textContent = el.dataset.podFinal ? finalText(r) : policyStatus(r);
-    const row = el.closest(".assessment-student");
-    if (row)
-      row.dataset.resultState = !r.complete
-        ? "incomplete"
-        : r.passed
-          ? "passed"
-          : "review";
-  }
-  for (const el of document.querySelectorAll(
-    "[data-unit-final],[data-unit-status]",
-  )) {
-    const [pid, uid, sid] = (
-      el.dataset.unitFinal || el.dataset.unitStatus
-    ).split("|");
-    const l = c.lessons.find((lesson) =>
-      lesson.poudmans.some((pod) => pod.id === pid),
-    );
-    if (!EduPolicy.unitBased(l?.gradingPolicy)) continue;
-    const r = EduPolicy.lesson(l.gradingPolicy, l.poudmans, sid)
-      .modules.find((pod) => pod.id === pid)
-      ?.units.find((unit) => unit.id === uid);
-    if (!r) continue;
-    el.textContent = el.dataset.unitFinal ? finalText(r) : policyStatus(r);
-    const row = el.closest(".assessment-student");
-    if (row)
-      row.dataset.resultState = !r.complete
-        ? "incomplete"
-        : r.passed
-          ? "passed"
-          : "review";
+    const { moduleClass, moduleLesson } = gradebook.dataset,
+      lesson = findClass(moduleClass)?.lessons.find(
+        (item) => item.id === moduleLesson,
+      ),
+      policy = lesson?.gradingPolicy;
+    if (policy?.method !== "modular") continue;
+    const modules = new Map(lesson.poudmans.map((pod) => [pod.id, pod])),
+      unitBased = EduPolicy.unitBased(policy);
+    const selector = unitBased ? "[data-unit-final]" : "[data-pod-final]";
+    for (const el of gradebook.querySelectorAll(selector)) {
+      const [podId, selectedId, studentId] = (
+          unitBased ? el.dataset.unitFinal : el.dataset.podFinal
+        ).split("|"),
+        pod = modules.get(podId);
+      if (!pod) continue;
+      const unit = unitBased
+        ? pod.units.find((item) => item.id === selectedId)
+        : null;
+      if (unitBased && !unit) continue;
+      const scores = unit ? unit.competencyScores : pod.podScores,
+        result = EduPolicy.moduleResult(
+          policy,
+          ownScoreRecord(scores, studentId ?? selectedId),
+        );
+      el.textContent = finalText(result);
+      const row = el.closest(".assessment-student"),
+        status = (row || el.closest("tr"))?.querySelector(
+          "[data-pod-status],[data-unit-status]",
+        );
+      if (status) status.textContent = policyStatus(result);
+      if (row)
+        row.dataset.resultState = !result.complete
+          ? "incomplete"
+          : result.passed
+            ? "passed"
+            : "review";
+    }
   }
 }

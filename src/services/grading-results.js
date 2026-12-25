@@ -514,6 +514,12 @@
                     continuous: inputs.m ?? null,
                     competency: inputs.c ?? null,
                     final: m.final ?? null,
+                    ...(m.exactFinal != null
+                      ? { exactFinal: m.exactFinal }
+                      : {}),
+                    ...(m.exactFinalBelowMinimum
+                      ? { exactFinalBelowMinimum: true }
+                      : {}),
                     threshold: m.threshold ?? null,
                     complete: m.complete,
                     passed: m.passed,

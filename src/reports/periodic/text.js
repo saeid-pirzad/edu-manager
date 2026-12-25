@@ -6,6 +6,10 @@ const num = (value) => {
     maximumFractionDigits: 2,
   })).format(numeric);
 };
+const modularInputNumber = (value) =>
+  value == null
+    ? "—"
+    : value.toLocaleString("fa-IR", { maximumFractionDigits: 6 });
 function table(headers, rows, kind = "") {
   return (
     '<div class="table-scroll"><table' +
@@ -281,11 +285,11 @@ function textReport(m) {
             " / " +
             p.name +
             ": مستمر " +
-            num(p.continuous) +
+            modularInputNumber(p.continuous) +
             " | شایستگی " +
             num(p.competency) +
             " | نمره پودمان " +
-            num(p.final) +
+            (p.exactFinal != null ? root.EduV24.finalText(p) : num(p.final)) +
             " | " +
             (p.reason || (p.passed ? "احراز شده" : "نیازمند بررسی")),
         );
@@ -302,7 +306,7 @@ function textReport(m) {
               " / " +
               unit.name +
               ": مستمر " +
-              num(unit.inputs.m) +
+              modularInputNumber(unit.inputs.m) +
               " | شایستگی " +
               num(unit.inputs.c) +
               " | نتیجه واحد " +
@@ -353,7 +357,7 @@ function textReport(m) {
             lines.push(
               unit.name +
                 ": مستمر " +
-                num(unit.inputs.m) +
+                modularInputNumber(unit.inputs.m) +
                 " | شایستگی " +
                 num(unit.inputs.c) +
                 " | نتیجه واحد " +

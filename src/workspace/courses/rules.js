@@ -59,8 +59,6 @@ function validateCourse(l, ids, year) {
     if (scores === undefined) return;
     if (!scores || typeof scores !== "object" || Array.isArray(scores))
       throw Error("نمرات پودمان یا واحد کار نامعتبر است.");
-    if (unit !== unitBased && Object.keys(scores).length)
-      throw Error("نمره با مبنای نمره‌دهی درس یکسان نیست.");
     for (const [sid, g] of Object.entries(scores)) {
       if (!ids.has(sid) || !g || typeof g !== "object" || Array.isArray(g))
         throw Error("دانش‌آموز یا نمره پودمان نامعتبر است.");
@@ -70,6 +68,8 @@ function validateCourse(l, ids, year) {
         throw Error("وضعیت معیارهای الزامی نامعتبر است.");
       for (const field of ["m", "c"])
         if (g[field] != null) {
+          if (unit !== unitBased)
+            throw Error("نمره با مبنای نمره‌دهی درس یکسان نیست.");
           if (
             typeof g[field] !== "number" ||
             !Number.isFinite(g[field]) ||

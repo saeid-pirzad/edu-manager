@@ -148,18 +148,19 @@ adjustedPractical;if(adjusted==null)return result?.practical??null;if(workbook)r
 Number(adjusted.toFixed(6)):adjusted},withAssessmentPrecision(result,policy){if(!result?.quarterRoundingUnavailable&&result?.adjustedPractical==null)return result;
 const precision=root.EduPolicy.assessment(policy||{},result.practical,result.theory);return{...result,exactFinal:precision.exactFinal,exactFinalBelowMinimum:precision.
 exactFinalBelowMinimum,adjustedPracticalDisplay:precision.adjustedPracticalDisplay,adjustedPracticalWorkbookDisplay:precision.adjustedPracticalWorkbookDisplay}},
-finalForWorkbook(result,formatFinal){if(result?.complete!==true||!Number.isFinite(result.final))return null;if(result.exactFinal!=null)return formatFinal(result);
-if(result.quarterRoundingUnavailable)return result.final;const display=formatFinal(result);return display===result.final.toFixed(2)?result.final:display},directForWorkbook(value){
-if(!Number.isFinite(value))return null;return gradeWorkbookNumber(value)===value?value:String(value)},annual,modular})})(globalThis);(function(root){"use strict";
-function build(model){const statuses=["present","late","absent","leave","unknown"],count=value=>Number.isFinite(value)&&value>0?value:0;let expected=0,unknown=0,
-partialSessions=0,unrecordedSessions=0,emptyRosterSessions=0;for(const session of model.sessions||[]){const total=statuses.reduce((sum,key)=>sum+count(session.counts[key]),
-0),missing=count(session.counts.unknown);expected+=total;unknown+=missing;if(!total)emptyRosterSessions++;else if(missing===total)unrecordedSessions++;else if(missing)
-partialSessions++}const recorded=expected-unknown,followup=(model.students||[]).filter(student=>student.unknown||student.absent||student.late).map(student=>({studentId:student.
-studentId,classId:student.classId,name:student.name,className:student.className,code:student.code,absent:count(student.absent),late:count(student.late),unknown:count(
-student.unknown),sessions:count(student.sessions)})).sort((a,b)=>b.unknown-a.unknown||b.absent-a.absent||b.late-a.late);return{expected,recorded,unknown,completionRate:expected?
-recorded/expected*100:null,partialSessions,unrecordedSessions,emptyRosterSessions,followup}}root.EduReportCompleteness=Object.freeze({build})})(globalThis);(function(root){
-"use strict";function stageLabel(stage){if(/^assessment-[1-4]$/.test(stage.assessmentId))return"ارزشیابی "+stage.assessmentId.slice(-1);if(["اول","دو\
-م"].includes(stage.term)&&["midterm","final"].includes(stage.stage))return(stage.stage==="midterm"?"میان‌ترم ":"پایان‌ترم ")+stage.term;throw Error(
+finalForWorkbook(result,formatFinal){if(result?.complete!==true||!Number.isFinite(result.final))return null;if(result.exactFinal!=null)return result.exactFinal===
+String(result.final)&&gradeWorkbookNumber(result.final)===result.final?result.final:formatFinal(result);if(result.quarterRoundingUnavailable)return result.final;
+const display=formatFinal(result);return display===result.final.toFixed(2)?result.final:display},directForWorkbook(value){if(!Number.isFinite(value))return null;
+return gradeWorkbookNumber(value)===value?value:String(value)},annual,modular})})(globalThis);(function(root){"use strict";function build(model){const statuses=[
+"present","late","absent","leave","unknown"],count=value=>Number.isFinite(value)&&value>0?value:0;let expected=0,unknown=0,partialSessions=0,unrecordedSessions=0,
+emptyRosterSessions=0;for(const session of model.sessions||[]){const total=statuses.reduce((sum,key)=>sum+count(session.counts[key]),0),missing=count(session.counts.
+unknown);expected+=total;unknown+=missing;if(!total)emptyRosterSessions++;else if(missing===total)unrecordedSessions++;else if(missing)partialSessions++}const recorded=expected-
+unknown,followup=(model.students||[]).filter(student=>student.unknown||student.absent||student.late).map(student=>({studentId:student.studentId,classId:student.
+classId,name:student.name,className:student.className,code:student.code,absent:count(student.absent),late:count(student.late),unknown:count(student.unknown),sessions:count(
+student.sessions)})).sort((a,b)=>b.unknown-a.unknown||b.absent-a.absent||b.late-a.late);return{expected,recorded,unknown,completionRate:expected?recorded/expected*
+100:null,partialSessions,unrecordedSessions,emptyRosterSessions,followup}}root.EduReportCompleteness=Object.freeze({build})})(globalThis);(function(root){"use s\
+trict";function stageLabel(stage){if(/^assessment-[1-4]$/.test(stage.assessmentId))return"ارزشیابی "+stage.assessmentId.slice(-1);if(["اول","دوم"].
+includes(stage.term)&&["midterm","final"].includes(stage.stage))return(stage.stage==="midterm"?"میان‌ترم ":"پایان‌ترم ")+stage.term;throw Error(
 "شناسهٔ مرحلهٔ ارزشیابی معتبر نیست؛ گزارش را دوباره تهیه کنید.")}function resultLabel(result){if(!result.complete)
 return"ناقص";if(result.passed===true)return"قبول";if(result.passed===false)return"نیازمند جبران";return"تکمیل"}function counts(){return{
 assessments:0,complete:0,incomplete:0,passed:0,needsCompensation:0,unclassified:0}}function rates(row){const eligible=row.passed+row.needsCompensation;return{...row,

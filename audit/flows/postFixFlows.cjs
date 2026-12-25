@@ -221,6 +221,9 @@ module.exports = async function postFixFlows() {
                     unit.unitScores[student.id] = { m: 18, p: 16 };
               }
         }
+    const archivedStudent = { id: uid(), name: "هنرجوی انتقال‌یافته" };
+    db.schools[0].classes[0].archivedStudents.push(archivedStudent);
+    main().assessmentScores[slots[0]][archivedStudent.id] = { practical: 0 };
     await saveDB();
     const owner = EduV24.getReportContext().id,
       year = EduV24.getReportContext().year,
@@ -256,6 +259,26 @@ module.exports = async function postFixFlows() {
         grade.passed === null &&
         grade.assessments?.version === 2 &&
         hasRoundedStages(grade.assessments.stages),
+    );
+    const archivedSnapshot = frozen.classes[0].students.find(
+        (student) => student.id === archivedStudent.id,
+      ),
+      archivedStage = archivedSnapshot?.lessons[0]?.assessments.stages[0],
+      backupWithArchive = await EduV24.snapshotInstallation();
+    record(
+      "P10-ARCHIVED",
+      "incomplete archived grades freeze in the source class without blocking closure",
+      archivedSnapshot?.membership === "archived" &&
+        archivedSnapshot.lessons.length === 1 &&
+        archivedStage?.practical === 0 &&
+        archivedStage.theory === null &&
+        archivedStage.final === null &&
+        archivedStage.complete === false &&
+        frozen.studentCoverage === "active-and-archived-grades" &&
+        backupWithArchive.requiredFeatures.includes(
+          "frozen-archived-grades-v1",
+        ) &&
+        EduV24.validateFullBackup(backupWithArchive).length > 0,
     );
     await EduV24.showFrozenReport(frozen.id);
     record(
@@ -368,6 +391,7 @@ module.exports = async function postFixFlows() {
     delete historical.scope;
     delete historical.gradeAggregation;
     delete historical.assessmentRounding;
+    delete historical.studentCoverage;
     historical.term = "\u0627\u0648\u0644";
     const oldGrade = {
       ...structuredClone(grade),

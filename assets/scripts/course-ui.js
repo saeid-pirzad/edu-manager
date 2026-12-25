@@ -4,20 +4,22 @@ text",extra="")=>`<label class="course-field">${label}<input id="course_${id}" t
 <label class="course-field">${label}<select id="course_${id}" ${extra}>${values.map(([v,t])=>`<option value="${v}" ${String(v)===String(value)?"selected":""}>${t}\
 </option>`).join("")}</select></label>`;const val=id=>document.getElementById("course_"+id)?.value;const checked=id=>!!document.getElementById("course_"+id)?.checked;
 function currentClass(){return api.findClass(api.state().classId)}function writable(){api.assertWritable()}function courseNumberValue(id){const t=api.asciiDigits(
-val(id));const policy=editing?.seed.gradingPolicy;if(id==="practicalWeight"&&policy?.dualConfigurable===true&&Number.isFinite(policy.practicalWeight)&&t===String(
-policy.practicalWeight))return policy.practicalWeight;return/^\d+(?:\.\d{1,6})?$/.test(t)?Number(t):null}function number(id){const value=courseNumberValue(id);if(value===
-null)throw recordFieldError("برای «"+recordFieldLabel("course_"+id)+"» عدد معتبر وارد کنید.","course_"+id);return value}function makePods(count,unitCount){
-return Array.from({length:count},(_,i)=>({id:api.uid(),name:"پودمان "+(i+1),podScores:{},units:Array.from({length:unitCount},(_2,j)=>({id:api.uid(),name:"\
-واحد یادگیری "+(j+1),unitScores:{},competencyScores:{},applyOptions:{}}))}))}function newCourseSeed(){return{id:api.uid(),name:"",teacher:"",periodsPerWeek:2,
-gradeMode:"kardanesh",kardaneshScores:{},poudmans:[]}}function renderCreate(){return courseFormHtml(newCourseSeed(),null,false)}function activateCreate(){const form=document.
-querySelector("#app #courseEditor");if(!form||form.dataset.courseBound)return;const c=currentClass();if(!c)return;editing={pageState:{...api.state()},context:api.
-context(),classId:c.id,id:null,seed:newCourseSeed(),locked:false};initializeCourseForm(editing.seed)}function cancelEditor(){const form=document.getElementById(
-"courseEditor");if(!form)return false;if(saving||form?.getAttribute("aria-busy")==="true")return false;if(form?.dataset.savedState!==recordEditorState(form)&&!confirm(
-"تغییرات درس ذخیره نشده‌اند؛ کنار گذاشته شوند؟"))return false;editing=null;api.render();document.querySelector(".lesson-\
-create > summary")?.focus();return true}function preserveEditor(){const form=document.querySelector("#app #courseEditor");if(!form||!editing)return null;if(editing.
-context.id!==api.context().id){editing=null;return null}const state=api.state();const samePage=state.view==="class"&&state.tab==="lessons"&&state.classId===editing.
-classId;if(!samePage){const dirty=form.dataset.savedState!==recordEditorState(form);if(saving||dirty&&!confirm("تغییرات درس ذخیره نشده‌اند؛ از فرم خارج شوید؟"))
-Object.assign(state,editing.pageState);else{editing=null;return null}}return form.closest(".lesson-create")}function restoreEditor(panel){if(panel)document.querySelector(
+val(id));const policy=editing?.seed.gradingPolicy;if(policy&&Number.isFinite(policy[id])&&t===String(policy[id]))return policy[id];return/^\d+(?:\.\d{1,6})?$/.test(
+t)?Number(t):null}function usesVariedUnitCounts(lesson){return lesson?.gradingPolicy?.method==="modular"&&lesson.poudmans.some(pod=>pod.units.length!==lesson.gradingPolicy.
+unitCount)}function number(id){const value=courseNumberValue(id);if(value===null)throw recordFieldError("برای «"+recordFieldLabel("course_"+id)+"» عدد معتب\
+ر وارد کنید.","course_"+id);return value}function makePods(count,unitCount){return Array.from({length:count},(_,i)=>({id:api.uid(),name:"پودمان "+
+(i+1),podScores:{},units:Array.from({length:unitCount},(_2,j)=>({id:api.uid(),name:"واحد یادگیری "+(j+1),unitScores:{},competencyScores:{},applyOptions:{}}))}))}
+function newCourseSeed(){return{id:api.uid(),name:"",teacher:"",periodsPerWeek:2,gradeMode:"kardanesh",kardaneshScores:{},poudmans:[]}}function renderCreate(){return courseFormHtml(
+newCourseSeed(),null,false)}function activateCreate(){const form=document.querySelector("#app #courseEditor");if(!form||form.dataset.courseBound)return;const c=currentClass();
+if(!c)return;editing={pageState:{...api.state()},context:api.context(),classId:c.id,id:null,directCreate:true,seed:newCourseSeed(),locked:false};initializeCourseForm(
+editing.seed)}function cancelEditor(){const form=document.getElementById("courseEditor");if(!form)return false;if(saving||form?.getAttribute("aria-busy")==="tru\
+e")return false;if(form?.dataset.savedState!==recordEditorState(form)&&!confirm("تغییرات درس ذخیره نشده‌اند؛ کنار گذاشته شوند؟"))
+return false;editing=null;api.render();document.querySelector(".lesson-create > summary")?.focus();return true}function preserveEditor(){const form=document.querySelector(
+"#app #courseEditor");if(!form||!editing)return null;const context=api.context();if(editing.context.id!==context.id){editing=null;return null}const state=api.state();
+const samePage=state.view==="class"&&state.tab==="lessons"&&state.classId===editing.classId;const dirty=form.dataset.savedState!==recordEditorState(form);if(!samePage){
+if(saving||dirty&&!confirm("تغییرات درس ذخیره نشده‌اند؛ از فرم خارج شوید؟"))Object.assign(state,editing.pageState);else{editing=
+null;return null}}if(samePage&&editing.directCreate&&!dirty&&!saving&&editing.context.revision<context.revision){if(editing.context.readOnly!==context.readOnly){
+editing=null;return null}if(!context.readOnly)editing.context=context}return form.closest(".lesson-create")}function restoreEditor(panel){if(panel)document.querySelector(
 "#app .lesson-create")?.replaceWith(panel)}function prepareStructureNameEditor(lesson){if(!lesson.poudmans.length)return;const structure=document.createElement(
 "div");structure.id="courseStructure";structure.innerHTML=lesson.poudmans.map((pod,index)=>`<details class="course-pod-editor" ${index===0?"open":""}><summary>پ\
 ودمان ${(index+1).toLocaleString("fa-IR")}<span class="muted">${pod.units.length.toLocaleString("fa-IR")} واحد یادگیری</span></summary><div class="course-g\
@@ -43,39 +45,50 @@ const c=currentClass();if(!c)return;const original=c.lessons.find(l2=>l2.id===li
 دروس را تازه کنید.");const l=seed||original||newCourseSeed();const context={...api.context()},history=original&&api.courseHistory?await api.courseHistory(
 c.id,original.id):null;assertCurrent();if(requested.workspace!==api.context().id||requested.classId!==api.state().classId||context.revision!==api.context().revision)
 throw Error("اطلاعات سال تحصیلی هنگام بررسی سوابق تغییر کرد؛ فرم درس را دوباره باز کنید.");const locked=!!original&&
-(history?.hasGrades||P.hasGrades(original)||api.getDB().sessions.some(s=>s.lessonId===lid&&s.scores.some(g=>["mostamar","payani"].includes(g.type))));editing=null;
-api.showCourseClass();const panel=document.querySelector("#app .lesson-create");if(!panel)return false;editing={pageState:{...api.state()},context:{...api.context()},
+(history?.hasGrades||P.hasGrades(original)||api.getDB().sessions.some(s=>s.lessonId===lid&&s.classId===c.id&&P.sessionAffectsGrade(original,s)));editing=null;api.
+showCourseClass();const panel=document.querySelector("#app .lesson-create");if(!panel)return false;editing={pageState:{...api.state()},context:{...api.context()},
 classId:c.id,id:original?.id||null,seed:structuredClone(l),locked};const h=courseFormHtml(l,original,locked);const summary=panel.querySelector("summary");summary.
 querySelector("strong").textContent=original?"مشاهدهٔ درس":"درس جدید";summary.querySelector("small").textContent=original?"مشخصات و شیوه نمره‌د\
 هی":"مشخصات درس را وارد کنید";panel.replaceChildren(summary);panel.insertAdjacentHTML("beforeend",h);panel.open=true;initializeCourseForm(l,
 {editNames});const form=panel.querySelector(".record-editor");(form.querySelector("[data-record-enable-edit]")||form.querySelector("#course_name")).focus({preventScroll:true});
 panel.scrollIntoView({block:"start",behavior:"smooth"})}function courseFormHtml(l,original,locked){const p=l.gradingPolicy||P.defaults(l.gradeMode==="kardanesh"?
-"dual":"modular",api.year());const newModular=!original&&!l.gradingPolicy;const info=P.identity(l,api.year(),currentClass());let h='<form id="courseEditor" clas\
-s="record-editor course-simple-editor" novalidate><div id="courseError" role="alert"></div><div class="course-grid course-basic-fields">';h+=input("name","نام د\
-رس",l.name)+input("teacher","نام دبیر (اختیاری)",l.teacher)+input("periods","زنگ در هفته",l.periodsPerWeek??2,"number",'min="1" max="10\
-"');h+="</div>";const retainedMetadata={year:info.year||api.year(),branch:info.branch||p.branch,authority:info.authority,circularNumber:p.circularNumber,circularDate:p.
-circularDate,reference:p.reference};for(const[key,value]of Object.entries(retainedMetadata))h+=`<input id="course_${key}" type="hidden" value="${esc(value??"")}\
-">`;h+='<fieldset id="coursePolicy" class="course-main-policy" '+(locked?"disabled":"")+'><legend>نمره‌دهی درس</legend><div class="course-grid course-method-fie\
-lds">';h+=select("subjectType","نوع درس",[["vocational","تخصصی / مهارتی"],["general","عمومی — نمره مستقیم از ۲۰"]],p.subjectType||
-"vocational");h+=select("method","شیوه نمره‌دهی",[["dual","نظری و عملی"],["modular","پودمانی"]],p.method)+select("modularScope","ثب\
-ت نمره برای",[["unit","هر واحد کار — مستقل"],["module","خود پودمان — روش قبلی"]],newModular||P.unitBased(p)?"unit":"m\
-odule")+"</div>";if(locked)h+='<p class="course-lock-note">برای حفظ نمرات این سال تحصیلی، روش و ساختار نمره‌دهی قابل تغییر نیست.</p>';
-if(locked&&!l.gradingPolicy)h+="<p>محاسبه نمرات با روش قبلی حفظ می‌شود.</p>";const dual=P.dualSettings(p);h+='<div id="courseDual"\
- class="course-grid course-dual-fields">'+input("practicalWeight","سهم عملی (٪)",dual.practicalWeight,"number",'min="0" max="100" step="any" inputmode="\
-decimal"')+input("theoryWeight","سهم نظری (٪) — خودکار",100-dual.practicalWeight,"text","readonly")+input("passMin","حداقل نمره قبولی",
-dual.passMin,"number",'min="0" max="20" step="any" inputmode="decimal"')+`<input id="course_theoryMin" type="hidden" value="${esc(dual.theoryMin)}"><input id="c\
-ourse_practicalMin" type="hidden" value="${esc(dual.practicalMin)}"></div>`;h+='<div id="courseModular" class="course-modular-fields"><div class="course-grid">'+
-input("moduleMin","حد قبولی هر پودمان",p.moduleMin,"number",'min="0" max="20" step="any" inputmode="decimal"')+select("competencyMin","حداقل سطح \
-شایستگی",[[1,"سطح ۱"],[2,"سطح ۲"],[3,"سطح ۳"]],p.competencyMin)+'<div id="courseAdvanced" class="course-structure-fields">';for(const key of[
-"mostamarMax","continuousStep","competencyFactor"])h+=`<input id="course_${key}" type="hidden" value="${esc(p[key])}">`;h+=input("podCount","تعداد پودمان",
-l.poudmans.length||5,"number",'min="1" max="20"')+input("unitCount","واحد کار در هر پودمان",newModular?2:p.unitCount,"number",'min="1" max="10"')+
-"</div></div></div></fieldset>";h+='<div class="record-editor-context course-editor-status"><p class="muted">تعریف درس و قواعد آن در همهٔ نوبت‌های این سال تحصیل\
-ی مشترک است.</p></div><div class="record-editor-actions create-panel-footer"><button type="submit" data-mutating="1">'+(original?"ذخیره تغییرات":
-"ثبت درس")+'</button><button type="button" class="ghost" data-course-cancel>انصراف</button></div></form>';return h}function initializeCourseForm(l,{
-editNames=false}={}){const form=document.getElementById("courseEditor");form.dataset.courseBound="1";bindCourseFormEvents(form);if(editNames)prepareStructureNameEditor(
-l);toggleMethod();if(api.context().readOnly){form.querySelectorAll("input,select,textarea,button[type=submit]").forEach(el=>{setControlDisabled(el,true)});const note=document.
-createElement("p");note.className="course-readonly-note";note.textContent=api.context().closed?"سال تحصیلی بسته است؛ اطلاعات فقط نمایش داده می‌شوند. ویرایش پس ا\
-ز بازگشایی سال تحصیلی امکان‌پذیر است.":"اطلاعات فعلاً فقط خواندنی‌اند؛ پیام وضعیت ذخیره‌سازی را بررسی و صفحه را بازخوانی کنید.";
+"dual":"modular",api.year());const newModular=!original&&!l.gradingPolicy,legacyUnit=!!original&&!l.gradingPolicy&&l.gradeMode!=="kardanesh",variedUnits=usesVariedUnitCounts(
+original);const info=P.identity(l,api.year(),currentClass());let h='<form id="courseEditor" class="record-editor course-simple-editor" novalidate><div id="cours\
+eError" role="alert"></div><div class="course-grid course-basic-fields">';h+=input("name","نام درس",l.name)+input("teacher","نام دبیر (اختیاری)",
+l.teacher)+input("periods","زنگ در هفته",l.periodsPerWeek??2,"text",'inputmode="numeric"');h+="</div>";const retainedMetadata={year:info.year||api.year(),
+branch:info.branch||p.branch,authority:info.authority,circularNumber:p.circularNumber,circularDate:p.circularDate,reference:p.reference};for(const[key,value]of Object.
+entries(retainedMetadata))h+=`<input id="course_${key}" type="hidden" value="${esc(value??"")}">`;h+='<fieldset id="coursePolicy" class="course-main-policy" '+(locked?
+"disabled":"")+'><legend>نمره‌دهی درس</legend><div class="course-grid course-method-fields">';h+=select("subjectType","نوع درس",[["vocational",
+"تخصصی / مهارتی"],["general","عمومی — نمره مستقیم از ۲۰"]],p.subjectType||"vocational");h+=select("method","شیوه نمره‌دهی",
+[["dual","نظری و عملی"],["modular","پودمانی"],...legacyUnit?[["legacy-unit","واحدی قدیمی"]]:[]],legacyUnit?"legacy-unit":p.method)+select(
+"modularScope","ثبت نمره برای",[["unit","هر واحد کار — مستقل"],["module","خود پودمان — روش قبلی"]],newModular||P.unitBased(
+p)?"unit":"module")+"</div>";if(locked)h+='<p class="course-lock-note">برای حفظ نمرات این سال تحصیلی، روش و ساختار نمره‌دهی قابل تغییر نیست.</p>';
+if(legacyUnit)h+='<p id="courseLegacyUnit" class="muted">هر واحد، نمرهٔ مستمر و پایانی از ۲۰ دارد. سهم مستمر '+esc((l.weightMostamar??
+40).toLocaleString("fa-IR"))+"٪ و سهم پایانی "+esc((l.weightPayani??60).toLocaleString("fa-IR"))+"٪ است.</p>";const dual=P.dualSettings(p);h+='<d\
+iv id="courseDual" class="course-grid course-dual-fields">'+input("practicalWeight","سهم عملی (٪)",dual.practicalWeight,"text",'inputmode="decimal"')+input(
+"theoryWeight","سهم نظری (٪) — خودکار",100-dual.practicalWeight,"text","readonly")+input("passMin","حداقل نمره قبولی",dual.passMin,
+"text",'inputmode="decimal"')+`<input id="course_theoryMin" type="hidden" value="${esc(dual.theoryMin)}"><input id="course_practicalMin" type="hidden" value="${esc(
+dual.practicalMin)}"></div>`;if(dual.theoryMin||dual.practicalMin)h+='<p id="courseComponentMinimums" class="muted">حدنصاب‌های ثبت‌شدهٔ اجزا '+
+esc([...dual.practicalMin?["عملی "+dual.practicalMin.toLocaleString("fa-IR",{maximumSignificantDigits:17})]:[],...dual.theoryMin?["نظری "+dual.theoryMin.
+toLocaleString("fa-IR",{maximumSignificantDigits:17})]:[]].join(" · "))+"</p>";h+='<div id="courseModular" class="course-modular-fields"><div class="course-gri\
+d">'+input("moduleMin","حد قبولی هر پودمان",p.moduleMin,"text",'inputmode="decimal"')+select("competencyMin","حداقل سطح شایستگی",[
+[1,"سطح ۱"],[2,"سطح ۲"],[3,"سطح ۳"]],p.competencyMin)+'<div id="courseAdvanced" class="course-structure-fields">';for(const key of["mostamarMax","co\
+ntinuousStep","competencyFactor"])h+=`<input id="course_${key}" type="hidden" value="${esc(p[key])}">`;h+=input("podCount","تعداد پودمان",l.poudmans.
+length||5,"text",'inputmode="numeric"')+input("unitCount","واحد کار در هر پودمان",variedUnits?"":newModular?2:p.unitCount,"text",'inputmode="nu\
+meric"'+(variedUnits?' placeholder="متفاوت"':""))+"</div>";if(variedUnits)h+='<p class="muted">تعداد فعلی واحدها به ترتیب پودمان‌ها '+
+esc(l.poudmans.map(pod=>pod.units.length.toLocaleString("fa-IR")).join("، "))+" است. این کادر را برای یکسان‌سازی همهٔ پودمان‌ها پر کنید.</p>";
+if(p.method==="modular"){const range=P.moduleGradeRange(p);if(p.continuousStep!==.5||!range.canPass)h+='<p class="muted">گام مستمر '+esc(range.usableStep.
+toLocaleString("fa-IR",{maximumSignificantDigits:17}))+" و سقف قابل ثبت "+esc(range.mostamarMax.toLocaleString("fa-IR",{maximumFractionDigits:6}))+" \
+است."+(!range.canPass?" برای رسیدن به قبولی، حدنصاب را حداکثر "+esc(range.maxGrade.toLocaleString("fa-IR",{maximumSignificantDigits:17}))+
+" وارد کنید.":"")+"</p>"}h+="</div></div></fieldset>";if(P.inactiveAssessments(l).length||l.excludedAssessmentScores?.length)h+='<p class="muted">این در\
+س نمره‌هایی از روش قبلی دارد. آن سوابق در فایل پشتیبان حفظ می‌شوند و محاسبهٔ دفتر نمره با روش فعلی انجام می‌شود.</p>';
+h+='<div class="record-editor-context course-editor-status"><p class="muted">تعریف درس و قواعد آن در همهٔ نوبت‌های این سال تحصیلی مشترک است.</p></div><div class\
+="record-editor-actions create-panel-footer"><button type="submit" data-mutating="1">'+(original?"ذخیره تغییرات":"ثبت درس")+'</button><button \
+type="button" class="ghost" data-course-cancel>انصراف</button></div></form>';return h}function initializeCourseForm(l,{editNames=false}={}){const form=document.
+getElementById("courseEditor");form.dataset.courseBound="1";bindCourseFormEvents(form);if(editNames)prepareStructureNameEditor(l);toggleMethod();if(api.context().
+readOnly){form.querySelectorAll("input,select,textarea,button[type=submit]").forEach(el=>{setControlDisabled(el,true)});const note=document.createElement("p");note.
+className="course-readonly-note";note.textContent=api.context().closed?"سال تحصیلی بسته است؛ اطلاعات فقط نمایش داده می‌شوند. ویرایش پس از بازگشایی سال تحصیلی ام\
+کان‌پذیر است.":"اطلاعات فعلاً فقط خواندنی‌اند؛ پیام وضعیت ذخیره‌سازی را بررسی و صفحه را بازخوانی کنید.";
 form.querySelector(".record-editor-context").append(note)}const openedEditing=editing;initializeRecordEditAccess(form,{enabled:!editing?.id,onEnable:()=>{const summary=form.
 closest(".lesson-create")?.querySelector("summary");if(summary){summary.querySelector("strong").textContent="ویرایش درس";summary.querySelector("small").
 textContent="اصلاح مشخصات همین درس"}},validate:()=>{writable();if(editing!==openedEditing||editing.context.id!==api.context().id||editing.context.
@@ -92,14 +105,16 @@ const method=document.getElementById("course_method");const general=val("subject
 general;syncTheoryWeight();document.getElementById("course_branch").value=method.value==="dual"?"kardanesh":"fani";setControlDisabled(document.getElementById("c\
 ourse_branch"),!!editing?.locked||method.matches(":disabled"));document.getElementById("courseDual").hidden=general||val("method")!=="dual";document.getElementById(
 "courseModular").hidden=val("method")!=="modular";document.getElementById("course_modularScope").closest("label").hidden=val("method")!=="modular";document.getElementById(
-"courseAdvanced").hidden=val("method")!=="modular";const names=document.getElementById("courseNames");if(names)names.hidden=val("method")!=="modular";toggleModularScope()}
-function toggleModularScope(){const unitBased=val("modularScope")==="unit";document.getElementById("course_moduleMin").closest("label").firstChild.textContent=unitBased?
-"حد قبولی هر واحد کار":"حد قبولی هر پودمان"}function syncTheoryWeight(){const practical=courseNumberValue("practicalWeight"),field=document.
-getElementById("course_theoryWeight");if(practical==null||practical<0||practical>100){field.value="";return}const{theory}=root.EduReportGrades.weightsForPractical(
-practical);field.value=practical>0&&theory===100?"≈ 100":String(theory)}function error(e){if(!showRecordEditorError(e,"courseError"))api.error(e)}async function save(){
-if(saving)return;saving=true;const finishSave=beginRecordEditorSave(document.getElementById("courseEditor"));try{writable();assertRecordEditAccess(document.getElementById(
-"courseEditor"));if(!document.querySelector("#app #courseEditor #course_name"))throw Error("فرم درس باز نیست.");if(!editing||editing.context.id!==api.
-context().id||editing.context.revision!==api.context().revision)throw Error("اطلاعات از زمان باز شدن فرم تغییر کرده است؛ فرم را دوباره باز کنید.");
+"courseAdvanced").hidden=val("method")!=="modular";const names=document.getElementById("courseNames");if(names)names.hidden=!["modular","legacy-unit"].includes(
+method.value);const legacy=document.getElementById("courseLegacyUnit");if(legacy)legacy.hidden=method.value!=="legacy-unit";const minimums=document.getElementById(
+"courseComponentMinimums");if(minimums)minimums.hidden=general||method.value!=="dual";toggleModularScope()}function toggleModularScope(){const unitBased=val("mo\
+dularScope")==="unit";document.getElementById("course_moduleMin").closest("label").firstChild.textContent=unitBased?"حد قبولی هر واحد کار":"حد ق\
+بولی هر پودمان"}function syncTheoryWeight(){const practical=courseNumberValue("practicalWeight"),field=document.getElementById("course_theoryWeight");
+if(practical==null||practical<0||practical>100){field.value="";return}const{theory}=root.EduReportGrades.weightsForPractical(practical);field.value=practical>0&&
+theory===100?"≈ 100":String(theory)}function error(e){if(!showRecordEditorError(e,"courseError"))api.error(e)}async function save(){if(saving)return;saving=true;
+const finishSave=beginRecordEditorSave(document.getElementById("courseEditor"));try{writable();assertRecordEditAccess(document.getElementById("courseEditor"));if(!document.
+querySelector("#app #courseEditor #course_name"))throw Error("فرم درس باز نیست.");if(!editing||editing.context.id!==api.context().id||editing.context.
+revision!==api.context().revision)throw Error("اطلاعات از زمان باز شدن فرم تغییر کرده است؛ فرم را دوباره باز کنید.");
 await api.flushDrafts({strict:true});writable();if(!editing||editing.context.id!==api.context().id||editing.context.revision!==api.context().revision)throw Error(
 "سال تحصیلی یا اطلاعات تغییر کرده است؛ فرم را دوباره باز کنید.");const editingContext=editing,c=api.findClass(editing.
 classId),original=c?.lessons.find(l=>l.id===editing.id),history=original&&api.courseHistory?await api.courseHistory(c.id,original.id):null;if(editing!==editingContext||
@@ -112,34 +127,41 @@ original||editing.seed,api.year(),c);info.branch=val("branch");if(!["","10","11"
 values(info).some(x=>x.length>500)||val("teacher").trim().length>500)throw Error("شناسنامه درس معتبر نیست؛ طول مشخصات حداکثر ۵۰۰ نویسه باشد.");
 if((!original||normalizedName(original.name)!==normalizedName(name))&&c.lessons.some(l=>l.id!==original?.id&&normalizedName(l.name)===normalizedName(name)))throw recordFieldError(
 "درسی با همین نام در این کلاس وجود دارد.","course_name");if(info.year!==api.year())throw Error("سال درس با سال تحصیلی فعال یکسان ن\
-یست.");const locked=!!original&&(history?.hasGrades||P.hasGrades(original)||api.getDB().sessions.some(s=>s.lessonId===original.id&&s.scores.some(g=>["mostama\
-r","payani"].includes(g.type))));if(locked!==editing.locked)throw Error("سوابق این درس تغییر کرده است؛ فرم را دوباره باز کنید.");
-if(!locked){const p=P.defaults(val("method"),api.year());p.subjectType=val("subjectType")||"vocational";if(p.subjectType==="general")p.method="dual";Object.assign(
-p,info);for(const k of["circularNumber","circularDate","reference"])p[k]=val(k).trim();const numericFields=p.subjectType==="general"?[]:p.method==="dual"?["prac\
-ticalWeight","theoryMin","practicalMin","passMin"]:["mostamarMax","continuousStep","competencyFactor","competencyMin","moduleMin","unitCount"];for(const k of numericFields)
-p[k]=number(k);if(p.method==="modular"){p.modularScope=val("modularScope");if(!["module","unit"].includes(p.modularScope))throw recordFieldError("مبنای ثبت نمره\
- را انتخاب کنید.","course_modularScope");p.version=p.modularScope==="unit"?2:1;if(p.modularScope==="module"&&original&&!original.gradingPolicy?.modularScope)
-delete p.modularScope;if(p.moduleMin>20)throw recordFieldError("حداقل نمرهٔ قبولی باید بین صفر و بیست باشد.","course_moduleMin");
-if(![1,2,3].includes(p.competencyMin))throw recordFieldError("سطح شایستگی را انتخاب کنید.","course_competencyMin");if(!Number.isInteger(p.
-unitCount)||p.unitCount<1||p.unitCount>10)throw recordFieldError("تعداد واحد باید عدد صحیح بین ۱ تا ۱۰ باشد.","course_unitCount")}
-if(p.method==="dual"&&p.subjectType!=="general"){if(p.practicalWeight>100)throw recordFieldError("سهم عملی باید بین صفر و صد باشد.","cou\
-rse_practicalWeight");if(p.passMin>20)throw recordFieldError("حداقل قبولی باید بین صفر و بیست باشد.","course_passMin");p.dualConfigurable=
+یست.");const locked=!!original&&(history?.hasGrades||P.hasGrades(original)||api.getDB().sessions.some(s=>s.lessonId===original.id&&s.classId===c.id&&P.sessionAffectsGrade(
+original,s)));if(locked!==editing.locked)throw Error("سوابق این درس تغییر کرده است؛ فرم را دوباره باز کنید.");const selectedMethod=val(
+"method"),legacyUnit=selectedMethod==="legacy-unit";if(legacyUnit&&(!original||original.gradingPolicy||original.gradeMode==="kardanesh"))throw Error("روش واحدی \
+قدیمی فقط برای درس موجود قابل حفظ است.");if(!locked&&!legacyUnit){const p=P.defaults(selectedMethod,api.year());p.subjectType=val(
+"subjectType")||"vocational";if(p.subjectType==="general")p.method="dual";Object.assign(p,info);for(const k of["circularNumber","circularDate","reference"])p[k]=
+val(k).trim();const numericFields=p.subjectType==="general"?[]:p.method==="dual"?["practicalWeight","theoryMin","practicalMin","passMin"]:["mostamarMax","contin\
+uousStep","competencyFactor","competencyMin","moduleMin"];for(const k of numericFields)p[k]=number(k);const variedUnits=usesVariedUnitCounts(original),keepVariedUnits=variedUnits&&
+!String(val("unitCount")??"").trim(),previousUnitCount=original?.gradingPolicy?.unitCount??editing.seed.gradingPolicy?.unitCount??P.defaults("modular",api.year()).
+unitCount;if(p.method==="modular"){p.unitCount=keepVariedUnits?previousUnitCount:number("unitCount");p.modularScope=val("modularScope");if(!["module","unit"].includes(
+p.modularScope))throw recordFieldError("مبنای ثبت نمره را انتخاب کنید.","course_modularScope");p.version=p.modularScope==="unit"?2:1;if(p.
+modularScope==="module"&&original&&!original.gradingPolicy?.modularScope)delete p.modularScope;if(p.moduleMin>20)throw recordFieldError("حداقل نمرهٔ قبولی باید \
+بین صفر و بیست باشد.","course_moduleMin");if(![1,2,3].includes(p.competencyMin))throw recordFieldError("سطح شایستگی را انتخاب کنید.",
+"course_competencyMin");if(!Number.isInteger(p.unitCount)||p.unitCount<1||p.unitCount>10)throw recordFieldError("تعداد واحد باید عدد صحیح بین ۱ تا ۱۰ باشد.",
+"course_unitCount")}if(p.method==="dual"&&p.subjectType!=="general"){if(p.practicalWeight>100)throw recordFieldError("سهم عملی باید بین صفر و صد باشد.",
+"course_practicalWeight");if(p.passMin>20)throw recordFieldError("حداقل قبولی باید بین صفر و بیست باشد.","course_passMin");p.dualConfigurable=
 true}p.confirmed=editing.seed.gradingPolicy?.confirmed===true;p.requireGate=false;const baseline=original?.gradingPolicy;p.revision=baseline?.revision||1;if(baseline&&
-JSON.stringify({...p,revision:1})!==JSON.stringify({...baseline,revision:1}))p.revision=EduRevision.next(p.revision);P.validate(p);const count=p.method==="modul\
-ar"?number("podCount"):1;if(!Number.isInteger(count)||count<1||count>20)throw recordFieldError("تعداد پودمان باید عدد صحیح بین ۱ تا ۲۰ باشد.",
-"course_podCount");const methodChanged=original&&original.gradeMode==="kardanesh"!==(p.method==="dual"),hasSessions=history?.hasSessions||api.getDB().sessions.some(
-s=>s.lessonId===next.id);if(methodChanged&&hasSessions)throw Error("درس دارای جلسه است؛ برای تغییر ساختار یک کپی جدید بسازید.");
-if(p.method==="modular"){const previousUnitCount=original?.gradingPolicy?.unitCount??editing.seed.gradingPolicy?.unitCount??P.defaults("modular",api.year()).unitCount,
-uniformUnitsChanged=p.unitCount!==previousUnitCount,podCountChanged=count!==next.poudmans.length,unitCounts=new Map;for(const pod of next.poudmans.slice(0,count)){
-const requested=val("unitCount_"+pod.id),unitCount=requested!==void 0?number("unitCount_"+pod.id):uniformUnitsChanged?p.unitCount:pod.units.length;if(!Number.isInteger(
-unitCount)||unitCount<1||unitCount>10)throw recordFieldError("تعداد واحدهای هر پودمان باید عدد صحیح بین ۱ تا ۱۰ باشد.",
-requested!==void 0?"course_unitCount_"+pod.id:"course_unitCount");unitCounts.set(pod.id,unitCount)}const unitCountChanged=next.poudmans.slice(0,count).some(pod=>unitCounts.
-get(pod.id)!==pod.units.length);if(hasSessions&&(podCountChanged||unitCountChanged))throw Error(podCountChanged?"برای تغییر تعداد پودمان‌های درس دارای جلسه، کپی\
- جدید بسازید.":"برای تغییر تعداد واحدهای درس دارای جلسه، کپی جدید بسازید.");if(methodChanged||!next.poudmans.
-length)next.poudmans=makePods(count,p.unitCount);else{const uniqueName=(base,used)=>{let name2=base,suffix=2;while(used.has(normalizedName(name2)))name2=base+" \
-("+suffix+++")";used.add(normalizedName(name2));return name2},podNames=new Set(next.poudmans.slice(0,count).map(pod=>normalizedName(pod.name))),freshUnit=(index,used)=>({
-id:api.uid(),name:uniqueName("واحد یادگیری "+(index+1),used),unitScores:{},competencyScores:{},applyOptions:{}});next.poudmans=Array.from({length:count},
-(_,index)=>{const existing=next.poudmans[index];if(!existing){const unitNames2=new Set;return{id:api.uid(),name:uniqueName("پودمان "+(index+1),podNames),podScores:{},
+JSON.stringify({...p,revision:1})!==JSON.stringify({...baseline,revision:1}))p.revision=EduRevision.next(p.revision);P.validate(p);if(p.method==="modular"){const range=P.
+moduleGradeRange(p);const changedScale=baseline?.method!=="modular"||["mostamarMax","continuousStep","competencyFactor","moduleMin"].some(key=>p[key]!==baseline[key]);
+if(changedScale&&!range.canPass)throw recordFieldError("با گام فعلی مستمر، بیشترین نمرهٔ قابل ثبت "+range.maxGrade.toLocaleString(
+"fa-IR",{maximumSignificantDigits:17})+" است. حد قبولی را از این مقدار بالاتر نگذارید.","course_moduleMin")}const count=p.method===
+"modular"?number("podCount"):1;if(!Number.isInteger(count)||count<1||count>20)throw recordFieldError("تعداد پودمان باید عدد صحیح بین ۱ تا ۲۰ باشد.",
+"course_podCount");const methodChanged=original&&original.gradeMode==="kardanesh"!==(p.method==="dual"),subjectChanged=original&&original.gradingPolicy?.subjectType===
+"general"!==(p.subjectType==="general"),scopeChanged=original&&(P.unitBased(original.gradingPolicy)!==P.unitBased(p)||!original.gradingPolicy&&original.gradeMode!==
+"kardanesh"),hasSessions=history?.hasSessions||api.getDB().sessions.some(s=>s.classId===c.id&&s.lessonId===next.id);if((methodChanged||subjectChanged||scopeChanged)&&
+hasSessions)throw Error("درس دارای جلسه است؛ برای تغییر ساختار یک کپی جدید بسازید.");if(methodChanged||subjectChanged)
+P.retainInactiveAssessments(next);if(p.method==="modular"){const uniformUnitsChanged=!keepVariedUnits&&(variedUnits||p.unitCount!==previousUnitCount),podCountChanged=count!==
+next.poudmans.length,unitCounts=new Map;for(const pod of next.poudmans.slice(0,count)){const unitCount=uniformUnitsChanged?p.unitCount:pod.units.length;if(!Number.
+isInteger(unitCount)||unitCount<1||unitCount>10)throw recordFieldError("تعداد واحدهای هر پودمان باید عدد صحیح بین ۱ تا ۱۰ باشد.",
+"course_unitCount");unitCounts.set(pod.id,unitCount)}const unitCountChanged=next.poudmans.slice(0,count).some(pod=>unitCounts.get(pod.id)!==pod.units.length);if(hasSessions&&
+(podCountChanged||unitCountChanged))throw Error(podCountChanged?"برای تغییر تعداد پودمان‌های درس دارای جلسه، کپی جدید بسازید.":
+"برای تغییر تعداد واحدهای درس دارای جلسه، کپی جدید بسازید.");if(methodChanged||!next.poudmans.length)next.poudmans=
+makePods(count,p.unitCount);else{const uniqueName=(base,used)=>{let name2=base,suffix=2;while(used.has(normalizedName(name2)))name2=base+" ("+suffix+++")";used.
+add(normalizedName(name2));return name2},podNames=new Set(next.poudmans.slice(0,count).map(pod=>normalizedName(pod.name))),freshUnit=(index,used)=>({id:api.uid(),
+name:uniqueName("واحد یادگیری "+(index+1),used),unitScores:{},competencyScores:{},applyOptions:{}});next.poudmans=Array.from({length:count},(_,index)=>{
+const existing=next.poudmans[index];if(!existing){const unitNames2=new Set;return{id:api.uid(),name:uniqueName("پودمان "+(index+1),podNames),podScores:{},
 units:Array.from({length:p.unitCount},(_2,i)=>freshUnit(i,unitNames2))}}const unitNames=new Set(existing.units.slice(0,unitCounts.get(existing.id)).map(unit=>normalizedName(
 unit.name)));existing.units=Array.from({length:unitCounts.get(existing.id)},(_2,i)=>existing.units[i]||freshUnit(i,unitNames));return existing})}}else if(methodChanged)
 next.poudmans=[];next.gradeMode=p.method==="dual"?"kardanesh":"standard";next.gradingPolicy=p}else{const branch=(original.gradingPolicy?.method||(original.gradeMode===
@@ -170,46 +192,53 @@ selectGradeUnit(control);return}if(control.dataset?.modulePicker!==void 0&&!cont
 return}if(!control.matches?.("select[data-course-gate]")||!(body.contains(control)||app?.contains(control))||control.matches(":disabled")||control.closest("[ine\
 rt]"))return;const{lessonId,podId,studentId}=control.dataset;if(!lessonId||!podId||!studentId)return;void gate(lessonId,podId,studentId,control.value).catch(error)};
 body.addEventListener("change",change);const app=document.getElementById("app");if(app&&app!==body)app.addEventListener("change",change)}const selectedGradeModules=new Map;
-const selectedGradeUnits=new Map;function moduleSelectionKey(c,l){return JSON.stringify([api.context().id,c.id,l.id])}function selectGradeModule(control){const root2=control.
-closest(".modular-gradebook");if(!root2)return;const panels=[...root2.querySelectorAll("[data-module-panel]")];if(!panels.some(panel=>panel.dataset.modulePanel===
-control.value))return;selectedGradeModules.set(root2.dataset.moduleSelectionKey,control.value);for(const panel of panels)panel.hidden=panel.dataset.modulePanel!==
-control.value;for(const picker of root2.querySelectorAll("[data-unit-picker]"))picker.hidden=picker.dataset.unitModule!==control.value;resetGradeSearch(root2)}function resetGradeSearch(root2){
-const search=root2.querySelector("[data-assessment-search]");search.value="";for(const row of root2.querySelectorAll("[data-assessment-name]"))row.hidden=false;
-root2.querySelector(".gradebook-no-results").hidden=true}function selectGradeUnit(control){const root2=control.closest(".modular-gradebook");if(!root2)return;const module=[
-...root2.querySelectorAll("[data-module-panel]")].find(panel=>panel.dataset.modulePanel===control.dataset.unitModule);if(!module)return;const panels=[...module.
-querySelectorAll("[data-unit-panel]")];if(!panels.some(panel=>panel.dataset.unitPanel===control.value))return;selectedGradeUnits.set(root2.dataset.moduleSelectionKey+
-"|"+control.dataset.unitModule,control.value);for(const panel of panels)panel.hidden=panel.dataset.unitPanel!==control.value;resetGradeSearch(root2)}function modularStudent(c,l,st,pod,unit){
-const policy=l.gradingPolicy;const score=ownScoreRecord(unit?unit.competencyScores:pod.podScores,st.id);const result=P.moduleResult(policy,score);const kind=unit?
-"unit":"pod";const resultKey=esc([pod.id,...unit?[unit.id]:[],st.id].join("|"));return'<article class="assessment-student" data-result-state="'+(!result.complete?
-"incomplete":result.passed?"passed":"review")+'" data-assessment-name="'+esc(st.name)+'"><div class="gradebook-student"><h4 title="'+esc(st.name)+'">'+esc(st.name)+
-'</h4></div><div class="assessment-inputs"><label><span>مستمر <small>از '+policy.mostamarMax.toLocaleString("fa-IR")+"</small></span>"+api.gradeCell(c,l,
-st,"m",{kind,pid:pod.id,...unit?{uid:unit.id}:{},value:score.m})+"</label><label><span>شایستگی <small>۱، ۲ یا ۳</small></span>"+api.gradeCell(c,l,st,
-"c",{kind,pid:pod.id,...unit?{uid:unit.id}:{},value:score.c})+'</label></div><div class="gradebook-result"><span>'+(unit?"نمره واحد کار":"نمره پودمان")+
-"</span><strong data-"+kind+'-final="'+resultKey+'">'+api.finalText(result)+"</strong><span data-"+kind+'-status="'+resultKey+'">'+esc(api.status(result))+"</sp\
-an></div></article>"}function modularGradebook(c,l,students){const key=moduleSelectionKey(c,l);const selected=l.poudmans.find(p=>p.id===selectedGradeModules.get(
-key))||l.poudmans[0];const policy=l.gradingPolicy;const unitBased=P.unitBased(policy);let h='<div class="card gradebook modular-gradebook module-simple'+(unitBased?
-" unit-gradebook":"")+'" data-module-selection-key="'+esc(key)+'"><header class="module-simple-heading gradebook-heading directory-overview-heading"><span class\
-="directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="rou\
-nd" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="dashboard-directory-copy"><h3>'+esc(l.name)+"</h3><p>"+
-(unitBased?"پودمانی · واحد کار":"پودمانی · مستمر و شایستگی")+'</p></div><span class="lesson-count"><strong>'+students.length.
-toLocaleString("fa-IR")+"</strong> <span>هنرجو</span></span></header>";h+='<div class="module-toolbar"><select data-module-picker aria-label="انتخاب پودمان\
-">'+l.poudmans.map((pod,index)=>'<option value="'+esc(pod.id)+'"'+(pod.id===selected?.id?" selected":"")+">"+(index+1).toLocaleString("fa-IR")+" · "+esc(pod.name)+
-"</option>").join("")+"</select>";if(unitBased)for(const pod of l.poudmans){const selectedUnit=pod.units.find(unit=>unit.id===selectedGradeUnits.get(key+"|"+pod.
-id))||pod.units[0];h+='<select data-unit-picker data-unit-module="'+esc(pod.id)+'" aria-label="انتخاب واحد کار در '+esc(pod.name)+'"'+(pod.id===selected?.
-id?"":" hidden")+">"+pod.units.map((unit,index)=>'<option value="'+esc(unit.id)+'"'+(unit.id===selectedUnit?.id?" selected":"")+">"+(index+1).toLocaleString("fa\
--IR")+" · "+esc(unit.name)+"</option>").join("")+"</select>"}h+='<input type="search" data-assessment-search="" aria-label="جست‌وجوی دانش‌آموز" placeholder="جس\
-ت‌وجوی دانش‌آموز…" autocomplete="off"></div>';if(unitBased)h+='<p class="unit-gradebook-hint">نمرات هر واحد کار مستقل ثبت می‌شوند.</p>';
-if(!students.length)h+='<div class="empty">ابتدا دانش‌آموزان کلاس را اضافه کنید.</div>';for(const pod of l.poudmans){h+='<sectio\
-n class="module-panel" data-module-panel="'+esc(pod.id)+'" aria-label="'+esc(pod.name)+'"'+(pod.id===selected?.id?"":" hidden")+">";if(unitBased){const selectedUnit=pod.
-units.find(unit=>unit.id===selectedGradeUnits.get(key+"|"+pod.id))||pod.units[0];for(const unit of pod.units){h+='<section data-unit-panel="'+esc(unit.id)+'" ar\
-ia-label="'+esc(unit.name)+'"'+(unit.id===selectedUnit?.id?"":" hidden")+'><h4 class="unit-gradebook-title">'+esc(pod.name+" · "+unit.name)+'</h4><div class="a\
-ssessment-students">'+students.map(st=>modularStudent(c,l,st,pod,unit)).join("")+"</div></section>"}}else h+='<div class="assessment-students">'+students.map(st=>modularStudent(
-c,l,st,pod)).join("")+"</div>";h+="</section>"}return h+'<p class="gradebook-no-results" role="status" hidden>دانش‌آموزی با این نام پیدا نشد.</p></div>'}
+const selectedGradeUnits=new Map;function moduleSelectionKey(c,l){return JSON.stringify([api.context().id,c.id,l.id])}function gradebookStudents(c,studentId){return api.
+students(studentId?{students:api.knownStudents(c)}:c).filter(student=>!studentId||student.id===studentId)}function modularGradebookContext(control){const gradebook=control.
+closest(".modular-gradebook");if(!gradebook)return null;const{moduleClass,moduleLesson,moduleSelectionKey:key}=gradebook.dataset,classroom=api.findClass(moduleClass),
+lesson=classroom?.lessons.find(item=>item.id===moduleLesson),panel=gradebook.querySelector("[data-module-panel]");if(lesson?.gradingPolicy?.method!=="modular"||
+!panel||moduleSelectionKey(classroom,lesson)!==key)return null;return{gradebook,classroom,lesson,panel,key}}function gradebookSelectedUnit(pod,key){return pod.units.
+find(unit=>unit.id===selectedGradeUnits.get(key+"|"+pod.id))||pod.units[0]}function replaceModularGradePanel({gradebook,classroom,lesson,panel},pod,unit){const students=gradebookStudents(
+classroom,gradebook.dataset.moduleStudent);panel.outerHTML=modularGradePanel(classroom,lesson,students,pod,unit);gradebook.querySelector("[data-assessment-searc\
+h]").value="";gradebook.querySelector(".gradebook-no-results").hidden=true;api.lockControls()}function selectGradeModule(control){const context=modularGradebookContext(
+control);const pod=context?.lesson.poudmans.find(item=>item.id===control.value);if(!pod||context.panel.dataset.modulePanel===pod.id)return;selectedGradeModules.
+set(context.key,pod.id);const unit=P.unitBased(context.lesson.gradingPolicy)?gradebookSelectedUnit(pod,context.key):null;for(const picker of context.gradebook.querySelectorAll(
+"[data-unit-picker]"))picker.hidden=picker.dataset.unitModule!==pod.id;replaceModularGradePanel(context,pod,unit)}function selectGradeUnit(control){const context=modularGradebookContext(
+control);if(!context||!P.unitBased(context.lesson.gradingPolicy)||context.panel.dataset.modulePanel!==control.dataset.unitModule)return;const pod=context.lesson.
+poudmans.find(item=>item.id===control.dataset.unitModule),unit=pod?.units.find(item=>item.id===control.value);if(!unit)return;selectedGradeUnits.set(context.key+
+"|"+pod.id,unit.id);replaceModularGradePanel(context,pod,unit)}function modularStudent(c,l,st,pod,unit,range){const policy=l.gradingPolicy;const score=ownScoreRecord(
+unit?unit.competencyScores:pod.podScores,st.id);const result=P.moduleResult(policy,score);const kind=unit?"unit":"pod";const resultKey=esc([pod.id,...unit?[unit.
+id]:[],st.id].join("|"));return'<article class="assessment-student" data-result-state="'+(!result.complete?"incomplete":result.passed?"passed":"review")+'" data\
+-assessment-name="'+esc(st.name)+'"><div class="gradebook-student"><h4 title="'+esc(st.name)+'">'+esc(st.name)+'</h4></div><div class="assessment-inputs"><label\
+><span>مستمر <small>از '+range.mostamarMax.toLocaleString("fa-IR",{maximumFractionDigits:6})+(range.mostamarMax>0&&range.usableStep!==.5?" · گام "+range.
+usableStep.toLocaleString("fa-IR",{maximumFractionDigits:6}):"")+"</small></span>"+api.gradeCell(c,l,st,"m",{kind,pid:pod.id,...unit?{uid:unit.id}:{},value:score.
+m})+"</label><label><span>شایستگی <small>۱، ۲ یا ۳</small></span>"+api.gradeCell(c,l,st,"c",{kind,pid:pod.id,...unit?{uid:unit.id}:{},value:score.c})+
+'</label></div><div class="gradebook-result"><span>'+(unit?"نمره واحد کار":"نمره پودمان")+(range.maxGrade<20?" · سقف "+range.maxGrade.toLocaleString(
+"fa-IR",{maximumFractionDigits:9}):"")+"</span><strong data-"+kind+'-final="'+resultKey+'">'+api.finalText(result)+"</strong><span data-"+kind+'-status="'+resultKey+
+'">'+esc(api.status(result))+"</span></div></article>"}function modularGradePanel(c,l,students,pod,unit){const range=P.moduleGradeRange(l.gradingPolicy),rows='<\
+div class="assessment-students">'+students.map(student=>modularStudent(c,l,student,pod,unit,range)).join("")+"</div>";return'<section class="module-panel" data-\
+module-panel="'+esc(pod.id)+'" aria-label="'+esc(pod.name)+'">'+(unit?'<section data-unit-panel="'+esc(unit.id)+'" aria-label="'+esc(unit.name)+'"><h4 class="un\
+it-gradebook-title">'+esc(pod.name+" · "+unit.name)+"</h4>"+rows+"</section>":rows)+"</section>"}function modularGradebook(c,l,students,studentId=""){const key=moduleSelectionKey(
+c,l);const selected=l.poudmans.find(p=>p.id===selectedGradeModules.get(key))||l.poudmans[0];const policy=l.gradingPolicy;const unitBased=P.unitBased(policy);let h='\
+<div class="card gradebook modular-gradebook module-simple'+(unitBased?" unit-gradebook":"")+'" data-module-selection-key="'+esc(key)+'" data-module-class="'+esc(
+c.id)+'" data-module-lesson="'+esc(l.id)+'" data-module-student="'+esc(studentId||"")+'"><header class="module-simple-heading gradebook-heading directory-overvi\
+ew-heading"><span class="directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="roun\
+d" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="dashboard-directory-copy"><h3>'+
+esc(l.name)+"</h3><p>"+(unitBased?"پودمانی · واحد کار":"پودمانی · مستمر و شایستگی")+'</p></div><span class="lesson-count"><s\
+trong>'+students.length.toLocaleString("fa-IR")+"</strong> <span>هنرجو</span></span></header>";h+='<div class="module-toolbar"><select data-module-picker a\
+ria-label="انتخاب پودمان">'+l.poudmans.map((pod,index)=>'<option value="'+esc(pod.id)+'"'+(pod.id===selected?.id?" selected":"")+">"+(index+1).toLocaleString(
+"fa-IR")+" · "+esc(pod.name)+"</option>").join("")+"</select>";if(unitBased)for(const pod of l.poudmans){const selectedUnit=gradebookSelectedUnit(pod,key);h+='\
+<select data-unit-picker data-unit-module="'+esc(pod.id)+'" aria-label="انتخاب واحد کار در '+esc(pod.name)+'"'+(pod.id===selected?.id?"":" hidden")+
+">"+pod.units.map((unit,index)=>'<option value="'+esc(unit.id)+'"'+(unit.id===selectedUnit?.id?" selected":"")+">"+(index+1).toLocaleString("fa-IR")+" · "+esc(
+unit.name)+"</option>").join("")+"</select>"}h+='<input type="search" data-assessment-search="" aria-label="جست‌وجوی دانش‌آموز" placeholder="جست‌وجوی دانش‌آموز…\
+" autocomplete="off"></div>';if(unitBased)h+='<p class="unit-gradebook-hint">نمرات هر واحد کار مستقل ثبت می‌شوند.</p>';if(!students.
+length)h+='<div class="empty">ابتدا دانش‌آموزان کلاس را اضافه کنید.</div>';if(selected)h+=modularGradePanel(c,l,students,selected,
+unitBased?gradebookSelectedUnit(selected,key):null);return h+'<p class="gradebook-no-results" role="status" hidden>دانش‌آموزی با این نام پیدا نشد.</p></div>'}
 function table(c,l,sid,editable=false){if(l.assessmentScores&&l.gradeMode==="kardanesh")return api.assessmentTable(c,l,sid,editable);const policy=l.gradingPolicy;
-if(!policy)return"";const students=api.students(sid?{students:api.knownStudents(c)}:c).filter(s=>!sid||s.id===sid);if(editable&&policy.method==="modular")return modularGradebook(
-c,l,students);let h='<div class="card course-grades"><h3>'+esc(l.name)+"</h3><p>"+esc(P.describe(l))+"</p><p>ابلاغیه "+esc(policy.circularNumber||"ثبت نش\
-ده")+" | "+esc(policy.circularDate)+" | "+esc(policy.reference)+"</p><p>حضور و امتیازهای جلسه به نمره رسمی اضافه نمی‌شوند.</p>";
-if(!policy.confirmed)h+='<p class="course-warning">نتایج براساس قواعد پیش‌نویس هستند؛ پیش از بستن کارنامه، قواعد را با ابلاغیه تطبیق دهید.</p>';
+if(!policy)return"";const students=gradebookStudents(c,sid);if(editable&&policy.method==="modular")return modularGradebook(c,l,students,sid);const moduleScope=policy.
+method==="modular"?' data-module-class="'+esc(c.id)+'" data-module-lesson="'+esc(l.id)+'"':"";let h='<div class="card course-grades"'+moduleScope+"><h3>"+esc(l.
+name)+"</h3><p>"+esc(P.describe(l))+"</p><p>ابلاغیه "+esc(policy.circularNumber||"ثبت نشده")+" | "+esc(policy.circularDate)+" | "+esc(policy.reference)+
+"</p><p>حضور و امتیازهای جلسه به نمره رسمی اضافه نمی‌شوند.</p>";if(!policy.confirmed)h+='<p class="course-warning">نتا\
+یج براساس قواعد پیش‌نویس هستند؛ پیش از بستن کارنامه، قواعد را با ابلاغیه تطبیق دهید.</p>';
 if(editable)h+='<div class="grades-intro"><span>ثبت نمرات رسمی</span><p>نمره هر دانش‌آموز را در ستون مربوط وارد کنید؛ وضعیت ذخیره زیر هر ورودی نمایش داده می‌شود\
 .</p><small>'+students.length.toLocaleString("fa-IR")+" دانش‌آموز</small></div>";if(!students.length)return h+'<div class="empty"><strong>دانش‌آموزی ب\
 رای نمایش نیست</strong><p>برای ثبت نمره، ابتدا اعضای کلاس را از تب دانش‌آموزان اضافه کنید.</p></div></div>';

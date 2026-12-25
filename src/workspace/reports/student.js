@@ -43,7 +43,7 @@ function validateFrozenReport(report) {
 
 function frozenLessonRows(
   lesson,
-  { independent = false, roundedAssessments = false } = {},
+  { independent = false, roundedAssessments = false, archived = false } = {},
 ) {
   if (lesson.policy?.method === "modular" && lesson.modules?.length)
     return (
@@ -68,6 +68,11 @@ function frozenLessonRows(
       ? ["midterm", "final"]
       : ["final"];
   return stages
+    .filter((stage) => {
+      if (!archived || !annual) return true;
+      const saved = lesson.assessments.stages[stage];
+      return saved.practical != null || saved.theory != null;
+    })
     .map((stage) => {
       const saved = annual
         ? lesson.assessments.stages[stage]
@@ -118,7 +123,9 @@ function frozenLessonRows(
                     ? { ...result, reason: lesson.reason || result.reason }
                     : result,
                 )
-              : "ثبت نهایی"
+              : archived && result.final == null
+                ? "نمره ناقص"
+                : "ثبت نهایی"
             : "ثبت نشده در نسخه قدیمی",
         ) +
         "</td></tr>"
@@ -159,6 +166,9 @@ async function showFrozenReport(id) {
                 (st) =>
                   '<article class="frozen-student"><h4>' +
                   esc(st.name) +
+                  (st.membership === "archived"
+                    ? ' <small class="muted">· هنرجوی بایگانی‌شده</small>'
+                    : "") +
                   '</h4><div class="table-scroll"><table><thead><tr><th>درس</th><th>مرحله</th><th>عملی / پایانی</th><th>نظری / مستمر</th><th>' +
                   (independent ? "نتیجه" : "میانگین / نتیجه") +
                   "</th><th>وضعیت</th></tr></thead><tbody>" +
@@ -167,6 +177,7 @@ async function showFrozenReport(id) {
                       frozenLessonRows(lesson, {
                         independent,
                         roundedAssessments,
+                        archived: st.membership === "archived",
                       }),
                     )
                     .join("") +

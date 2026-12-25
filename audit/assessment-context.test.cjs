@@ -183,7 +183,6 @@ function fixture({
     esc: (value) => String(value ?? "").replaceAll('"', "&quot;"),
     gradeStatus: () => "status",
     refreshPolicyResults() {},
-    gradeCell: () => '<input data-grade="1" data-fallback="1">',
     historicalRoster: (classroom) => clone(classroom.students),
     render: () => {
       effects.renders++;
@@ -209,6 +208,7 @@ function fixture({
     "data/workspace-records.js",
     "workspace/domain/defaults-numbers.js",
     "workspace/grading/scope.js",
+    "workspace/grading/cells.js",
     "services/grading-results.js",
     "workspace/grading/results.js",
     "workspace/grading/assessment-context.js",
@@ -1281,6 +1281,71 @@ test("a stale assessment render disables its fields and clear controls without c
   assert.match(html, /readonly aria-readonly="true"/);
   assert.match(html, /data-clear-grade[^>]+ disabled/);
   assert.equal(JSON.stringify(f.data.get("second")), before);
+});
+
+test("a clean annual editor uses the saved course settings while retaining its selected stage", async () => {
+  const f = recoveryFixture(true),
+    lesson = f.data.get("first").schools[0].classes[0].lessons[0];
+  lesson.gradingPolicy = {
+    ...f.c.EduPolicy.defaults("dual", "1405-1406"),
+    subjectType: "general",
+  };
+  f.c.db = clone(f.data.get("first"));
+  const context = await f.context.select("annual", "assessment-2", f.identity);
+  vm.runInContext('assessmentSelectedStage = "assessment-2"', f.c);
+  const original = f.c.getClassObj();
+  assert.match(
+    f.c.buildAssessmentEditor(original, original.lessons[0]),
+    /aria-label="Student نمره"/,
+  );
+
+  lesson.name = "Updated course";
+  Object.assign(lesson.gradingPolicy, {
+    subjectType: "vocational",
+    practicalWeight: 60,
+    dualConfigurable: true,
+  });
+  f.periods.get("first").revision++;
+  f.c.workspace = clone(f.periods.get("first"));
+  f.c.db = clone(f.data.get("first"));
+  const classroom = f.c.getClassObj(),
+    html = f.c.buildAssessmentEditor(classroom, classroom.lessons[0]);
+  assert.match(html, /Updated course/);
+  assert.match(
+    html,
+    /data-field="assessment2Practical"[^>]+aria-label="Student عملی"/,
+  );
+  assert.match(
+    html,
+    /data-field="assessment2Theory"[^>]+aria-label="Student تئوری"/,
+  );
+  assert.match(html, /۶۰٪/);
+  assert.doesNotMatch(
+    html,
+    /data-assessment-context|aria-readonly|صفحه را دوباره بارگذاری/,
+  );
+  assert.equal(context.abandoned, true);
+  assert.equal(f.effects.writes.length, 0);
+});
+
+test("refreshing an annual editor retains drafts and external conflict locks", async () => {
+  for (const dirty of [true, false]) {
+    const f = recoveryFixture(true),
+      context = await f.select();
+    if (dirty) f.context.input(f.input(context, "assessment1Theory", "99"));
+    else f.context.workspaceChanged({ workspace: "first", revision: 2 });
+    f.c.workspace = { ...f.c.workspace, revision: 2 };
+    const classroom = f.c.getClassObj(),
+      html = f.c.buildAssessmentEditor(classroom, classroom.lessons[0]);
+    assert.match(html, /aria-readonly="true"/);
+    assert.equal(context.abandoned, undefined);
+    if (dirty) {
+      assert.match(html, /value="99"/);
+      assert.equal(f.context.snapshot().entries[0].value, "99");
+      await f.c.draftWriter;
+    }
+    assert.equal(f.effects.writes.length, 0);
+  }
 });
 
 test("a stale assessment with a pending draft instructs reload and retains the proposed value for review", async () => {

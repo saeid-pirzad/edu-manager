@@ -306,6 +306,12 @@
         requiredFeatures.push("frozen-independent-grades-v1");
       if (stores.reports.some((row) => row.assessmentRounding === "quarter-up"))
         requiredFeatures.push("frozen-quarter-up-v1");
+      if (
+        stores.reports.some(
+          (row) => row.studentCoverage === "active-and-archived-grades",
+        )
+      )
+        requiredFeatures.push("frozen-archived-grades-v1");
       return {
         format: "EduManager.FullBackup",
         version: stores.catalog.every((row) => row.scope === "academic-year")

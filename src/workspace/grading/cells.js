@@ -1,3 +1,11 @@
+function gradeFieldLabel(lesson, field) {
+  if (field === "practical" || field.endsWith("Practical")) return "عملی";
+  if (field === "theory" || field.endsWith("Theory"))
+    return lesson.gradingPolicy?.subjectType === "general" ? "نمره" : "تئوری";
+  if (field === "c") return "شایستگی";
+  return field === "m" ? "مستمر" : "پایانی";
+}
+
 function gradeCell(
   c,
   l,
@@ -37,21 +45,7 @@ function gradeCell(
     '" value="' +
     esc(shown) +
     '" placeholder="—" aria-label="' +
-    esc(
-      st.name +
-        " " +
-        (field === "practical" ||
-        field === "midtermPractical" ||
-        field.endsWith("Practical")
-          ? "عملی"
-          : field === "theory" || field === "midtermTheory"
-            ? "تئوری"
-            : field === "c"
-              ? "شایستگی"
-              : field === "m"
-                ? "مستمر"
-                : "پایانی"),
-    ) +
+    esc(st.name + " " + gradeFieldLabel(l, field)) +
     '"><button type="button" class="ghost grade-clear no-print" data-clear-grade aria-label="پاک‌کردن نمره" title="پاک‌کردن نمره">×</button><small class="grade-note" aria-live="polite" data-state="' +
     (draft
       ? draft.error

@@ -214,6 +214,26 @@
     }
     return { ok: true, value: v };
   }
+  function moduleGradeRange(policy) {
+    const scale = 1000000n,
+      step = decimal(policy.continuousStep),
+      maximum = decimal(policy.mostamarMax),
+      factor = decimal(policy.competencyFactor);
+    // Find the smallest multiple of the configured step that the grade
+    // editor can represent with its six-decimal input precision.
+    const { n: increment } = reduceGradeFraction(step.n * scale, step.d);
+    const top = ((maximum.n * scale) / (maximum.d * increment)) * increment;
+    const final = {
+      n: top * factor.d + 3n * factor.n * scale,
+      d: scale * factor.d,
+    };
+    return {
+      mostamarMax: finiteRatio(top, scale),
+      maxGrade: finiteRatio(final.n, final.d),
+      usableStep: finiteRatio(increment, scale),
+      canPass: atLeast(final, policy.moduleMin),
+    };
+  }
   function dualSettings(p) {
     return p.dualConfigurable === true
       ? p
@@ -317,15 +337,24 @@
       d = x.d * y.d,
       t = decimal(p.moduleMin);
     const final = finiteRatio(n, d),
+      belowMinimum = n * t.d < t.n * d,
+      shown = decimal(final.toFixed(2)),
+      needsExactDisplay = n * shown.d !== shown.n * d,
       reasons = [];
     if (g.c < p.competencyMin) reasons.push("حد شایستگی احراز نشده");
-    if (n * t.d < t.n * d)
+    if (belowMinimum)
       reasons.push(
         (unitBased(p) ? "نمره واحد کار کمتر از " : "نمره پودمان کمتر از ") +
           p.moduleMin,
       );
     return {
       final,
+      ...(needsExactDisplay
+        ? {
+            exactFinal: decimalText({ n, d }),
+            ...(belowMinimum ? { exactFinalBelowMinimum: true } : {}),
+          }
+        : {}),
       passed: !reasons.length,
       complete: true,
       reason: reasons.join("؛ "),
@@ -412,29 +441,80 @@
     return policy?.method === "modular" && policy.modularScope === "unit";
   }
   function hasGrades(l) {
-    return (
-      Object.values(l.assessmentScores || {}).some((bank) =>
-        Object.values(bank).some(
-          (g) => g.practical != null || g.theory != null,
+    const has = (bank, fields) =>
+      Object.values(bank || {}).some((record) =>
+        fields.some((field) => record?.[field] != null),
+      );
+    if (l.gradeMode === "kardanesh") {
+      const general = l.gradingPolicy?.subjectType === "general";
+      if (
+        Object.values(l.assessmentScores || {}).some((bank) =>
+          has(bank, general ? ["theory"] : ["practical", "theory"]),
+        ) ||
+        has(
+          l.kardaneshScores,
+          general
+            ? ["theory", "midtermTheory"]
+            : ["practical", "theory", "midtermPractical", "midtermTheory"],
+        )
+      )
+        return true;
+    }
+    return (l.poudmans || []).some(
+      (pod) =>
+        has(pod.podScores, ["m", "c"]) ||
+        (pod.units || []).some(
+          (unit) =>
+            has(unit.unitScores, ["m", "p"]) ||
+            has(unit.competencyScores, ["m", "c"]),
         ),
-      ) ||
-      Object.values(l.kardaneshScores || {}).some(
-        (g) =>
-          g.practical != null ||
-          g.theory != null ||
-          g.midtermPractical != null ||
-          g.midtermTheory != null,
-      ) ||
-      l.poudmans.some(
-        (p) =>
-          Object.keys(p.podScores || {}).length ||
-          p.units.some(
-            (u) =>
-              Object.keys(u.unitScores || {}).length ||
-              Object.keys(u.competencyScores || {}).length,
-          ),
+    );
+  }
+  function sessionAffectsGrade(lesson, session) {
+    return (
+      !lesson.gradingPolicy &&
+      lesson.gradeMode !== "kardanesh" &&
+      (session.scores || []).some(
+        ({ type }) => type === "mostamar" || type === "payani",
       )
     );
+  }
+  function inactiveAssessments(lesson) {
+    const direct = lesson.gradeMode === "kardanesh";
+    if (direct && lesson.gradingPolicy?.subjectType !== "general") return [];
+    const records = [];
+    const add = (bank, stage, practical, theory) => {
+      for (const [studentId, score] of Object.entries(bank || {}))
+        for (const [key, field] of [
+          [practical, "practical"],
+          ...(direct ? [] : [[theory, "theory"]]),
+        ])
+          if (score[key] != null)
+            records.push({
+              bank,
+              key,
+              stage,
+              studentId,
+              field,
+              value: score[key],
+            });
+    };
+    for (const [stage, bank] of Object.entries(lesson.assessmentScores || {}))
+      add(bank, stage, "practical", "theory");
+    add(lesson.kardaneshScores, "midterm", "midtermPractical", "midtermTheory");
+    add(lesson.kardaneshScores, "final", "practical", "theory");
+    return records;
+  }
+  function retainInactiveAssessments(lesson) {
+    const inactive = inactiveAssessments(lesson);
+    if (!inactive.length) return;
+    lesson.excludedAssessmentScores ||= [];
+    for (const { bank, key, ...record } of inactive) {
+      delete bank[record.studentId][key];
+      if (!Object.keys(bank[record.studentId]).length)
+        delete bank[record.studentId];
+      lesson.excludedAssessmentScores.push(record);
+    }
   }
   // Descriptive corrections are separate from the historical grading policy.
   function identity(l, year, classroom) {
@@ -463,6 +543,7 @@
   function freshCopy(l, id, newYear, newId) {
     const next = clone(l);
     next.id = id;
+    delete next.excludedAssessmentScores;
     next.kardaneshScores = {};
     if (next.assessmentScores) {
       next.assessmentScores = Object.fromEntries(
@@ -533,6 +614,7 @@
     defaults,
     validate,
     parse,
+    moduleGradeRange,
     dual,
     assessment: (p, practical, theory) =>
       dual(p, practical, theory, { roundUp: true }),
@@ -542,6 +624,9 @@
     unitBased,
     lesson,
     hasGrades,
+    sessionAffectsGrade,
+    inactiveAssessments,
+    retainInactiveAssessments,
     freshCopy,
     identity,
     describe,

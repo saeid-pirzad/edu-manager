@@ -2,6 +2,27 @@
 
 // Immutable historical-report validation; caller supplies domain helpers.
 globalThis.EduFrozenReportValidator = Object.freeze({
+  hasRecordedGrades(lesson) {
+    const hasModuleInputs = (item) =>
+      item?.inputs?.m != null || item?.inputs?.c != null;
+    if (lesson.assessments?.version === 2)
+      return (
+        Array.isArray(lesson.assessments.stages) &&
+        lesson.assessments.stages.some(
+          (stage) => stage?.practical != null || stage?.theory != null,
+        )
+      );
+    if (lesson.policy?.method === "modular")
+      return (
+        Array.isArray(lesson.modules) &&
+        lesson.modules.some((module) =>
+          Array.isArray(module?.units)
+            ? module.units.some(hasModuleInputs)
+            : hasModuleInputs(module),
+        )
+      );
+    return lesson.mostamar != null || lesson.payani != null;
+  },
   validate(
     report,
     {
@@ -56,6 +77,10 @@ globalThis.EduFrozenReportValidator = Object.freeze({
         item.final !== expected.final ||
         item.complete !== expected.complete ||
         item.passed !== expected.passed ||
+        ((item.exactFinal !== undefined ||
+          item.exactFinalBelowMinimum !== undefined) &&
+          (item.exactFinal !== expected.exactFinal ||
+            item.exactFinalBelowMinimum !== expected.exactFinalBelowMinimum)) ||
         (required &&
           (item.reason !== expected.reason ||
             item.threshold !== expected.threshold))
@@ -65,6 +90,8 @@ globalThis.EduFrozenReportValidator = Object.freeze({
     assertSafeDataTree(report);
     const independent = report?.gradeAggregation === "none";
     const roundedAssessments = report?.assessmentRounding === "quarter-up";
+    const coversArchivedGrades =
+      report?.studentCoverage === "active-and-archived-grades";
     if (
       !isDataObject(report) ||
       !isSafeRecordId(report.id) ||
@@ -77,11 +104,14 @@ globalThis.EduFrozenReportValidator = Object.freeze({
         (!independent || report.scope !== "academic-year")) ||
       (report.assessmentRounding !== undefined &&
         (!independent || !roundedAssessments)) ||
+      (report.studentCoverage !== undefined &&
+        (!independent || !roundedAssessments || !coversArchivedGrades)) ||
       typeof report.at !== "string" ||
       !Number.isFinite(Date.parse(report.at)) ||
       !Array.isArray(report.classes)
     )
       fail();
+    let hasArchivedStudent = false;
     for (const c of report.classes) {
       if (
         !isDataObject(c) ||
@@ -92,6 +122,7 @@ globalThis.EduFrozenReportValidator = Object.freeze({
         fail();
       const students = new Set();
       for (const st of c.students) {
+        const archived = st?.membership === "archived";
         if (
           !isDataObject(st) ||
           !isSafeRecordId(st.id) ||
@@ -100,9 +131,12 @@ globalThis.EduFrozenReportValidator = Object.freeze({
           (st.code !== undefined && !text(st.code)) ||
           !score(st.average) ||
           (independent && st.average !== null) ||
-          !Array.isArray(st.lessons)
+          !Array.isArray(st.lessons) ||
+          (st.membership !== undefined &&
+            (!coversArchivedGrades || !archived || !st.lessons.length))
         )
           fail();
+        hasArchivedStudent ||= archived;
         students.add(st.id);
         const lessons = new Set();
         for (const l of st.lessons) {
@@ -128,7 +162,8 @@ globalThis.EduFrozenReportValidator = Object.freeze({
               "payani",
               "final",
               "threshold",
-            ].some((key) => !score(l[key]))
+            ].some((key) => !score(l[key])) ||
+            (archived && !EduFrozenReportValidator.hasRecordedGrades(l))
           )
             fail();
           lessons.add(l.id);
@@ -175,13 +210,17 @@ globalThis.EduFrozenReportValidator = Object.freeze({
               if (
                 !score(r.practical) ||
                 !score(r.theory) ||
-                (l.policy?.subjectType !== "general" && r.practical == null) ||
+                (!archived &&
+                  l.policy?.subjectType !== "general" &&
+                  r.practical == null) ||
                 (roundedAssessments &&
                   l.policy?.subjectType === "general" &&
                   r.practical !== null) ||
-                r.theory == null ||
+                (!archived && r.theory == null) ||
+                (archived &&
+                  (r.practical === undefined || r.theory === undefined)) ||
                 !score(r.final) ||
-                r.complete !== true ||
+                (!archived && r.complete !== true) ||
                 (r.reason !== undefined && !text(r.reason)) ||
                 !score(r.threshold)
               )
@@ -338,7 +377,8 @@ globalThis.EduFrozenReportValidator = Object.freeze({
                   module.final !== null ||
                   module.passed !== null ||
                   module.provisionalAverage != null ||
-                  (independent && !module.complete)
+                  (independent &&
+                    (!module.units.length || (!archived && !module.complete)))
                 )
                   fail();
                 for (const unit of module.units) {
@@ -383,7 +423,7 @@ globalThis.EduFrozenReportValidator = Object.freeze({
                 l.final !== null ||
                 l.passed !== null ||
                 l.provisionalAverage != null ||
-                l.modules.some((module) => !module.complete)
+                (!archived && l.modules.some((module) => !module.complete))
               )
                 fail();
             } else {
@@ -418,6 +458,7 @@ globalThis.EduFrozenReportValidator = Object.freeze({
         }
       }
     }
+    if (coversArchivedGrades && !hasArchivedStudent) fail();
     return true;
   },
 });

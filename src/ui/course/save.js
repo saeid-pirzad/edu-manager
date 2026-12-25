@@ -90,12 +90,22 @@ async function save() {
           .sessions.some(
             (s) =>
               s.lessonId === original.id &&
-              s.scores.some((g) => ["mostamar", "payani"].includes(g.type)),
+              s.classId === c.id &&
+              P.sessionAffectsGrade(original, s),
           ));
     if (locked !== editing.locked)
       throw Error("سوابق این درس تغییر کرده است؛ فرم را دوباره باز کنید.");
-    if (!locked) {
-      const p = P.defaults(val("method"), api.year());
+    const selectedMethod = val("method"),
+      legacyUnit = selectedMethod === "legacy-unit";
+    if (
+      legacyUnit &&
+      (!original ||
+        original.gradingPolicy ||
+        original.gradeMode === "kardanesh")
+    )
+      throw Error("روش واحدی قدیمی فقط برای درس موجود قابل حفظ است.");
+    if (!locked && !legacyUnit) {
+      const p = P.defaults(selectedMethod, api.year());
       p.subjectType = val("subjectType") || "vocational";
       if (p.subjectType === "general") p.method = "dual";
       Object.assign(p, info);
@@ -112,10 +122,16 @@ async function save() {
                 "competencyFactor",
                 "competencyMin",
                 "moduleMin",
-                "unitCount",
               ];
       for (const k of numericFields) p[k] = number(k);
+      const variedUnits = usesVariedUnitCounts(original),
+        keepVariedUnits = variedUnits && !String(val("unitCount") ?? "").trim(),
+        previousUnitCount =
+          original?.gradingPolicy?.unitCount ??
+          editing.seed.gradingPolicy?.unitCount ??
+          P.defaults("modular", api.year()).unitCount;
       if (p.method === "modular") {
+        p.unitCount = keepVariedUnits ? previousUnitCount : number("unitCount");
         p.modularScope = val("modularScope");
         if (!["module", "unit"].includes(p.modularScope))
           throw recordFieldError(
@@ -173,6 +189,26 @@ async function save() {
       )
         p.revision = EduRevision.next(p.revision);
       P.validate(p);
+      if (p.method === "modular") {
+        const range = P.moduleGradeRange(p);
+        const changedScale =
+          baseline?.method !== "modular" ||
+          [
+            "mostamarMax",
+            "continuousStep",
+            "competencyFactor",
+            "moduleMin",
+          ].some((key) => p[key] !== baseline[key]);
+        if (changedScale && !range.canPass)
+          throw recordFieldError(
+            "با گام فعلی مستمر، بیشترین نمرهٔ قابل ثبت " +
+              range.maxGrade.toLocaleString("fa-IR", {
+                maximumSignificantDigits: 17,
+              }) +
+              " است. حد قبولی را از این مقدار بالاتر نگذارید.",
+            "course_moduleMin",
+          );
+      }
       const count = p.method === "modular" ? number("podCount") : 1;
       if (!Number.isInteger(count) || count < 1 || count > 20)
         throw recordFieldError(
@@ -182,35 +218,38 @@ async function save() {
       const methodChanged =
           original &&
           (original.gradeMode === "kardanesh") !== (p.method === "dual"),
+        subjectChanged =
+          original &&
+          (original.gradingPolicy?.subjectType === "general") !==
+            (p.subjectType === "general"),
+        scopeChanged =
+          original &&
+          (P.unitBased(original.gradingPolicy) !== P.unitBased(p) ||
+            (!original.gradingPolicy && original.gradeMode !== "kardanesh")),
         hasSessions =
           history?.hasSessions ||
-          api.getDB().sessions.some((s) => s.lessonId === next.id);
-      if (methodChanged && hasSessions)
+          api
+            .getDB()
+            .sessions.some((s) => s.classId === c.id && s.lessonId === next.id);
+      if ((methodChanged || subjectChanged || scopeChanged) && hasSessions)
         throw Error(
           "درس دارای جلسه است؛ برای تغییر ساختار یک کپی جدید بسازید.",
         );
+      if (methodChanged || subjectChanged) P.retainInactiveAssessments(next);
       if (p.method === "modular") {
-        const previousUnitCount =
-            original?.gradingPolicy?.unitCount ??
-            editing.seed.gradingPolicy?.unitCount ??
-            P.defaults("modular", api.year()).unitCount,
-          uniformUnitsChanged = p.unitCount !== previousUnitCount,
+        const uniformUnitsChanged =
+            !keepVariedUnits &&
+            (variedUnits || p.unitCount !== previousUnitCount),
           podCountChanged = count !== next.poudmans.length,
           unitCounts = new Map();
         for (const pod of next.poudmans.slice(0, count)) {
-          const requested = val("unitCount_" + pod.id),
-            unitCount =
-              requested !== undefined
-                ? number("unitCount_" + pod.id)
-                : uniformUnitsChanged
-                  ? p.unitCount
-                  : pod.units.length;
+          const unitCount = uniformUnitsChanged
+            ? p.unitCount
+            : pod.units.length;
           if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 10)
             throw recordFieldError(
               "تعداد واحدهای هر پودمان باید عدد صحیح بین ۱ تا ۱۰ باشد.",
-              requested !== undefined
-                ? "course_unitCount_" + pod.id
-                : "course_unitCount",
+              "course_unitCount",
             );
           unitCounts.set(pod.id, unitCount);
         }

@@ -22,6 +22,7 @@ function activateCreate() {
     context: api.context(),
     classId: c.id,
     id: null,
+    directCreate: true,
     seed: newCourseSeed(),
     locked: false,
   };
@@ -44,7 +45,8 @@ function cancelEditor() {
 function preserveEditor() {
   const form = document.querySelector("#app #courseEditor");
   if (!form || !editing) return null;
-  if (editing.context.id !== api.context().id) {
+  const context = api.context();
+  if (editing.context.id !== context.id) {
     editing = null;
     return null;
   }
@@ -53,8 +55,8 @@ function preserveEditor() {
     state.view === "class" &&
     state.tab === "lessons" &&
     state.classId === editing.classId;
+  const dirty = form.dataset.savedState !== recordEditorState(form);
   if (!samePage) {
-    const dirty = form.dataset.savedState !== recordEditorState(form);
     if (
       saving ||
       (dirty && !confirm("تغییرات درس ذخیره نشده‌اند؛ از فرم خارج شوید؟"))
@@ -64,6 +66,19 @@ function preserveEditor() {
       editing = null;
       return null;
     }
+  }
+  if (
+    samePage &&
+    editing.directCreate &&
+    !dirty &&
+    !saving &&
+    editing.context.revision < context.revision
+  ) {
+    if (editing.context.readOnly !== context.readOnly) {
+      editing = null;
+      return null;
+    }
+    if (!context.readOnly) editing.context = context;
   }
   return form.closest(".lesson-create");
 }

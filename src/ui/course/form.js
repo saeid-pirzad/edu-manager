@@ -55,7 +55,8 @@ async function open(
         .sessions.some(
           (s) =>
             s.lessonId === lid &&
-            s.scores.some((g) => ["mostamar", "payani"].includes(g.type)),
+            s.classId === c.id &&
+            P.sessionAffectsGrade(original, s),
         ));
   editing = null;
   api.showCourseClass();
@@ -92,7 +93,9 @@ function courseFormHtml(l, original, locked) {
   const p =
     l.gradingPolicy ||
     P.defaults(l.gradeMode === "kardanesh" ? "dual" : "modular", api.year());
-  const newModular = !original && !l.gradingPolicy;
+  const newModular = !original && !l.gradingPolicy,
+    legacyUnit = !!original && !l.gradingPolicy && l.gradeMode !== "kardanesh",
+    variedUnits = usesVariedUnitCounts(original);
   const info = P.identity(l, api.year(), currentClass());
   let h =
     '<form id="courseEditor" class="record-editor course-simple-editor" novalidate><div id="courseError" role="alert"></div><div class="course-grid course-basic-fields">';
@@ -103,8 +106,8 @@ function courseFormHtml(l, original, locked) {
       "periods",
       "زنگ در هفته",
       l.periodsPerWeek ?? 2,
-      "number",
-      'min="1" max="10"',
+      "text",
+      'inputmode="numeric"',
     );
   h += "</div>";
   const retainedMetadata = {
@@ -137,8 +140,9 @@ function courseFormHtml(l, original, locked) {
       [
         ["dual", "نظری و عملی"],
         ["modular", "پودمانی"],
+        ...(legacyUnit ? [["legacy-unit", "واحدی قدیمی"]] : []),
       ],
-      p.method,
+      legacyUnit ? "legacy-unit" : p.method,
     ) +
     select(
       "modularScope",
@@ -153,8 +157,13 @@ function courseFormHtml(l, original, locked) {
   if (locked)
     h +=
       '<p class="course-lock-note">برای حفظ نمرات این سال تحصیلی، روش و ساختار نمره‌دهی قابل تغییر نیست.</p>';
-  if (locked && !l.gradingPolicy)
-    h += "<p>محاسبه نمرات با روش قبلی حفظ می‌شود.</p>";
+  if (legacyUnit)
+    h +=
+      '<p id="courseLegacyUnit" class="muted">هر واحد، نمرهٔ مستمر و پایانی از ۲۰ دارد. سهم مستمر ' +
+      esc((l.weightMostamar ?? 40).toLocaleString("fa-IR")) +
+      "٪ و سهم پایانی " +
+      esc((l.weightPayani ?? 60).toLocaleString("fa-IR")) +
+      "٪ است.</p>";
   const dual = P.dualSettings(p);
   h +=
     '<div id="courseDual" class="course-grid course-dual-fields">' +
@@ -162,8 +171,8 @@ function courseFormHtml(l, original, locked) {
       "practicalWeight",
       "سهم عملی (٪)",
       dual.practicalWeight,
-      "number",
-      'min="0" max="100" step="any" inputmode="decimal"',
+      "text",
+      'inputmode="decimal"',
     ) +
     input(
       "theoryWeight",
@@ -176,18 +185,42 @@ function courseFormHtml(l, original, locked) {
       "passMin",
       "حداقل نمره قبولی",
       dual.passMin,
-      "number",
-      'min="0" max="20" step="any" inputmode="decimal"',
+      "text",
+      'inputmode="decimal"',
     ) +
     `<input id="course_theoryMin" type="hidden" value="${esc(dual.theoryMin)}"><input id="course_practicalMin" type="hidden" value="${esc(dual.practicalMin)}"></div>`;
+  if (dual.theoryMin || dual.practicalMin)
+    h +=
+      '<p id="courseComponentMinimums" class="muted">حدنصاب‌های ثبت‌شدهٔ اجزا ' +
+      esc(
+        [
+          ...(dual.practicalMin
+            ? [
+                "عملی " +
+                  dual.practicalMin.toLocaleString("fa-IR", {
+                    maximumSignificantDigits: 17,
+                  }),
+              ]
+            : []),
+          ...(dual.theoryMin
+            ? [
+                "نظری " +
+                  dual.theoryMin.toLocaleString("fa-IR", {
+                    maximumSignificantDigits: 17,
+                  }),
+              ]
+            : []),
+        ].join(" · "),
+      ) +
+      "</p>";
   h +=
     '<div id="courseModular" class="course-modular-fields"><div class="course-grid">' +
     input(
       "moduleMin",
       "حد قبولی هر پودمان",
       p.moduleMin,
-      "number",
-      'min="0" max="20" step="any" inputmode="decimal"',
+      "text",
+      'inputmode="decimal"',
     ) +
     select(
       "competencyMin",
@@ -207,17 +240,58 @@ function courseFormHtml(l, original, locked) {
       "podCount",
       "تعداد پودمان",
       l.poudmans.length || 5,
-      "number",
-      'min="1" max="20"',
+      "text",
+      'inputmode="numeric"',
     ) +
     input(
       "unitCount",
       "واحد کار در هر پودمان",
-      newModular ? 2 : p.unitCount,
-      "number",
-      'min="1" max="10"',
+      variedUnits ? "" : newModular ? 2 : p.unitCount,
+      "text",
+      'inputmode="numeric"' + (variedUnits ? ' placeholder="متفاوت"' : ""),
     ) +
-    "</div></div></div></fieldset>";
+    "</div>";
+  if (variedUnits)
+    h +=
+      '<p class="muted">تعداد فعلی واحدها به ترتیب پودمان‌ها ' +
+      esc(
+        l.poudmans
+          .map((pod) => pod.units.length.toLocaleString("fa-IR"))
+          .join("، "),
+      ) +
+      " است. این کادر را برای یکسان‌سازی همهٔ پودمان‌ها پر کنید.</p>";
+  if (p.method === "modular") {
+    const range = P.moduleGradeRange(p);
+    if (p.continuousStep !== 0.5 || !range.canPass)
+      h +=
+        '<p class="muted">گام مستمر ' +
+        esc(
+          range.usableStep.toLocaleString("fa-IR", {
+            maximumSignificantDigits: 17,
+          }),
+        ) +
+        " و سقف قابل ثبت " +
+        esc(
+          range.mostamarMax.toLocaleString("fa-IR", {
+            maximumFractionDigits: 6,
+          }),
+        ) +
+        " است." +
+        (!range.canPass
+          ? " برای رسیدن به قبولی، حدنصاب را حداکثر " +
+            esc(
+              range.maxGrade.toLocaleString("fa-IR", {
+                maximumSignificantDigits: 17,
+              }),
+            ) +
+            " وارد کنید."
+          : "") +
+        "</p>";
+  }
+  h += "</div></div></fieldset>";
+  if (P.inactiveAssessments(l).length || l.excludedAssessmentScores?.length)
+    h +=
+      '<p class="muted">این درس نمره‌هایی از روش قبلی دارد. آن سوابق در فایل پشتیبان حفظ می‌شوند و محاسبهٔ دفتر نمره با روش فعلی انجام می‌شود.</p>';
   h +=
     '<div class="record-editor-context course-editor-status"><p class="muted">تعریف درس و قواعد آن در همهٔ نوبت‌های این سال تحصیلی مشترک است.</p></div><div class="record-editor-actions create-panel-footer"><button type="submit" data-mutating="1">' +
     (original ? "ذخیره تغییرات" : "ثبت درس") +

@@ -265,6 +265,17 @@ function editorFixture({
       render: () => calls.push("rendered"),
     },
   });
+  const controls = fs.readFileSync(
+    path.join(__dirname, "../src/ui/course/state-controls.js"),
+    "utf8",
+  );
+  vm.runInContext(
+    controls.slice(
+      controls.indexOf("function usesVariedUnitCounts("),
+      controls.indexOf("function number("),
+    ),
+    c,
+  );
   load(c, "src/ui/course/save.js");
   return { c, lesson, classroom, values, calls, context, state };
 }
@@ -387,7 +398,7 @@ test("a session in another term prevents destructive work-unit count changes", a
   f.c.editing.seed = structuredClone(f.lesson);
   modularValues(f.values);
   f.values.podCount = "2";
-  f.values["unitCount_pod-one"] = "1";
+  f.values.unitCount = "1";
   await assert.rejects(f.c.save(), /تغییر تعداد واحدهای درس دارای جلسه/);
   assert.deepEqual(f.calls, []);
   assert.equal(f.classroom.lessons[0].poudmans[0].units.length, 2);
@@ -413,6 +424,7 @@ function modularEditorFixture(options = {}) {
   f.c.editing.seed = structuredClone(f.lesson);
   modularValues(f.values);
   f.values.podCount = String(f.lesson.poudmans.length);
+  f.values.unitCount = "";
   let nextId = 0;
   f.c.api.uid = () => "new-" + ++nextId;
   load(f.c, "src/ui/course/structure-names.js");

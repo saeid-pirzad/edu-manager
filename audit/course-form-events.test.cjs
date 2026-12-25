@@ -70,3 +70,49 @@ test("course submit forwards asynchronous failure to the existing error presente
   await Promise.resolve();
   assert.deepEqual(f.calls, [failure]);
 });
+
+test("only a pristine direct-create form adopts a newer local course revision", () => {
+  const panel = {},
+    form = { dataset: {}, name: "", closest: () => panel },
+    workspace = { id: "year", revision: 1, readOnly: false },
+    context = vm.createContext({
+      api: {
+        uid: () => "new-lesson",
+        context: () => ({ ...workspace }),
+        state: () => ({ view: "class", tab: "lessons", classId: "class" }),
+      },
+      currentClass: () => ({ id: "class" }),
+      document: { querySelector: () => form },
+      initializeCourseForm() {
+        form.dataset.courseBound = "1";
+        form.dataset.savedState = form.name;
+      },
+      recordEditorState: (target) => target.name,
+      editing: null,
+      saving: false,
+    });
+  vm.runInContext(
+    fs.readFileSync(
+      path.join(__dirname, "../src/ui/course/inline-editor.js"),
+      "utf8",
+    ),
+    context,
+  );
+  context.activateCreate();
+  const binding = context.editing;
+  workspace.revision = 2;
+  assert.equal(context.preserveEditor(), panel);
+  assert.equal(context.editing, binding);
+  assert.equal(binding.context.revision, 2);
+
+  form.name = "Unsaved course name";
+  workspace.revision = 3;
+  assert.equal(context.preserveEditor(), panel);
+  assert.equal(binding.context.revision, 2);
+  assert.equal(form.name, "Unsaved course name");
+
+  form.name = "";
+  workspace.readOnly = true;
+  assert.equal(context.preserveEditor(), null);
+  assert.equal(context.editing, null);
+});

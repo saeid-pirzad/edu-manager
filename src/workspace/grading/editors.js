@@ -116,7 +116,7 @@ function assessmentFinalText(result, general) {
 }
 
 function buildAssessmentEditor(c, l) {
-  const context = assessmentContext.resolve(c, l);
+  const context = assessmentContext.resolve(c, l, { refreshClean: true });
   if (context) {
     c = context.classroom;
     l = context.lesson;

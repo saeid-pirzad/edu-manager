@@ -38,27 +38,37 @@ module.exports = async function courseTableEvents() {
       !document.querySelector("[data-course-gate]"),
   );
   const picker = document.querySelector("#modalBody [data-module-picker]");
-  const lastPod = lesson.poudmans.at(-1);
-  picker.value = lastPod.id;
-  picker.dispatchEvent(new Event("change", { bubbles: true }));
+  const inspected = [...lesson.poudmans].reverse().map((pod) => {
+    picker.value = pod.id;
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    const panels = [
+      ...document.querySelectorAll("#modalBody [data-module-panel]"),
+    ];
+    const controls = [...document.querySelectorAll("#modalBody [data-grade]")];
+    return {
+      onlySelectedPanel:
+        panels.length === 1 &&
+        panels[0].dataset.modulePanel === pod.id &&
+        !panels[0].hidden,
+      controlsValid:
+        controls.length === classroom.students.length * 2 &&
+        controls.every(
+          (control) =>
+            control.dataset.lesson === lesson.id &&
+            control.dataset.pod === pod.id &&
+            !control.hasAttribute("oninput"),
+        ),
+    };
+  });
   check(
     "CT02",
-    "module picker selects only the requested module panel",
-    [...document.querySelectorAll("#modalBody [data-module-panel]")].every(
-      (panel) => panel.hidden === (panel.dataset.modulePanel !== lastPod.id),
-    ),
+    "module picker mounts only the requested module panel",
+    inspected.every((panel) => panel.onlySelectedPanel),
   );
-  const controls = [...document.querySelectorAll("#modalBody [data-grade]")];
   check(
     "CT03",
-    "modular gradebook supplies grade identifiers without executable inline handlers",
-    controls.length ===
-      lesson.poudmans.length * classroom.students.length * 2 &&
-      controls.every(
-        (control) =>
-          control.dataset.lesson === lesson.id &&
-          !control.hasAttribute("oninput"),
-      ),
+    "every modular panel supplies scoped grade identifiers without executable inline handlers",
+    inspected.every((panel) => panel.controlsValid),
   );
   closeModal();
   goSchools();

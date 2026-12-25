@@ -5,13 +5,11 @@ const { test } = require("node:test"),
   path = require("node:path"),
   vm = require("node:vm");
 const c = vm.createContext({ structuredClone });
-vm.runInContext(
-  fs.readFileSync(
-    path.join(__dirname, "../src/domain/academic-year-courses.js"),
-    "utf8",
-  ),
-  c,
-);
+for (const file of ["grade-policy.js", "academic-year-courses.js"])
+  vm.runInContext(
+    fs.readFileSync(path.join(__dirname, "../src/domain", file), "utf8"),
+    c,
+  );
 const courses = c.EduAcademicYearCourses,
   clone = structuredClone,
   plain = (value) => JSON.parse(JSON.stringify(value));
@@ -226,19 +224,29 @@ test("sensitive policy, weights and unit grading config are blocked after any re
     conflict(() => courses.mirrorClass(old, next, old));
   }
 });
-test("zero grade and session activities both protect sensitive changes", () => {
+test("zero official grades protect rule changes while separate session activity is preserved", () => {
   const old = classroom(lesson("lesson", false)),
     next = clone(old);
   next.lessons[0].gradingPolicy.moduleMin = 15;
-  old.lessons[0].kardaneshScores.student = { theory: 0 };
+  old.lessons[0].poudmans[0].podScores.student = { m: 0 };
   conflict(() => courses.mirrorClass(old, next, old));
   const blank = classroom(lesson("lesson", false)),
     changed = clone(blank);
   changed.lessons[0].gradingPolicy.moduleMin = 15;
+  const sessions = history({
+    scores: [{ studentId: "student", type: "positive", value: 0.25 }],
+  });
+  const result = courses.mirrorClass(blank, changed, blank, { sessions });
+  assert.equal(result.lessons[0].gradingPolicy.moduleMin, 15);
+  assert.equal(sessions[0].scores[0].value, 0.25);
+  const legacy = classroom(lesson("lesson", false));
+  delete legacy.lessons[0].gradingPolicy;
+  const legacyChange = clone(legacy);
+  legacyChange.lessons[0].weightMostamar = 50;
   conflict(() =>
-    courses.mirrorClass(blank, changed, blank, {
+    courses.mirrorClass(legacy, legacyChange, legacy, {
       sessions: history({
-        scores: [{ studentId: "student", type: "pos", value: 1 }],
+        scores: [{ studentId: "student", type: "mostamar", value: 12 }],
       }),
     }),
   );
@@ -532,9 +540,30 @@ test("each raw dual stage including zero still blocks grading policy changes", (
     "midtermTheory",
   ]) {
     const old = classroom(lesson("lesson", false));
+    old.lessons[0].gradeMode = "kardanesh";
+    old.lessons[0].gradingPolicy = c.EduPolicy.defaults("dual", "1405-1406");
     old.lessons[0].kardaneshScores.student = { [field]: 0 };
     const next = clone(old);
-    next.lessons[0].gradingPolicy.moduleMin = 14;
+    next.lessons[0].gradingPolicy.passMin = 16;
     conflict(() => courses.mirrorClass(old, next, old));
   }
+});
+
+test("changing a direct course to vocational keeps hidden practical history out of the active grades", () => {
+  const old = classroom(lesson("lesson", false));
+  const source = old.lessons[0];
+  source.gradeMode = "kardanesh";
+  source.gradingPolicy = {
+    ...c.EduPolicy.defaults("dual", "1405-1406"),
+    subjectType: "general",
+  };
+  source.kardaneshScores.student = { practical: 17 };
+  const next = clone(old);
+  next.lessons[0].gradingPolicy.subjectType = "vocational";
+  const changed = courses.mirrorClass(old, next, old).lessons[0];
+  assert.deepEqual(plain(changed.kardaneshScores), {});
+  assert.deepEqual(plain(changed.excludedAssessmentScores), [
+    { stage: "final", studentId: "student", field: "practical", value: 17 },
+  ]);
+  assert.equal(source.kardaneshScores.student.practical, 17);
 });

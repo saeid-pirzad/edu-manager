@@ -136,6 +136,7 @@ async function createAcademicYear() {
         classroom.archivedStudents = [];
         for (const lesson of classroom.lessons) {
           delete lesson.kardaneshScores;
+          delete lesson.excludedAssessmentScores;
           lesson.assessmentScores = Object.fromEntries(
             EduAcademicYearModel.slots.map((slot) => [slot, {}]),
           );

@@ -58,7 +58,9 @@ async function academicCourseHistory(classId, lessonId) {
                 hasGrades:
                   !!lesson &&
                   (EduPolicy.hasGrades(lesson) ||
-                    sessions.some((session) => session.scores.length > 0)),
+                    sessions.some((session) =>
+                      EduPolicy.sessionAffectsGrade(lesson, session),
+                    )),
               };
             }),
           ).then(resolve, reject);

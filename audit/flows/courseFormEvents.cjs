@@ -56,7 +56,7 @@ module.exports = async function courseFormEvents() {
       !form.querySelector("#course_rebuild") &&
       !form.querySelector("#course_confirmed") &&
       form.querySelectorAll(".course-basic-fields input").length === 3 &&
-      form.querySelector("#course_practicalWeight").type === "number" &&
+      form.querySelector("#course_practicalWeight").inputMode === "decimal" &&
       form.querySelector("#course_competencyFactor").type === "hidden" &&
       form.querySelector("#course_reference").type === "hidden" &&
       form.querySelector("#coursePolicy").contains(method),
@@ -79,7 +79,7 @@ module.exports = async function courseFormEvents() {
   );
   const subject = form.querySelector("#course_subjectType");
   const practicalWeight = form.querySelector("#course_practicalWeight");
-  practicalWeight.value = "60";
+  practicalWeight.value = "۶۰";
   practicalWeight.dispatchEvent(new Event("input", { bubbles: true }));
   check(
     "CF23",

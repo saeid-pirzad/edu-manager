@@ -620,7 +620,7 @@ const assessmentContext = (() => {
       );
     return context;
   }
-  function resolve(classroom, lesson) {
+  function resolve(classroom, lesson, { refreshClean = false } = {}) {
     const context = selected;
     if (
       !context ||
@@ -633,11 +633,34 @@ const assessmentContext = (() => {
     if (
       workspace.id === context.period.id &&
       workspace.revision !== context.origin.revision
-    )
+    ) {
+      const cleanLocalAnnualEdit =
+        context.period.scope === "academic-year" &&
+        workspace.scope === "academic-year" &&
+        workspace.revision > context.origin.revision &&
+        !workspace.closed &&
+        !context.period.closed &&
+        !context.stale &&
+        context.authenticated &&
+        !context.entries.size &&
+        !context.persistenceError &&
+        !flushingAssessment &&
+        !blocked &&
+        !periodLoading &&
+        context.password === db.settings.password &&
+        (!db.settings.password || isAuthenticated) &&
+        sameInstallation(context);
+      if (cleanLocalAnnualEdit) {
+        // Let a fresh editor use the committed course and retain its selected stage.
+        if (!refreshClean) return context;
+        void dispose({ abandon: true });
+        return null;
+      }
       workspaceChanged({
         workspace: context.period.id,
         revision: workspace.revision,
       });
+    }
     return context;
   }
   function cell(classroom, lesson, student, field, { value = null } = {}) {
@@ -663,15 +686,7 @@ const assessmentContext = (() => {
       '" value="' +
       esc(shown) +
       '" placeholder="—" aria-label="' +
-      esc(
-        student.name +
-          " " +
-          (field === "practical" ||
-          field === "midtermPractical" ||
-          field.endsWith("Practical")
-            ? "عملی"
-            : "تئوری"),
-      ) +
+      esc(student.name + " " + gradeFieldLabel(lesson, field)) +
       '"' +
       (locked ? ' readonly aria-readonly="true"' : "") +
       '><button type="button" class="ghost grade-clear no-print" data-clear-grade aria-label="پاک‌کردن نمره"' +

@@ -40,7 +40,7 @@ async function flushDrafts({ strict = false } = {}) {
         const l = getLessonObj(c, item.lid);
         if (!l || !c.students.some((st) => st.id === item.sid))
           throw Error("دانش‌آموز یا درس پیش‌نویس فعال نیست.");
-        let target;
+        let bank;
         const annualField = globalThis.EduAcademicYearModel?.gradeField(
           item.field,
         );
@@ -53,10 +53,8 @@ async function flushDrafts({ strict = false } = {}) {
                 l.gradingPolicy?.subjectType === "general")
             )
               throw Error("مرحله یا نوع نمرهٔ سالانه معتبر نیست.");
-            const bank = l.assessmentScores?.[annualField.slot];
+            bank = l.assessmentScores?.[annualField.slot];
             if (!bank) throw Error("بانک ارزشیابی موجود نیست.");
-            target = writableScoreRecord(bank, item.sid);
-            bank[item.sid] = target;
           } else {
             if (
               l.gradeMode !== "kardanesh" ||
@@ -68,11 +66,7 @@ async function flushDrafts({ strict = false } = {}) {
               ].includes(item.field)
             )
               throw Error("نوع نمره معتبر نیست.");
-            target = writableScoreRecord(
-              l.kardaneshScores || (l.kardaneshScores = {}),
-              item.sid,
-            );
-            l.kardaneshScores[item.sid] = target;
+            bank = l.kardaneshScores ||= {};
           }
         } else if (item.kind === "pod") {
           const pod = l.poudmans.find((p) => p.id === item.pid);
@@ -83,9 +77,7 @@ async function flushDrafts({ strict = false } = {}) {
             !["m", "c"].includes(item.field)
           )
             throw Error("پودمان یا نوع نمره نامعتبر است.");
-          pod.podScores = pod.podScores || {};
-          target = writableScoreRecord(pod.podScores, item.sid);
-          pod.podScores[item.sid] = target;
+          bank = pod.podScores ||= {};
         } else if (item.kind === "unit") {
           const unit = l.poudmans
             .find((p) => p.id === item.pid)
@@ -96,9 +88,7 @@ async function flushDrafts({ strict = false } = {}) {
             !["m", "c"].includes(item.field)
           )
             throw Error("واحد کار یا نوع نمره نامعتبر است.");
-          unit.competencyScores ||= {};
-          target = writableScoreRecord(unit.competencyScores, item.sid);
-          unit.competencyScores[item.sid] = target;
+          bank = unit.competencyScores ||= {};
         } else {
           if (l.gradingPolicy)
             throw Error("نمرات رسمی را در فرم قواعد درس ثبت کنید.");
@@ -108,19 +98,18 @@ async function flushDrafts({ strict = false } = {}) {
             .find((p) => p.id === item.pid)
             ?.units.find((u) => u.id === item.uid);
           if (!unit) throw Error("واحد پیش‌نویس موجود نیست.");
-          target = writableScoreRecord(
-            unit.unitScores || (unit.unitScores = {}),
-            item.sid,
-          );
-          unit.unitScores[item.sid] = target;
+          bank = unit.unitScores ||= {};
         }
         const targetField = annualField?.field || item.field;
+        const target = writableScoreRecord(bank, item.sid);
         if (item.remove) delete target[targetField];
         else {
           const parsed = parseDraft(item);
           if (!parsed.ok) throw Error(parsed.message);
           target[targetField] = parsed.value;
         }
+        if (Object.keys(target).length) bank[item.sid] = target;
+        else delete bank[item.sid];
       }
       await saveDBV24(
         { classId, action: "ثبت نمره (" + c.name + ")" },

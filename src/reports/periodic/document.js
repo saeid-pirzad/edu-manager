@@ -479,9 +479,9 @@ function periodicReportBodyHtml(
           .flatMap((g) =>
             (g.modules || []).map((p) => [
               g.lessonName + " / " + p.name,
-              num(p.continuous),
+              modularInputNumber(p.continuous),
               num(p.competency),
-              num(p.final),
+              p.exactFinal != null ? root.EduV24.finalText(p) : num(p.final),
               p.reason || (p.passed ? "احراز شده" : "نیازمند بررسی"),
             ]),
           ),
@@ -498,7 +498,7 @@ function periodicReportBodyHtml(
               module.units.map((unit) => [
                 grade.lessonName + " / " + module.name,
                 unit.name,
-                num(unit.inputs.m),
+                modularInputNumber(unit.inputs.m),
                 num(unit.inputs.c),
                 root.EduV24.finalText(unit),
                 unit.complete

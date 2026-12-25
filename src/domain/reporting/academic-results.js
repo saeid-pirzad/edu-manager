@@ -177,7 +177,11 @@
     finalForWorkbook(result, formatFinal) {
       if (result?.complete !== true || !Number.isFinite(result.final))
         return null;
-      if (result.exactFinal != null) return formatFinal(result);
+      if (result.exactFinal != null)
+        return result.exactFinal === String(result.final) &&
+          gradeWorkbookNumber(result.final) === result.final
+          ? result.final
+          : formatFinal(result);
       if (result.quarterRoundingUnavailable) return result.final;
       const display = formatFinal(result);
       return display === result.final.toFixed(2) ? result.final : display;

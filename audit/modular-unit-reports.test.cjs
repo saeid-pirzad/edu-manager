@@ -293,6 +293,8 @@ test("legacy term snapshots preserve their old average while live and new annual
     ...report(),
     scope: "academic-year",
     gradeAggregation: "none",
+    assessmentRounding: "quarter-up",
+    studentCoverage: "active-and-archived-grades",
   };
   delete annual.term;
   const student = annual.classes[0].students[0];
@@ -463,6 +465,56 @@ test("periodic document, text and Excel keep unit-based annual grades independen
       ["نتیجه فنی", "پودمان‌ها", "واحدهای کار"].includes(sheet.name),
     ),
   );
+});
+
+test("modular gradebooks, report documents and both workbook projections preserve exact results", () => {
+  for (const scope of ["module", "unit"]) {
+    const f = fixture({ complete: true }),
+      { c, lesson, classroom, parts } = f,
+      pod = lesson.poudmans[0];
+    Object.assign(lesson.gradingPolicy, {
+      modularScope: scope,
+      version: scope === "unit" ? 2 : 1,
+      continuousStep: 0.005,
+    });
+    if (scope === "unit")
+      pod.units[0].competencyScores.student = { m: 2.345, c: 2 };
+    else {
+      pod.podScores.student = { m: 2.345, c: 2 };
+      for (const item of lesson.poudmans)
+        for (const unit of item.units) unit.competencyScores = {};
+    }
+    const model = periodicModel(f),
+      module = model.technicalGrades[0].modules[0],
+      result = scope === "unit" ? module.units[0] : module;
+    assert.equal(result.exactFinal, "12.345");
+    for (const rendered of [
+      c.modularOverviewCell(lesson, "student"),
+      c.documentHtml(model),
+      c.textReport(model),
+    ])
+      assert.match(rendered, /12\.345/);
+    const karnameh = c.individualKarnameh(classroom, {
+      parts,
+      schoolId: "school",
+      student: classroom.students[0],
+    });
+    assert.match(karnameh, /۱۲\.۳۴۵/);
+    for (const sheets of [
+      c.excelReportSheets(model),
+      c.karnamehExcelSheets({
+        parts,
+        schoolId: "school",
+        classroom,
+        studentId: "student",
+        year: "1405-1406",
+        generatedAt: "2026-11-17T12:00:00.000Z",
+      }),
+    ])
+      assert.ok(
+        sheets.some((sheet) => sheet.rows.some((row) => row.includes(12.345))),
+      );
+  }
 });
 
 test("periodic current-grade views display the unit inputs without a nonexistent module or course result", () => {

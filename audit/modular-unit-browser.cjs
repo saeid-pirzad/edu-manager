@@ -74,6 +74,11 @@ async function annualUnitFlow() {
         component +
         '"]',
     );
+  const selectUnit = (id) => {
+    const picker = document.querySelector("[data-unit-picker]:not([hidden])");
+    picker.value = id;
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+  };
   try {
     const first = await create(year, "اول");
     Object.assign(
@@ -185,9 +190,7 @@ async function annualUnitFlow() {
       }),
     );
     openGrades();
-    const picker = document.querySelector("[data-unit-picker]:not([hidden])");
-    picker.value = ids.second;
-    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    selectUnit(ids.second);
     for (const [component, value] of [
       ["m", "۴"],
       ["c", "۲"],
@@ -252,16 +255,24 @@ async function annualUnitFlow() {
     await EduV24.restoreFullBackup();
     openGrades();
     snapshot = await EduV24.snapshotInstallation();
+    const restored = [ids.first, ids.second].map((id) => {
+      selectUnit(id);
+      const m = field(id, "m"),
+        c = field(id, "c");
+      return { m: m?.value, c: c?.value, locked: m?.disabled && c?.disabled };
+    });
     check(
       "RESTORE_PRESERVES_INPUTS_AND_FROZEN_REPORTS",
-      field(ids.first, "m")?.value === "0" &&
-        field(ids.first, "c")?.value === "3" &&
-        field(ids.second, "m")?.value === "4" &&
-        field(ids.second, "c")?.value === "2" &&
+      restored[0].m === "0" &&
+        restored[0].c === "3" &&
+        restored[1].m === "4" &&
+        restored[1].c === "2" &&
+        restored.every((item) => item.locked) &&
         frozenIn(snapshot, second) === frozenSecond &&
         [first, second].every(
           (id) => snapshot.stores.catalog.find((row) => row.id === id).closed,
         ),
+      restored,
     );
     const next = await create(nextYear, "اول");
     snapshot = await EduV24.snapshotInstallation();
@@ -464,6 +475,9 @@ async function run({ cdp, evaluate, cases, delay }) {
         modulePicker: !!root.querySelector("[data-module-picker]"),
         unitPicker: root.querySelectorAll("[data-unit-picker]:not([hidden])")
           .length,
+        mountedModules: root.querySelectorAll("[data-module-panel]").length,
+        mountedUnits: root.querySelectorAll("[data-unit-panel]").length,
+        mountedFields: root.querySelectorAll("[data-grade]").length,
         fields: fields.map((field) => field.dataset.kind),
         aggregates: root.querySelectorAll(
           "[data-pod-final],[data-course-final],[data-course-mean]",
@@ -474,6 +488,9 @@ async function run({ cdp, evaluate, cases, delay }) {
       "UNIT_GRADEBOOK",
       initial.modulePicker &&
         initial.unitPicker === 1 &&
+        initial.mountedModules === 1 &&
+        initial.mountedUnits === 1 &&
+        initial.mountedFields === initial.fields.length &&
         initial.fields.length === 4 &&
         initial.fields.every((kind) => kind === "unit") &&
         initial.aggregates === 0,
@@ -543,6 +560,7 @@ async function run({ cdp, evaluate, cases, delay }) {
     const switchModule = await page(() => {
       const root = document.querySelector(".unit-gradebook");
       const picker = root.querySelector("[data-module-picker]");
+      picker.focus();
       picker.selectedIndex = 1;
       picker.dispatchEvent(new Event("change", { bubbles: true }));
       return {
@@ -551,6 +569,7 @@ async function run({ cdp, evaluate, cases, delay }) {
         pickerModule: root.querySelector("[data-unit-picker]:not([hidden])")
           .dataset.unitModule,
         search: root.querySelector("[data-assessment-search]").value,
+        pickerFocused: document.activeElement === picker,
         students: [...root.querySelectorAll(".assessment-student")].filter(
           (row) => !row.closest("[hidden]"),
         ).length,
@@ -560,6 +579,7 @@ async function run({ cdp, evaluate, cases, delay }) {
       "MODULE_SWITCH",
       switchModule.activeModule === switchModule.pickerModule &&
         switchModule.search === "" &&
+        switchModule.pickerFocused &&
         switchModule.students === 2,
       switchModule,
     );

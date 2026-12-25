@@ -61,6 +61,7 @@ async function ensureAcademicAssessmentTerm(kind) {
       for (const classroom of school.classes)
         for (const lesson of classroom.lessons) {
           lesson.kardaneshScores = {};
+          delete lesson.excludedAssessmentScores;
           for (const pod of lesson.poudmans || []) {
             if (lesson.gradingPolicy?.method !== "modular") pod.podScores = {};
             for (const unit of pod.units || []) {

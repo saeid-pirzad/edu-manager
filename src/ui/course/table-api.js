@@ -3,45 +3,82 @@ const selectedGradeUnits = new Map();
 function moduleSelectionKey(c, l) {
   return JSON.stringify([api.context().id, c.id, l.id]);
 }
-function selectGradeModule(control) {
-  const root = control.closest(".modular-gradebook");
-  if (!root) return;
-  const panels = [...root.querySelectorAll("[data-module-panel]")];
-  if (!panels.some((panel) => panel.dataset.modulePanel === control.value))
-    return;
-  selectedGradeModules.set(root.dataset.moduleSelectionKey, control.value);
-  for (const panel of panels)
-    panel.hidden = panel.dataset.modulePanel !== control.value;
-  for (const picker of root.querySelectorAll("[data-unit-picker]"))
-    picker.hidden = picker.dataset.unitModule !== control.value;
-  resetGradeSearch(root);
+function gradebookStudents(c, studentId) {
+  return api
+    .students(studentId ? { students: api.knownStudents(c) } : c)
+    .filter((student) => !studentId || student.id === studentId);
 }
-function resetGradeSearch(root) {
-  const search = root.querySelector("[data-assessment-search]");
-  search.value = "";
-  for (const row of root.querySelectorAll("[data-assessment-name]"))
-    row.hidden = false;
-  root.querySelector(".gradebook-no-results").hidden = true;
+function modularGradebookContext(control) {
+  const gradebook = control.closest(".modular-gradebook");
+  if (!gradebook) return null;
+  const {
+      moduleClass,
+      moduleLesson,
+      moduleSelectionKey: key,
+    } = gradebook.dataset,
+    classroom = api.findClass(moduleClass),
+    lesson = classroom?.lessons.find((item) => item.id === moduleLesson),
+    panel = gradebook.querySelector("[data-module-panel]");
+  if (
+    lesson?.gradingPolicy?.method !== "modular" ||
+    !panel ||
+    moduleSelectionKey(classroom, lesson) !== key
+  )
+    return null;
+  return { gradebook, classroom, lesson, panel, key };
+}
+function gradebookSelectedUnit(pod, key) {
+  return (
+    pod.units.find(
+      (unit) => unit.id === selectedGradeUnits.get(key + "|" + pod.id),
+    ) || pod.units[0]
+  );
+}
+function replaceModularGradePanel(
+  { gradebook, classroom, lesson, panel },
+  pod,
+  unit,
+) {
+  const students = gradebookStudents(
+    classroom,
+    gradebook.dataset.moduleStudent,
+  );
+  panel.outerHTML = modularGradePanel(classroom, lesson, students, pod, unit);
+  gradebook.querySelector("[data-assessment-search]").value = "";
+  gradebook.querySelector(".gradebook-no-results").hidden = true;
+  api.lockControls();
+}
+function selectGradeModule(control) {
+  const context = modularGradebookContext(control);
+  const pod = context?.lesson.poudmans.find(
+    (item) => item.id === control.value,
+  );
+  if (!pod || context.panel.dataset.modulePanel === pod.id) return;
+  selectedGradeModules.set(context.key, pod.id);
+  const unit = P.unitBased(context.lesson.gradingPolicy)
+    ? gradebookSelectedUnit(pod, context.key)
+    : null;
+  for (const picker of context.gradebook.querySelectorAll("[data-unit-picker]"))
+    picker.hidden = picker.dataset.unitModule !== pod.id;
+  replaceModularGradePanel(context, pod, unit);
 }
 function selectGradeUnit(control) {
-  const root = control.closest(".modular-gradebook");
-  if (!root) return;
-  const module = [...root.querySelectorAll("[data-module-panel]")].find(
-    (panel) => panel.dataset.modulePanel === control.dataset.unitModule,
-  );
-  if (!module) return;
-  const panels = [...module.querySelectorAll("[data-unit-panel]")];
-  if (!panels.some((panel) => panel.dataset.unitPanel === control.value))
+  const context = modularGradebookContext(control);
+  if (
+    !context ||
+    !P.unitBased(context.lesson.gradingPolicy) ||
+    context.panel.dataset.modulePanel !== control.dataset.unitModule
+  )
     return;
-  selectedGradeUnits.set(
-    root.dataset.moduleSelectionKey + "|" + control.dataset.unitModule,
-    control.value,
-  );
-  for (const panel of panels)
-    panel.hidden = panel.dataset.unitPanel !== control.value;
-  resetGradeSearch(root);
+  const pod = context.lesson.poudmans.find(
+      (item) => item.id === control.dataset.unitModule,
+    ),
+    unit = pod?.units.find((item) => item.id === control.value);
+  if (!unit) return;
+  selectedGradeUnits.set(context.key + "|" + pod.id, unit.id);
+  replaceModularGradePanel(context, pod, unit);
 }
-function modularStudent(c, l, st, pod, unit) {
+function modularStudent(c, l, st, pod, unit, range) {
   const policy = l.gradingPolicy;
   const score = ownScoreRecord(
     unit ? unit.competencyScores : pod.podScores,
@@ -60,7 +97,11 @@ function modularStudent(c, l, st, pod, unit) {
     '">' +
     esc(st.name) +
     '</h4></div><div class="assessment-inputs"><label><span>مستمر <small>از ' +
-    policy.mostamarMax.toLocaleString("fa-IR") +
+    range.mostamarMax.toLocaleString("fa-IR", { maximumFractionDigits: 6 }) +
+    (range.mostamarMax > 0 && range.usableStep !== 0.5
+      ? " · گام " +
+        range.usableStep.toLocaleString("fa-IR", { maximumFractionDigits: 6 })
+      : "") +
     "</small></span>" +
     api.gradeCell(c, l, st, "m", {
       kind,
@@ -77,6 +118,10 @@ function modularStudent(c, l, st, pod, unit) {
     }) +
     '</label></div><div class="gradebook-result"><span>' +
     (unit ? "نمره واحد کار" : "نمره پودمان") +
+    (range.maxGrade < 20
+      ? " · سقف " +
+        range.maxGrade.toLocaleString("fa-IR", { maximumFractionDigits: 9 })
+      : "") +
     "</span><strong data-" +
     kind +
     '-final="' +
@@ -92,7 +137,35 @@ function modularStudent(c, l, st, pod, unit) {
     "</span></div></article>"
   );
 }
-function modularGradebook(c, l, students) {
+function modularGradePanel(c, l, students, pod, unit) {
+  const range = P.moduleGradeRange(l.gradingPolicy),
+    rows =
+      '<div class="assessment-students">' +
+      students
+        .map((student) => modularStudent(c, l, student, pod, unit, range))
+        .join("") +
+      "</div>";
+  return (
+    '<section class="module-panel" data-module-panel="' +
+    esc(pod.id) +
+    '" aria-label="' +
+    esc(pod.name) +
+    '">' +
+    (unit
+      ? '<section data-unit-panel="' +
+        esc(unit.id) +
+        '" aria-label="' +
+        esc(unit.name) +
+        '"><h4 class="unit-gradebook-title">' +
+        esc(pod.name + " · " + unit.name) +
+        "</h4>" +
+        rows +
+        "</section>"
+      : rows) +
+    "</section>"
+  );
+}
+function modularGradebook(c, l, students, studentId = "") {
   const key = moduleSelectionKey(c, l);
   const selected =
     l.poudmans.find((p) => p.id === selectedGradeModules.get(key)) ||
@@ -104,6 +177,12 @@ function modularGradebook(c, l, students) {
     (unitBased ? " unit-gradebook" : "") +
     '" data-module-selection-key="' +
     esc(key) +
+    '" data-module-class="' +
+    esc(c.id) +
+    '" data-module-lesson="' +
+    esc(l.id) +
+    '" data-module-student="' +
+    esc(studentId || "") +
     '"><header class="module-simple-heading gradebook-heading directory-overview-heading"><span class="directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="dashboard-directory-copy"><h3>' +
     esc(l.name) +
     "</h3><p>" +
@@ -130,10 +209,7 @@ function modularGradebook(c, l, students) {
     "</select>";
   if (unitBased)
     for (const pod of l.poudmans) {
-      const selectedUnit =
-        pod.units.find(
-          (unit) => unit.id === selectedGradeUnits.get(key + "|" + pod.id),
-        ) || pod.units[0];
+      const selectedUnit = gradebookSelectedUnit(pod, key);
       h +=
         '<select data-unit-picker data-unit-module="' +
         esc(pod.id) +
@@ -165,41 +241,14 @@ function modularGradebook(c, l, students) {
       '<p class="unit-gradebook-hint">نمرات هر واحد کار مستقل ثبت می‌شوند.</p>';
   if (!students.length)
     h += '<div class="empty">ابتدا دانش‌آموزان کلاس را اضافه کنید.</div>';
-  for (const pod of l.poudmans) {
-    h +=
-      '<section class="module-panel" data-module-panel="' +
-      esc(pod.id) +
-      '" aria-label="' +
-      esc(pod.name) +
-      '"' +
-      (pod.id === selected?.id ? "" : " hidden") +
-      ">";
-    if (unitBased) {
-      const selectedUnit =
-        pod.units.find(
-          (unit) => unit.id === selectedGradeUnits.get(key + "|" + pod.id),
-        ) || pod.units[0];
-      for (const unit of pod.units) {
-        h +=
-          '<section data-unit-panel="' +
-          esc(unit.id) +
-          '" aria-label="' +
-          esc(unit.name) +
-          '"' +
-          (unit.id === selectedUnit?.id ? "" : " hidden") +
-          '><h4 class="unit-gradebook-title">' +
-          esc(pod.name + " · " + unit.name) +
-          '</h4><div class="assessment-students">' +
-          students.map((st) => modularStudent(c, l, st, pod, unit)).join("") +
-          "</div></section>";
-      }
-    } else
-      h +=
-        '<div class="assessment-students">' +
-        students.map((st) => modularStudent(c, l, st, pod)).join("") +
-        "</div>";
-    h += "</section>";
-  }
+  if (selected)
+    h += modularGradePanel(
+      c,
+      l,
+      students,
+      selected,
+      unitBased ? gradebookSelectedUnit(selected, key) : null,
+    );
   return (
     h +
     '<p class="gradebook-no-results" role="status" hidden>دانش‌آموزی با این نام پیدا نشد.</p></div>'
@@ -211,13 +260,21 @@ function table(c, l, sid, editable = false) {
     return api.assessmentTable(c, l, sid, editable);
   const policy = l.gradingPolicy;
   if (!policy) return "";
-  const students = api
-    .students(sid ? { students: api.knownStudents(c) } : c)
-    .filter((s) => !sid || s.id === sid);
+  const students = gradebookStudents(c, sid);
   if (editable && policy.method === "modular")
-    return modularGradebook(c, l, students);
+    return modularGradebook(c, l, students, sid);
+  const moduleScope =
+    policy.method === "modular"
+      ? ' data-module-class="' +
+        esc(c.id) +
+        '" data-module-lesson="' +
+        esc(l.id) +
+        '"'
+      : "";
   let h =
-    '<div class="card course-grades"><h3>' +
+    '<div class="card course-grades"' +
+    moduleScope +
+    "><h3>" +
     esc(l.name) +
     "</h3><p>" +
     esc(P.describe(l)) +

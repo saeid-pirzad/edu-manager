@@ -382,6 +382,24 @@
         classes.set(cid, { schoolId: sid, lessons });
         for (const [lid, lesson] of lessons) {
           const path = cid + "." + lid;
+          if (Object.hasOwn(lesson, "excludedAssessmentScores")) {
+            const excluded = lesson.excludedAssessmentScores;
+            if (
+              !Array.isArray(excluded) ||
+              excluded.some(
+                (record) =>
+                  !object(record) ||
+                  Object.keys(record).length !== 4 ||
+                  !students.has(record.studentId) ||
+                  ![...slots, "midterm", "final"].includes(record.stage) ||
+                  !["practical", "theory"].includes(record.field) ||
+                  !Number.isFinite(record.value) ||
+                  record.value < 0 ||
+                  record.value > 20,
+              )
+            )
+              fail(path, "سوابق نمرهٔ خارج از روش ارزشیابی معتبر نیست");
+          }
           if (Object.hasOwn(lesson, "kardaneshScores"))
             fail(path, "بانک نمرهٔ قدیمی نباید در مدل سالانه ذخیره شود");
           if (

@@ -17,14 +17,17 @@ function writable() {
 function courseNumberValue(id) {
   const t = api.asciiDigits(val(id));
   const policy = editing?.seed.gradingPolicy;
-  if (
-    id === "practicalWeight" &&
-    policy?.dualConfigurable === true &&
-    Number.isFinite(policy.practicalWeight) &&
-    t === String(policy.practicalWeight)
-  )
-    return policy.practicalWeight;
+  if (policy && Number.isFinite(policy[id]) && t === String(policy[id]))
+    return policy[id];
   return /^\d+(?:\.\d{1,6})?$/.test(t) ? Number(t) : null;
+}
+function usesVariedUnitCounts(lesson) {
+  return (
+    lesson?.gradingPolicy?.method === "modular" &&
+    lesson.poudmans.some(
+      (pod) => pod.units.length !== lesson.gradingPolicy.unitCount,
+    )
+  );
 }
 function number(id) {
   const value = courseNumberValue(id);

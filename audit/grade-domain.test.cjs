@@ -13,6 +13,57 @@ for (const file of ["grade-math.js", "data-boundary.js", "grade-policy.js"])
   );
 const policy = context.EduPolicy;
 
+test("modular range reflects the highest continuous mark accepted by registration", () => {
+  const p = {
+    ...policy.defaults("modular", "1405-1406"),
+    continuousStep: 0.3,
+    moduleMin: 20,
+  };
+  assert.equal(
+    policy.validate(p),
+    true,
+    "existing imported settings remain readable",
+  );
+  assert.equal(policy.parse("5", p, "m", "unit").ok, false);
+  assert.equal(policy.parse("4.8", p, "m", "unit").ok, true);
+  const range = policy.moduleGradeRange(p);
+  assert.equal(range.usableStep, 0.3);
+  assert.equal(range.mostamarMax, 4.8);
+  assert.equal(range.maxGrade, 19.8);
+  assert.equal(range.canPass, false);
+  assert.equal(
+    policy.moduleGradeRange({ ...p, moduleMin: 19.8 }).canPass,
+    true,
+  );
+  const precise = policy.moduleGradeRange({ ...p, continuousStep: 0.0000003 });
+  assert.equal(precise.usableStep, 0.000003);
+  assert.equal(precise.mostamarMax, 4.999998);
+});
+
+test("grade history uses real values and separates session activities from official grading", () => {
+  const module = {
+    gradeMode: "standard",
+    gradingPolicy: policy.defaults("modular", "1405-1406"),
+    poudmans: [{ podScores: { student: {} }, units: [] }],
+  };
+  assert.equal(policy.hasGrades(module), false);
+  module.poudmans[0].podScores.student.m = 0;
+  assert.equal(policy.hasGrades(module), true, "zero is a recorded mark");
+  assert.equal(
+    policy.sessionAffectsGrade(module, {
+      scores: [{ type: "positive", value: 0.25 }],
+    }),
+    false,
+  );
+  assert.equal(
+    policy.sessionAffectsGrade(
+      { gradeMode: "standard" },
+      { scores: [{ type: "mostamar", value: 12 }] },
+    ),
+    true,
+  );
+});
+
 test("grade policy rejects unsafe revision metadata without changing valid score calculations", () => {
   const valid = {
     ...policy.defaults("dual", "1405-1406"),

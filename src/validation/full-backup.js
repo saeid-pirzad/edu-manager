@@ -123,7 +123,8 @@ globalThis.EduFullBackupValidator = Object.freeze({
           features.some(
             (feature) =>
               feature !== "frozen-independent-grades-v1" &&
-              feature !== "frozen-quarter-up-v1",
+              feature !== "frozen-quarter-up-v1" &&
+              feature !== "frozen-archived-grades-v1",
           )
         )
           throw Error(
@@ -137,6 +138,10 @@ globalThis.EduFullBackupValidator = Object.freeze({
           features.includes("frozen-quarter-up-v1") !==
             value.stores.reports.some(
               (row) => row?.assessmentRounding === "quarter-up",
+            ) ||
+          features.includes("frozen-archived-grades-v1") !==
+            value.stores.reports.some(
+              (row) => row?.studentCoverage === "active-and-archived-grades",
             )
         )
           throw Error(

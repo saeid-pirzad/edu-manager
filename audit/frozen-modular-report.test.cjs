@@ -78,14 +78,30 @@ function fixture() {
     schools: [{ id: "school", name: "مدرسه", classes: [classroom] }],
     sessions: [],
   };
-  const report = () => ({
-    id: "report",
-    workspace: "first",
-    year: "1405-1406",
-    term: "اول",
-    at: "2026-11-02T00:00:00.000Z",
-    classes: c.finalReportData().classes,
-  });
+  const report = () => {
+    const { classes } = c.finalReportData();
+    return {
+      id: "report",
+      workspace: "first",
+      year: "1405-1406",
+      ...(c.workspace.scope === "academic-year"
+        ? {
+            scope: "academic-year",
+            gradeAggregation: "none",
+            assessmentRounding: "quarter-up",
+            ...(classes.some((classroom) =>
+              classroom.students.some(
+                (student) => student.membership === "archived",
+              ),
+            )
+              ? { studentCoverage: "active-and-archived-grades" }
+              : {}),
+          }
+        : { term: "اول" }),
+      at: "2026-11-02T00:00:00.000Z",
+      classes,
+    };
+  };
   return { c, lesson, classroom, report };
 }
 
@@ -124,12 +140,7 @@ test("closing the current year requires every module grade and keeps the individ
   lesson.poudmans[2].podScores.student.c = 2;
   lesson.poudmans[3].podScores.student = { m: 2, c: 2 };
   assert.equal(c.finalReportData().missing.length, 0);
-  const snapshot = {
-    ...report(),
-    scope: "academic-year",
-    gradeAggregation: "none",
-  };
-  delete snapshot.term;
+  const snapshot = report();
   const student = snapshot.classes[0].students[0],
     saved = student.lessons[0];
   assert.equal(student.average, null);
@@ -150,6 +161,175 @@ test("closing the current year requires every module grade and keeps the individ
   const withoutPolicy = structuredClone(snapshot);
   withoutPolicy.classes[0].students[0].lessons[0].policy = null;
   assert.throws(() => c.validateFrozenReport(withoutPolicy));
+});
+
+test("an annual frozen report preserves zero and partial marks across archived pupils' real courses", async () => {
+  const { c, lesson, classroom, report } = fixture();
+  c.workspace.scope = "academic-year";
+  for (const [index, module] of lesson.poudmans.entries()) {
+    module.podScores.student = { m: 2, c: 2 };
+    module.podScores.other = index === 1 ? { m: 0 } : {};
+  }
+  const annualStages = (general) =>
+    Object.fromEntries(
+      [1, 2, 3, 4].map((stage) => [
+        "assessment-" + stage,
+        {
+          student: general ? { theory: 20 } : { practical: 20, theory: 20 },
+          ...(stage === 2
+            ? { other: general ? { theory: 0 } : { practical: 0 } }
+            : {}),
+        },
+      ]),
+    );
+  const dual = {
+    id: "dual",
+    name: "درس عملی و نظری",
+    gradeMode: "kardanesh",
+    gradingPolicy: c.EduPolicy.defaults("dual", c.workspace.year),
+    assessmentScores: annualStages(false),
+    poudmans: [],
+  };
+  classroom.lessons.push(
+    dual,
+    {
+      ...dual,
+      id: "general",
+      name: "درس عمومی",
+      gradingPolicy: { ...dual.gradingPolicy, subjectType: "general" },
+      assessmentScores: annualStages(true),
+    },
+    {
+      ...lesson,
+      id: "unit_course",
+      name: "درس واحد کار",
+      gradingPolicy: {
+        ...lesson.gradingPolicy,
+        version: 2,
+        modularScope: "unit",
+      },
+      poudmans: [
+        {
+          id: "unit_module",
+          name: "پودمان واحدها",
+          units: [
+            {
+              id: "unit",
+              name: "واحد اول",
+              competencyScores: { student: { m: 5, c: 3 }, other: { c: 1 } },
+            },
+            {
+              id: "unit_empty",
+              name: "واحد دوم",
+              competencyScores: { student: { m: 5, c: 3 } },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      ...lesson,
+      id: "unused",
+      name: "درس بدون نمره بایگانی",
+      poudmans: [
+        {
+          id: "unused_module",
+          name: "پودمان بدون نمره بایگانی",
+          units: [],
+          podScores: { student: { m: 5, c: 3 } },
+        },
+      ],
+    },
+  );
+  const destination = {
+    id: "destination",
+    name: "کلاس مقصد",
+    students: [classroom.archivedStudents[1]],
+    archivedStudents: [],
+    lessons: [
+      {
+        ...dual,
+        id: "destination_lesson",
+        assessmentScores: Object.fromEntries(
+          [1, 2, 3, 4].map((stage) => [
+            "assessment-" + stage,
+            { other: { practical: 20, theory: 20 } },
+          ]),
+        ),
+      },
+    ],
+  };
+  c.db.schools[0].classes.push(destination);
+  assert.equal(c.finalReportData().missing.length, 0);
+  const snapshot = report(),
+    [active, archived] = snapshot.classes[0].students,
+    [moduleLesson, dualLesson, generalLesson, unitLesson] = archived.lessons,
+    unit = unitLesson.modules[0].units[0];
+  assert.equal(snapshot.studentCoverage, "active-and-archived-grades");
+  assert.equal(active.membership, undefined);
+  assert.equal(archived.id, "other");
+  assert.equal(archived.membership, "archived");
+  assert.equal(archived.lessons.length, 4);
+  const [destinationStudent] = snapshot.classes[1].students;
+  assert.equal(destinationStudent.id, archived.id);
+  assert.equal(destinationStudent.membership, undefined);
+  assert.equal(destinationStudent.lessons[0].assessments.stages[1].final, 20);
+  assert.equal(moduleLesson.modules[1].inputs.m, 0);
+  assert.equal(moduleLesson.modules[1].inputs.c, null);
+  assert.equal(dualLesson.assessments.stages[1].practical, 0);
+  assert.equal(dualLesson.assessments.stages[1].theory, null);
+  assert.equal(dualLesson.assessments.stages[1].final, null);
+  assert.equal(generalLesson.assessments.stages[1].final, 0);
+  assert.equal(unit.inputs.c, 1);
+  assert.equal(unit.inputs.m, null);
+  assert.equal(unit.complete, false);
+  assert.equal(unit.passed, null);
+  assert.equal(c.validateFrozenReport(snapshot), true);
+  assert.equal(
+    c.validateFrozenReport(JSON.parse(JSON.stringify(snapshot))),
+    true,
+  );
+
+  let html = "";
+  Object.assign(c, {
+    connection: {},
+    preserveAsyncTarget: () => () => {},
+    readRecord: async () => snapshot,
+    showModal: (_heading, content) => {
+      html = content;
+    },
+  });
+  await c.showFrozenReport(snapshot.id);
+  assert.match(html, /هنرجوی بایگانی‌شده/);
+  const archivedHtml = html
+    .split("هنرجوی بایگانی‌شده")[1]
+    .split("</article>")[0];
+  assert.doesNotMatch(archivedHtml, /درس بدون نمره بایگانی/);
+  assert.doesNotMatch(archivedHtml, /ارزشیابی ۱|ارزشیابی ۳|ارزشیابی ۴/);
+
+  for (const [object, field, invalid] of [
+    [snapshot, "studentCoverage", undefined],
+    [archived, "membership", undefined],
+    [archived, "lessons", []],
+    [dualLesson.assessments.stages[1], "final", 0],
+    [dualLesson.assessments.stages[1], "theory", undefined],
+    [generalLesson.assessments.stages[1], "practical", 0],
+    [moduleLesson.modules[1], "final", 0],
+    [unit, "passed", false],
+    [unit, "exactFinal", "0"],
+  ]) {
+    const valid = object[field];
+    object[field] = invalid;
+    assert.throws(
+      () => c.validateFrozenReport(snapshot),
+      /ساختار کارنامه ثابت معتبر نیست/,
+    );
+    object[field] = valid;
+  }
+  assert.equal(c.validateFrozenReport(snapshot), true);
+  c.db.schools[0].classes.pop();
+  classroom.students = [];
+  assert.equal(c.finalReportData().missing.length, 0);
 });
 
 test("frozen module rows reveal completed, failed, partial and empty modules with their real inputs", () => {

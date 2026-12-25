@@ -87,6 +87,7 @@
     const result = copy(lesson);
     delete result.kardaneshScores;
     delete result.assessmentScores;
+    delete result.excludedAssessmentScores;
     result.gradeMode ||= "standard";
     result.weightMostamar ??= 40;
     result.weightPayani ??= 60;
@@ -162,30 +163,11 @@
     return sessions.filter((session) => session.lessonId === lesson.id);
   }
   function hasGrades(lesson, sessions) {
-    if (
-      Object.values(lesson.assessmentScores || {}).some((bank) =>
-        Object.values(bank).some(
-          (g) => g.practical != null || g.theory != null,
-        ),
-      ) ||
-      Object.values(lesson.kardaneshScores || {}).some((grade) =>
-        ["practical", "theory", "midtermPractical", "midtermTheory"].some(
-          (field) => grade?.[field] != null,
-        ),
-      ) ||
-      lessonSessions(lesson, sessions).some(
-        (session) => (session.scores || []).length,
+    return (
+      root.EduPolicy.hasGrades(lesson) ||
+      lessonSessions(lesson, sessions).some((session) =>
+        root.EduPolicy.sessionAffectsGrade(lesson, session),
       )
-    )
-      return true;
-    return (lesson.poudmans || []).some(
-      (pod) =>
-        Object.keys(pod.podScores || {}).length ||
-        (pod.units || []).some(
-          (unit) =>
-            Object.keys(unit.unitScores || {}).length ||
-            Object.keys(unit.competencyScores || {}).length,
-        ),
     );
   }
   function method(lesson) {
@@ -193,6 +175,7 @@
       lesson.gradeMode || "standard",
       lesson.gradingPolicy?.method || null,
       lesson.gradingPolicy?.subjectType || "vocational",
+      root.EduPolicy.unitBased(lesson.gradingPolicy),
     ];
   }
   function assertEdit(target, current, sessions) {
@@ -205,7 +188,7 @@
       fail(
         "درس «" +
           target.name +
-          "» در یکی از نوبت‌ها نمره یا فعالیت ثبت‌شده دارد؛ تغییر قواعد یا ساختار مشترک آن مجاز نیست.",
+          "» نمرهٔ رسمی یا ثبت مؤثر بر نمره دارد؛ تغییر قواعد یا ساختار مشترک آن مجاز نیست.",
       );
     if (history.length && !same(method(target), method(current)))
       fail(
@@ -227,7 +210,11 @@
         );
     }
   }
-  function replaceScores(current, target) {
+  function replaceScores(current, stored) {
+    const target =
+      stored && !same(method(stored), method(current)) ? copy(stored) : stored;
+    if (target && target !== stored)
+      root.EduPolicy.retainInactiveAssessments(target);
     const result = copy(current),
       pods = index(target?.poudmans || []),
       existingUnits = new Map(
@@ -239,6 +226,9 @@
       else delete result[key];
     };
     scoreMap(result, target, "kardaneshScores");
+    delete result.excludedAssessmentScores;
+    if (target?.excludedAssessmentScores?.length)
+      result.excludedAssessmentScores = copy(target.excludedAssessmentScores);
     if (current.assessmentScores || target?.assessmentScores) {
       result.assessmentScores = target?.assessmentScores
         ? copy(target.assessmentScores)
@@ -298,6 +288,8 @@
         if (
           !allowLessonRemoval ||
           hasGrades(found, sessions) ||
+          found.excludedAssessmentScores?.length ||
+          root.EduPolicy.inactiveAssessments(found).length ||
           lessonSessions(found, sessions).length
         )
           fail(

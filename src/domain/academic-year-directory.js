@@ -147,6 +147,7 @@
     projection(current);
     const result = copy(current);
     for (const lesson of result.lessons || []) {
+      delete lesson.excludedAssessmentScores;
       lesson.kardaneshScores = {};
       if (lesson.assessmentScores) {
         lesson.assessmentScores = Object.fromEntries(
@@ -379,6 +380,7 @@
       return true;
     for (const lesson of classroom.lessons || []) {
       if (
+        lesson.excludedAssessmentScores?.length ||
         Object.keys(lesson.kardaneshScores || {}).length ||
         Object.values(lesson.assessmentScores || {}).some(
           (bank) => Object.keys(bank).length,
