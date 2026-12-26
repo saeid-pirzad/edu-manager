@@ -253,6 +253,39 @@ test("quarter-up snapshots preserve raw inputs, rounded results, and infeasible 
   assert.equal(f.validate(), true);
 });
 
+test("new annual snapshots keep one two-decimal result for vocational courses without an explicit policy", () => {
+  const f = annualFixture(),
+    student = f.report.classes[0].students[0],
+    lesson = student.lessons[0];
+  f.report.gradeAggregation = "none";
+  student.average = lesson.final = lesson.passed = lesson.policy = null;
+  for (const [mode, final] of [
+    ["exact", 14.669],
+    ["truncate-2", 14.66],
+  ]) {
+    f.report.assessmentRounding = mode;
+    lesson.assessments.stages = lesson.assessments.stages.map((stage) => ({
+      assessmentId: stage.assessmentId,
+      practicalWeight: 70,
+      practical: 16.67,
+      theory: 10,
+      ...f.c.EduPolicy.dual({}, 16.67, 10, {
+        truncateFinal: mode === "truncate-2",
+      }),
+    }));
+    assert.equal(lesson.assessments.stages[0].final, final);
+    assert.equal(f.validate(), true);
+  }
+  const [stage] = lesson.assessments.stages;
+  assert.equal(Object.hasOwn(stage, "exactFinal"), false);
+  assert.equal(Object.hasOwn(stage, "rawFinal"), false);
+  stage.exactFinal = "14.669";
+  assert.throws(f.validate, /ساختار کارنامه ثابت معتبر نیست/);
+  delete stage.exactFinal;
+  stage.final = 14.669;
+  assert.throws(f.validate, /ساختار کارنامه ثابت معتبر نیست/);
+});
+
 test("new frozen general stages require direct grades without a practical score or reported threshold", () => {
   const f = annualFixture(),
     student = f.report.classes[0].students[0],

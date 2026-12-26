@@ -21,9 +21,9 @@ module.exports = async function seniorReviewFlows() {
       },
     ];
   try {
-    for (const [id, value] of [
-      ["R01", 1e-100],
-      ["R02", 13.999999],
+    for (const [id, value, final] of [
+      ["R01", 1e-100, 0],
+      ["R02", 13.999999, 13.99],
     ]) {
       const data = structuredClone(original);
       for (const slot of slots)
@@ -39,7 +39,7 @@ module.exports = async function seniorReviewFlows() {
       ).find((x) => x.lessonId === "lesson_dual");
       record(
         id,
-        "each assessment preserves finite raw inputs and exact results below the pass threshold",
+        "each assessment preserves finite raw inputs and two-decimal results below the pass threshold",
         row.final === null &&
           row.passed === null &&
           row.components.length === 4 &&
@@ -47,7 +47,8 @@ module.exports = async function seniorReviewFlows() {
             (stage) =>
               stage.practical === value &&
               stage.theory === value &&
-              stage.final === value &&
+              stage.final === final &&
+              stage.exactFinal === undefined &&
               stage.adjustedPractical === undefined &&
               stage.passed === false,
           ),

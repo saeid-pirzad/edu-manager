@@ -328,7 +328,7 @@ test("assessment identity mapping is independent from the shared DTO row order",
   assert.equal(sheet(f), before);
 });
 
-test("current individual and class report cards show recorded practical grades and exact weighted results", () => {
+test("current individual and class report cards show recorded practical grades and the same two-decimal final", () => {
   const f = fixture(),
     part = structuredClone(f.parts[0]),
     classroom = part.data.schools[0].classes[0],
@@ -338,7 +338,7 @@ test("current individual and class report cards show recorded practical grades a
   dual.assessmentScores = {
     "assessment-1": { student_0: { practical: 17, theory: 14 } },
     "assessment-2": { student_0: { practical: 20, theory: 19 } },
-    "assessment-3": { student_0: { practical: 17.15, theory: 14.15 } },
+    "assessment-3": { student_0: { practical: 16.67, theory: 10 } },
   };
   const before = JSON.stringify(part),
     individual = f.c.individualKarnameh(classroom, {
@@ -349,19 +349,14 @@ test("current individual and class report cards show recorded practical grades a
     tableClass = "karnameh-assessment-table",
     individualRow = lessonRow(individual, tableClass, dual.name),
     classRow = tableRows(table(roster, tableClass))[0],
-    expected = [
-      "17",
-      "14",
-      "16.1",
-      "20",
-      "19",
-      "19.7",
-      "17.15",
-      "14.15",
-      "16.25",
-    ];
+    expected = ["17", "14", "16.1", "20", "19", "19.7", "16.67", "10", "14.66"];
   assert.deepEqual(cells(individualRow).slice(0, 9), expected);
   assert.deepEqual(cells(classRow).slice(0, 9), expected);
+  const projected = f.c
+    .annualGradeRows([part], "school", classroom.id, "student_0")
+    .find((row) => row.lessonId === dual.id).components[2];
+  assert.equal(projected.final, 14.66);
+  assert.equal(projected.exactFinal, undefined);
   assert.equal(JSON.stringify(part), before);
 });
 

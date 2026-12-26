@@ -17,13 +17,10 @@ const gradingResults = EduGradingResults({
 });
 
 function useWorkspaceAssessmentRounding(period = workspace) {
-  return period?.closed === true && period.assessmentRounding === "quarter-up";
+  return workspaceAssessmentOptions(period).roundUp;
 }
 function workspaceAssessmentOptions(period = workspace) {
-  return {
-    roundUp: useWorkspaceAssessmentRounding(period),
-    minimumTheory: period?.closed ? (period.vocationalTheoryMinimum ?? 0) : 10,
-  };
+  return EduReportGrades.assessmentOptions(period);
 }
 function calcV24(c, l, sid, source = db) {
   const options =

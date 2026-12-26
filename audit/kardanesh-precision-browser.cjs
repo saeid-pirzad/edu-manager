@@ -58,11 +58,11 @@ async function run({ evaluate, cases }) {
     observer.disconnect();
     const stableControls = root === document.querySelector('#lessonGradesArea .gradebook') && controls.every(node => node.isConnected && root.contains(node));
     const stableFocus = document.activeElement === practical && practical.selectionStart === 2 && practical.selectionEnd === 2;
-    return {stableControls, stableFocus, mutations, noRoundingNote: !root.querySelector('[data-assessment-rounding]'), typedMask, invalidRange, normalized, saved: saved.practical === 16.67 && saved.theory === 10, stored: stored.practical === 16.67 && stored.theory === 10, exact: grade.final === 14.669 && grade.practical === 16.67 && grade.adjustedPractical === undefined, shown, rejectedPass: theory.value === '9.99' && failed.passed === false};
+    return {stableControls, stableFocus, mutations, noRoundingNote: !root.querySelector('[data-assessment-rounding]'), typedMask, invalidRange, normalized, saved: saved.practical === 16.67 && saved.theory === 10, stored: stored.practical === 16.67 && stored.theory === 10, calculated: grade.final === 14.66 && grade.practical === 16.67 && grade.adjustedPractical === undefined && grade.exactFinal === undefined, shown, rejectedPass: theory.value === '9.99' && failed.passed === false};
   })()`);
   cases.push({
     id: "VOCATIONAL_INPUT_PRECISION",
-    name: "Actual grade editor stores two retained decimals, calculates exactly and cannot round into a passing written grade",
+    name: "Actual grade editor stores at most two decimals, shows the calculated grade and keeps a failing written grade",
     pass:
       result.stableControls &&
       result.stableFocus &&
@@ -74,7 +74,7 @@ async function run({ evaluate, cases }) {
       result.normalized &&
       result.saved &&
       result.stored &&
-      result.exact &&
+      result.calculated &&
       result.shown === "14.66" &&
       result.rejectedPass,
     observed: result,

@@ -79,10 +79,11 @@ function readWorkspaceReportPeriod(transaction, id) {
         resolve({
           ...period,
           vocationalTheoryMinimum: report?.vocationalTheoryMinimum ?? 0,
-          assessmentRounding:
-            report?.assessmentRounding === "quarter-up"
-              ? "quarter-up"
-              : "exact",
+          assessmentRounding: ["quarter-up", "truncate-2"].includes(
+            report?.assessmentRounding,
+          )
+            ? report.assessmentRounding
+            : "exact",
         });
       if (Object.hasOwn(period, "closedReportId")) {
         if (!isSafeRecordId(period.closedReportId)) {

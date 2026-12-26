@@ -157,6 +157,28 @@ test("class and frozen reports preserve practical, theory and weighted result fo
   assert.match(frozen, /پایان‌ترم<\/td><td>18<\/td><td>12<\/td><td>15\.60/);
 });
 
+test("the frozen annual report preserves direct general grades in the result column", () => {
+  const { context } = fixture();
+  const lesson = {
+    name: "ریاضی",
+    mode: "kardanesh",
+    policy: { subjectType: "general" },
+    assessments: {
+      version: 2,
+      stages: [16.679123, 0, null, null].map((theory) => ({
+        practical: null,
+        theory,
+        final: theory,
+        complete: theory !== null,
+      })),
+    },
+  };
+  const html = context.frozenLessonRows(lesson, { independent: true });
+  assert.match(html, /<td>16\.679123<\/td><td>16\.679123<\/td>/);
+  assert.match(html, /<td>0<\/td><td>0<\/td>/);
+  assert.match(html, /<td>—<\/td><td>—<\/td>/);
+});
+
 test("student report navigation validates membership and supports returning to the same class", () => {
   const { context, c } = fixture();
   c.archivedStudents = [{ id: "archived", name: "بایگانی" }];

@@ -274,11 +274,8 @@ test("historical quarter-up workbook keeps imported grading precision while ordi
     19.99,
   ]);
   assert.deepEqual(row.slice(16, 19), [20, 19.99, 19.99]);
-  assert.deepEqual(row.slice(23), [16.25, 19.7, "19.9999999999999988", 19.997]);
-  assert.deepEqual(
-    plain(sheet(workbook, "کاردانش").hiddenColumns),
-    [23, 24, 25, 26],
-  );
+  assert.equal(row.length, 23);
+  assert.equal(sheet(workbook, "کاردانش").hiddenColumns, undefined);
   assert.deepEqual(data(workbook, "عمومی")[0].slice(5, 7), [
     16.101234,
     "19.999999999999996",
@@ -292,9 +289,8 @@ test("historical quarter-up workbook keeps imported grading precision while ordi
     assert.match(xml, /t="inlineStr"><is><t[^>]*>19\.999999999999996<\/t>/);
     assert.doesNotMatch(xml, /<v>19\.999999999999996<\/v>/);
     if (name === "کاردانش") {
-      assert.match(xml, /<col min="27"[^>]+hidden="1"/);
-      assert.match(xml, /<c r="AA6" s="\d+"><v>19\.997<\/v><\/c>/);
-      assert.match(xml, /t="inlineStr"><is><t[^>]*>19\.9999999999999988<\/t>/);
+      assert.doesNotMatch(xml, /hidden="1"/);
+      assert.doesNotMatch(xml, /19\.9999999999999988|19\.997/);
     }
   }
   assert.equal(JSON.stringify(part), before);
@@ -321,7 +317,6 @@ test("the vocational workbook distinguishes a failed theory minimum from a passi
   assert.equal(failed[9], passing[9]);
   assert.equal(passing[19], "قبول");
   assert.equal(failed[19], "نیازمند جبران — نظری کمتر از 15");
-  assert.equal(failed[23], 16.1);
 });
 
 for (const lessonId of ["dual", "general", "modular", "legacy"])
@@ -412,8 +407,9 @@ test("four independent Kardanesh stages reuse exact raw inputs and domain result
     row.slice(5, 19),
     [70, 30, 0, 0, 0, 18, 12, 16.2, 10, 20, 13, 20, 20, 20],
   );
-  assert.equal(headers.length, 27);
-  assert.ok(headers.every((header) => !header.includes("سالانه")));
+  assert.equal(headers.length, 23);
+  assert.equal(row.length, headers.length);
+  assert.ok(headers.every((header) => !/سالانه|نهایی دقیق/.test(header)));
   const calculated = f.c.annualGradeRows(
     f.parts,
     "school",
@@ -942,7 +938,6 @@ test("a real subthreshold Kardanesh result remains visibly below the threshold i
   const sheets = f.build({ studentId: "student_0" }),
     row = data(sheets, "کاردانش")[0];
   assert.equal(row[9], 13.99);
-  assert.equal(row[23], 13.999);
   assert.equal(row[12], 16.2);
   assert.equal(typeof row[12], "number");
   const xml = storedParts(
@@ -972,7 +967,6 @@ test("configured threshold exceptions use the same report wording while normal a
     row = data(f.build({ studentId: "student_0" }), "کاردانش")[0];
   assert.equal(grade.final, 15.999);
   assert.equal(row[9], 15.99);
-  assert.equal(row[23], 15.999);
   assert.equal(row[12], 16.2);
   assert.equal(typeof row[12], "number");
   assert.ok(

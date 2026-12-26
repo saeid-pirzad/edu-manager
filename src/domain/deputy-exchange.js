@@ -422,7 +422,9 @@
       value.assessmentRounding !== undefined &&
       (value.scope !== "academic-year" ||
         !value.closed ||
-        !["exact", "quarter-up"].includes(value.assessmentRounding))
+        !["exact", "quarter-up", "truncate-2"].includes(
+          value.assessmentRounding,
+        ))
     )
       fail("شیوهٔ گردکردن نمرات سال تحصیلی نامعتبر است.");
     if (value.previousSources !== undefined)
@@ -1289,7 +1291,13 @@
                       fallbackPolicy,
                       // Earlier packets used quarter-up even after closure.
                       roundUp:
-                        !!term.closed && term.assessmentRounding !== "exact",
+                        !!term.closed &&
+                        !["exact", "truncate-2"].includes(
+                          term.assessmentRounding,
+                        ),
+                      truncateFinal:
+                        !term.closed ||
+                        term.assessmentRounding === "truncate-2",
                     },
                   ),
                 });

@@ -7,12 +7,11 @@ function excelReportSheets(m) {
     sheets = [],
     attendanceReview = globalThis.EduReportCompleteness.build(m),
     academicReview = buildAcademicSummary(m);
-  const sheet = (name, headers, rows, widths, hiddenColumns) =>
+  const sheet = (name, headers, rows, widths) =>
     sheets.push({
       name,
       rows: [headers, ...rows],
       widths,
-      ...(hiddenColumns ? { hiddenColumns } : {}),
     });
   const counts = (row) => [
     row.sessions,
@@ -93,14 +92,6 @@ function excelReportSheets(m) {
     ["زمان تهیه (شمسی)", preparedAt],
     ["تنظیم‌کننده", m.author],
     ["توضیحات", m.note],
-    ...(m.annualGrades?.some((grade) => !grade.general)
-      ? [
-          [
-            "نمایش کاردانش",
-            "عملی و نهایی برای خواندن در گزارش نمایش داده می‌شوند. مقدار محاسباتی در ستون پنهان «نهایی دقیق» قابل دسترسی است.",
-          ],
-        ]
-      : []),
     ...countHeaders.map((header, i) => [header, counts(m.summary)[i]]),
     ["تعداد هنرجویان با سابقه جلسه", m.summary.students],
     ["نرخ حضور (درصد)", m.summary.attendanceRate],
@@ -379,10 +370,8 @@ function excelReportSheets(m) {
       (g) => m.audience !== "parent" || g.studentId === m.student?.id,
     );
   if (m.annualGrades?.length) {
-    const grades = eligible(m.annualGrades),
-      hasVocational = grades.some((grade) => !grade.general);
     const rows = [];
-    for (const g of grades) {
+    for (const g of eligible(m.annualGrades)) {
       const identity = [
         g.className,
         String(g.studentCode ?? ""),
@@ -415,13 +404,6 @@ function excelReportSheets(m) {
                 { workbook: true },
               ),
           resultLabel(c),
-          ...(hasVocational
-            ? [
-                g.general
-                  ? null
-                  : globalThis.EduReportGrades.exactAssessmentForWorkbook(c),
-              ]
-            : []),
         ]);
       }
     }
@@ -442,15 +424,8 @@ function excelReportSheets(m) {
       "وزن نظری (%)",
       "نمره مرحله",
       "وضعیت",
-      ...(hasVocational ? ["نهایی دقیق"] : []),
     ];
-    sheet(
-      "امتحانات چهار مرحله",
-      gradeHeaders,
-      rows,
-      undefined,
-      hasVocational ? [gradeHeaders.length - 1] : undefined,
-    );
+    sheet("امتحانات چهار مرحله", gradeHeaders, rows);
   }
   if (m.technicalGrades?.length) {
     const totals = [],

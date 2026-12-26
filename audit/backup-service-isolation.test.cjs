@@ -148,12 +148,18 @@ test("backup delivery declares required frozen grade rules without modifying arc
     assessmentRounding: "quarter-up",
     studentCoverage: "active-and-archived-grades",
   });
+  f.rows.reports.push({
+    id: "two-decimal",
+    gradeAggregation: "none",
+    assessmentRounding: "truncate-2",
+  });
   const current = JSON.parse(JSON.stringify(await f.service.snapshot()));
   assert.equal(current.version, old.version);
   assert.equal(current.schemaVersion, old.schemaVersion);
   assert.deepEqual(current.requiredFeatures, [
     "frozen-independent-grades-v1",
     "frozen-quarter-up-v1",
+    "frozen-two-decimal-assessments-v1",
     "frozen-archived-grades-v1",
   ]);
   assert.deepEqual(current.stores.reports, f.rows.reports);

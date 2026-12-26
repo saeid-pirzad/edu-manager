@@ -133,6 +133,16 @@ test("full backup checks declared report compatibility and still restores delive
   value.requiredFeatures.push("frozen-archived-grades-v1");
   assert.equal(validate(value).length, 1);
 
+  value.stores.reports.push({
+    id: "two-decimal",
+    workspace: period.id,
+    gradeAggregation: "none",
+    assessmentRounding: "truncate-2",
+  });
+  assert.throws(() => validate(value), /با کارنامه‌های آن هم‌خوان نیست/);
+  value.requiredFeatures.push("frozen-two-decimal-assessments-v1");
+  assert.equal(validate(value).length, 1);
+
   value.requiredFeatures = ["frozen-quarter-up-v2"];
   assert.throws(() => validate(value), /نسخهٔ جدیدتری از کلاس‌یار/);
   value.requiredFeatures = ["frozen-independent-grades-v1"];

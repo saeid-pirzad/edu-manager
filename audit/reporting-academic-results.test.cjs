@@ -204,7 +204,6 @@ test("Kardanesh report rounds decimal ties and preserves both sides of configure
     grades.assessmentFinalForReport(incomplete, c.finalText, presentation),
     null,
   );
-  assert.equal(grades.exactAssessmentForWorkbook(incomplete), null);
 });
 
 function parts(first, second = structuredClone(first)) {

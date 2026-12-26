@@ -25,12 +25,28 @@
       theory: finiteRatio(100n * weight.d - weight.n, weight.d),
     };
   }
+  function assessmentOptions(period) {
+    return {
+      roundUp:
+        period?.closed === true && period.assessmentRounding === "quarter-up",
+      truncateFinal:
+        !period?.closed || period.assessmentRounding === "truncate-2",
+      minimumTheory: period?.closed
+        ? (period.vocationalTheoryMinimum ?? 0)
+        : 10,
+    };
+  }
 
   function assessment(
     lesson,
     studentId,
     stage = "final",
-    { fallbackPolicy = null, roundUp = false, minimumTheory = 10 } = {},
+    {
+      fallbackPolicy = null,
+      roundUp = false,
+      truncateFinal = !roundUp,
+      minimumTheory = 10,
+    } = {},
   ) {
     const annualStage = /^assessment-[1-4]$/.test(stage);
     if (!["midterm", "final"].includes(stage) && !annualStage)
@@ -52,13 +68,11 @@
       return {
         practical,
         theory,
-        ...(roundUp
-          ? root.EduPolicy.assessment(policy || {}, practical, theory, {
-              minimumTheory,
-            })
-          : root.EduPolicy.dual(policy || {}, practical, theory, {
-              minimumTheory,
-            })),
+        ...root.EduPolicy.dual(policy || {}, practical, theory, {
+          roundUp,
+          truncateFinal,
+          minimumTheory,
+        }),
       };
     if (policy?.method === "dual" || policy?.subjectType === "general")
       return {
@@ -161,6 +175,7 @@
     settings,
     weights,
     weightsForPractical,
+    assessmentOptions,
     assessment,
     practicalPresentation(lesson, roundPractical) {
       const { practicalMin, practicalWeight } = settings(lesson);
@@ -269,16 +284,6 @@
       if (result.quarterRoundingUnavailable) return result.final;
       const display = formatFinal(result);
       return display === result.final.toFixed(2) ? result.final : display;
-    },
-    exactAssessmentForWorkbook(result) {
-      if (result?.complete !== true || !Number.isFinite(result.final))
-        return null;
-      return (
-        result.exactFinal ??
-        (gradeWorkbookNumber(result.final) === result.final
-          ? result.final
-          : String(result.final))
-      );
     },
     directForWorkbook(value) {
       if (!Number.isFinite(value)) return null;

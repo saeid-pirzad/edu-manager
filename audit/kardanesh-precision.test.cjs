@@ -141,7 +141,7 @@ test("draft, editor value and committed intent use the same truncated vocational
   assert.equal(c.parseDraft(c.drafts.get("draft")).value, 16.67);
   assert.equal(note.dataset.state, "pending");
 });
-test("current assessments calculate exactly and truncate presentation without rounding recorded inputs", () => {
+test("current assessments use one two-decimal result for grades, status and reports", () => {
   const c = fixture();
   const lesson = {
     gradingPolicy: c.EduPolicy.defaults("dual", "1405-1406"),
@@ -155,10 +155,11 @@ test("current assessments calculate exactly and truncate presentation without ro
     "student",
     "assessment-1",
   );
-  assert.equal(result.final, 14.669);
+  assert.equal(result.final, 14.66);
   assert.equal(result.passed, true);
   assert.equal(result.practical, 16.67);
   assert.equal(result.adjustedPractical, undefined);
+  assert.equal(result.exactFinal, undefined);
   assert.equal(c.EduReportGrades.assessmentFinalForReport(result), "14.66");
   assert.equal(
     c.EduReportGrades.assessmentFinalForReport(result, null, null, {
@@ -166,7 +167,27 @@ test("current assessments calculate exactly and truncate presentation without ro
     }),
     14.66,
   );
-  assert.equal(c.EduReportGrades.exactAssessmentForWorkbook(result), 14.669);
+  const boundaryPolicy = {
+    ...lesson.gradingPolicy,
+    dualConfigurable: true,
+    passMin: 14.665,
+  };
+  const boundaryLesson = { ...lesson, gradingPolicy: boundaryPolicy };
+  const currentBoundary = c.EduReportGrades.assessment(
+    boundaryLesson,
+    "student",
+    "assessment-1",
+  );
+  const historicalBoundary = c.EduReportGrades.assessment(
+    boundaryLesson,
+    "student",
+    "assessment-1",
+    { truncateFinal: false },
+  );
+  assert.equal(currentBoundary.final, 14.66);
+  assert.equal(currentBoundary.passed, false);
+  assert.equal(historicalBoundary.final, 14.669);
+  assert.equal(historicalBoundary.passed, true);
   lesson.assessmentScores["assessment-1"].student = {
     practical: 15.71,
     theory: 10,
@@ -176,7 +197,7 @@ test("current assessments calculate exactly and truncate presentation without ro
     "student",
     "assessment-1",
   );
-  assert.equal(failed.final, 13.997);
+  assert.equal(failed.final, 13.99);
   assert.equal(failed.passed, false);
   assert.equal(c.EduReportGrades.assessmentFinalForReport(failed), "13.99");
   lesson.assessmentScores["assessment-1"].student = {

@@ -4,7 +4,7 @@ module.exports = async function postFixFlows() {
     record = (id, name, pass, observed = {}) =>
       cases.push({ id, name, pass: !!pass, observed }),
     slots = ["assessment-1", "assessment-2", "assessment-3", "assessment-4"],
-    hasRoundedStages = (stages) =>
+    hasRecordedStages = (stages) =>
       stages?.length === slots.length &&
       stages.every(
         (stage, index) =>
@@ -13,6 +13,7 @@ module.exports = async function postFixFlows() {
           stage.theory === 12 &&
           stage.rawFinal === undefined &&
           stage.final === 16.2 &&
+          stage.exactFinal === undefined &&
           stage.adjustedPractical === undefined,
       ),
     main = () =>
@@ -65,7 +66,7 @@ module.exports = async function postFixFlows() {
         serialized = JSON.parse(JSON.stringify(row));
       record(
         "P0" + (index + 1),
-        "tiny imported inputs retain their exact raw result after JSON serialization",
+        "tiny imported inputs retain their precision and serialize a zero final",
         row.final === null &&
           row.components.length === slots.length &&
           serialized.components.length === slots.length &&
@@ -74,9 +75,10 @@ module.exports = async function postFixFlows() {
               stage.assessmentId === slots[index] &&
               stage.practical === value &&
               stage.theory === value &&
-              stage.final === value &&
+              stage.final === 0 &&
+              stage.exactFinal === undefined &&
               stage.adjustedPractical === undefined &&
-              serialized.components[index].final === value,
+              serialized.components[index].final === 0,
           ),
         { value, results: row.components.map((stage) => stage.final) },
       );
@@ -223,6 +225,10 @@ module.exports = async function postFixFlows() {
     const archivedStudent = { id: uid(), name: "هنرجوی انتقال‌یافته" };
     db.schools[0].classes[0].archivedStudents.push(archivedStudent);
     main().assessmentScores[slots[0]][archivedStudent.id] = { practical: 0 };
+    main().assessmentScores[slots[1]][archivedStudent.id] = {
+      practical: 16.67,
+      theory: 10,
+    };
     await saveDB();
     const owner = EduV24.getReportContext().id,
       year = EduV24.getReportContext().year,
@@ -250,19 +256,20 @@ module.exports = async function postFixFlows() {
       grade = frozen.classes[0].students[0].lessons[0];
     record(
       "P10",
-      "annual frozen reports preserve exact entered assessment results without aggregate grades",
+      "annual frozen reports save the two-decimal assessment results without aggregate grades",
       frozen.gradeAggregation === "none" &&
-        frozen.assessmentRounding === "exact" &&
+        frozen.assessmentRounding === "truncate-2" &&
         frozen.classes[0].students[0].average === null &&
         grade.final === null &&
         grade.passed === null &&
         grade.assessments?.version === 2 &&
-        hasRoundedStages(grade.assessments.stages),
+        hasRecordedStages(grade.assessments.stages),
     );
     const archivedSnapshot = frozen.classes[0].students.find(
         (student) => student.id === archivedStudent.id,
       ),
       archivedStage = archivedSnapshot?.lessons[0]?.assessments.stages[0],
+      archivedCompleted = archivedSnapshot?.lessons[0]?.assessments.stages[1],
       backupWithArchive = await EduV24.snapshotInstallation();
     record(
       "P10-ARCHIVED",
@@ -273,6 +280,9 @@ module.exports = async function postFixFlows() {
         archivedStage.theory === null &&
         archivedStage.final === null &&
         archivedStage.complete === false &&
+        archivedCompleted?.final === 14.66 &&
+        archivedCompleted.exactFinal === undefined &&
+        archivedCompleted.passed === true &&
         frozen.studentCoverage === "active-and-archived-grades" &&
         backupWithArchive.requiredFeatures.includes(
           "frozen-archived-grades-v1",
@@ -321,7 +331,7 @@ module.exports = async function postFixFlows() {
         );
       record(
         "P11-CLOSED-GRADEBOOK",
-        "switching assessments in a newly closed year retains exact results and read-only entered grades",
+        "switching assessments in a newly closed year retains its issued results and read-only entered grades",
         stage?.getAttribute("aria-pressed") === "true" &&
           final?.dataset.stage === "assessment-3" &&
           final?.textContent === "16.20" &&
@@ -503,7 +513,7 @@ module.exports = async function postFixFlows() {
             row.studentId === "student_a" && row.lessonId === "lesson_dual",
         ),
       hasIndependentGrades = (row) =>
-        row?.final === null && hasRoundedStages(row.components);
+        row?.final === null && hasRecordedStages(row.components);
     record(
       "P18",
       "annual reports use one year owner and all four assessments",

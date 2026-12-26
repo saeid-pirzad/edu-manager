@@ -112,12 +112,11 @@ globalThis.EduKarnamehExcel = function ({
           (teachers.join("، ") || "ثبت‌نشده"),
       ],
       sheets = [],
-      sheet = (name, headers, rows, widths, hiddenColumns) => {
+      sheet = (name, headers, rows, widths) => {
         sheets.push({
           name,
           rows: [headers, ...rows],
           widths,
-          ...(hiddenColumns ? { hiddenColumns } : {}),
           banner: [...banner],
         });
       };
@@ -158,7 +157,7 @@ globalThis.EduKarnamehExcel = function ({
         ],
         [
           "نمرات کاردانش",
-          "نمرهٔ عملی گرد شده برای نمایش است. نتیجه و وضعیت هر مرحله از محاسبهٔ دقیق می‌آیند. برای محاسبه در اکسل، ستون‌های پنهان «نهایی دقیق» را نمایان کنید.",
+          "نتیجهٔ هر ارزشیابی بر اساس ضرایب درس محاسبه می‌شود.",
         ],
         ["نمرات عمومی", "هر مرحله یک نمرهٔ مستقیم از ۲۰ دارد."],
         [
@@ -261,7 +260,6 @@ globalThis.EduKarnamehExcel = function ({
                   ? status(value) + " — " + value.reason
                   : status(value),
               ),
-              ...assessments.map(EduReportGrades.exactAssessmentForWorkbook),
             ]);
           }
         } else if (lesson.gradingPolicy?.method === "modular") {
@@ -360,7 +358,6 @@ globalThis.EduKarnamehExcel = function ({
             stage.label + " · نتیجه",
           ]),
           ...stages.map((stage) => "وضعیت · " + stage.label),
-          ...stages.map((stage) => "نهایی دقیق · " + stage.label),
         ],
         vocational,
         [
@@ -369,11 +366,7 @@ globalThis.EduKarnamehExcel = function ({
           17,
           ...stages.flatMap(() => [22, 22, 22]),
           ...stages.map(() => 35),
-          ...stages.map(() => 22),
         ],
-        stages.map(
-          (_, index) => headers.length + 2 + stages.length * 4 + index,
-        ),
       );
     if (general.length)
       sheet(

@@ -90,8 +90,10 @@ globalThis.EduFrozenReportValidator = Object.freeze({
     assertSafeDataTree(report);
     const independent = report?.gradeAggregation === "none";
     const roundedAssessments = report?.assessmentRounding === "quarter-up";
-    const exactAssessments = report?.assessmentRounding === "exact";
-    const explicitCalculation = roundedAssessments || exactAssessments;
+    const truncateFinal = report?.assessmentRounding === "truncate-2";
+    const weightedAssessments =
+      report?.assessmentRounding === "exact" || truncateFinal;
+    const explicitCalculation = roundedAssessments || weightedAssessments;
     const minimumTheory = report?.vocationalTheoryMinimum ?? 0;
     if (report?.vocationalTheoryMinimum !== undefined && minimumTheory !== 10)
       fail();
@@ -235,7 +237,7 @@ globalThis.EduFrozenReportValidator = Object.freeze({
                 gradePolicy.validate(l.policy);
               }
               if (roundedAssessments && !gradePolicy?.assessment) fail();
-              if (exactAssessments && !gradePolicy?.dual) fail();
+              if (weightedAssessments && !gradePolicy?.dual) fail();
               const expected = roundedAssessments
                 ? gradePolicy.assessment(
                     l.policy ?? { dualConfigurable: false },
@@ -243,8 +245,9 @@ globalThis.EduFrozenReportValidator = Object.freeze({
                     r.theory,
                     { minimumTheory },
                   )
-                : exactAssessments || l.policy?.dualConfigurable === true
-                  ? gradePolicy.dual(l.policy, r.practical, r.theory, {
+                : weightedAssessments || l.policy?.dualConfigurable === true
+                  ? gradePolicy.dual(l.policy ?? {}, r.practical, r.theory, {
+                      truncateFinal,
                       minimumTheory,
                     })
                   : l.policy?.subjectType === "general"

@@ -308,6 +308,8 @@
         requiredFeatures.push("frozen-quarter-up-v1");
       if (stores.reports.some((row) => row.assessmentRounding === "exact"))
         requiredFeatures.push("frozen-exact-assessments-v1");
+      if (stores.reports.some((row) => row.assessmentRounding === "truncate-2"))
+        requiredFeatures.push("frozen-two-decimal-assessments-v1");
       if (
         stores.reports.some(
           (row) => row.studentCoverage === "active-and-archived-grades",

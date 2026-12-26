@@ -747,10 +747,10 @@ async function checkPrecisionThreshold({ cdp, evaluate, cases, delay }) {
   })()`);
   cases.push({
     id: "GRADE_MOBILE_320_PRECISE_FALLBACK",
-    name: "Fractional weights and exact failing scores stay legible at 320 pixels",
+    name: "Fractional weights and two-decimal failing scores stay legible at 320 pixels",
     pass:
       legacy.theory === 13.999999 &&
-      legacy.final === 13.99999906000001 &&
+      legacy.final === 13.99 &&
       legacy.shown === "13.99" &&
       legacy.status === "نیازمند جبران" &&
       before.visible &&

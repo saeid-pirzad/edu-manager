@@ -117,7 +117,7 @@ function frozenLessonRows(
         esc(theory ?? "—") +
         "</td><td>" +
         (result
-          ? roundedAssessments && general
+          ? general
             ? esc(theory ?? "—")
             : (EduReportGrades.assessmentFinalForReport(
                 result,

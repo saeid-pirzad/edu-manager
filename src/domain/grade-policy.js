@@ -245,7 +245,7 @@
     p,
     practical,
     theory,
-    { roundUp = false, minimumTheory = 10 } = {},
+    { roundUp = false, truncateFinal = false, minimumTheory = 10 } = {},
   ) {
     if (p.subjectType === "general")
       return {
@@ -268,7 +268,11 @@
       raw = weightedGrade(rawPractical, theoryGrade, weight),
       adjustment = roundUp ? quarterAdjustment(raw, theoryGrade, weight) : null,
       practicalGrade = adjustment?.practical || rawPractical,
-      finalGrade = adjustment?.final || raw,
+      finalGrade = roundUp
+        ? adjustment?.final || raw
+        : truncateFinal
+          ? { n: (100n * raw.n) / raw.d, d: 100n }
+          : raw,
       final = finiteRatio(finalGrade.n, finalGrade.d),
       practicalPassed = atLeast(practicalGrade, p.practicalMin),
       finalPassed = atLeast(finalGrade, p.passMin),
@@ -307,7 +311,7 @@
         roundingDetails.exactFinal = decimalText(raw);
         if (!finalPassed) roundingDetails.exactFinalBelowMinimum = true;
       }
-    } else if (!roundUp) {
+    } else if (!roundUp && !truncateFinal) {
       const projected = decimal(final);
       if (projected.n * raw.d !== raw.n * projected.d) {
         roundingDetails.exactFinal = decimalText(raw);

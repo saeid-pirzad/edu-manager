@@ -258,7 +258,7 @@ async function finalizePeriod() {
         ? {
             scope: "academic-year",
             gradeAggregation: "none",
-            assessmentRounding: "exact",
+            assessmentRounding: "truncate-2",
             ...(report.classes.some((c) =>
               c.students.some((student) => student.membership === "archived"),
             )
