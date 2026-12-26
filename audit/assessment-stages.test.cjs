@@ -43,6 +43,7 @@ function fixture() {
       },
     });
   vm.runInContext(read("workspace/core/async-target.js"), context);
+  vm.runInContext(read("domain/grade-math.js"), context);
   vm.runInContext(read("domain/grade-policy.js"), context);
   vm.runInContext(read("domain/reporting/academic-results.js"), context);
   vm.runInContext(read("workspace/grading/editors.js"), context);
@@ -418,7 +419,7 @@ test("read-only annual gradebook shows four independent scores and their statuse
   for (const number of ["۱", "۲", "۳", "۴"])
     assert.ok(html.includes(`ارزشیابی ${number}`));
   assert.equal((html.match(/<td>/g) || []).length, 4);
-  assert.match(html, /<strong>0\.00<\/strong><br><small>نیازمند جبران/);
+  assert.match(html, /<strong>0<\/strong><br><small>نیازمند جبران/);
   assert.match(html, /<strong>16\.20<\/strong><br><small>قبول/);
   assert.match(html, /<strong>—<\/strong><br><small>ناقص/);
   assert.doesNotMatch(html, /نتیجهٔ سالانه|19\.25/);

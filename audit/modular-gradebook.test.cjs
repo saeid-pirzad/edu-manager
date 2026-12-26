@@ -223,7 +223,7 @@ test("large modular gradebook renders one unit and refreshes each mounted result
   assert.ok(cells.every((cell) => cell.textContent === "12.345"));
   assert.ok(cells.every((cell) => cell.row.dataset.resultState === "passed"));
   assert.ok(cells.every((cell) => cell.status.textContent === "قبول"));
-  assert.equal(otherCell.textContent, "10.00");
+  assert.equal(otherCell.textContent, "10");
   assert.equal(otherCell.row.dataset.resultState, "review");
   assert.equal(otherCell.status.textContent, "نیازمند جبران");
   assert.match(otherCell.status.title, /نمره واحد کار کمتر از/);

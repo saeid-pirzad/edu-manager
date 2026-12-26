@@ -204,7 +204,7 @@ async function showFrozenReport(id) {
                         ? "میانگین دروس دارای نمرهٔ نهایی: "
                         : "میانگین نهایی: ") +
                       (Number.isFinite(st.average)
-                        ? st.average.toFixed(2)
+                        ? gradeNumberText(st.average)
                         : "—") +
                       "</p>"
                     : "") +
@@ -1212,7 +1212,7 @@ function detailedV24(c, sid) {
       ? "<p><b>" +
         esc(mean.label) +
         ": " +
-        (mean.average === null ? "—" : mean.average.toFixed(2)) +
+        (mean.average === null ? "—" : gradeNumberText(mean.average)) +
         "</b></p>"
       : "");
   for (let i = 0; i < lessons.length; i++) {
@@ -1396,6 +1396,6 @@ function parentReportV24(st, c, source = db) {
         "\n" +
         mean.label +
         ": " +
-        (mean.average === null ? "—" : mean.average.toFixed(2))
+        (mean.average === null ? "—" : gradeNumberText(mean.average))
     : text;
 }

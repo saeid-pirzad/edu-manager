@@ -103,11 +103,18 @@ function installGradeEvents() {
       next.focus({ preventScroll: true });
       next.select();
       next.scrollIntoView({ block: "nearest", behavior: "auto" });
-    }
+    } else finishGradeInput(input);
   });
   // focusout bubbles, unlike the former inline blur handler.
   document.addEventListener("focusout", (event) => {
-    if (canEditGradeInput(event.target)) void flushDrafts().catch(() => {});
+    const input = event.target;
+    if (!canEditGradeInput(input)) return;
+    if (
+      event.relatedTarget === input.nextElementSibling &&
+      event.relatedTarget?.matches("[data-clear-grade]")
+    )
+      return;
+    finishGradeInput(input);
   });
   document.addEventListener("click", (event) => {
     const target = event.target;

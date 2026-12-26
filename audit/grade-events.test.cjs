@@ -26,10 +26,7 @@ function fixture() {
       !input.closest("[inert]"),
     gradeInput: (input) => calls.push(["input", input]),
     clearGrade: (input) => calls.push(["clear", input]),
-    flushDrafts: async () => {
-      calls.push(["flush"]);
-      throw Error("handled by draft layer");
-    },
+    finishGradeInput: (input) => calls.push(["finish", input]),
   });
   vm.runInContext(source, context);
   context.installGradeEvents();
@@ -225,6 +222,10 @@ test("Enter and Shift+Enter navigate visible editable grades without selecting h
     "scroll:first",
   ]);
   calls.length = 0;
+  press(second);
+  assert.deepEqual(calls, ["prevent"]);
+  assert.deepEqual(f.calls, [["finish", second]]);
+  calls.length = 0;
   press(first, { isComposing: true });
   assert.deepEqual(calls, []);
 });
@@ -237,15 +238,17 @@ test("grade delegation accepts replacement inputs, flushes focusout and clears t
   f.listeners.get("focusout")({ target: replacement });
   const button = {
     previousElementSibling: replacement,
-    matches: () => false,
+    matches: (selector) => selector === "[data-clear-grade]",
     closest: () => null,
   };
+  replacement.nextElementSibling = button;
+  f.listeners.get("focusout")({ target: replacement, relatedTarget: button });
   f.listeners.get("click")({ target: { closest: () => button } });
   await Promise.resolve();
   assert.deepEqual(f.calls, [
     ["input", first],
     ["input", replacement],
-    ["flush"],
+    ["finish", replacement],
     ["clear", replacement],
   ]);
 });

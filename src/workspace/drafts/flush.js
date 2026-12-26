@@ -22,7 +22,10 @@ async function flushDrafts({ strict = false, lessonScope = null } = {}) {
       lessonScope,
     );
   const entries = pending.filter(
-    ([, item]) => !item.review && (item.remove || parseDraft(item).ok),
+    ([, item]) =>
+      !item.review &&
+      (strict || !EduGradeDrafts.isEditing(item)) &&
+      (item.remove || parseDraft(item).ok),
   );
   if (!entries.length) return;
   if (db.settings.password && !isAuthenticated)
@@ -157,7 +160,11 @@ async function flushDrafts({ strict = false, lessonScope = null } = {}) {
       flushing = null;
     });
   await flushing;
-  if (drafts.size && [...drafts.values()].some((x) => !x.error && !x.review)) {
+  if (
+    [...drafts.values()].some(
+      (item) => !item.error && !item.review && !EduGradeDrafts.isEditing(item),
+    )
+  ) {
     clearTimeout(draftTimer);
     draftTimer = setTimeout(() => flushDrafts().catch(() => {}), 180);
   }
@@ -191,7 +198,7 @@ async function recoverDrafts() {
   if (!drafts.size) return;
   if ([...drafts.values()].some((x) => x.review)) {
     setStatus(
-      "نمرات ثبت‌نشده با اطلاعات جدید اختلاف دارند؛ «بررسی نمرات ثبت‌نشده» را بزنید.",
+      "پیش‌نویس‌هایی نیاز به بررسی دارند. «بررسی نمرات ثبت‌نشده» را بزنید.",
       "error",
     );
     applyDrafts();

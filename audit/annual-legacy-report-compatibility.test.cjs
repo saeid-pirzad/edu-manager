@@ -72,7 +72,7 @@ test("annual compatibility HTML reuses the four-assessment sheet and actual scop
   assert.match(html, /karnameh-assessment-table/);
   for (const number of ["۱", "۲", "۳", "۴"])
     assert.ok(html.includes("ارزشیابی " + number));
-  assert.match(html, />۰\.۰۰<\/span>/);
+  assert.match(html, />۰<\/span>/);
   assert.match(html, /حضور و غیاب سال تحصیلی/);
   assert.match(html, /data-workspace-action="print"/);
   assert.match(html, /<td>2<\/td><td>1<\/td><td>1<\/td><td>1<\/td><td>1<\/td>/);
@@ -90,7 +90,7 @@ test("annual compatibility text exposes all four real banks, zero and an incompl
     before = JSON.stringify(c.db),
     text = c.parentReportV24(classroom.students[0], classroom);
   assert.match(text, /1405-1406\nکلاس/);
-  assert.match(text, /ارزشیابی ۱: عملی 0 \| نظری 0 \| 0\.00 —/);
+  assert.match(text, /ارزشیابی ۱: عملی 0 \| نظری 0 \| 0 —/);
   assert.match(text, /ارزشیابی ۲: عملی 12 \| نظری 15 \| 12\.90 —/);
   assert.match(text, /ارزشیابی ۳: عملی 18 \| نظری 20 \| 18\.60/);
   assert.match(text, /ارزشیابی ۴: عملی 16 \| نظری 10 \| 14\.20/);
@@ -147,7 +147,7 @@ test("annual modular compatibility retains independent unit grades without artif
   c.workspace = { id: "annual", year: "1405-1406", scope: "academic-year" };
   const text = c.parentReportV24(classroom.students[0], classroom),
     html = c.detailedV24(classroom, "student");
-  assert.match(text, /واحد 0: مستمر 0 \| شایستگی 3 \| 15\.00/);
+  assert.match(text, /واحد 0: مستمر 0 \| شایستگی 3 \| 15 \/ قبول/);
   assert.match(text, /واحد 3: مستمر 2 \| شایستگی —/);
   assert.doesNotMatch(text, /undefined|نهایی درس|نوبت|میانگین/);
   assert.match(html, /karnameh-unit-competency-table/);
@@ -163,7 +163,7 @@ test("annual compatibility rejects removed identities and resolves stale metadat
   const html = c.detailedV24(stale, "student"),
     text = c.parentReportV24(stale.students[0], stale);
   assert.doesNotMatch(html + text, /STALE/);
-  assert.match(text, /ارزشیابی ۱: عملی 0 \| نظری 0 \| 0\.00 —/);
+  assert.match(text, /ارزشیابی ۱: عملی 0 \| نظری 0 \| 0 —/);
   assert.match(c.detailedV24(classroom, "missing"), /دانش‌آموز یافت نشد/);
   assert.match(
     c.detailedV24({ id: "missing" }, "student"),

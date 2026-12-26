@@ -204,9 +204,9 @@ c.name)}</h3>
 h-table"><thead><tr>
     <th>#</th><th>دانش‌آموز</th>`;lessons.forEach(l=>{h+=`<th>${esc(l.name)}</th>`});h+=`<th style="background:var(--theme-primary-soft, #fff5f3);colo\
 r:var(--theme-primary-hover, #9e3038)">میانگین کل</th></tr></thead><tbody>`;const sortedStudents=getSortedStudents(c);sortedStudents.forEach((st,i)=>{let sum=0,
-count=0;h+=`<tr><td>${i+1}</td><td>${esc(st.name)}</td>`;lessons.forEach(l=>{const s=calcStudentLesson(c,l,st.id);h+=`<td>${s.final!==null?s.final.toFixed(2):"—"}\
-</td>`;if(s.final!==null){sum+=s.final;count++}});const avg=count>0?(sum/count).toFixed(2):"—";h+=`<td style="background:var(--theme-primary-soft, #fff5f3);fo\
-nt-weight:700;color:var(--theme-primary-hover, #9e3038)">${avg}</td></tr>`});h+=`</tbody></table></div></div>`;return h}function legacy_buildDetailedKarnamehHtml(c,stId){
+count=0;h+=`<tr><td>${i+1}</td><td>${esc(st.name)}</td>`;lessons.forEach(l=>{const s=calcStudentLesson(c,l,st.id);h+=`<td>${s.final!==null?gradeNumberText(s.final):
+"—"}</td>`;if(s.final!==null){sum+=s.final;count++}});const avg=count>0?gradeNumberText(sum/count):"—";h+=`<td style="background:var(--theme-primary-soft, #\
+fff5f3);font-weight:700;color:var(--theme-primary-hover, #9e3038)">${avg}</td></tr>`});h+=`</tbody></table></div></div>`;return h}function legacy_buildDetailedKarnamehHtml(c,stId){
 const student=getStudentObj(c,stId);if(!student)return`<div class="card"><div class="empty">دانش‌آموز یافت نشد</div></div>`;const lessons=c.lessons||
 [];let h=`<div class="card"><h3>📋 کارنامه تفصیلی — ${esc(student.name)}</h3>
     <div class="row no-print" style="justify-content:flex-end;margin-bottom:14px">
@@ -217,15 +217,15 @@ const student=getStudentObj(c,stId);if(!student)return`<div class="card"><div cl
       <th>➕</th><th>➖</th><th>📝</th><th>حاضر</th><th>غایب</th><th>مرخصی</th><th>میانگین کل</th>
     </tr></thead><tbody>`;const stats={};let sumFinal=0,countFinal=0;lessons.forEach(l=>{stats[l.id]=calcStudentLesson(c,l,stId);const s=stats[l.id];if(s.final!==
 null){sumFinal+=s.final;countFinal++}h+=`<tr><td>${esc(l.name)}</td><td>${esc(l.teacher||"—")}</td>
-      <td>${s.avgM!==null?s.avgM.toFixed(2):"—"}</td>
-      <td>${s.avgP!==null?s.avgP.toFixed(2):"—"}</td>
-      <td><b>${s.final!==null?s.final.toFixed(2):"—"}</b></td>
+      <td>${s.avgM!==null?gradeNumberText(s.avgM):"—"}</td>
+      <td>${s.avgP!==null?gradeNumberText(s.avgP):"—"}</td>
+      <td><b>${s.final!==null?gradeNumberText(s.final):"—"}</b></td>
       <td style="color:var(--status-success, #166534)">${s.posCount}</td><td style="color:var(--status-danger, #9f2635)">${s.negCount}</td><td>${s.hwCount}</td>\
 
       <td>${(s.att.present||0)+(s.att.late||0)}</td><td>${s.att.absent}</td><td>${s.att.leave||0}</td>
-      <td style="background:var(--theme-primary-soft, #fff5f3);font-weight:700;color:var(--theme-primary-hover, #9e3038)">${s.final!==null?s.final.toFixed(2):"—"}\
-</td></tr>`});const overallAvg=countFinal>0?(sumFinal/countFinal).toFixed(2):"—";h+=`</tbody></table></div>`;h+=`<p style="text-align:left;font-size:1em;margi\
-n-top:8px;background:var(--theme-primary-soft, #fff5f3);padding:10px;border-radius:8px">
+      <td style="background:var(--theme-primary-soft, #fff5f3);font-weight:700;color:var(--theme-primary-hover, #9e3038)">${s.final!==null?gradeNumberText(s.final):
+"—"}</td></tr>`});const overallAvg=countFinal>0?gradeNumberText(sumFinal/countFinal):"—";h+=`</tbody></table></div>`;h+=`<p style="text-align:left;font-size\
+:1em;margin-top:8px;background:var(--theme-primary-soft, #fff5f3);padding:10px;border-radius:8px">
     <b style="color:var(--theme-primary-hover, #9e3038)">📊 میانگین کل نمرات این دانش‌آموز: ${overallAvg}</b></p>`;lessons.forEach(
 l=>{const s=stats[l.id];if(l.gradeMode==="kardanesh"){h+=buildKardaneshSummaryHtml(c,l,stId);return}h+=`<h4 style="margin-top:24px">📚 ${esc(l.name)}</h4>
       <p class="muted" style="font-size:.85em">نمره واحد = میانگین وزنی مستمر و پایانی به همراه امتیازات انتخاب‌شده. نهایی درس نیازمند تکمیل همه واحدهاست.</p>
@@ -262,10 +262,10 @@ ange-arg17="${esc(l.id)}" data-legacy-change-arg18="${esc(p.id)}" data-legacy-ch
             <label title="تأخیر" style="cursor:pointer"><input type="checkbox" ${ao.late?"checked":""} data-legacy-change="reports-student:14" data-legacy-\
 change-arg25="${esc(l.id)}" data-legacy-change-arg26="${esc(p.id)}" data-legacy-change-arg27="${esc(u.id)}"></label>
           </div></td>
-          <td style="background:var(--theme-primary-soft, #fff5f3);font-weight:600;color:var(--theme-primary-hover, #9e3038)">${d.final!==null?d.final.toFixed(2):
-"—"}</td></tr>`})});h+=`</tbody></table></div>
+          <td style="background:var(--theme-primary-soft, #fff5f3);font-weight:600;color:var(--theme-primary-hover, #9e3038)">${d.final!==null?gradeNumberText(d.
+final):"—"}</td></tr>`})});h+=`</tbody></table></div>
       <p style="text-align:left;font-size:.9em;background:var(--theme-secondary-soft, #f3effa);padding:8px;border-radius:8px;margin-top:6px">
-        <b>📊 نمره نهایی این درس: ${s.final!==null?s.final.toFixed(2):"—"}</b>
+        <b>📊 نمره نهایی این درس: ${s.final!==null?gradeNumberText(s.final):"—"}</b>
         <span class="muted" style="font-size:.85em"> (میانگین نمرات نهایی واحدها)</span>
       </p>`});h+=`</div>`;return h}async function toggleAllApplyForLesson(lessonId,key,checked){const c=findClassById(karnamehFilter.classId);if(!c)return;const lesson=getLessonObj(
 c.classObj,lessonId);if(!lesson)return;lesson.poudmans.forEach(p=>p.units.forEach(u=>{if(!u.applyOptions)u.applyOptions={};u.applyOptions[key]=checked}));await saveDB(
@@ -279,9 +279,9 @@ att.leave||0)>0||stats.posCount+stats.negCount>0||stats.final!==null){hasData=tr
 `;text+=`- حضور: حاضر ${(stats.att.present||0)+(stats.att.late||0)} | غایب ${stats.att.absent} | مرخصی ${stats.att.leave||0} | تأخیر ${stats.
 att.late}
 `;text+=`- امتیازات: ➕ ${stats.posCount} | ➖ ${stats.negCount} | 📝 ${stats.hwCount}
-`;text+=`- نمرات: ${lesson.gradeMode==="kardanesh"?"تئوری":"مستمر"} ${stats.avgM!==null?stats.avgM.toFixed(2):"---"} | ${lesson.gradeMode==="kard\
-anesh"?"عملی":"پایانی"} ${stats.avgP!==null?stats.avgP.toFixed(2):"---"}
-`;text+=`- نمره نهایی: ${stats.final!==null?stats.final.toFixed(2):"---"}${lesson.gradeMode==="kardanesh"?" | "+gradeStatus(stats):""}
+`;text+=`- نمرات: ${lesson.gradeMode==="kardanesh"?"تئوری":"مستمر"} ${stats.avgM!==null?gradeNumberText(stats.avgM):"---"} | ${lesson.gradeMode===
+"kardanesh"?"عملی":"پایانی"} ${stats.avgP!==null?gradeNumberText(stats.avgP):"---"}
+`;text+=`- نمره نهایی: ${stats.final!==null?gradeNumberText(stats.final):"---"}${lesson.gradeMode==="kardanesh"?" | "+gradeStatus(stats):""}
 --------------------------------
 `}});if(!hasData)text+=`هنوز هیچ اطلاعاتی برای این دانش‌آموز ثبت نشده است.
 `;text+=`

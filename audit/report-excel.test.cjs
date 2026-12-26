@@ -219,6 +219,12 @@ test("annual Excel exports effective stages and configured weights without turni
   const grades = s.find((x) => x.name === "امتحانات چهار مرحله");
   assert.equal(grades.hiddenColumns, undefined);
   assert.equal(grades.rows[0].length, 13);
+  assert.deepEqual(
+    Array.from(grades.rows[0]).filter(
+      (_, i) => grades.columnStyles[i]?.format === "general",
+    ),
+    ["عملی (نمایشی)", "نظری", "نمره مرحله"],
+  );
   assert.ok(grades.rows.every((row) => row.length === 13));
   assert.ok(!grades.rows[0].includes("نهایی دقیق"));
   assert.ok(!s.some((x) => x.name === "نتیجه سالانه"));
@@ -445,8 +451,22 @@ test("Excel module and unit details preserve zero, competency and missing values
     },
   ];
   const sheets = c.excelReportSheets(m),
-    row = sheets.find((s) => s.name === "پودمان‌ها").rows[1],
-    unit = sheets.find((s) => s.name === "واحدهای کار").rows[1];
+    modular = sheets.find((s) => s.name === "پودمان‌ها"),
+    unitDetails = sheets.find((s) => s.name === "واحدهای کار"),
+    row = modular.rows[1],
+    unit = unitDetails.rows[1];
+  assert.deepEqual(
+    Array.from(modular.rows[0]).filter(
+      (_, i) => modular.columnStyles[i]?.format === "general",
+    ),
+    ["نمره", "مستمر پودمان", "شایستگی"],
+  );
+  assert.deepEqual(
+    Array.from(unitDetails.rows[0]).filter(
+      (_, i) => unitDetails.columnStyles[i]?.format === "general",
+    ),
+    ["مستمر", "پایانی", "نمره ترکیبی"],
+  );
   assert.equal(row[10], 0);
   assert.equal(row[11], 2);
   assert.equal(unit[8], 0);
@@ -569,8 +589,15 @@ test("grade export preserves shared below-threshold display guards while normal 
       ),
       sheetIndex =
         sheets.findIndex((sheet) => sheet.name === "امتحانات چهار مرحله") + 1,
-      xml = workbook.get("xl/worksheets/sheet" + sheetIndex + ".xml");
-    assert.ok(xml.includes("<v>" + vocational + "</v>"));
+      xml = workbook.get("xl/worksheets/sheet" + sheetIndex + ".xml"),
+      resultCell = xml.match(/<c r="L5" s="(\d+)"><v>([^<]+)<\/v><\/c>/),
+      styles = workbook
+        .get("xl/styles.xml")
+        .match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/)[1]
+        .match(/<xf\b[^>]*>/g);
+    assert.ok(resultCell, "result remains a numeric cell");
+    assert.equal(resultCell[2], String(vocational));
+    assert.match(styles[Number(resultCell[1])], /numFmtId="0"/);
   }
 });
 test("Excel filenames preserve the teacher name while excluding filesystem control characters", () => {

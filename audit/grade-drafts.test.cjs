@@ -28,6 +28,24 @@ const select = (rows, stored = []) =>
 const invalidDraft = (fn) =>
   assert.throws(fn, (error) => error.code === "GRADE_DRAFT_INVALID");
 
+test("focused grade drafts stay marked for review in recovery copies until their own input finishes", () => {
+  const grades = context.EduGradeDrafts,
+    focused = draft("2"),
+    complete = draft("18"),
+    input = {};
+  grades.holdEdit(focused, input);
+  grades.finishEdit(focused, {});
+  assert.equal(grades.isEditing(focused), true);
+  assert.equal(focused.review, undefined);
+  const stored = select([
+    { ...row(1, "2"), entries: grades.copyForStorage([focused, complete]) },
+  ])[0].entries;
+  assert.deepEqual(stored, [{ ...focused, review: true }, complete]);
+  grades.finishEdit(focused, input);
+  assert.equal(grades.isEditing(focused), false);
+  assert.equal(grades.copyForStorage([focused])[0].review, undefined);
+});
+
 test("draft selection keeps newest generation per tab and separates independent tabs", () => {
   const other = { ...row(1, "17"), key: "Edu24.drafts.w1.tab2.one" };
   const selected = select([row(1, "10"), row(2, "18", "two"), other]);

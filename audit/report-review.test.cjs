@@ -26,10 +26,11 @@ function fixture() {
       stage === "midterm"
         ? { practical: 0, theory: 0, final: 0, complete: true }
         : { practical: null, theory: 18, final: null, complete: false },
-    finalText: (r) => (r.final == null ? "—" : r.final.toFixed(2)),
     gradeStatus: (r) => (r.complete ? "تکمیل" : "در انتظار ثبت نمره"),
   });
+  vm.runInContext(source("src/domain/grade-math.js"), context);
   vm.runInContext(source("src/domain/reporting/academic-results.js"), context);
+  vm.runInContext(source("src/workspace/domain/defaults-numbers.js"), context);
   vm.runInContext(source("src/workspace/reports/student.js"), context);
   return { context, c };
 }
@@ -41,7 +42,7 @@ test("term reports show zero and distinguish missing final scores from midterm s
   });
   assert.match(html, /میان‌ترم/);
   assert.match(html, /پایان‌ترم/);
-  assert.match(html, /<strong>0\.00<\/strong>/);
+  assert.match(html, /<strong>0<\/strong>/);
   assert.match(html, /در انتظار ثبت نمره/);
   assert.match(html, /scope="col">عملی/);
 });
@@ -153,7 +154,7 @@ test("class and frozen reports preserve practical, theory and weighted result fo
     },
   };
   const frozen = context.frozenLessonRows(lesson);
-  assert.match(frozen, /میان‌ترم<\/td><td>10<\/td><td>20<\/td><td>14\.00/);
+  assert.match(frozen, /میان‌ترم<\/td><td>10<\/td><td>20<\/td><td>14<\/td>/);
   assert.match(frozen, /پایان‌ترم<\/td><td>18<\/td><td>12<\/td><td>15\.60/);
 });
 

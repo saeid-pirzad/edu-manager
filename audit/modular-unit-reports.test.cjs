@@ -155,11 +155,14 @@ test("unit-based live and frozen reports preserve independent raw grades and nev
   ]) {
     assert.equal((html.match(/data-unit-id=/g) || []).length, 4);
     assert.equal((html.match(/class="report-unit-module"/g) || []).length, 2);
-    assert.match(html, /15\.00/);
+    assert.match(html, /<strong>15<\/strong>/);
     assert.match(html, /19\.50/);
-    assert.match(html, /6\.00/);
+    assert.match(html, /<strong>6<\/strong>/);
     assert.match(html, /<b>0<\/b>/);
-    assert.doesNotMatch(html, /نهایی درس|report-modular-final|20\.00|PRIVATE/);
+    assert.doesNotMatch(
+      html,
+      /نهایی درس|report-modular-final|<strong>20(?:\.00)?<\/strong>|PRIVATE/,
+    );
   }
   lesson.poudmans[0].units[0].competencyScores.student.m = 5;
   lesson.poudmans[0].units[0].name = "نام جدید";
@@ -341,10 +344,13 @@ test("individual grade sheet and parent text show every unit with no artificial 
     4,
   );
   assert.match(html, /نتیجه واحد/);
-  assert.doesNotMatch(html, /نهایی درس|میانگین|20[٫.]00|PRIVATE/);
+  assert.doesNotMatch(
+    html,
+    /نهایی درس|میانگین|>(?:20|۲۰)(?:[٫.](?:00|۰۰))?<\/span>|PRIVATE/,
+  );
   const text = c.parentReportV24(classroom.students[0], classroom);
-  assert.match(text, /واحد 0: مستمر 0 \| شایستگی 3 \| 15\.00/);
-  assert.match(text, /واحد 2: مستمر 1 \| شایستگی 1 \| 6\.00/);
+  assert.match(text, /واحد 0: مستمر 0 \| شایستگی 3 \| 15 \/ قبول/);
+  assert.match(text, /واحد 2: مستمر 1 \| شایستگی 1 \| 6 \/ نیازمند جبران/);
   assert.doesNotMatch(text, /نهایی|میانگین|ناقص|PRIVATE/);
   assert.equal(
     c.averageLabel([c.calcV24(classroom, classroom.lessons[0], "student")])
@@ -369,6 +375,10 @@ test("karnameh Excel emits one annual row per unit with raw inputs and numeric i
   );
   const units = sheets.find((sheet) => sheet.name === "واحدهای کار پودمانی");
   assert.ok(units);
+  assert.deepEqual(
+    units.rows[0].filter((_, i) => units.columnStyles[i]?.format === "general"),
+    ["مستمر واحد", "شایستگی واحد", "نتیجه واحد"],
+  );
   assert.equal(units.rows.length, 5);
   assert.deepEqual(units.rows[1].slice(5), [
     "پودمان 0",
@@ -446,11 +456,16 @@ test("periodic document, text and Excel keep unit-based annual grades independen
   for (const output of [html, text]) {
     assert.match(output, /واحد 0/);
     assert.match(output, /واحد 3/);
-    assert.match(output, /15[٫.]00/);
     assert.doesNotMatch(output, /نتیجه درس|نمره پودمان|نهایی سالانه|PRIVATE/);
   }
+  assert.match(html, /<td>15<\/td><td>قبول<\/td>/);
+  assert.match(text, /نتیجه واحد 15 — قبول/);
   const units = sheets.find((sheet) => sheet.name === "واحدهای کار پودمانی");
   assert.ok(units);
+  assert.deepEqual(
+    units.rows[0].filter((_, i) => units.columnStyles[i]?.format === "general"),
+    ["مستمر", "شایستگی", "نتیجه واحد"],
+  );
   assert.equal(units.rows.length, 5);
   assert.deepEqual(units.rows[1].slice(-6), [
     "پودمان 0",

@@ -24,11 +24,11 @@ const text=String(value).toLowerCase();const[mantissa,exp="0"]=text.split("e");c
 split(".");let n=BigInt(whole+dec)*(negative?-1n:1n),scale=dec.length-Number(exp);return scale>=0?{n,d:10n**BigInt(scale)}:{n:n*10n**BigInt(-scale),d:1n}}function weightedKardanesh(practical,theory,{
 minimumTheory=10}={}){if(practical==null||theory==null)return{final:null,passed:null};const a=fraction(practical),b=fraction(theory),n=7n*a.n*b.d+3n*b.n*a.d,d=10n*
 a.d*b.d;const minimum=fraction(minimumTheory);return{final:finiteRatio(n,d),passed:n>=14n*d&&b.n*minimum.d>=minimum.n*b.d}}function finalText(result){if(result.
-final==null)return"—";const text=result.final.toFixed(2);if(result.exactFinal!=null)return result.exactFinal+(result.exactFinalBelowMinimum&&Number(text)>=result.
-threshold?" (کمتر از "+result.threshold+")":"");if(result.threshold!=null&&result.final<result.threshold&&Number(text)>=result.threshold)return String(result.
-final)+" (کمتر از "+result.threshold+")";if(result.passed===false&&result.final<14&&text==="14.00")return String(result.final)+" (کمتر از ۱۴)";return result.
-quarterRoundingUnavailable&&Number(text)!==result.final?String(result.final):text}function refreshAcademicYearWarnings(d){const outsideYearWarningPrefix="جلسات \
-خارج از سال تحصیلی:",warnings=[...d.migrationWarnings||[]].filter(warning=>typeof warning!=="string"||!warning.startsWith(outsideYearWarningPrefix)),
+final==null)return"—";const text=gradeNumberText(result.final);if(result.exactFinal!=null)return result.exactFinal+(result.exactFinalBelowMinimum&&Number(text)>=
+result.threshold?" (کمتر از "+result.threshold+")":"");if(result.threshold!=null&&result.final<result.threshold&&Number(text)>=result.threshold)return String(
+result.final)+" (کمتر از "+result.threshold+")";if(result.passed===false&&result.final<14&&Number(text)===14)return String(result.final)+" (کمتر از ۱۴)";
+return result.quarterRoundingUnavailable&&Number(text)!==result.final?String(result.final):text}function refreshAcademicYearWarnings(d){const outsideYearWarningPrefix="\
+جلسات خارج از سال تحصیلی:",warnings=[...d.migrationWarnings||[]].filter(warning=>typeof warning!=="string"||!warning.startsWith(outsideYearWarningPrefix)),
 sessions=d.sessions||[],yearRange=sessions.length?EduAcademicYear.range(d.settings.academicYear):null,outsideYearSessions=sessions.filter(session=>!EduAcademicYear.
 validDate(session.date)||session.date<yearRange.start||session.date>yearRange.end).length;if(outsideYearSessions)warnings.push(outsideYearWarningPrefix+" "+outsideYearSessions.
 toLocaleString("fa-IR")+" جلسه خارج از بازهٔ «"+d.settings.academicYear+"» است؛ سوابق قبلی بدون تغییر حفظ شده‌اند.");
@@ -435,14 +435,14 @@ tx.objectStore("drafts").index("workspace").getAll(workspace.id));for(const row 
 row.key.startsWith(prefix))add(row.key,row)}if(unreadable)throw Object.assign(Error("خواندن یکی از پیش‌نویس‌های قبلی انجام نشد؛ نسخهٔ قدیمی جایگزین آن نشد. نسخه\
 ٔ خام را برای بررسی دریافت کنید."),{code:"GRADE_DRAFT_INVALID"});if(unavailable&&!records.size)throw Error("خواندن پیش‌نویس‌های قبلی ان\
 جام نشد.");return[...records.values()]}function storeDrafts(){if(!workspace||resetBusy||connectionRetired)return Promise.resolve();const key=draftStorageKey(),
-entry={key,workspace:workspace.id,owner:documentToken,generation:draftGeneration,entries:clone([...drafts.values()]),updatedAt:new Date().toISOString()};let localFailure=false;
-try{const current=JSON.parse(localStorage.getItem(key)||"null");if(current&&!Array.isArray(current)&&Number(current.generation)>draftGeneration)return Promise.resolve();
-localStorage.setItem(key,JSON.stringify(entry))}catch{localFailure=true}const targetConnection=connection,sourceInstallation=typeof installationToken==="undefin\
-ed"?"":installationToken;draftWritesPending++;const operation=draftWriter.catch(()=>{}).then(async()=>{if(connectionRetired)return;if(!targetConnection?.objectStoreNames.
-contains("drafts"))throw Error("ذخیره پایدار پیش‌نویس در دسترس نیست.");let tx;try{tx=targetConnection.transaction(["records","dra\
-fts"],"readwrite",{durability:"strict"})}catch(error){if(!(error instanceof TypeError))throw error;tx=targetConnection.transaction(["records","drafts"],"readwri\
-te")}const done=transactionDone(tx),store=tx.objectStore("drafts"),request=store.get(key),epoch=tx.objectStore("records").get(typeof RESET_RECORD_KEY==="undefin\
-ed"?"@installation-reset":RESET_RECORD_KEY);let remaining=2,failure;const persist=()=>{if(--remaining)return;try{if((epoch.result?.value?.token||"")!==sourceInstallation){
+entry={key,workspace:workspace.id,owner:documentToken,generation:draftGeneration,entries:clone(EduGradeDrafts.copyForStorage(drafts.values())),updatedAt:new Date().
+toISOString()};let localFailure=false;try{const current=JSON.parse(localStorage.getItem(key)||"null");if(current&&!Array.isArray(current)&&Number(current.generation)>
+draftGeneration)return Promise.resolve();localStorage.setItem(key,JSON.stringify(entry))}catch{localFailure=true}const targetConnection=connection,sourceInstallation=typeof installationToken===
+"undefined"?"":installationToken;draftWritesPending++;const operation=draftWriter.catch(()=>{}).then(async()=>{if(connectionRetired)return;if(!targetConnection?.
+objectStoreNames.contains("drafts"))throw Error("ذخیره پایدار پیش‌نویس در دسترس نیست.");let tx;try{tx=targetConnection.transaction(
+["records","drafts"],"readwrite",{durability:"strict"})}catch(error){if(!(error instanceof TypeError))throw error;tx=targetConnection.transaction(["records","dr\
+afts"],"readwrite")}const done=transactionDone(tx),store=tx.objectStore("drafts"),request=store.get(key),epoch=tx.objectStore("records").get(typeof RESET_RECORD_KEY===
+"undefined"?"@installation-reset":RESET_RECORD_KEY);let remaining=2,failure;const persist=()=>{if(--remaining)return;try{if((epoch.result?.value?.token||"")!==sourceInstallation){
 const error=Error("اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پیش‌نویس قدیمی ثبت نشد.");error.code=
 "INSTALLATION_CHANGED";throw error}if(!request.result||request.result.generation<=entry.generation)store.put(entry)}catch(error){failure=error;try{tx.abort()}catch{}}};
 request.onsuccess=persist;epoch.onsuccess=persist;try{await done}catch(error){throw failure||error}draftRecoveryFailed=false;if(localFailure&&entry.entries.length)
@@ -467,108 +467,110 @@ abort(error)}}}}catch(error){abort(error)}};try{await done}catch(error){throw fa
 revision,classId:input.dataset.class,lid:input.dataset.lesson,sid:input.dataset.student,pid:input.dataset.pod,uid:input.dataset.unit,field:input.dataset.field,value:input.
 value,at:new Date().toISOString()}}function gradeInput(input){if(resetBusy||connectionRetired||periodLoading)return;if(db.settings.password&&!isAuthenticated)return;
 if(!canEditGradeInput(input))return;if(assessmentContext.handles(input))return assessmentContext.input(input);const item=contextFromInput(input),key=inputKey(item),
-parsed=parseDraft(item);if(parsed.ok&&parsed.normalized!==void 0)item.value=input.value=parsed.normalized;item.error=parsed.ok?"":parsed.message;drafts.set(key,
-item);input.setAttribute("aria-invalid",parsed.ok?"false":"true");const row=input.closest(".assessment-student");if(row)row.dataset.editState=parsed.ok?"pending":
-"error";const note=input.parentElement?.querySelector(".grade-note");if(note){const message=parsed.ok?"در انتظار ذخیره":parsed.message;if(note.textContent!==
-message)note.textContent=message;const state2=parsed.ok?"pending":"error";if(note.dataset.state!==state2)note.dataset.state=state2}if(row?.querySelector('.grade\
--note[data-state="error"]'))row.dataset.editState="error";storeDrafts();clearTimeout(draftTimer);if(parsed.ok)draftTimer=setTimeout(()=>flushDrafts().catch(()=>{}),
-180)}function clearGrade(input){if(resetBusy||connectionRetired||periodLoading)return;if(db.settings.password&&!isAuthenticated)return;if(!canEditGradeInput(input))
-return;if(assessmentContext.handles(input))return assessmentContext.clear(input);const item=contextFromInput(input);if(!confirm("نمره این بخش پاک شود؟ این تغییر\
- در تاریخچه ثبت و قابل بازگردانی است."))return;item.value="";item.remove=true;item.error="";drafts.set(inputKey(item),item);input.value=
-"";input.setAttribute("aria-invalid","false");const row=input.closest(".assessment-student");if(row)row.dataset.editState="pending";const note=input.parentElement?.
-querySelector(".grade-note");if(note){note.textContent="در انتظار ذخیره";note.dataset.state="pending"}if(row?.querySelector('.grade-note[data-state\
-="error"]'))row.dataset.editState="error";storeDrafts();flushDrafts().catch(()=>{})}function findClass(id){for(const school of db.schools){const c=school.classes.
-find(c2=>c2.id===id);if(c)return c}return null}let gradeDraftNotice=null;function gradeDraftLocation(item){const{school,classObj:classroom}=findClassById(item.classId)||
-{},lesson=getLessonObj(classroom,item.lid),student=getStudentObj(classroom,item.sid),pod=lesson?.poudmans?.find(({id})=>id===item.pid),unit=pod?.units.find(({id})=>id===
-item.uid),annualField=globalThis.EduAcademicYearModel?.gradeField(item.field),term=item.assessmentTerm||workspace?.termKind,stage=annualField?"ارزشیابی "+
-Number(annualField.slot.slice(-1)).toLocaleString("fa-IR"):item.kind==="k"?(item.field.startsWith("midterm")?"میان‌ترم":"پایان‌ترم")+(term?" \
-نوبت "+(term==="second"?"دوم":"اول"):""):"";return[student?.name||"هنرجوی نامشخص",school?.name,classroom?.name||"کلاس نامشخص",lesson?.
-name||"درس نامشخص",stage,pod?.name,unit?.name,gradeFieldLabel(lesson||{},item.field)].filter(Boolean).join(" · ")}function gradeDraftReferenceKey(item){
-return JSON.stringify([item.assessmentPeriodId||"",inputKey(item)])}function gradeDraftReferenceDetails(locations){const first=locations[0],others=locations.length-
-1;return first?first.label+(others?" و "+others.toLocaleString("fa-IR")+" مورد دیگر":""):""}function gradeDraftReferenceMessage(message,locations){const details=gradeDraftReferenceDetails(
-locations);return details?message+"\n"+details:message}function paintGradeDraftReferenceCopy(element,message,locations){let title=element.querySelector(".grade-\
-draft-reference-title");let details=element.querySelector(".grade-draft-reference-details");if(!title||!details){title=document.createElement("span");title.className=
-"grade-draft-reference-title";details=document.createElement("span");details.className="grade-draft-reference-details";element.replaceChildren(title,"\n",details)}
-const reference=gradeDraftReferenceDetails(locations);if(title.textContent!==message)title.textContent=message;if(details.textContent!==reference)details.textContent=
-reference}function rememberGradeDraftReferences(items,message,{recovered=false}={}){if(db.settings.password&&!isAuthenticated)return message;const modalEditor=recovered?
-null:document.querySelector("#modal:not(.hidden) #modalBody > :not([data-grade-draft-reference-modal])");const locations=items.map(item=>({item,key:gradeDraftReferenceKey(
-item),label:gradeDraftLocation(item)}));if(!locations.length)return message;gradeDraftNotice={workspaceId:workspace.id,installation:installationToken,locations,
-recovered,modalEditor,message};return gradeDraftReferenceMessage(message,locations)}function visibleGradeDraftLocations(){if(!gradeDraftNotice||gradeDraftNotice.
-workspaceId!==workspace?.id||gradeDraftNotice.installation!==installationToken||!ready||fileMode||blocked||resetBusy||connectionRetired||periodLoading||db.settings.
-password&&!isAuthenticated)return[];return gradeDraftNotice.locations.filter(({item})=>{return item.assessmentPeriodId?assessmentContext.hasDraftReference(item):
-gradeDraftNotice.recovered||drafts.has(inputKey(item))})}function paintGradeDraftReference(){const locations=visibleGradeDraftLocations();let button=document.getElementById(
-"gradeDraftReference");const label=gradeDraftNotice?.recovered?locations.length===1?"نمرهٔ بازیابی‌شده":"نمرات بازیابی‌شده":locations.
-length===1?"رفتن به نمره":"یافتن نمره‌ها";if(!locations.length)button?.remove();else{if(!button){const panel=document.querySelector("#app\
- .workspace-bar");if(panel){button=document.createElement("button");button.id="gradeDraftReference";button.type="button";button.className="ghost";button.dataset.
-uiTone="grade-reference";button.dataset.workspaceAction="locate-grade-drafts";panel.append(button)}}if(button){if(button.textContent!==label)button.textContent=
-label;button.title=locations.length===1?locations[0].label:label}}const statusElement=document.getElementById("saveStatus");const showingReference=!!locations.length&&
-!!statusElement&&!statusElement.hidden&&statusElement.textContent===gradeDraftReferenceMessage(gradeDraftNotice.message,gradeDraftNotice.locations);statusElement?.
-classList.toggle("grade-draft-reference-copy",showingReference);if(showingReference)paintGradeDraftReferenceCopy(statusElement,gradeDraftNotice.message,gradeDraftNotice.
-locations);const editor=gradeDraftNotice?.modalEditor;const body=editor?.closest("#modal:not(.hidden) #modalBody");const existing=document.querySelector("[data-\
-grade-draft-reference-modal]");if(!body||!locations.length){existing?.remove();return}const notice=existing||document.createElement("div");notice.dataset.gradeDraftReferenceModal=
-"";notice.className="grade-draft-reference-modal no-print";if(!existing){const text2=document.createElement("span");text2.className="grade-draft-reference-copy";
-text2.setAttribute("role","alert");const action2=document.createElement("button");action2.type="button";action2.className="ghost";action2.dataset.uiTone="grade-\
-reference";action2.dataset.workspaceAction="locate-grade-drafts";notice.append(text2,action2);editor.before(notice)}const text=notice.querySelector(".grade-draf\
-t-reference-copy");const action=notice.querySelector("button");paintGradeDraftReferenceCopy(text,gradeDraftNotice.message,locations);if(action.textContent!==label)
-action.textContent=label}async function locateGradeDrafts(key){const locations=visibleGradeDraftLocations();if(!locations.length)return;const location2=key?locations.
-find(entry=>entry.key===key):locations.length===1?locations[0]:null;if(key&&!location2)throw Error("این نشانی دیگر در فهرست نمره‌ها نیست.");
-if(location2){const origin=gradeDraftNotice;const opened=await openGradeDraftField(location2.item);if(opened&&gradeDraftNotice===origin&&origin.recovered){origin.
-locations=origin.locations.filter(entry=>entry!==location2);if(!origin.locations.length)gradeDraftNotice=null}paintGradeDraftReference();return}showModal(gradeDraftNotice.
-recovered?"نمرات بازیابی‌شده":"نمرات نیازمند اصلاح",'<div class="draft-review"><div class="table-scroll draft-review-table"><t\
-able><thead><tr><th>هنرجو، کلاس، درس و بخش نمره</th><th>مشاهدهٔ فیلد</th></tr></thead><tbody>'+locations.map(entry=>"<tr><td>"+
-esc(entry.label)+'</td><td><button type="button" class="ghost" data-workspace-action="open-grade-draft" data-key="'+esc(entry.key)+'">رفتن به نمره</button></td>\
-</tr>').join("")+"</tbody></table></div></div>")}async function flushDrafts({strict=false,lessonScope=null}={}){const feedbackScope=captureSaveFeedback({gradeInput:true});
-if(resetBusy||connectionRetired)throw Error("ثبت هنگام پاک‌سازی یا تغییر بانک متوقف است.");const inScope=item=>!lessonScope||
+parsed=parseDraft(item);if(parsed.ok&&parsed.normalized!==void 0)item.value=input.value=parsed.normalized;item.error=parsed.ok?"":parsed.message;const editing=globalThis.
+document?.activeElement===input;if(editing)EduGradeDrafts.holdEdit(item,input);drafts.set(key,item);input.setAttribute("aria-invalid",parsed.ok?"false":"true");
+const row=input.closest(".assessment-student");if(row)row.dataset.editState=parsed.ok?"pending":"error";const note=input.parentElement?.querySelector(".grade-no\
+te");if(note){const message=parsed.ok?"در انتظار ذخیره":parsed.message;if(note.textContent!==message)note.textContent=message;const state2=parsed.ok?
+"pending":"error";if(note.dataset.state!==state2)note.dataset.state=state2}if(row?.querySelector('.grade-note[data-state="error"]'))row.dataset.editState="error";
+storeDrafts();if(!editing){clearTimeout(draftTimer);if(parsed.ok)draftTimer=setTimeout(()=>flushDrafts().catch(()=>{}),180)}}function finishGradeInput(input){if(assessmentContext.
+handles(input))assessmentContext.finish(input);else EduGradeDrafts.finishEdit(drafts.get(inputKey(contextFromInput(input))),input);void flushDrafts().catch(()=>{})}
+function clearGrade(input){if(resetBusy||connectionRetired||periodLoading)return;if(db.settings.password&&!isAuthenticated)return;if(!canEditGradeInput(input))return;
+if(assessmentContext.handles(input))return assessmentContext.clear(input);const item=contextFromInput(input);if(!confirm("نمره این بخش پاک شود؟ این تغییر در تار\
+یخچه ثبت و قابل بازگردانی است."))return;item.value="";item.remove=true;item.error="";drafts.set(inputKey(item),item);input.value="";input.
+setAttribute("aria-invalid","false");const row=input.closest(".assessment-student");if(row)row.dataset.editState="pending";const note=input.parentElement?.querySelector(
+".grade-note");if(note){note.textContent="در انتظار ذخیره";note.dataset.state="pending"}if(row?.querySelector('.grade-note[data-state="error"]'))row.
+dataset.editState="error";storeDrafts();flushDrafts().catch(()=>{})}function findClass(id){for(const school of db.schools){const c=school.classes.find(c2=>c2.id===
+id);if(c)return c}return null}let gradeDraftNotice=null;function gradeDraftLocation(item){const{school,classObj:classroom}=findClassById(item.classId)||{},lesson=getLessonObj(
+classroom,item.lid),student=getStudentObj(classroom,item.sid),pod=lesson?.poudmans?.find(({id})=>id===item.pid),unit=pod?.units.find(({id})=>id===item.uid),annualField=globalThis.
+EduAcademicYearModel?.gradeField(item.field),term=item.assessmentTerm||workspace?.termKind,stage=annualField?"ارزشیابی "+Number(annualField.slot.slice(-1)).
+toLocaleString("fa-IR"):item.kind==="k"?(item.field.startsWith("midterm")?"میان‌ترم":"پایان‌ترم")+(term?" نوبت "+(term==="second"?"دوم":
+"اول"):""):"";return[student?.name||"هنرجوی نامشخص",school?.name,classroom?.name||"کلاس نامشخص",lesson?.name||"درس نامشخص",stage,
+pod?.name,unit?.name,gradeFieldLabel(lesson||{},item.field)].filter(Boolean).join(" · ")}function gradeDraftReferenceKey(item){return JSON.stringify([item.assessmentPeriodId||
+"",inputKey(item)])}function gradeDraftReferenceDetails(locations){const first=locations[0],others=locations.length-1;return first?first.label+(others?" و "+others.
+toLocaleString("fa-IR")+" مورد دیگر":""):""}function gradeDraftReferenceMessage(message,locations){const details=gradeDraftReferenceDetails(locations);return details?
+message+"\n"+details:message}function paintGradeDraftReferenceCopy(element,message,locations){let title=element.querySelector(".grade-draft-reference-title");let details=element.
+querySelector(".grade-draft-reference-details");if(!title||!details){title=document.createElement("span");title.className="grade-draft-reference-title";details=
+document.createElement("span");details.className="grade-draft-reference-details";element.replaceChildren(title,"\n",details)}const reference=gradeDraftReferenceDetails(
+locations);if(title.textContent!==message)title.textContent=message;if(details.textContent!==reference)details.textContent=reference}function rememberGradeDraftReferences(items,message,{
+recovered=false}={}){if(db.settings.password&&!isAuthenticated)return message;const modalEditor=recovered?null:document.querySelector("#modal:not(.hidden) #moda\
+lBody > :not([data-grade-draft-reference-modal])");const locations=items.map(item=>({item,key:gradeDraftReferenceKey(item),label:gradeDraftLocation(item)}));if(!locations.
+length)return message;gradeDraftNotice={workspaceId:workspace.id,installation:installationToken,locations,recovered,modalEditor,message};return gradeDraftReferenceMessage(
+message,locations)}function visibleGradeDraftLocations(){if(!gradeDraftNotice||gradeDraftNotice.workspaceId!==workspace?.id||gradeDraftNotice.installation!==installationToken||
+!ready||fileMode||blocked||resetBusy||connectionRetired||periodLoading||db.settings.password&&!isAuthenticated)return[];return gradeDraftNotice.locations.filter(
+({item})=>{return item.assessmentPeriodId?assessmentContext.hasDraftReference(item):gradeDraftNotice.recovered||drafts.has(inputKey(item))})}function paintGradeDraftReference(){
+const locations=visibleGradeDraftLocations();let button=document.getElementById("gradeDraftReference");const label=gradeDraftNotice?.recovered?locations.length===
+1?"نمرهٔ بازیابی‌شده":"نمرات بازیابی‌شده":locations.length===1?"رفتن به نمره":"یافتن نمره‌ها";if(!locations.
+length)button?.remove();else{if(!button){const panel=document.querySelector("#app .workspace-bar");if(panel){button=document.createElement("button");button.id="\
+gradeDraftReference";button.type="button";button.className="ghost";button.dataset.uiTone="grade-reference";button.dataset.workspaceAction="locate-grade-drafts";
+panel.append(button)}}if(button){if(button.textContent!==label)button.textContent=label;button.title=locations.length===1?locations[0].label:label}}const statusElement=document.
+getElementById("saveStatus");const showingReference=!!locations.length&&!!statusElement&&!statusElement.hidden&&statusElement.textContent===gradeDraftReferenceMessage(
+gradeDraftNotice.message,gradeDraftNotice.locations);statusElement?.classList.toggle("grade-draft-reference-copy",showingReference);if(showingReference)paintGradeDraftReferenceCopy(
+statusElement,gradeDraftNotice.message,gradeDraftNotice.locations);const editor=gradeDraftNotice?.modalEditor;const body=editor?.closest("#modal:not(.hidden) #m\
+odalBody");const existing=document.querySelector("[data-grade-draft-reference-modal]");if(!body||!locations.length){existing?.remove();return}const notice=existing||
+document.createElement("div");notice.dataset.gradeDraftReferenceModal="";notice.className="grade-draft-reference-modal no-print";if(!existing){const text2=document.
+createElement("span");text2.className="grade-draft-reference-copy";text2.setAttribute("role","alert");const action2=document.createElement("button");action2.type=
+"button";action2.className="ghost";action2.dataset.uiTone="grade-reference";action2.dataset.workspaceAction="locate-grade-drafts";notice.append(text2,action2);editor.
+before(notice)}const text=notice.querySelector(".grade-draft-reference-copy");const action=notice.querySelector("button");paintGradeDraftReferenceCopy(text,gradeDraftNotice.
+message,locations);if(action.textContent!==label)action.textContent=label}async function locateGradeDrafts(key){const locations=visibleGradeDraftLocations();if(!locations.
+length)return;const location2=key?locations.find(entry=>entry.key===key):locations.length===1?locations[0]:null;if(key&&!location2)throw Error("این نشانی دیگر د\
+ر فهرست نمره‌ها نیست.");if(location2){const origin=gradeDraftNotice;const opened=await openGradeDraftField(location2.item);if(opened&&gradeDraftNotice===
+origin&&origin.recovered){origin.locations=origin.locations.filter(entry=>entry!==location2);if(!origin.locations.length)gradeDraftNotice=null}paintGradeDraftReference();
+return}showModal(gradeDraftNotice.recovered?"نمرات بازیابی‌شده":"نمرات نیازمند اصلاح",'<div class="draft-review"><div class="t\
+able-scroll draft-review-table"><table><thead><tr><th>هنرجو، کلاس، درس و بخش نمره</th><th>مشاهدهٔ فیلد</th></tr></thead><tbody>'+
+locations.map(entry=>"<tr><td>"+esc(entry.label)+'</td><td><button type="button" class="ghost" data-workspace-action="open-grade-draft" data-key="'+esc(entry.key)+
+'">رفتن به نمره</button></td></tr>').join("")+"</tbody></table></div></div>")}async function flushDrafts({strict=false,lessonScope=null}={}){const feedbackScope=captureSaveFeedback(
+{gradeInput:true});if(resetBusy||connectionRetired)throw Error("ثبت هنگام پاک‌سازی یا تغییر بانک متوقف است.");const inScope=item=>!lessonScope||
 item.classId===lessonScope.classId&&item.lid===lessonScope.lessonId;await assessmentContext.flush({strict,lessonScope});if(!lessonScope)clearTimeout(draftTimer);
 while(flushing){await flushing;if(!lessonScope){if(strict&&drafts.size)throw Error("نمره ذخیره‌نشده یا نامعتبر وجود دارد.");return}}
 const pending=[...drafts].filter(([,item])=>inScope(item));if(strict)assertValidGradeDrafts(pending.map(([,item])=>item),lessonScope);const entries=pending.filter(
-([,item])=>!item.review&&(item.remove||parseDraft(item).ok));if(!entries.length)return;if(db.settings.password&&!isAuthenticated)throw Error("ابتدا وارد سال تحص\
-یلی شوید؛ پیش‌نویس‌ها بدون ورود ثبت نمی‌شوند.");flushing=(async()=>{const groups=new Map;for(const[key,item]of entries){
-if(!groups.has(item.classId))groups.set(item.classId,[]);groups.get(item.classId).push([key,item])}for(const[classId,items]of groups){const c=findClass(classId);
-if(!c)throw Error("کلاس پیش‌نویس موجود نیست.");for(const[,item]of items){const l=getLessonObj(c,item.lid);if(!l||!c.students.some(st=>st.id===
-item.sid))throw Error("دانش‌آموز یا درس پیش‌نویس فعال نیست.");let bank;const annualField=globalThis.EduAcademicYearModel?.gradeField(
-item.field);if(item.kind==="k"){if(db.schemaVersion===27){if(!annualField||l.gradeMode!=="kardanesh"||annualField.field==="practical"&&l.gradingPolicy?.subjectType===
-"general")throw Error("مرحله یا نوع نمرهٔ سالانه معتبر نیست.");bank=l.assessmentScores?.[annualField.slot];if(!bank)throw Error("ب\
-انک ارزشیابی موجود نیست.")}else{if(l.gradeMode!=="kardanesh"||!["practical","theory","midtermPractical","midtermTheory"].includes(item.field))
-throw Error("نوع نمره معتبر نیست.");bank=l.kardaneshScores||={}}}else if(item.kind==="pod"){const pod=l.poudmans.find(p=>p.id===item.pid);if(!pod||
-l.gradingPolicy?.method!=="modular"||EduPolicy.unitBased(l.gradingPolicy)||!["m","c"].includes(item.field))throw Error("پودمان یا نوع نمره نامعتبر است.");
-bank=pod.podScores||={}}else if(item.kind==="unit"){const unit=l.poudmans.find(p=>p.id===item.pid)?.units.find(u=>u.id===item.uid);if(!unit||!EduPolicy.unitBased(
-l.gradingPolicy)||!["m","c"].includes(item.field))throw Error("واحد کار یا نوع نمره نامعتبر است.");bank=unit.competencyScores||={}}else{
-if(l.gradingPolicy)throw Error("نمرات رسمی را در فرم قواعد درس ثبت کنید.");if(!["m","p"].includes(item.field))throw Error("نوع نم\
-ره واحد نامعتبر است.");const unit=l.poudmans.find(p=>p.id===item.pid)?.units.find(u=>u.id===item.uid);if(!unit)throw Error("واحد پیش‌نویس موجود \
-نیست.");bank=unit.unitScores||={}}const targetField=annualField?.field||item.field;const target=writableScoreRecord(bank,item.sid);if(item.remove)delete target[targetField];else{
-const parsed=parseDraft(item);if(!parsed.ok)throw Error(parsed.message);target[targetField]=parsed.value}if(Object.keys(target).length)bank[item.sid]=target;else
-delete bank[item.sid]}const previousWorkspace=workspace;await saveDBV24({classId,action:"ثبت نمره ("+c.name+")"},{feedbackScope});assessmentContext.acceptUnrelatedGradeWrite?.(
-previousWorkspace);for(const[key,item]of items)if(drafts.get(key)===item)drafts.delete(key);await storeDrafts()}if(!drafts.size)setStatus("همه نمرات ذخیره شدند.",
-"saved",feedbackScope);else setStatus("برخی ورودی‌ها هنوز ذخیره نشده‌اند؛ پیام کنار کادر را بررسی کنید.",
-"pending",feedbackScope);refreshGradeResults(entries.map(([,item])=>item))})().catch(async error=>{try{db=(await readWorkspace(workspace.id)).data}catch(ignore){}
-for(const[key]of entries){const item=drafts.get(key);if(item){item.error="ذخیره نشد: "+error.message;if(blocked)item.review=true}}await storeDrafts();setStatus(
-"نمرات ذخیره نشدند؛ پیش‌نویس محفوظ است. "+error.message,"error",feedbackScope);render();throw error}).finally(()=>{flushing=null});
-await flushing;if(drafts.size&&[...drafts.values()].some(x=>!x.error&&!x.review)){clearTimeout(draftTimer);draftTimer=setTimeout(()=>flushDrafts().catch(()=>{}),
-180)}if(strict&&lessonScope){const remaining=[...drafts.values()].filter(inScope);if(remaining.length){assertValidGradeDrafts(remaining,lessonScope);throw Object.
-assign(Error("نمره‌ای در این درس هنوز ذخیره نشده است."),{gradeDraftItems:remaining})}}}function assertValidGradeDrafts(items,lessonScope){
-const review=items.filter(item=>item.review);if(review.length){const error=Error("پیش‌نویس تعارض نیازمند بررسی و تأیید است.");
-if(lessonScope)error.gradeDraftItems=review;throw error}const invalid=items.filter(item=>!item.remove&&!parseDraft(item).ok);if(invalid.length)throw Object.assign(
-Error("ورودی نامعتبر یا خالی را اصلاح کنید یا با آیکن پاک‌کن حذف کنید."),{gradeDraftItems:invalid})}async function recoverDrafts(){
-if(!drafts.size)return;if([...drafts.values()].some(x=>x.review)){setStatus("نمرات ثبت‌نشده با اطلاعات جدید اختلاف دارند؛ «بررسی نمرات ثبت‌نشده» را بزنید.",
-"error");applyDrafts();return}setStatus(rememberGradeDraftReferences([...drafts.values()],"پیش‌نویس نمره بازیابی شد.",{recovered:true}),"p\
-ending");applyDrafts();if(!db.settings.password||isAuthenticated)await flushDrafts().catch(()=>{})}function gradeFieldLabel(lesson,field){if(field==="practical"||
-field.endsWith("Practical"))return"عملی";if(field==="theory"||field.endsWith("Theory"))return lesson.gradingPolicy?.subjectType==="general"?"نمره":"تئور\
-ی";if(field==="c")return"شایستگی";return field==="m"?"مستمر":"پایانی"}function gradeCell(c,l,st,field,{kind="k",pid="",uid:unitId="",value=null}={}){
-const d={kind,classId:c.id,lid:l.id,sid:st.id,pid,uid:unitId,field},key=inputKey(d),draft=drafts.get(key),shown=draft?draft.value:value??"";return'<div class="g\
-rade-editor"><input type="text" inputmode="decimal" autocomplete="off" dir="ltr" readonly aria-readonly="true" data-grade="1" data-kind="'+esc(kind)+'" data-cla\
-ss="'+esc(c.id)+'" data-lesson="'+esc(l.id)+'" data-student="'+esc(st.id)+'" data-pod="'+esc(pid)+'" data-unit="'+esc(unitId)+'" data-field="'+esc(field)+'" ari\
-a-invalid="'+(draft?.error?"true":"false")+'" value="'+esc(shown)+'" placeholder="—" aria-label="'+esc(st.name+" "+gradeFieldLabel(l,field))+'"'+(kind==="k"&&
-l.gradingPolicy?.subjectType!=="general"?' title="دو رقم نمره، سپس اعشار؛ ۱۶۶۷ یعنی ۱۶٫۶۷ و ۰۹۵۰ یعنی ۹٫۵۰. نمرهٔ صحیح ۹ را می‌توانید به‌تنهایی وارد کنید."':
-"")+'><button type="button" class="ghost grade-clear no-print" data-clear-grade aria-label="پاک‌کردن نمره" title="پاک‌کردن نمره">×</button><small class="grade-n\
-ote" aria-live="polite" data-state="'+(draft?draft.error?"error":"pending":String(shown).trim()!==""?"saved":"idle")+'">'+esc(draft?draft.error||"در انتظار ذخیر\
-ه":"")+"</small></div>"}function applyDrafts(){document.querySelectorAll("[data-grade]").forEach(input=>{if(assessmentContext.handles(input))return;const item=drafts.
-get(inputKey(contextFromInput(input)));if(item){input.value=item.value;input.setAttribute("aria-invalid",item.error?"true":"false");const note=input.parentElement.
-querySelector(".grade-note");if(note){note.textContent=item.error||"در انتظار ذخیره";note.dataset.state=item.error?"error":"pending"}const row=input.
-closest(".assessment-student");if(row)row.dataset.editState=row.querySelector('.grade-note[data-state="error"]')?"error":"pending"}});assessmentContext.apply()}
-const gradeSurfaceSelector="[data-grade-edit-surface]";const gradeInputSelector='input[data-grade="1"]';const gradeEditAccess={page:null,modal:null};function gradeSurfaceScope(root){
-if(!root?.isConnected)return null;if(root.closest("#modal:not(.hidden) #modalBody"))return"modal";if(root.closest("#lessonGradesArea")&&state.view==="lesson"&&state.
-tab==="grades"&&state.classId===root.dataset.gradeEditClass&&state.lessonId===root.dataset.gradeEditSurface)return"page";return null}function currentGradeEditAccess(root,scope){
+([,item])=>!item.review&&(strict||!EduGradeDrafts.isEditing(item))&&(item.remove||parseDraft(item).ok));if(!entries.length)return;if(db.settings.password&&!isAuthenticated)
+throw Error("ابتدا وارد سال تحصیلی شوید؛ پیش‌نویس‌ها بدون ورود ثبت نمی‌شوند.");flushing=(async()=>{const groups=new Map;
+for(const[key,item]of entries){if(!groups.has(item.classId))groups.set(item.classId,[]);groups.get(item.classId).push([key,item])}for(const[classId,items]of groups){
+const c=findClass(classId);if(!c)throw Error("کلاس پیش‌نویس موجود نیست.");for(const[,item]of items){const l=getLessonObj(c,item.lid);if(!l||
+!c.students.some(st=>st.id===item.sid))throw Error("دانش‌آموز یا درس پیش‌نویس فعال نیست.");let bank;const annualField=globalThis.
+EduAcademicYearModel?.gradeField(item.field);if(item.kind==="k"){if(db.schemaVersion===27){if(!annualField||l.gradeMode!=="kardanesh"||annualField.field==="prac\
+tical"&&l.gradingPolicy?.subjectType==="general")throw Error("مرحله یا نوع نمرهٔ سالانه معتبر نیست.");bank=l.assessmentScores?.[annualField.
+slot];if(!bank)throw Error("بانک ارزشیابی موجود نیست.")}else{if(l.gradeMode!=="kardanesh"||!["practical","theory","midtermPractical","midte\
+rmTheory"].includes(item.field))throw Error("نوع نمره معتبر نیست.");bank=l.kardaneshScores||={}}}else if(item.kind==="pod"){const pod=l.poudmans.
+find(p=>p.id===item.pid);if(!pod||l.gradingPolicy?.method!=="modular"||EduPolicy.unitBased(l.gradingPolicy)||!["m","c"].includes(item.field))throw Error("پودمان\
+ یا نوع نمره نامعتبر است.");bank=pod.podScores||={}}else if(item.kind==="unit"){const unit=l.poudmans.find(p=>p.id===item.pid)?.units.find(u=>u.
+id===item.uid);if(!unit||!EduPolicy.unitBased(l.gradingPolicy)||!["m","c"].includes(item.field))throw Error("واحد کار یا نوع نمره نامعتبر است.");
+bank=unit.competencyScores||={}}else{if(l.gradingPolicy)throw Error("نمرات رسمی را در فرم قواعد درس ثبت کنید.");if(!["m","p"].includes(
+item.field))throw Error("نوع نمره واحد نامعتبر است.");const unit=l.poudmans.find(p=>p.id===item.pid)?.units.find(u=>u.id===item.uid);if(!unit)
+throw Error("واحد پیش‌نویس موجود نیست.");bank=unit.unitScores||={}}const targetField=annualField?.field||item.field;const target=writableScoreRecord(
+bank,item.sid);if(item.remove)delete target[targetField];else{const parsed=parseDraft(item);if(!parsed.ok)throw Error(parsed.message);target[targetField]=parsed.
+value}if(Object.keys(target).length)bank[item.sid]=target;else delete bank[item.sid]}const previousWorkspace=workspace;await saveDBV24({classId,action:"ثبت نمره\
+ ("+c.name+")"},{feedbackScope});assessmentContext.acceptUnrelatedGradeWrite?.(previousWorkspace);for(const[key,item]of items)if(drafts.get(key)===item)drafts.delete(
+key);await storeDrafts()}if(!drafts.size)setStatus("همه نمرات ذخیره شدند.","saved",feedbackScope);else setStatus("برخی ورودی‌ها هنوز ذخیره نشده\
+‌اند؛ پیام کنار کادر را بررسی کنید.","pending",feedbackScope);refreshGradeResults(entries.map(([,item])=>item))})().catch(async error=>{
+try{db=(await readWorkspace(workspace.id)).data}catch(ignore){}for(const[key]of entries){const item=drafts.get(key);if(item){item.error="ذخیره نشد: "+error.
+message;if(blocked)item.review=true}}await storeDrafts();setStatus("نمرات ذخیره نشدند؛ پیش‌نویس محفوظ است. "+error.message,"err\
+or",feedbackScope);render();throw error}).finally(()=>{flushing=null});await flushing;if([...drafts.values()].some(item=>!item.error&&!item.review&&!EduGradeDrafts.
+isEditing(item))){clearTimeout(draftTimer);draftTimer=setTimeout(()=>flushDrafts().catch(()=>{}),180)}if(strict&&lessonScope){const remaining=[...drafts.values()].
+filter(inScope);if(remaining.length){assertValidGradeDrafts(remaining,lessonScope);throw Object.assign(Error("نمره‌ای در این درس هنوز ذخیره نشده است."),
+{gradeDraftItems:remaining})}}}function assertValidGradeDrafts(items,lessonScope){const review=items.filter(item=>item.review);if(review.length){const error=Error(
+"پیش‌نویس تعارض نیازمند بررسی و تأیید است.");if(lessonScope)error.gradeDraftItems=review;throw error}const invalid=items.filter(
+item=>!item.remove&&!parseDraft(item).ok);if(invalid.length)throw Object.assign(Error("ورودی نامعتبر یا خالی را اصلاح کنید یا با آیکن پاک‌کن حذف کنید."),
+{gradeDraftItems:invalid})}async function recoverDrafts(){if(!drafts.size)return;if([...drafts.values()].some(x=>x.review)){setStatus("پیش‌نویس‌هایی نیاز به برر\
+سی دارند. «بررسی نمرات ثبت‌نشده» را بزنید.","error");applyDrafts();return}setStatus(rememberGradeDraftReferences([...drafts.values()],
+"پیش‌نویس نمره بازیابی شد.",{recovered:true}),"pending");applyDrafts();if(!db.settings.password||isAuthenticated)await flushDrafts().catch(
+()=>{})}function gradeFieldLabel(lesson,field){if(field==="practical"||field.endsWith("Practical"))return"عملی";if(field==="theory"||field.endsWith("Theory"))
+return lesson.gradingPolicy?.subjectType==="general"?"نمره":"تئوری";if(field==="c")return"شایستگی";return field==="m"?"مستمر":"پایانی"}
+function gradeCell(c,l,st,field,{kind="k",pid="",uid:unitId="",value=null}={}){const d={kind,classId:c.id,lid:l.id,sid:st.id,pid,uid:unitId,field},key=inputKey(
+d),draft=drafts.get(key),shown=draft?draft.value:value??"";return'<div class="grade-editor"><input type="text" inputmode="decimal" autocomplete="off" dir="ltr" \
+readonly aria-readonly="true" data-grade="1" data-kind="'+esc(kind)+'" data-class="'+esc(c.id)+'" data-lesson="'+esc(l.id)+'" data-student="'+esc(st.id)+'" data\
+-pod="'+esc(pid)+'" data-unit="'+esc(unitId)+'" data-field="'+esc(field)+'" aria-invalid="'+(draft?.error?"true":"false")+'" value="'+esc(shown)+'" placeholder=\
+"—" aria-label="'+esc(st.name+" "+gradeFieldLabel(l,field))+'"'+(kind==="k"&&l.gradingPolicy?.subjectType!=="general"?' title="دو رقم نمره، سپس اعشار؛ ۱۶۶۷ یع\
+نی ۱۶٫۶۷ و ۰۹۵۰ یعنی ۹٫۵۰. نمرهٔ صحیح ۹ را می‌توانید به‌تنهایی وارد کنید."':"")+'><button type="butt\
+on" class="ghost grade-clear no-print" data-clear-grade aria-label="پاک‌کردن نمره" title="پاک‌کردن نمره">×</button><small class="grade-note" aria-live="polite" \
+data-state="'+(draft?draft.error?"error":"pending":String(shown).trim()!==""?"saved":"idle")+'">'+esc(draft?draft.error||"در انتظار ذخیره":"")+"</s\
+mall></div>"}function applyDrafts(){document.querySelectorAll("[data-grade]").forEach(input=>{if(assessmentContext.handles(input))return;const item=drafts.get(inputKey(
+contextFromInput(input)));if(item){input.value=item.value;input.setAttribute("aria-invalid",item.error?"true":"false");const note=input.parentElement.querySelector(
+".grade-note");if(note){note.textContent=item.error||"در انتظار ذخیره";note.dataset.state=item.error?"error":"pending"}const row=input.closest(".as\
+sessment-student");if(row)row.dataset.editState=row.querySelector('.grade-note[data-state="error"]')?"error":"pending"}});assessmentContext.apply()}const gradeSurfaceSelector="\
+[data-grade-edit-surface]";const gradeInputSelector='input[data-grade="1"]';const gradeEditAccess={page:null,modal:null};function gradeSurfaceScope(root){if(!root?.
+isConnected)return null;if(root.closest("#modal:not(.hidden) #modalBody"))return"modal";if(root.closest("#lessonGradesArea")&&state.view==="lesson"&&state.tab===
+"grades"&&state.classId===root.dataset.gradeEditClass&&state.lessonId===root.dataset.gradeEditSurface)return"page";return null}function currentGradeEditAccess(root,scope){
 const access=gradeEditAccess[scope];return access&&access.workspaceId===workspace?.id&&access.connection===connection&&access.installation===installationToken&&
 access.data===db&&access.classId===root.dataset.gradeEditClass&&access.lessonId===root.dataset.gradeEditSurface&&(scope!=="modal"||access.root===root)?access:null}
 function gradeFieldReadOnly(input){return assessmentContext.handles(input)?assessmentContext.readOnly(input):!!workspace?.closed}function canEditGradeInput(input){
@@ -608,9 +610,10 @@ ydown",event=>{if(event.isComposing||event.ctrlKey||event.altKey||event.metaKey)
 input))return;if(input.getAttribute?.("aria-invalid")==="true"){event.preventDefault();return}const root=input.closest(".gradebook");if(!root)return;const fields=[
 ...root.querySelectorAll("input[data-grade]")].filter(field=>!field.disabled&&!field.readOnly&&!field.closest("[hidden]")&&field.getClientRects().length);const index=fields.
 indexOf(input);if(index<0)return;const next=fields[index+(event.shiftKey?-1:1)];event.preventDefault();if(next){next.focus({preventScroll:true});next.select();next.
-scrollIntoView({block:"nearest",behavior:"auto"})}});document.addEventListener("focusout",event=>{if(canEditGradeInput(event.target))void flushDrafts().catch(()=>{})});
-document.addEventListener("click",event=>{const target=event.target;if(canEditGradeInput(target)&&target===document.activeElement){const value=target.value;requestAnimationFrame(
-()=>{if(target===document.activeElement&&target.value===value&&canEditGradeInput(target)&&target.selectionStart===target.selectionEnd)target.select()});return}const button=event.
+scrollIntoView({block:"nearest",behavior:"auto"})}else finishGradeInput(input)});document.addEventListener("focusout",event=>{const input=event.target;if(!canEditGradeInput(
+input))return;if(event.relatedTarget===input.nextElementSibling&&event.relatedTarget?.matches("[data-clear-grade]"))return;finishGradeInput(input)});document.addEventListener(
+"click",event=>{const target=event.target;if(canEditGradeInput(target)&&target===document.activeElement){const value=target.value;requestAnimationFrame(()=>{if(target===
+document.activeElement&&target.value===value&&canEditGradeInput(target)&&target.selectionStart===target.selectionEnd)target.select()});return}const button=event.
 target.closest?.("button[data-clear-grade]");if(!button||button.matches(":disabled")||button.closest("[inert]"))return;const input=button.previousElementSibling;
 if(canEditGradeInput(input))clearGrade(input)})}const gradingResults=EduGradingResults({getData:()=>db,legacyCalc:(...args)=>old.calcStudentLesson(...args),policy:EduPolicy,
 grades:EduReportGrades,weightedKardanesh:(...args)=>weightedKardanesh(...args),knownStudents:(...args)=>knownStudents(...args),clone:value=>clone(value),ownScoreRecord:(...args)=>ownScoreRecord(
@@ -675,13 +678,13 @@ ok&&right.ok&&left.value===right.value}function persist(context,{discardEntries}
 generation+1;if(!Number.isSafeInteger(generation)){const error=Error("نسخهٔ پیش‌نویس از محدودهٔ معتبر خارج شده است؛ ورودی‌های محفوظ را بررسی کنید.");
 context.persistenceError=error.message;draftRecoveryFailed=true;setStatus(error.message,"error");const operation2=Promise.reject(error);operation2.catch(()=>{});
 return operation2}context.generation=generation;const entry={key:storageKey(context),workspace:context.period.id,owner:owner(context),generation,entries:discardEntries?
-[]:clone([...context.entries.values()]),updatedAt:new Date().toISOString()};let localFailure=false,previousLocal=null;try{previousLocal=localStorage.getItem(entry.
-key)}catch{}if(!discardEntries){try{localStorage.setItem(entry.key,JSON.stringify(entry))}catch{localFailure=true}}const sourceChanges=discardEntries?recoveredSourceChanges(
-context,discardEntries,{strict:true}):null;const targetConnection=context.connection;draftWritesPending++;const operation=draftWriter.catch(()=>{}).then(async()=>{
-if(!sameInstallation(context)||connection!==targetConnection)return;const tx=targetConnection.transaction(["records","drafts"],"readwrite"),done=transactionDone(
-tx),store=tx.objectStore("drafts"),epoch=tx.objectStore("records").get(typeof RESET_RECORD_KEY==="undefined"?"@installation-reset":RESET_RECORD_KEY);let persistenceFailure,
-written=false;const abort=error=>{persistenceFailure=error;try{tx.abort()}catch{}};epoch.onsuccess=()=>{if((epoch.result?.value?.token||"")!==context.installation||
-!sameInstallation(context)){persistenceFailure=Object.assign(Error("اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پیش‌نویس قدیمی ثبت نشد."),
+[]:clone(EduGradeDrafts.copyForStorage(context.entries.values())),updatedAt:new Date().toISOString()};let localFailure=false,previousLocal=null;try{previousLocal=
+localStorage.getItem(entry.key)}catch{}if(!discardEntries){try{localStorage.setItem(entry.key,JSON.stringify(entry))}catch{localFailure=true}}const sourceChanges=discardEntries?
+recoveredSourceChanges(context,discardEntries,{strict:true}):null;const targetConnection=context.connection;draftWritesPending++;const operation=draftWriter.catch(
+()=>{}).then(async()=>{if(!sameInstallation(context)||connection!==targetConnection)return;const tx=targetConnection.transaction(["records","drafts"],"readwrite"),
+done=transactionDone(tx),store=tx.objectStore("drafts"),epoch=tx.objectStore("records").get(typeof RESET_RECORD_KEY==="undefined"?"@installation-reset":RESET_RECORD_KEY);
+let persistenceFailure,written=false;const abort=error=>{persistenceFailure=error;try{tx.abort()}catch{}};epoch.onsuccess=()=>{if((epoch.result?.value?.token||"")!==
+context.installation||!sameInstallation(context)){persistenceFailure=Object.assign(Error("اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پیش‌نویس قدیمی ثبت نشد."),
 {code:"INSTALLATION_CHANGED"});try{if(localStorage.getItem(entry.key)===JSON.stringify(entry))localStorage.removeItem(entry.key)}catch{}tx.abort();return}const request=store.
 get(entry.key);request.onsuccess=()=>{try{if(discardEntries&&(context.generation!==entry.generation||request.result&&request.result.generation>entry.generation))
 throw Error("پیش‌نویس هنگام کنارگذاشتن تغییر کرد؛ ورودی تازه محفوظ ماند.");if(!request.result||request.result.
@@ -709,173 +712,176 @@ context.lesson.id&&stageField(context,item?.field))),latest=new Map;for(const ro
 entries){if(original.kind!=="k"||original.classId!==context.classroom.id||original.lid!==context.lesson.id||!stageField(context,original.field)||!context.classroom.
 students.some(student=>student.id===original.sid))continue;const key=entryKey(original),previous=latest.get(key);if(!previous||String(row.updatedAt)>String(previous.
 row.updatedAt)||row.updatedAt===previous.row.updatedAt&&row.generation>previous.row.generation)latest.set(key,{row,original})}}for(const{original}of latest.values()){
-const item=clone(original);if(item.baseRevision!==context.period.revision||item.review){item.review=true;item.error="دادهٔ این مرحله تغییر کرده است؛ مقدار را بر\
-رسی و دوباره وارد کنید."}context.entries.set(entryKey(item),item)}const persistedVersions=new Map(saved.map(row=>[row.key,JSON.stringify(row)]));
-context.recoveredSources=relevant.filter(row=>row.entries.length).map(row=>{const owner2=EduGradeDrafts.ownerKey(row.key);return{row:clone(row),owner:owner2,persistedVersions:new Map(
-persistedVersions),localVersions:new Map(localVersions),persistedOwner:ownerVersions(persistedVersions,owner2),localOwner:ownerVersions(localVersions,owner2),acknowledged:clone(
-row.entries.filter(item=>sameDraftIntent(item,latest.get(entryKey(item))?.original)))}})}async function select(kind,stage,identity){const annual=kind==="annual"&&
-EduAcademicYearModel.slots.includes(stage);if(!annual&&(!["first","second"].includes(kind)||!["midterm","final"].includes(stage)))throw Error("مرحلهٔ ارزشیابی م\
-عتبر نیست.");const expectedInstallation=typeof installationToken==="undefined"?"":installationToken;await flush({strict:true});assertWorkspaceReadable();
-const generation=++selectionGeneration,origin={id:workspace.id,revision:workspace.revision,year:workspace.year},targetConnection=connection,assertOrigin=()=>{if((typeof installationToken===
-"undefined"?"":installationToken)!==expectedInstallation||generation!==selectionGeneration||connection!==targetConnection||workspace.id!==origin.id||workspace.year!==
-origin.year||workspace.revision!==origin.revision||periodLoading||resetBusy||connectionRetired)throw Error("صفحه یا سال هنگام انتخاب مرحله تغییر کرد؛ دوباره تلا\
-ش کنید.")};const period=annual?clone(workspace):await ensureAcademicAssessmentTerm(kind);assertOrigin();if(!period||period.year!==origin.year||(annual?period.
-scope!=="academic-year":(period.termKind||academicTermKind(period.term))!==kind))throw Error("نوبت ارزشیابی متعلق به سال فعال نیست.");
-const snapshot2=await readAssessmentSnapshot(period.id,identity,expectedInstallation);assertOrigin();if(snapshot2.period.revision!==period.revision)throw Error(
-"اطلاعات مرحله تغییر کرده است؛ انتخاب آن را دوباره انجام دهید.");const classroom=getClass(snapshot2.data,identity.
-schoolId,identity.classId),lesson=classroom?.lessons.find(item=>item.id===identity.lessonId);if(!lesson||lesson.gradeMode!=="kardanesh")throw Error("درس نظری و \
-عملی در مرحلهٔ انتخاب‌شده وجود ندارد.");const password=snapshot2.data.settings.password;if(password&&period.id!==workspace.id){const supplied=prompt(
-"برای ورود به نمرات نوبت "+(kind==="first"?"اول":"دوم")+"، رمز همان درس را وارد کنید:");if(supplied===null||!await verifyPassword(
-supplied,password))throw Error("دسترسی به نمرات این سال تحصیلی تأیید نشد.");assertOrigin()}const context={token:uid(),origin,connection:targetConnection,
-period:clone(snapshot2.period),data:snapshot2.data,classroom,lesson,schoolId:identity.schoolId,stage,password,authenticated:true,entries:new Map,generation:0,owner:documentToken+
-scopeSuffix({classroom,lesson,stage}),installation:expectedInstallation,timer:null,persistenceError:""};selected=context;try{await recover(context);check(context)}catch(error){
-if(selected===context){context.abandoned=true;selected=null}throw error}if(context.entries.size)setStatus(rememberGradeDraftReferences(draftReferences(context,context.
-entries.values()),"پیش‌نویس این ارزشیابی بازیابی شد.",{recovered:true}),"pending");return context}function resolve(classroom,lesson,{
-refreshClean=false}={}){const context=selected;if(!context||context.origin.id!==workspace.id||context.origin.year!==workspace.year||context.classroom.id!==classroom?.
-id||context.lesson.id!==lesson?.id)return null;if(workspace.id===context.period.id&&workspace.revision!==context.origin.revision){const cleanLocalAnnualEdit=context.
-period.scope==="academic-year"&&workspace.scope==="academic-year"&&workspace.revision>context.origin.revision&&!workspace.closed&&!context.period.closed&&!context.
-stale&&context.authenticated&&!context.entries.size&&!context.persistenceError&&!flushingAssessment&&!blocked&&!periodLoading&&context.password===db.settings.password&&
-(!db.settings.password||isAuthenticated)&&sameInstallation(context);if(cleanLocalAnnualEdit){if(!refreshClean)return context;void dispose({abandon:true});return null}
-workspaceChanged({workspace:context.period.id,revision:workspace.revision})}return context}function acceptUnrelatedGradeWrite(previous){const context=selected;if(!context?.
-entries.size||!previous||context.period.scope!=="academic-year"||context.origin.id!==previous.id||context.origin.revision!==previous.revision||workspace.id!==previous.
-id||workspace.revision!==previous.revision+1||context.connection!==connection||!sameInstallation(context)||workspace.closed||context.password!==db.settings.password||
-context.persistenceError||context.stale||!context.authenticated||flushingAssessment||blocked||resetBusy||periodLoading||connectionRetired)return;const classroom=getClass(
-db,context.schoolId,context.classroom.id),lesson=classroom?.lessons.find(item=>item.id===context.lesson.id);if(JSON.stringify(lesson)!==JSON.stringify(context.lesson)||
-JSON.stringify(classroom?.students)!==JSON.stringify(context.classroom.students))return;context.origin.revision=workspace.revision;context.period=clone(workspace);
-for(const item of context.entries.values())item.baseRevision=workspace.revision;persist(context).catch(()=>{})}function cell(classroom,lesson,student,field,{value=null}={}){
-const context=resolve(classroom,lesson);if(!context)return gradeCell(classroom,lesson,student,field,{value});const item=context.entries.get(entryKey({sid:student.
-id,field})),shown=item?item.value:value??"",locked=readOnly({dataset:{assessmentContext:context.token}});return'<div class="grade-editor"><input type="text" inp\
-utmode="decimal" autocomplete="off" dir="ltr" readonly aria-readonly="true" data-grade="1" data-kind="k" data-assessment-context="'+esc(context.token)+'" data-c\
-lass="'+esc(classroom.id)+'" data-lesson="'+esc(lesson.id)+'" data-student="'+esc(student.id)+'" data-pod="" data-unit="" data-field="'+esc(field)+'" aria-inval\
-id="'+(item?.error?"true":"false")+'" value="'+esc(shown)+'" placeholder="—" aria-label="'+esc(student.name+" "+gradeFieldLabel(lesson,field))+'"><button type\
-="button" class="ghost grade-clear no-print" data-clear-grade aria-label="پاک‌کردن نمره"'+(locked?" disabled":"")+'>×</button><small class="grade-n\
-ote" aria-live="polite" data-state="'+(item?item.error?"error":"pending":String(shown).trim()!==""?"saved":"idle")+'">'+esc(item?item.error||"در انتظار ذخیره":
-"")+"</small></div>"}function input(input2){const context=inputContext(input2),item={kind:"k",baseRevision:context.period.revision,classId:context.classroom.id,
-lid:context.lesson.id,sid:input2.dataset.student,pid:"",uid:"",field:input2.dataset.field,value:input2.value,at:new Date().toISOString()},parsed=parseInput(context,
-item.value);if(parsed.ok&&parsed.normalized!==void 0)item.value=input2.value=parsed.normalized;item.error=parsed.ok?"":parsed.message;context.entries.set(entryKey(
-item),item);showInputState(input2,item);persist(context);clearTimeout(context.timer);if(parsed.ok)context.timer=setTimeout(()=>flush().catch(()=>{}),180)}function clear(input2){
-const context=inputContext(input2);if(!confirm("نمرهٔ همین مرحله پاک شود؟ این تغییر در تاریخچه ثبت می‌شود."))return;
-const item={kind:"k",baseRevision:context.period.revision,classId:context.classroom.id,lid:context.lesson.id,sid:input2.dataset.student,pid:"",uid:"",field:input2.
-dataset.field,value:"",remove:true,error:"",at:new Date().toISOString()};context.entries.set(entryKey(item),item);input2.value="";showInputState(input2,item);persist(
-context);flush().catch(()=>{})}function recoveredSourceChanges(context,entries,{strict=false}={}){const keys=new Set(entries.map(([key])=>key)),ownsEntry=(source,item)=>item.
-kind==="k"&&item.classId===context.classroom.id&&item.lid===context.lesson.id&&stageField(context,item.field)&&keys.has(entryKey(item))&&source.acknowledged.some(
-original=>sameDraftIntent(original,item)),sources=(context.recoveredSources||[]).filter(source=>source.row.key!==storageKey(context)&&source.row.entries.some(item=>ownsEntry(
-source,item))),consumed=[];return{queue:sources.length?({transaction,abort})=>{const store=transaction.objectStore("drafts"),request=store.index("workspace").getAll(
-context.period.id);request.onsuccess=()=>{try{const persisted=new Map(request.result.map(row=>[row.key,JSON.stringify(row)]));let local;try{local=localSourceVersions(
-context)}catch(error){if(strict)abort(error);return}for(const source of sources){if(ownerVersions(persisted,source.owner)!==source.persistedOwner||ownerVersions(
-local,source.owner)!==source.localOwner)continue;const next={...clone(source.row),workspace:context.period.id,generation:source.row.generation+1,updatedAt:new Date().
-toISOString(),entries:source.row.entries.filter(item=>!ownsEntry(source,item))};if(!Number.isSafeInteger(next.generation))throw Error("نسخهٔ پیش‌نویس از محدودهٔ\
- معتبر خارج شده است.");store.put(next);consumed.push({source,next})}}catch(error){abort(error)}}}:void 0,publish(){if(!sameInstallation(context))
-return;for(const{source,next}of consumed){try{if(ownerVersions(localSourceVersions(context),source.owner)===source.localOwner){const json=JSON.stringify(next);localStorage.
-setItem(next.key,json);source.localVersions.set(next.key,json);source.localOwner=ownerVersions(source.localVersions,source.owner)}}catch{}source.row=clone(next);
-source.persistedVersions.set(next.key,JSON.stringify(next));source.persistedOwner=ownerVersions(source.persistedVersions,source.owner)}}}}async function commit(context,entries){
-check(context,{write:true});const snapshot2=await readAssessmentSnapshot(context.period.id,{schoolId:context.schoolId,classId:context.classroom.id},context.installation);
-check(context,{write:true});if(snapshot2.period.revision!==context.period.revision||snapshot2.period.closed||snapshot2.data.settings.password!==context.password){
-const error=Error("نمرات یا دسترسی این مرحله در پنجرهٔ دیگری تغییر کرد؛ پیش‌نویس محفوظ است.");error.
-code="WORKSPACE_CONFLICT";throw error}const classroom=getClass(snapshot2.data,context.schoolId,context.classroom.id),lesson=classroom?.lessons.find(item=>item.id===
-context.lesson.id);if(!lesson||lesson.gradeMode!=="kardanesh")throw Error("درس مرحله دیگر وجود ندارد.");for(const[,item]of entries){if(!classroom.
-students.some(student=>student.id===item.sid)||!stageField(context,item.field))throw Error("هنرجو یا نوع نمرهٔ مرحله تغییر کرده است.");
-const annualField=globalThis.EduAcademicYearModel?.gradeField(item.field),grades=snapshot2.period.scope==="academic-year"?lesson.assessmentScores[annualField.slot]:
-lesson.kardaneshScores||(lesson.kardaneshScores={}),target=writableScoreRecord(grades,item.sid);grades[item.sid]=target;const field=annualField?.field||item.field;
-if(item.remove)delete target[field];else{const result=parseInput(context,item.value);if(!result.ok)throw Error(result.message);target[field]=result.value}}deriveClass(
-classroom);validateV24({...snapshot2.data,schools:[{id:context.schoolId,name:snapshot2.data.schools.find(school=>school.id===context.schoolId).name,classes:[classroom]}],
-masterSchedule:{},notHeldSessions:[],sessions:[]});const records=new Map([["meta",JSON.parse(snapshot2.records.get("meta"))],["class:"+classroom.id,clone(classroom)]]),
-plan=EduRecordCommitPlan.create(records,snapshot2.records),annualChanged=[],directorySourceUpdates=[],draftChanges=recoveredSourceChanges(context,entries);if(!plan.
-changed.length&&!plan.removed.length&&!draftChanges.queue)return snapshot2;const next=await EduRecordTransaction.commit({connection:context.connection,expectedInstallation:context.
-installation,workspace:snapshot2.period,records,...plan,action:snapshot2.period.scope==="academic-year"?"ثبت نمرهٔ ارزشیابی "+context.stage.slice(
--1):"ثبت نمرهٔ "+(context.stage==="midterm"?"میان‌ترم ":"پایان‌ترم ")+((snapshot2.period.termKind||academicTermKind(snapshot2.period.
-term))==="first"?"اول":"دوم"),keepUndo:true,normalizedName,academicTermKind,annualChanged,decodeRecords:decodeWorkspaceRecords,historicalRoster,directorySourceUpdates,
-queueDraftChanges:draftChanges.queue});draftChanges.publish();const active=sameInstallation(context)&&connection===context.connection&&workspace.id===snapshot2.
-period.id&&workspace.revision===snapshot2.period.revision&&!resetBusy&&!connectionRetired;if(active){const liveClass=getClass(db,context.schoolId,classroom.id);
-for(const updated of classroom.lessons){const liveLesson=liveClass?.lessons.find(item=>item.id===updated.id);if(liveLesson){if(snapshot2.period.scope==="academi\
-c-year")liveLesson.assessmentScores=clone(updated.assessmentScores);else liveLesson.kardaneshScores=clone(updated.kardaneshScores)}}for(const[key,json]of plan.changed)
-committed.set(key,json);for(const key of plan.removed)committed.delete(key);workspace=next;context.origin.revision=next.revision}for(const[key,json]of plan.changed)
-snapshot2.records.set(key,json);snapshot2.period=next;context.period=clone(next);if(sameInstallation(context)){broadcast({workspace:next.id,revision:next.revision});
-for(const change of annualChanged)broadcast({...change,annualModular:true});scheduleSingleFile()}return snapshot2}async function flush({strict=false,lessonScope=null}={}){
-const feedbackScope=captureSaveFeedback({gradeInput:true});while(flushingAssessment){await flushingAssessment;if(!lessonScope){if(strict&&selected?.entries.size)
-throw Error("ورودی ذخیره‌نشدهٔ مرحله را بررسی کنید.");return}}const context=selected;if(!context?.entries.size||lessonScope&&(context.
-classroom.id!==lessonScope.classId||context.lesson.id!==lessonScope.lessonId))return;clearTimeout(context.timer);if(strict){const entries2=[...context.entries.values()];
-const review=entries2.filter(item=>item.review);if(review.length){const error=Error("ابتدا پیش‌نویس نامعتبر یا نیازمند بررسی این مرحله را اصلاح کنید.");
-if(lessonScope)error.gradeDraftItems=draftReferences(context,review);throw error}const invalid=entries2.filter(item=>!item.remove&&!parseInput(context,item.value).
-ok);if(invalid.length)throw Object.assign(Error("نمرهٔ نامعتبر یا خالی را اصلاح کنید یا با آیکن پاک‌کن حذف کنید."),
-{gradeDraftItems:draftReferences(context,invalid)})}const entries=[...context.entries].filter(([,item])=>!item.review&&(item.remove||parseInput(context,item.value).
-ok));if(!entries.length)return;check(context,{write:true});busy++;paintStatus(feedbackScope);const operation=writer.catch(()=>{}).then(()=>commit(context,entries));
-writer=operation;flushingAssessment=operation.then(async snapshot2=>{context.period=clone(snapshot2.period);context.data=snapshot2.data;context.classroom=getClass(
-snapshot2.data,context.schoolId,context.classroom.id);context.lesson=context.classroom.lessons.find(item=>item.id===context.lesson.id);for(const[key,item]of entries)
-if(context.entries.get(key)===item)context.entries.delete(key);for(const item of context.entries.values())item.baseRevision=context.period.revision;await persist(
-context);if(selected===context){setStatus(context.entries.size?"برخی ورودی‌های مرحله هنوز کامل نیستند.":"نمرات این مرحله ذخیره \
-شدند.",context.entries.size?"pending":"saved",feedbackScope);refreshGradeResults(entries.map(([,item])=>item))}}).catch(async error=>{for(const[,item]of entries){
-item.error="ذخیره نشد: "+error.message;if(["WORKSPACE_CONFLICT","INSTALLATION_CHANGED"].includes(error.code))item.review=true}await persist(context).catch(
-()=>{});if(selected===context){setStatus("نمرات این مرحله ذخیره نشدند؛ پیش‌نویس محفوظ است. "+error.message,"error",feedbackScope);
-apply()}throw error}).finally(()=>{busy--;paintStatus(feedbackScope,{completed:true});flushingAssessment=null});await flushingAssessment;if(strict&&context.entries.
-size){const error=Error("ورودی ذخیره‌نشدهٔ مرحله را بررسی کنید.");if(lessonScope)error.gradeDraftItems=draftReferences(context,
-context.entries.values());throw error}if([...context.entries.values()].some(item=>!item.review&&(item.remove||parseInput(context,item.value).ok)))context.timer=
-setTimeout(()=>flush().catch(()=>{}),180)}function apply(){const context=selected;if(!context)return;for(const input2 of document.querySelectorAll("[data-assess\
-ment-context]")){if(input2.dataset.assessmentContext!==context.token)continue;const item=context.entries.get(entryKey({sid:input2.dataset.student,field:input2.dataset.
-field}));if(item){input2.value=item.value;showInputState(input2,item)}}}async function dispose({discard=false,abandon=false}={}){if(!selected)return;if(abandon){
-selected.abandoned=true;clearTimeout(selected.timer);selected=null;selectionGeneration++;return}if(!discard)await flush({strict:true});const context=selected;clearTimeout(
-context.timer);if(discard){const entries=[...context.entries];if(!await persist(context,{discardEntries:entries}))throw Error("کنارگذاشتن پیش‌نویس کامل نشد؛ ورو\
-دی‌ها محفوظ‌اند.");if(selected!==context||!sameInstallation(context))throw Object.assign(Error("زمینهٔ مرحله تغییر کرد؛ ورودی‌های جدید دست‌نخورد\
-ه ماندند."),{code:"ASSESSMENT_CONTEXT_CHANGED"});for(const[key,item]of entries)if(context.entries.get(key)===item)context.entries.delete(key);if(context.
-entries.size)throw Error("ورودی تازه‌ای ثبت شده است؛ پیش‌نویس باقی‌مانده را بررسی کنید.")}selected=null;selectionGeneration++}
-function readOnly(input2){const context=selected;return!context||input2?.dataset?.assessmentContext!==context.token||context.period.closed||workspace.id===context.
-period.id&&workspace.revision!==context.origin.revision||context.stale||!context.authenticated||blocked||resetBusy||connectionRetired||periodLoading}function workspaceChanged(message){
-const context=selected;if(!context||message?.workspace&&message.workspace!==context.period.id||message?.revision&&message.revision<=context.period.revision)return;
-context.stale=true;context.authenticated=false;for(const item of context.entries.values()){item.review=true;item.error=typeof message==="string"?message:"اطلاعا\
-ت این مرحله در پنجرهٔ دیگری تغییر کرده است؛ پیش‌نویس نیازمند بررسی است."}if(context.entries.size)persist(
-context);apply()}function snapshot(){if(!selected?.entries.size)return null;return clone({key:storageKey(selected),workspace:selected.period.id,owner:owner(selected),
-generation:selected.generation,entries:[...selected.entries.values()],updatedAt:new Date().toISOString()})}return Object.freeze({handles,select,resolve,cell,input,
-clear,refreshInput,flush,apply,acceptUnrelatedGradeWrite,dispose,readOnly,workspaceChanged,snapshot,hasDraftReference(item){return!!selected&&selected.period.id===
-item.assessmentPeriodId&&selected.origin.id===workspace.id&&sameInstallation(selected)&&selected.classroom.id===item.classId&&selected.lesson.id===item.lid&&stageField(
-selected,item.field)&&selected.entries.has(entryKey(item))},persist:()=>selected?persist(selected):Promise.resolve(),hasDrafts:()=>!!selected?.entries.size,get pending(){
-return selected?.entries.size||0}})})();function buildKardaneshEditor(c,l){return buildAssessmentEditor(c,l)}let assessmentSelectedStage="midterm",assessmentStageRequest=0;
-async function openAssessmentStage(button){const inModal=!!button.closest?.("#modalBody"),term=button.dataset.term,stage=button.dataset.stage;const annual=workspace.
-scope==="academic-year";if(annual?!EduAcademicYearModel.slots.includes(stage):!["اول","دوم"].includes(term)||!["midterm","final"].includes(stage))throw Error(
-"مرحله ارزشیابی نامعتبر است.");const ensureCurrent=preserveAsyncTarget({classScoped:true}),origin={...state},editor=button.closest?.(".as\
-sessment-editor"),lessonId=editor?.dataset.assessmentLesson||origin.lessonId,request=++assessmentStageRequest,stillViewing=()=>request===assessmentStageRequest&&
-state.view===origin.view&&state.tab===origin.tab&&state.lessonId===origin.lessonId&&(!inModal||!!editor?.closest("#modal:not(.hidden)"));try{await flushDrafts({
-strict:true});if(!stillViewing())return;ensureCurrent();await assessmentContext.select(annual?"annual":academicTermKind(term),stage,{schoolId:origin.schoolId,classId:origin.
-classId,lessonId});if(!stillViewing())return;ensureCurrent()}catch(error){if(stillViewing())throw error;return}assessmentSelectedStage=stage;const pageEditor=button.
-ownerDocument?.querySelector("#lessonGradesArea > .assessment-editor");const samePage=pageEditor&&pageEditor.dataset.assessmentLesson===lessonId;if(inModal&&editor||
-samePage){const classroom=getClassObj(state.schoolId,state.classId),lesson=getLessonObj(classroom,lessonId),template=button.ownerDocument.createElement("templat\
-e");template.innerHTML=buildAssessmentEditor(classroom,lesson);const updated=template.content.firstElementChild;if(inModal)updateAssessmentEditor(editor,samePage?
-updated.cloneNode(true):updated,term,stage);if(samePage)updateAssessmentEditor(pageEditor,updated,term,stage);applyDrafts();lockControls();paintStatus();return}
-state={...origin,lessonId,view:"lesson",tab:"grades"};render()}function updateAssessmentEditor(editor,updated,term,stage){for(const tab of editor.querySelectorAll(
-".assessment-navigation > button")){tab.setAttribute("aria-pressed",String(tab.dataset.term===term&&tab.dataset.stage===stage))}for(const selector of[".gradeboo\
-k-heading",".assessment-stage-content"])editor.querySelector(selector).replaceWith(updated.querySelector(selector));if(editor.querySelector("[data-assessment-se\
-arch]").value)filterAssessmentRows(editor)}function assessmentGradeStatus(result){if(!result.complete)return"ناقص";return result.passed===false?"نیازمند جبر\
-ان":gradeStatus(result)}function assessmentFinalText(result,general){if(general)return String(result.theory??"—");if(result.final==null)return"—";if(result.
-adjustedPractical==null&&!result.quarterRoundingUnavailable)return EduReportGrades.assessmentFinalForReport(result);if(result.exactFinal!=null)return result.exactFinal;
-const text=result.final.toFixed(2),threshold=result.threshold??14;const wouldHideFinalFailure=result.passed===false&&result.final<threshold&&Number(text)>=threshold;
-return wouldHideFinalFailure||result.quarterRoundingUnavailable&&Number(text)!==result.final?String(result.final):text}function gradeEditNoticeHtml(){return'<di\
-v class="grade-edit-notice no-print"><span data-grade-edit-status role="status">فقط مشاهده</span><button type="button" class="ghost" data-grade-edit-action data\
--workspace-action="grade-toggle-edit" data-ui-tone="edit" data-ui-variant="soft" aria-pressed="false">'+(globalThis.EduIcons?.html("edit")||"")+"<span data-grad\
-e-edit-label>فعال‌کردن ویرایش</span></button></div>"}function buildAssessmentEditor(c,l){const context=assessmentContext.resolve(c,l,{refreshClean:true});
-if(context){c=context.classroom;l=context.lesson}const period=context?.period||workspace;const annual=period.scope==="academic-year";const general=l.gradingPolicy?.
-subjectType==="general";const stage=context?.stage||(annual?EduAcademicYearModel.slots.includes(assessmentSelectedStage)?assessmentSelectedStage:"assessment-1":
-assessmentSelectedStage);const mid=stage==="midterm";const students=getSortedStudents(c);const term=(period.termKind||academicTermKind(period.term))==="second"?
-"دوم":"اول";const stageName=annual?"ارزشیابی "+Number(stage.slice(-1)).toLocaleString("fa-IR"):(mid?"میان‌ترم نوبت ":"پایان‌ترم نوبت ")+
-term;const inputField=field=>annual?"assessment"+stage.slice(-1)+(field==="practical"?"Practical":"Theory"):mid?field==="practical"?"midtermPractical":"midtermT\
-heory":field;const weights=assessmentWeights(l),passMark=general?null:EduReportGrades.settings(l).passMin,weightText=weight=>(Number(weight.toFixed(6))===weight?
-"":"≈ ")+weight.toLocaleString("fa-IR",{maximumFractionDigits:6})+"٪";let html='<div class="card assessment-editor gradebook" data-assessment-lesson="'+esc(l.
-id)+'" data-grade-edit-surface="'+esc(l.id)+'" data-grade-edit-class="'+esc(c.id)+'" data-grade-mode="view"><header class="gradebook-heading directory-overview-\
-heading"><span class="gradebook-heading-icon directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" \
-stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div class="gradebook-h\
-eading-content dashboard-directory-copy"><div class="gradebook-title"><h3>'+esc(l.name)+"</h3>"+(passMark===null?"":'<span class="gradebook-pass-mark">حد قبولی \
-<bdi>'+passMark.toLocaleString("fa-IR",{maximumSignificantDigits:17})+"</bdi></span>")+'</div><p class="gradebook-meta"><span class="gradebook-method">'+(general?
-"عمومی · یک نمره از ۲۰":"کاردانش · عملی و تئوری · کتبی حداقل "+EduReportGrades.settings(l).theoryMin.toLocaleString(
-"fa-IR"))+'</span></p></div><span class="gradebook-class-count lesson-count"><strong><bdi>'+students.length.toLocaleString("fa-IR")+"</bdi></strong> <span>هنرجو\
-</span></span></header>"+(students.length?gradeEditNoticeHtml():"")+'<nav class="assessment-navigation assessment-term-navigation ui-tabs" aria-label="انتخاب مر\
-حلهٔ نمره‌دهی">';for(const item of annual?EduAcademicYearModel.slots.map((slot,index)=>({stage:slot,term:"",label:"ارزشیابی "+(index+1).toLocaleString(
-"fa-IR")})):[{term:"اول",stage:"midterm",label:"میان‌ترم اول"},{term:"اول",stage:"final",label:"پایان‌ترم اول"},{term:"دوم",stage:"\
-midterm",label:"میان‌ترم دوم"},{term:"دوم",stage:"final",label:"پایان‌ترم دوم"}])html+='<button type="button" class="ui-tab" data-wo\
-rkspace-action="assessment-stage" data-term="'+item.term+'" data-stage="'+item.stage+'" aria-pressed="'+((annual||term===item.term)&&stage===item.stage)+'">'+item.
-label+"</button>";html+='</nav><div class="gradebook-simple-search"><input type="search" data-assessment-search="" aria-label="جست‌وجوی دانش‌آموز" placeholder="\
-جست‌وجوی دانش‌آموز…" autocomplete="off"></div><div class="assessment-stage-content">';if(context?.stale)html+='<p class="muted" role="statu\
-s">اطلاعات این مرحله تغییر کرده است؛ صفحه را دوباره بارگذاری و پیش‌نویس‌ها را بررسی کنید. پیش‌نویس‌های ذخیره‌نشده محفوظ‌اند.</p>';
-if(context?.period.closed)html+='<p class="muted" role="status">این مرحله بسته است و نمرات آن فقط نمایش داده می‌شوند؛ سایر بخش‌های سال تحصیلی قابل استفاده‌اند.<\
-/p>';html+='<section class="assessment-stage" aria-label="'+esc(stageName)+'"><div class="assessment-students">';if(!students.length)html+='<div class="empty"><\
-strong>هنوز دانش‌آموزی در کلاس نیست</strong><p>ابتدا از تب دانش‌آموزان، اعضای کلاس را اضافه کنید.</p></div>';
+const item=clone(original);if(item.baseRevision!==context.period.revision||item.review){item.review=true;item.error=item.baseRevision!==context.period.revision?
+"دادهٔ این مرحله تغییر کرده است؛ مقدار را بررسی و دوباره وارد کنید.":"پیش‌نویس این نمره نیازمند بررسی است. \
+مقدار را دوباره وارد کنید."}context.entries.set(entryKey(item),item)}const persistedVersions=new Map(saved.map(row=>[row.key,JSON.stringify(
+row)]));context.recoveredSources=relevant.filter(row=>row.entries.length).map(row=>{const owner2=EduGradeDrafts.ownerKey(row.key);return{row:clone(row),owner:owner2,
+persistedVersions:new Map(persistedVersions),localVersions:new Map(localVersions),persistedOwner:ownerVersions(persistedVersions,owner2),localOwner:ownerVersions(
+localVersions,owner2),acknowledged:clone(row.entries.filter(item=>sameDraftIntent(item,latest.get(entryKey(item))?.original)))}})}async function select(kind,stage,identity){
+const annual=kind==="annual"&&EduAcademicYearModel.slots.includes(stage);if(!annual&&(!["first","second"].includes(kind)||!["midterm","final"].includes(stage)))
+throw Error("مرحلهٔ ارزشیابی معتبر نیست.");const expectedInstallation=typeof installationToken==="undefined"?"":installationToken;await flush(
+{strict:true});assertWorkspaceReadable();const generation=++selectionGeneration,origin={id:workspace.id,revision:workspace.revision,year:workspace.year},targetConnection=connection,
+assertOrigin=()=>{if((typeof installationToken==="undefined"?"":installationToken)!==expectedInstallation||generation!==selectionGeneration||connection!==targetConnection||
+workspace.id!==origin.id||workspace.year!==origin.year||workspace.revision!==origin.revision||periodLoading||resetBusy||connectionRetired)throw Error("صفحه یا س\
+ال هنگام انتخاب مرحله تغییر کرد؛ دوباره تلاش کنید.")};const period=annual?clone(workspace):await ensureAcademicAssessmentTerm(
+kind);assertOrigin();if(!period||period.year!==origin.year||(annual?period.scope!=="academic-year":(period.termKind||academicTermKind(period.term))!==kind))throw Error(
+"نوبت ارزشیابی متعلق به سال فعال نیست.");const snapshot2=await readAssessmentSnapshot(period.id,identity,expectedInstallation);assertOrigin();
+if(snapshot2.period.revision!==period.revision)throw Error("اطلاعات مرحله تغییر کرده است؛ انتخاب آن را دوباره انجام دهید.");
+const classroom=getClass(snapshot2.data,identity.schoolId,identity.classId),lesson=classroom?.lessons.find(item=>item.id===identity.lessonId);if(!lesson||lesson.
+gradeMode!=="kardanesh")throw Error("درس نظری و عملی در مرحلهٔ انتخاب‌شده وجود ندارد.");const password=snapshot2.data.settings.
+password;if(password&&period.id!==workspace.id){const supplied=prompt("برای ورود به نمرات نوبت "+(kind==="first"?"اول":"دوم")+"، رمز هم\
+ان درس را وارد کنید:");if(supplied===null||!await verifyPassword(supplied,password))throw Error("دسترسی به نمرات این سال تحصیلی تأیید نشد.");
+assertOrigin()}const context={token:uid(),origin,connection:targetConnection,period:clone(snapshot2.period),data:snapshot2.data,classroom,lesson,schoolId:identity.
+schoolId,stage,password,authenticated:true,entries:new Map,generation:0,owner:documentToken+scopeSuffix({classroom,lesson,stage}),installation:expectedInstallation,
+timer:null,persistenceError:""};selected=context;try{await recover(context);check(context)}catch(error){if(selected===context){context.abandoned=true;selected=null}
+throw error}if(context.entries.size)setStatus(rememberGradeDraftReferences(draftReferences(context,context.entries.values()),"پیش‌نویس این ارزشیابی بازیابی شد.",
+{recovered:true}),"pending");return context}function resolve(classroom,lesson,{refreshClean=false}={}){const context=selected;if(!context||context.origin.id!==workspace.
+id||context.origin.year!==workspace.year||context.classroom.id!==classroom?.id||context.lesson.id!==lesson?.id)return null;if(workspace.id===context.period.id&&
+workspace.revision!==context.origin.revision){const cleanLocalAnnualEdit=context.period.scope==="academic-year"&&workspace.scope==="academic-year"&&workspace.revision>
+context.origin.revision&&!workspace.closed&&!context.period.closed&&!context.stale&&context.authenticated&&!context.entries.size&&!context.persistenceError&&!flushingAssessment&&
+!blocked&&!periodLoading&&context.password===db.settings.password&&(!db.settings.password||isAuthenticated)&&sameInstallation(context);if(cleanLocalAnnualEdit){
+if(!refreshClean)return context;void dispose({abandon:true});return null}workspaceChanged({workspace:context.period.id,revision:workspace.revision})}return context}
+function acceptUnrelatedGradeWrite(previous){const context=selected;if(!context?.entries.size||!previous||context.period.scope!=="academic-year"||context.origin.
+id!==previous.id||context.origin.revision!==previous.revision||workspace.id!==previous.id||workspace.revision!==previous.revision+1||context.connection!==connection||
+!sameInstallation(context)||workspace.closed||context.password!==db.settings.password||context.persistenceError||context.stale||!context.authenticated||flushingAssessment||
+blocked||resetBusy||periodLoading||connectionRetired)return;const classroom=getClass(db,context.schoolId,context.classroom.id),lesson=classroom?.lessons.find(item=>item.
+id===context.lesson.id);if(JSON.stringify(lesson)!==JSON.stringify(context.lesson)||JSON.stringify(classroom?.students)!==JSON.stringify(context.classroom.students))
+return;context.origin.revision=workspace.revision;context.period=clone(workspace);for(const item of context.entries.values())item.baseRevision=workspace.revision;
+persist(context).catch(()=>{})}function cell(classroom,lesson,student,field,{value=null}={}){const context=resolve(classroom,lesson);if(!context)return gradeCell(
+classroom,lesson,student,field,{value});const item=context.entries.get(entryKey({sid:student.id,field})),shown=item?item.value:value??"",locked=readOnly({dataset:{
+assessmentContext:context.token}});return'<div class="grade-editor"><input type="text" inputmode="decimal" autocomplete="off" dir="ltr" readonly aria-readonly="\
+true" data-grade="1" data-kind="k" data-assessment-context="'+esc(context.token)+'" data-class="'+esc(classroom.id)+'" data-lesson="'+esc(lesson.id)+'" data-stu\
+dent="'+esc(student.id)+'" data-pod="" data-unit="" data-field="'+esc(field)+'" aria-invalid="'+(item?.error?"true":"false")+'" value="'+esc(shown)+'" placehold\
+er="—" aria-label="'+esc(student.name+" "+gradeFieldLabel(lesson,field))+'"><button type="button" class="ghost grade-clear no-print" data-clear-grade aria-lab\
+el="پاک‌کردن نمره"'+(locked?" disabled":"")+'>×</button><small class="grade-note" aria-live="polite" data-state="'+(item?item.error?"error":"pendi\
+ng":String(shown).trim()!==""?"saved":"idle")+'">'+esc(item?item.error||"در انتظار ذخیره":"")+"</small></div>"}function input(input2){const context=inputContext(
+input2),item={kind:"k",baseRevision:context.period.revision,classId:context.classroom.id,lid:context.lesson.id,sid:input2.dataset.student,pid:"",uid:"",field:input2.
+dataset.field,value:input2.value,at:new Date().toISOString()},parsed=parseInput(context,item.value);if(parsed.ok&&parsed.normalized!==void 0)item.value=input2.value=
+parsed.normalized;item.error=parsed.ok?"":parsed.message;const editing=globalThis.document?.activeElement===input2;if(editing)EduGradeDrafts.holdEdit(item,input2);
+context.entries.set(entryKey(item),item);showInputState(input2,item);persist(context);if(!editing){clearTimeout(context.timer);if(parsed.ok)context.timer=setTimeout(
+()=>flush().catch(()=>{}),180)}}function finish(input2){const context=selected;if(!context||input2.dataset.assessmentContext!==context.token)return;const{student:sid,
+field}=input2.dataset;EduGradeDrafts.finishEdit(context.entries.get(entryKey({sid,field})),input2)}function clear(input2){const context=inputContext(input2);if(!confirm(
+"نمرهٔ همین مرحله پاک شود؟ این تغییر در تاریخچه ثبت می‌شود."))return;const item={kind:"k",baseRevision:context.period.
+revision,classId:context.classroom.id,lid:context.lesson.id,sid:input2.dataset.student,pid:"",uid:"",field:input2.dataset.field,value:"",remove:true,error:"",at:new Date().
+toISOString()};context.entries.set(entryKey(item),item);input2.value="";showInputState(input2,item);persist(context);flush().catch(()=>{})}function recoveredSourceChanges(context,entries,{
+strict=false}={}){const keys=new Set(entries.map(([key])=>key)),ownsEntry=(source,item)=>item.kind==="k"&&item.classId===context.classroom.id&&item.lid===context.
+lesson.id&&stageField(context,item.field)&&keys.has(entryKey(item))&&source.acknowledged.some(original=>sameDraftIntent(original,item)),sources=(context.recoveredSources||
+[]).filter(source=>source.row.key!==storageKey(context)&&source.row.entries.some(item=>ownsEntry(source,item))),consumed=[];return{queue:sources.length?({transaction,
+abort})=>{const store=transaction.objectStore("drafts"),request=store.index("workspace").getAll(context.period.id);request.onsuccess=()=>{try{const persisted=new Map(
+request.result.map(row=>[row.key,JSON.stringify(row)]));let local;try{local=localSourceVersions(context)}catch(error){if(strict)abort(error);return}for(const source of sources){
+if(ownerVersions(persisted,source.owner)!==source.persistedOwner||ownerVersions(local,source.owner)!==source.localOwner)continue;const next={...clone(source.row),
+workspace:context.period.id,generation:source.row.generation+1,updatedAt:new Date().toISOString(),entries:source.row.entries.filter(item=>!ownsEntry(source,item))};
+if(!Number.isSafeInteger(next.generation))throw Error("نسخهٔ پیش‌نویس از محدودهٔ معتبر خارج شده است.");store.put(next);consumed.
+push({source,next})}}catch(error){abort(error)}}}:void 0,publish(){if(!sameInstallation(context))return;for(const{source,next}of consumed){try{if(ownerVersions(
+localSourceVersions(context),source.owner)===source.localOwner){const json=JSON.stringify(next);localStorage.setItem(next.key,json);source.localVersions.set(next.
+key,json);source.localOwner=ownerVersions(source.localVersions,source.owner)}}catch{}source.row=clone(next);source.persistedVersions.set(next.key,JSON.stringify(
+next));source.persistedOwner=ownerVersions(source.persistedVersions,source.owner)}}}}async function commit(context,entries){check(context,{write:true});const snapshot2=await readAssessmentSnapshot(
+context.period.id,{schoolId:context.schoolId,classId:context.classroom.id},context.installation);check(context,{write:true});if(snapshot2.period.revision!==context.
+period.revision||snapshot2.period.closed||snapshot2.data.settings.password!==context.password){const error=Error("نمرات یا دسترسی این مرحله در پنجرهٔ دیگری تغیی\
+ر کرد؛ پیش‌نویس محفوظ است.");error.code="WORKSPACE_CONFLICT";throw error}const classroom=getClass(snapshot2.data,context.schoolId,context.
+classroom.id),lesson=classroom?.lessons.find(item=>item.id===context.lesson.id);if(!lesson||lesson.gradeMode!=="kardanesh")throw Error("درس مرحله دیگر وجود ندار\
+د.");for(const[,item]of entries){if(!classroom.students.some(student=>student.id===item.sid)||!stageField(context,item.field))throw Error("هنرجو یا نوع نمرهٔ م\
+رحله تغییر کرده است.");const annualField=globalThis.EduAcademicYearModel?.gradeField(item.field),grades=snapshot2.period.scope==="academic-year"?
+lesson.assessmentScores[annualField.slot]:lesson.kardaneshScores||(lesson.kardaneshScores={}),target=writableScoreRecord(grades,item.sid);grades[item.sid]=target;
+const field=annualField?.field||item.field;if(item.remove)delete target[field];else{const result=parseInput(context,item.value);if(!result.ok)throw Error(result.
+message);target[field]=result.value}}deriveClass(classroom);validateV24({...snapshot2.data,schools:[{id:context.schoolId,name:snapshot2.data.schools.find(school=>school.
+id===context.schoolId).name,classes:[classroom]}],masterSchedule:{},notHeldSessions:[],sessions:[]});const records=new Map([["meta",JSON.parse(snapshot2.records.
+get("meta"))],["class:"+classroom.id,clone(classroom)]]),plan=EduRecordCommitPlan.create(records,snapshot2.records),annualChanged=[],directorySourceUpdates=[],draftChanges=recoveredSourceChanges(
+context,entries);if(!plan.changed.length&&!plan.removed.length&&!draftChanges.queue)return snapshot2;const next=await EduRecordTransaction.commit({connection:context.
+connection,expectedInstallation:context.installation,workspace:snapshot2.period,records,...plan,action:snapshot2.period.scope==="academic-year"?"ثبت نمرهٔ ارزشی\
+ابی "+context.stage.slice(-1):"ثبت نمرهٔ "+(context.stage==="midterm"?"میان‌ترم ":"پایان‌ترم ")+((snapshot2.period.termKind||academicTermKind(
+snapshot2.period.term))==="first"?"اول":"دوم"),keepUndo:true,normalizedName,academicTermKind,annualChanged,decodeRecords:decodeWorkspaceRecords,historicalRoster,
+directorySourceUpdates,queueDraftChanges:draftChanges.queue});draftChanges.publish();const active=sameInstallation(context)&&connection===context.connection&&workspace.
+id===snapshot2.period.id&&workspace.revision===snapshot2.period.revision&&!resetBusy&&!connectionRetired;if(active){const liveClass=getClass(db,context.schoolId,
+classroom.id);for(const updated of classroom.lessons){const liveLesson=liveClass?.lessons.find(item=>item.id===updated.id);if(liveLesson){if(snapshot2.period.scope===
+"academic-year")liveLesson.assessmentScores=clone(updated.assessmentScores);else liveLesson.kardaneshScores=clone(updated.kardaneshScores)}}for(const[key,json]of plan.
+changed)committed.set(key,json);for(const key of plan.removed)committed.delete(key);workspace=next;context.origin.revision=next.revision}for(const[key,json]of plan.
+changed)snapshot2.records.set(key,json);snapshot2.period=next;context.period=clone(next);if(sameInstallation(context)){broadcast({workspace:next.id,revision:next.
+revision});for(const change of annualChanged)broadcast({...change,annualModular:true});scheduleSingleFile()}return snapshot2}async function flush({strict=false,
+lessonScope=null}={}){const feedbackScope=captureSaveFeedback({gradeInput:true});while(flushingAssessment){await flushingAssessment;if(!lessonScope){if(strict&&
+selected?.entries.size)throw Error("ورودی ذخیره‌نشدهٔ مرحله را بررسی کنید.");return}}const context=selected;if(!context?.entries.
+size||lessonScope&&(context.classroom.id!==lessonScope.classId||context.lesson.id!==lessonScope.lessonId))return;clearTimeout(context.timer);if(strict){const entries2=[
+...context.entries.values()];const review=entries2.filter(item=>item.review);if(review.length){const error=Error("ابتدا پیش‌نویس نامعتبر یا نیازمند بررسی این مر\
+حله را اصلاح کنید.");if(lessonScope)error.gradeDraftItems=draftReferences(context,review);throw error}const invalid=entries2.filter(item=>!item.remove&&
+!parseInput(context,item.value).ok);if(invalid.length)throw Object.assign(Error("نمرهٔ نامعتبر یا خالی را اصلاح کنید یا با آیکن پاک‌کن حذف کنید."),
+{gradeDraftItems:draftReferences(context,invalid)})}const entries=[...context.entries].filter(([,item])=>!item.review&&(strict||!EduGradeDrafts.isEditing(item))&&
+(item.remove||parseInput(context,item.value).ok));if(!entries.length)return;check(context,{write:true});busy++;paintStatus(feedbackScope);const operation=writer.
+catch(()=>{}).then(()=>commit(context,entries));writer=operation;flushingAssessment=operation.then(async snapshot2=>{context.period=clone(snapshot2.period);context.
+data=snapshot2.data;context.classroom=getClass(snapshot2.data,context.schoolId,context.classroom.id);context.lesson=context.classroom.lessons.find(item=>item.id===
+context.lesson.id);for(const[key,item]of entries)if(context.entries.get(key)===item)context.entries.delete(key);for(const item of context.entries.values())item.
+baseRevision=context.period.revision;await persist(context);if(selected===context){setStatus(context.entries.size?"برخی ورودی‌های مرحله هنوز کامل نیستند.":
+"نمرات این مرحله ذخیره شدند.",context.entries.size?"pending":"saved",feedbackScope);refreshGradeResults(entries.map(([,item])=>item))}}).catch(
+async error=>{for(const[,item]of entries){item.error="ذخیره نشد: "+error.message;if(["WORKSPACE_CONFLICT","INSTALLATION_CHANGED"].includes(error.code))item.
+review=true}await persist(context).catch(()=>{});if(selected===context){setStatus("نمرات این مرحله ذخیره نشدند؛ پیش‌نویس محفوظ است. "+
+error.message,"error",feedbackScope);apply()}throw error}).finally(()=>{busy--;paintStatus(feedbackScope,{completed:true});flushingAssessment=null});await flushingAssessment;
+if(strict&&context.entries.size){const error=Error("ورودی ذخیره‌نشدهٔ مرحله را بررسی کنید.");if(lessonScope)error.gradeDraftItems=
+draftReferences(context,context.entries.values());throw error}if([...context.entries.values()].some(item=>!item.review&&!EduGradeDrafts.isEditing(item)&&(item.remove||
+parseInput(context,item.value).ok)))context.timer=setTimeout(()=>flush().catch(()=>{}),180)}function apply(){const context=selected;if(!context)return;for(const input2 of document.
+querySelectorAll("[data-assessment-context]")){if(input2.dataset.assessmentContext!==context.token)continue;const item=context.entries.get(entryKey({sid:input2.
+dataset.student,field:input2.dataset.field}));if(item){input2.value=item.value;showInputState(input2,item)}}}async function dispose({discard=false,abandon=false}={}){
+if(!selected)return;if(abandon){selected.abandoned=true;clearTimeout(selected.timer);selected=null;selectionGeneration++;return}if(!discard)await flush({strict:true});
+const context=selected;clearTimeout(context.timer);if(discard){const entries=[...context.entries];if(!await persist(context,{discardEntries:entries}))throw Error(
+"کنارگذاشتن پیش‌نویس کامل نشد؛ ورودی‌ها محفوظ‌اند.");if(selected!==context||!sameInstallation(context))throw Object.
+assign(Error("زمینهٔ مرحله تغییر کرد؛ ورودی‌های جدید دست‌نخورده ماندند."),{code:"ASSESSMENT_CONTEXT_CHANGED"});
+for(const[key,item]of entries)if(context.entries.get(key)===item)context.entries.delete(key);if(context.entries.size)throw Error("ورودی تازه‌ای ثبت شده است؛ پیش\
+‌نویس باقی‌مانده را بررسی کنید.")}selected=null;selectionGeneration++}function readOnly(input2){const context=selected;return!context||
+input2?.dataset?.assessmentContext!==context.token||context.period.closed||workspace.id===context.period.id&&workspace.revision!==context.origin.revision||context.
+stale||!context.authenticated||blocked||resetBusy||connectionRetired||periodLoading}function workspaceChanged(message){const context=selected;if(!context||message?.
+workspace&&message.workspace!==context.period.id||message?.revision&&message.revision<=context.period.revision)return;context.stale=true;context.authenticated=false;
+for(const item of context.entries.values()){item.review=true;item.error=typeof message==="string"?message:"اطلاعات این مرحله در پنجرهٔ دیگری تغییر کرده است؛ پیش\
+‌نویس نیازمند بررسی است."}if(context.entries.size)persist(context);apply()}function snapshot(){if(!selected?.entries.size)return null;return clone(
+{key:storageKey(selected),workspace:selected.period.id,owner:owner(selected),generation:selected.generation,entries:EduGradeDrafts.copyForStorage(selected.entries.
+values()),updatedAt:new Date().toISOString()})}return Object.freeze({handles,select,resolve,cell,input,finish,clear,refreshInput,flush,apply,acceptUnrelatedGradeWrite,
+dispose,readOnly,workspaceChanged,snapshot,hasDraftReference(item){return!!selected&&selected.period.id===item.assessmentPeriodId&&selected.origin.id===workspace.
+id&&sameInstallation(selected)&&selected.classroom.id===item.classId&&selected.lesson.id===item.lid&&stageField(selected,item.field)&&selected.entries.has(entryKey(
+item))},persist:()=>selected?persist(selected):Promise.resolve(),hasDrafts:()=>!!selected?.entries.size,get pending(){return selected?.entries.size||0}})})();function buildKardaneshEditor(c,l){
+return buildAssessmentEditor(c,l)}let assessmentSelectedStage="midterm",assessmentStageRequest=0;async function openAssessmentStage(button){const inModal=!!button.
+closest?.("#modalBody"),term=button.dataset.term,stage=button.dataset.stage;const annual=workspace.scope==="academic-year";if(annual?!EduAcademicYearModel.slots.
+includes(stage):!["اول","دوم"].includes(term)||!["midterm","final"].includes(stage))throw Error("مرحله ارزشیابی نامعتبر است.");const ensureCurrent=preserveAsyncTarget(
+{classScoped:true}),origin={...state},editor=button.closest?.(".assessment-editor"),lessonId=editor?.dataset.assessmentLesson||origin.lessonId,request=++assessmentStageRequest,
+stillViewing=()=>request===assessmentStageRequest&&state.view===origin.view&&state.tab===origin.tab&&state.lessonId===origin.lessonId&&(!inModal||!!editor?.closest(
+"#modal:not(.hidden)"));try{await flushDrafts({strict:true});if(!stillViewing())return;ensureCurrent();await assessmentContext.select(annual?"annual":academicTermKind(
+term),stage,{schoolId:origin.schoolId,classId:origin.classId,lessonId});if(!stillViewing())return;ensureCurrent()}catch(error){if(stillViewing())throw error;return}
+assessmentSelectedStage=stage;const pageEditor=button.ownerDocument?.querySelector("#lessonGradesArea > .assessment-editor");const samePage=pageEditor&&pageEditor.
+dataset.assessmentLesson===lessonId;if(inModal&&editor||samePage){const classroom=getClassObj(state.schoolId,state.classId),lesson=getLessonObj(classroom,lessonId),
+template=button.ownerDocument.createElement("template");template.innerHTML=buildAssessmentEditor(classroom,lesson);const updated=template.content.firstElementChild;
+if(inModal)updateAssessmentEditor(editor,samePage?updated.cloneNode(true):updated,term,stage);if(samePage)updateAssessmentEditor(pageEditor,updated,term,stage);
+applyDrafts();lockControls();paintStatus();return}state={...origin,lessonId,view:"lesson",tab:"grades"};render()}function updateAssessmentEditor(editor,updated,term,stage){
+for(const tab of editor.querySelectorAll(".assessment-navigation > button")){tab.setAttribute("aria-pressed",String(tab.dataset.term===term&&tab.dataset.stage===
+stage))}for(const selector of[".gradebook-heading",".assessment-stage-content"])editor.querySelector(selector).replaceWith(updated.querySelector(selector));if(editor.
+querySelector("[data-assessment-search]").value)filterAssessmentRows(editor)}function assessmentGradeStatus(result){if(!result.complete)return"ناقص";return result.
+passed===false?"نیازمند جبران":gradeStatus(result)}function assessmentFinalText(result,general){if(general)return String(result.theory??"—");if(result.
+final==null)return"—";if(result.adjustedPractical==null&&!result.quarterRoundingUnavailable)return EduReportGrades.assessmentFinalForReport(result);if(result.
+exactFinal!=null)return result.exactFinal;const text=gradeNumberText(result.final),threshold=result.threshold??14;const wouldHideFinalFailure=result.passed===false&&
+result.final<threshold&&Number(text)>=threshold;return wouldHideFinalFailure||result.quarterRoundingUnavailable&&Number(text)!==result.final?String(result.final):
+text}function gradeEditNoticeHtml(){return'<div class="grade-edit-notice no-print"><span data-grade-edit-status role="status">فقط مشاهده</span><button type="but\
+ton" class="ghost" data-grade-edit-action data-workspace-action="grade-toggle-edit" data-ui-tone="edit" data-ui-variant="soft" aria-pressed="false">'+(globalThis.
+EduIcons?.html("edit")||"")+"<span data-grade-edit-label>فعال‌کردن ویرایش</span></button></div>"}function buildAssessmentEditor(c,l){const context=assessmentContext.
+resolve(c,l,{refreshClean:true});if(context){c=context.classroom;l=context.lesson}const period=context?.period||workspace;const annual=period.scope==="academic-\
+year";const general=l.gradingPolicy?.subjectType==="general";const stage=context?.stage||(annual?EduAcademicYearModel.slots.includes(assessmentSelectedStage)?assessmentSelectedStage:
+"assessment-1":assessmentSelectedStage);const mid=stage==="midterm";const students=getSortedStudents(c);const term=(period.termKind||academicTermKind(period.term))===
+"second"?"دوم":"اول";const stageName=annual?"ارزشیابی "+Number(stage.slice(-1)).toLocaleString("fa-IR"):(mid?"میان‌ترم نوبت ":"پایان‌\
+ترم نوبت ")+term;const inputField=field=>annual?"assessment"+stage.slice(-1)+(field==="practical"?"Practical":"Theory"):mid?field==="practical"?"midtermP\
+ractical":"midtermTheory":field;const weights=assessmentWeights(l),passMark=general?null:EduReportGrades.settings(l).passMin,weightText=weight=>(Number(weight.toFixed(
+6))===weight?"":"≈ ")+weight.toLocaleString("fa-IR",{maximumFractionDigits:6})+"٪";let html='<div class="card assessment-editor gradebook" data-assessment-le\
+sson="'+esc(l.id)+'" data-grade-edit-surface="'+esc(l.id)+'" data-grade-edit-class="'+esc(c.id)+'" data-grade-mode="view"><header class="gradebook-heading direc\
+tory-overview-heading"><span class="gradebook-heading-icon directory-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok\
+e-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 3h12v18H6V3ZM9 7h6M9 11h6M9 15h2m2 2 2 2 4-4"/></svg></span><div clas\
+s="gradebook-heading-content dashboard-directory-copy"><div class="gradebook-title"><h3>'+esc(l.name)+"</h3>"+(passMark===null?"":'<span class="gradebook-pass-m\
+ark">حد قبولی <bdi>'+passMark.toLocaleString("fa-IR",{maximumSignificantDigits:17})+"</bdi></span>")+'</div><p class="gradebook-meta"><span class="gradeb\
+ook-method">'+(general?"عمومی · یک نمره از ۲۰":"کاردانش · عملی و تئوری · کتبی حداقل "+EduReportGrades.settings(l).theoryMin.
+toLocaleString("fa-IR"))+'</span></p></div><span class="gradebook-class-count lesson-count"><strong><bdi>'+students.length.toLocaleString("fa-IR")+"</bdi></stro\
+ng> <span>هنرجو</span></span></header>"+(students.length?gradeEditNoticeHtml():"")+'<nav class="assessment-navigation assessment-term-navigation ui-tabs" a\
+ria-label="انتخاب مرحلهٔ نمره‌دهی">';for(const item of annual?EduAcademicYearModel.slots.map((slot,index)=>({stage:slot,term:"",label:"ارزش\
+یابی "+(index+1).toLocaleString("fa-IR")})):[{term:"اول",stage:"midterm",label:"میان‌ترم اول"},{term:"اول",stage:"final",label:"پایان‌ترم \
+اول"},{term:"دوم",stage:"midterm",label:"میان‌ترم دوم"},{term:"دوم",stage:"final",label:"پایان‌ترم دوم"}])html+='<button type=\
+"button" class="ui-tab" data-workspace-action="assessment-stage" data-term="'+item.term+'" data-stage="'+item.stage+'" aria-pressed="'+((annual||term===item.term)&&
+stage===item.stage)+'">'+item.label+"</button>";html+='</nav><div class="gradebook-simple-search"><input type="search" data-assessment-search="" aria-label="جست\
+‌وجوی دانش‌آموز" placeholder="جست‌وجوی دانش‌آموز…" autocomplete="off"></div><div class="assessment-stage-content">';if(context?.
+stale)html+='<p class="muted" role="status">اطلاعات این مرحله تغییر کرده است؛ صفحه را دوباره بارگذاری و پیش‌نویس‌ها را بررسی کنید. پیش‌نویس‌های ذخیره‌نشده محفوظ\
+‌اند.</p>';if(context?.period.closed)html+='<p class="muted" role="status">این مرحله بسته است و نمرات آن فقط نمایش داده می‌شوند؛ سایر بخش‌های سال تحصیلی قا\
+بل استفاده‌اند.</p>';html+='<section class="assessment-stage" aria-label="'+esc(stageName)+'"><div class="assessment-students">';if(!students.length)
+html+='<div class="empty"><strong>هنوز دانش‌آموزی در کلاس نیست</strong><p>ابتدا از تب دانش‌آموزان، اعضای کلاس را اضافه کنید.</p></div>';
 for(const[index,st]of students.entries()){const r=assessmentResult(l,st.id,stage);html+='<article class="assessment-student" data-assessment-complete="'+r.complete+
 '" data-result-state="'+assessmentResultState(r)+'" data-assessment-name="'+esc(st.name)+'"><div class="gradebook-student"><span class="gradebook-number" aria-h\
 idden="true">'+(index+1).toLocaleString("fa-IR")+"</span><h4>"+esc(st.name)+'</h4></div><div class="assessment-inputs'+(general?" general-inputs":"")+'">'+(general?
@@ -1652,8 +1658,8 @@ return new Date(item.exportedAt).toLocaleString("fa-IR")+" · "+labels[item.kind
 [JSON.stringify(value,null,compact?0:2)],{type:"application/json;charset=utf-8"}),name)}const backupStores=["records","catalog","events","backups","undo","repor\
 ts"];const installationBackup=EduInstallationBackup({getState:()=>({workspaceId:workspace?.id,connection,installation:installationToken,ready,periodLoading,resetBusy,
 connectionRetired}),storage:{local:()=>localStorage,storeNames:()=>backupStores,resetRecordKey:()=>RESET_RECORD_KEY,request:request=>requestPromise(request),done:transaction=>transactionDone(
-transaction)},drafts:{current:()=>({key:draftStorageKey(),workspace:workspace.id,owner:documentToken,generation:draftGeneration,entries:clone([...drafts.values()]),
-updatedAt:new Date().toISOString()}),assessment:()=>typeof assessmentContext==="undefined"?null:assessmentContext.snapshot(),portable:(...args)=>EduGradeDrafts.
+transaction)},drafts:{current:()=>({key:draftStorageKey(),workspace:workspace.id,owner:documentToken,generation:draftGeneration,entries:clone(EduGradeDrafts.copyForStorage(
+drafts.values())),updatedAt:new Date().toISOString()}),assessment:()=>typeof assessmentContext==="undefined"?null:assessmentContext.snapshot(),portable:(...args)=>EduGradeDrafts.
 portableGradeDrafts(...args),flush:()=>flushDrafts(),persist:()=>storeDrafts(),writes:()=>writer,pending:()=>draftWriter},reports:{drafts:()=>window.EduPeriodicReports?.
 getDrafts?.bind(window.EduPeriodicReports)},identity:rows=>EduDeputyExportIdentity.fromRows(rows)});function snapshotInstallation(options){return installationBackup.
 snapshot(options)}function readBackupSourceSignature(){return installationBackup.signature()}async function exportFullBackup(){const content=await snapshotInstallation(
@@ -2382,59 +2388,58 @@ const complete=result?result.complete===true:Number.isFinite(value);const hasGra
 passed===false;const isProvisional=provisional&&hasGrade;const tone=!complete||isProvisional?"pending":failed?"remedial":result?.passed===true?"passed":"complet\
 e";const status2=!complete?"تکمیل نشده":isProvisional?"موقت؛ ارزشیابی تکمیل نشده":failed?"مردود":result?.passed===true?"قبول":
 "ثبت‌شده";const display=hasGrade?karnamehSheetNumber(result?field==="result"?EduReportGrades.assessmentFinalForReport(result,finalText,assessmentPresentation):
-finalText(result):Number(value.toFixed(2))===value?finalText({final:value}):String(value)):failed?"جبران":"—";return'<td class="karnameh-sheet-score" dat\
-a-karnameh-field="'+esc(field)+'" data-grade-complete="'+complete+'"'+(unitContext?' data-karnameh-module="'+esc(unitContext.moduleId)+'" data-karnameh-unit="'+
-esc(unitContext.unitId)+'" data-karnameh-unit-position="'+unitContext.position+'" data-karnameh-module-position="'+unitContext.modulePosition+'" data-karnameh-u\
-nit-index="'+unitContext.unitIndex+'"':"")+">"+(note?'<small class="karnameh-module-name">'+esc(note)+"</small>":"")+'<span class="karnameh-sheet-value" data-gr\
-ade-tone="'+tone+'" title="'+esc(label+" · "+status2)+'" aria-label="'+esc(label+"؛ "+status2+(hasGrade?"؛ "+display:""))+'">'+esc(display)+"</span>"+(isProvisional?
-'<small class="karnameh-provisional-label" aria-hidden="true">موقت</small>':"")+"</td>"}function karnamehLessonName(lesson,index,note="",context=""){return'\
-<th scope="row" class="karnameh-lesson-name"><span class="karnameh-lesson-index">'+karnamehSheetNumber(index+1)+'</span><span class="karnameh-lesson-title">'+esc(
-lesson.name)+(note?"<small>"+esc(note)+"</small>":"")+"</span>"+context+"</th>"}function karnamehSheetSection(title,table){return'<section class="karnameh-subje\
-ct-section"><header class="karnameh-subject-header"><h4>'+esc(title)+'</h4></header><div class="table-scroll karnameh-sheet-scroll" tabindex="0" role="region" a\
-ria-label="'+esc(title+"؛ برای دیدن تمام نمرات جدول را به طرفین حرکت دهید")+'">'+table+"</div></section>"}function individualKarnameh(c,options={}){
-const student=options.student;if(!student)return'<div class="card report-empty" role="status"><h3>کارنامه هنرجو</h3><p>'+(c.students.length?"یک هنرج\
-و انتخاب کنید.":"هنوز هنرجوی فعالی در این کلاس ثبت نشده است.")+"</p></div>";const lessons=c.lessons||[],parts=options.
-parts||[],schoolId=options.schoolId;const assessmentLessons=lessons.filter(lesson=>lesson.gradeMode==="kardanesh");const academicRows=assessmentLessons.length?new Map(
-annualGradeRows(parts,schoolId,c.id,student.id).map(row=>[row.lessonId,row])):new Map;const stages=EduReportGrades.stages(parts.some(part=>part.period.scope==="\
-academic-year"));const assessmentTable=(items,general2)=>{const fields=general2?[["theory","نمره"]]:[["practical","عملی"],["theory","نظری"],["result",
-"نتیجه"]];return'<table class="karnameh-sheet-table '+(general2?"karnameh-general-table":"karnameh-assessment-table")+'" data-mobile-layout="table"><captio\
-n class="sr-only">'+esc((general2?"دروس عمومی":"دروس کاردانش")+" · "+student.name)+'</caption><thead><tr><th scope="col" rowspan="2" class=\
-"karnameh-lesson-name">درس</th>'+stages.map(stage=>'<th scope="colgroup" colspan="'+fields.length+'" class="karnameh-stage-group"><span>'+esc(stage.label)+"<\
-/span></th>").join("")+"</tr><tr>"+stages.map(()=>fields.map(([field,title])=>'<th scope="col" data-karnameh-column="'+field+'">'+title+"</th>").join("")).join(
-"")+"</tr></thead><tbody>"+items.map((lesson,index)=>{const row=academicRows.get(lesson.id);const weights=assessmentWeights(lesson);const note=general2?"نمره مس\
-تقیم از ۲۰":"عملی "+karnamehSheetNumber(weights.practical)+"٪ · نظری "+karnamehSheetNumber(weights.theory)+"٪";return'<tr data-karnameh-lesso\
-n="'+esc(lesson.id)+'" data-karnameh-lesson-row="'+esc(lesson.id)+'" data-grade-mode="'+(general2?"general":"kardanesh")+'">'+karnamehLessonName(lesson,index,note)+
-stages.map(stage=>{const component=row?.components.find(item=>item.assessmentId?item.assessmentId===stage.assessmentId:item.term===stage.term&&item.stage===stage.
-stage);return fields.map(([field,title])=>karnamehAssessmentCell(component,field,lesson.name+" · "+stage.label+" · "+title,row?.practicalPresentation)).join("")}).
-join("")+"</tr>"}).join("")+"</tbody></table>"};let body="";const vocational=assessmentLessons.filter(lesson=>lesson.gradingPolicy?.subjectType!=="general");const general=assessmentLessons.
-filter(lesson=>lesson.gradingPolicy?.subjectType==="general");if(vocational.length)body+=karnamehSheetSection("دروس کاردانش",assessmentTable(vocational,
-false));if(general.length)body+=karnamehSheetSection("دروس عمومی",assessmentTable(general,true));const modular=lessons.filter(lesson=>lesson.gradeMode!==
-"kardanesh"&&lesson.gradingPolicy?.method==="modular"&&!EduPolicy.unitBased(lesson.gradingPolicy));if(modular.length){const count=Math.max(...modular.map(lesson=>lesson.
-poudmans.length));const table='<table class="karnameh-sheet-table karnameh-modular-table" data-mobile-layout="table"><caption class="sr-only">'+esc("دروس فنی پو\
-دمانی · "+student.name)+'</caption><thead><tr><th scope="col" rowspan="2" class="karnameh-lesson-name">درس</th>'+Array.from({length:count},(_,index)=>'\
-<th scope="colgroup" colspan="3" class="karnameh-stage-group"><span>پودمان '+karnamehSheetNumber(index+1)+"</span></th>").join("")+"</tr><tr>"+Array.from(
-{length:count},()=>'<th scope="col">مستمر</th><th scope="col">شایستگی</th><th scope="col">نتیجه</th>').join("")+"</tr></thead><tbody>"+modular.
-map((lesson,index)=>{const merged=annualModularLesson(parts,schoolId,c.id,lesson,student.id);const result=EduReportGrades.modular(merged,student.id);return'<tr \
-data-karnameh-lesson="'+esc(lesson.id)+'" data-karnameh-lesson-row="'+esc(lesson.id)+'" data-grade-mode="modular">'+karnamehLessonName(lesson,index,"ارزشیابی پو\
-دمانی")+Array.from({length:count},(_,position)=>{const pod=lesson.poudmans[position];if(!pod)return'<td colspan="3" class="karnameh-module-na" aria-label="\
-این درس پودمان '+karnamehSheetNumber(position+1)+' ندارد">ندارد</td>';const module=result.modules.find(item=>item.id===pod.id);const raw=ownScoreRecord(
-merged.poudmans.find(item=>item.id===pod.id)?.podScores,student.id);const label=lesson.name+" · "+pod.name;return karnamehSheetCell(raw.m,label+" · مستمر",
-{field:"continuous"})+karnamehSheetCell(raw.c,label+" · شایستگی",{field:"competency"})+karnamehSheetCell(null,label+" · نتیجه",{result:module||{complete:false},
-field:"module-result"})}).join("")+"</tr>"}).join("")+"</tbody></table>";body+=karnamehSheetSection("دروس فنی پودمانی",table)}const unitBasedLessons=lessons.
-filter(lesson=>EduPolicy.unitBased(lesson.gradingPolicy));if(unitBasedLessons.length){const unitLessons=unitBasedLessons.map(lesson=>{const merged=annualModularLesson(
-parts,schoolId,c.id,lesson,student.id);return{lesson,modules:EduReportGrades.modular(merged,student.id).modules}});const moduleCount=Math.max(...unitLessons.map(
-item=>item.modules.length));const slots=Array.from({length:moduleCount},(_,modulePosition)=>{const unitCount=Math.max(...unitLessons.map(item=>item.modules[modulePosition]?.
-units.length||0));return Array.from({length:unitCount},(_2,unitIndex)=>({modulePosition,unitIndex,key:"unit-"+modulePosition+"-"+unitIndex,label:"پودمان "+
-karnamehSheetNumber(modulePosition+1)+" · واحد کار "+karnamehSheetNumber(unitIndex+1)}))}).flat();const slotAttributes=(slot,position)=>' data-karnameh-\
-unit-position="'+position+'" data-karnameh-module-position="'+slot.modulePosition+'" data-karnameh-unit-index="'+slot.unitIndex+'"';const rows=unitLessons.map(({
-lesson,modules},lessonIndex)=>'<tr data-karnameh-lesson="'+esc(lesson.id)+'" data-karnameh-lesson-row="'+esc(lesson.id)+'" data-grade-mode="modular-unit">'+karnamehLessonName(
-lesson,lessonIndex,"",slots.map(slot=>{const module=modules[slot.modulePosition];const unit=module?.units[slot.unitIndex];const moduleName=module?.name||"پودمان\
- "+karnamehSheetNumber(slot.modulePosition+1)+" تعریف نشده است";const unitName=unit?.name||"واحد کار تعریف نشده است";return'<smal\
-l class="karnameh-unit-context no-print" data-karnameh-group="'+slot.key+'" title="'+esc(moduleName+" · "+unitName)+'"><span>'+esc(moduleName)+"</span><span>"+
-esc(unitName)+"</span></small>"}).join(""))+slots.map((slot,position)=>{const module=modules[slot.modulePosition];const unit=module?.units[slot.unitIndex];if(!unit)
-return'<td colspan="3" class="karnameh-module-na" data-karnameh-unit-unavailable="true"'+slotAttributes(slot,position)+' aria-label="'+esc(lesson.name+"؛ "+slot.
-label+"؛ "+(module?module.name+"، واحد کار "+karnamehSheetNumber(slot.unitIndex+1)+" تعریف نشده است":"پودمان "+karnamehSheetNumber(slot.
-modulePosition+1)+" تعریف نشده است"))+'">ندارد</td>';const label=lesson.name+" · "+module.name+" · "+unit.name;const unitContext={moduleId:module.
+finalText(result):String(value)):failed?"جبران":"—";return'<td class="karnameh-sheet-score" data-karnameh-field="'+esc(field)+'" data-grade-complete="'+complete+
+'"'+(unitContext?' data-karnameh-module="'+esc(unitContext.moduleId)+'" data-karnameh-unit="'+esc(unitContext.unitId)+'" data-karnameh-unit-position="'+unitContext.
+position+'" data-karnameh-module-position="'+unitContext.modulePosition+'" data-karnameh-unit-index="'+unitContext.unitIndex+'"':"")+">"+(note?'<small class="ka\
+rnameh-module-name">'+esc(note)+"</small>":"")+'<span class="karnameh-sheet-value" data-grade-tone="'+tone+'" title="'+esc(label+" · "+status2)+'" aria-label="'+
+esc(label+"؛ "+status2+(hasGrade?"؛ "+display:""))+'">'+esc(display)+"</span>"+(isProvisional?'<small class="karnameh-provisional-label" aria-hidden="true">مو\
+قت</small>':"")+"</td>"}function karnamehLessonName(lesson,index,note="",context=""){return'<th scope="row" class="karnameh-lesson-name"><span class="karnameh\
+-lesson-index">'+karnamehSheetNumber(index+1)+'</span><span class="karnameh-lesson-title">'+esc(lesson.name)+(note?"<small>"+esc(note)+"</small>":"")+"</span>"+
+context+"</th>"}function karnamehSheetSection(title,table){return'<section class="karnameh-subject-section"><header class="karnameh-subject-header"><h4>'+esc(title)+
+'</h4></header><div class="table-scroll karnameh-sheet-scroll" tabindex="0" role="region" aria-label="'+esc(title+"؛ برای دیدن تمام نمرات جدول را به طرفین حرکت \
+دهید")+'">'+table+"</div></section>"}function individualKarnameh(c,options={}){const student=options.student;if(!student)return'<div class="card report-empt\
+y" role="status"><h3>کارنامه هنرجو</h3><p>'+(c.students.length?"یک هنرجو انتخاب کنید.":"هنوز هنرجوی فعالی در این کلاس ثبت نشده است.")+
+"</p></div>";const lessons=c.lessons||[],parts=options.parts||[],schoolId=options.schoolId;const assessmentLessons=lessons.filter(lesson=>lesson.gradeMode==="ka\
+rdanesh");const academicRows=assessmentLessons.length?new Map(annualGradeRows(parts,schoolId,c.id,student.id).map(row=>[row.lessonId,row])):new Map;const stages=EduReportGrades.
+stages(parts.some(part=>part.period.scope==="academic-year"));const assessmentTable=(items,general2)=>{const fields=general2?[["theory","نمره"]]:[["practica\
+l","عملی"],["theory","نظری"],["result","نتیجه"]];return'<table class="karnameh-sheet-table '+(general2?"karnameh-general-table":"karnameh-assessmen\
+t-table")+'" data-mobile-layout="table"><caption class="sr-only">'+esc((general2?"دروس عمومی":"دروس کاردانش")+" · "+student.name)+'</captio\
+n><thead><tr><th scope="col" rowspan="2" class="karnameh-lesson-name">درس</th>'+stages.map(stage=>'<th scope="colgroup" colspan="'+fields.length+'" class="ka\
+rnameh-stage-group"><span>'+esc(stage.label)+"</span></th>").join("")+"</tr><tr>"+stages.map(()=>fields.map(([field,title])=>'<th scope="col" data-karnameh-colu\
+mn="'+field+'">'+title+"</th>").join("")).join("")+"</tr></thead><tbody>"+items.map((lesson,index)=>{const row=academicRows.get(lesson.id);const weights=assessmentWeights(
+lesson);const note=general2?"نمره مستقیم از ۲۰":"عملی "+karnamehSheetNumber(weights.practical)+"٪ · نظری "+karnamehSheetNumber(weights.theory)+
+"٪";return'<tr data-karnameh-lesson="'+esc(lesson.id)+'" data-karnameh-lesson-row="'+esc(lesson.id)+'" data-grade-mode="'+(general2?"general":"kardanesh")+'">'+
+karnamehLessonName(lesson,index,note)+stages.map(stage=>{const component=row?.components.find(item=>item.assessmentId?item.assessmentId===stage.assessmentId:item.
+term===stage.term&&item.stage===stage.stage);return fields.map(([field,title])=>karnamehAssessmentCell(component,field,lesson.name+" · "+stage.label+" · "+title,
+row?.practicalPresentation)).join("")}).join("")+"</tr>"}).join("")+"</tbody></table>"};let body="";const vocational=assessmentLessons.filter(lesson=>lesson.gradingPolicy?.
+subjectType!=="general");const general=assessmentLessons.filter(lesson=>lesson.gradingPolicy?.subjectType==="general");if(vocational.length)body+=karnamehSheetSection(
+"دروس کاردانش",assessmentTable(vocational,false));if(general.length)body+=karnamehSheetSection("دروس عمومی",assessmentTable(general,true));const modular=lessons.
+filter(lesson=>lesson.gradeMode!=="kardanesh"&&lesson.gradingPolicy?.method==="modular"&&!EduPolicy.unitBased(lesson.gradingPolicy));if(modular.length){const count=Math.
+max(...modular.map(lesson=>lesson.poudmans.length));const table='<table class="karnameh-sheet-table karnameh-modular-table" data-mobile-layout="table"><caption \
+class="sr-only">'+esc("دروس فنی پودمانی · "+student.name)+'</caption><thead><tr><th scope="col" rowspan="2" class="karnameh-lesson-name">درس</th>'+
+Array.from({length:count},(_,index)=>'<th scope="colgroup" colspan="3" class="karnameh-stage-group"><span>پودمان '+karnamehSheetNumber(index+1)+"</span></\
+th>").join("")+"</tr><tr>"+Array.from({length:count},()=>'<th scope="col">مستمر</th><th scope="col">شایستگی</th><th scope="col">نتیجه</th>').join(
+"")+"</tr></thead><tbody>"+modular.map((lesson,index)=>{const merged=annualModularLesson(parts,schoolId,c.id,lesson,student.id);const result=EduReportGrades.modular(
+merged,student.id);return'<tr data-karnameh-lesson="'+esc(lesson.id)+'" data-karnameh-lesson-row="'+esc(lesson.id)+'" data-grade-mode="modular">'+karnamehLessonName(
+lesson,index,"ارزشیابی پودمانی")+Array.from({length:count},(_,position)=>{const pod=lesson.poudmans[position];if(!pod)return'<td colspan="3" clas\
+s="karnameh-module-na" aria-label="این درس پودمان '+karnamehSheetNumber(position+1)+' ندارد">ندارد</td>';const module=result.modules.find(
+item=>item.id===pod.id);const raw=ownScoreRecord(merged.poudmans.find(item=>item.id===pod.id)?.podScores,student.id);const label=lesson.name+" · "+pod.name;return karnamehSheetCell(
+raw.m,label+" · مستمر",{field:"continuous"})+karnamehSheetCell(raw.c,label+" · شایستگی",{field:"competency"})+karnamehSheetCell(null,label+" · نتی\
+جه",{result:module||{complete:false},field:"module-result"})}).join("")+"</tr>"}).join("")+"</tbody></table>";body+=karnamehSheetSection("دروس فنی پودمانی",
+table)}const unitBasedLessons=lessons.filter(lesson=>EduPolicy.unitBased(lesson.gradingPolicy));if(unitBasedLessons.length){const unitLessons=unitBasedLessons.map(
+lesson=>{const merged=annualModularLesson(parts,schoolId,c.id,lesson,student.id);return{lesson,modules:EduReportGrades.modular(merged,student.id).modules}});const moduleCount=Math.
+max(...unitLessons.map(item=>item.modules.length));const slots=Array.from({length:moduleCount},(_,modulePosition)=>{const unitCount=Math.max(...unitLessons.map(
+item=>item.modules[modulePosition]?.units.length||0));return Array.from({length:unitCount},(_2,unitIndex)=>({modulePosition,unitIndex,key:"unit-"+modulePosition+
+"-"+unitIndex,label:"پودمان "+karnamehSheetNumber(modulePosition+1)+" · واحد کار "+karnamehSheetNumber(unitIndex+1)}))}).flat();const slotAttributes=(slot,position)=>'\
+ data-karnameh-unit-position="'+position+'" data-karnameh-module-position="'+slot.modulePosition+'" data-karnameh-unit-index="'+slot.unitIndex+'"';const rows=unitLessons.
+map(({lesson,modules},lessonIndex)=>'<tr data-karnameh-lesson="'+esc(lesson.id)+'" data-karnameh-lesson-row="'+esc(lesson.id)+'" data-grade-mode="modular-unit">'+
+karnamehLessonName(lesson,lessonIndex,"",slots.map(slot=>{const module=modules[slot.modulePosition];const unit=module?.units[slot.unitIndex];const moduleName=module?.
+name||"پودمان "+karnamehSheetNumber(slot.modulePosition+1)+" تعریف نشده است";const unitName=unit?.name||"واحد کار تعریف نشده است";
+return'<small class="karnameh-unit-context no-print" data-karnameh-group="'+slot.key+'" title="'+esc(moduleName+" · "+unitName)+'"><span>'+esc(moduleName)+"</s\
+pan><span>"+esc(unitName)+"</span></small>"}).join(""))+slots.map((slot,position)=>{const module=modules[slot.modulePosition];const unit=module?.units[slot.unitIndex];
+if(!unit)return'<td colspan="3" class="karnameh-module-na" data-karnameh-unit-unavailable="true"'+slotAttributes(slot,position)+' aria-label="'+esc(lesson.name+
+"؛ "+slot.label+"؛ "+(module?module.name+"، واحد کار "+karnamehSheetNumber(slot.unitIndex+1)+" تعریف نشده است":"پودمان "+karnamehSheetNumber(
+slot.modulePosition+1)+" تعریف نشده است"))+'">ندارد</td>';const label=lesson.name+" · "+module.name+" · "+unit.name;const unitContext={moduleId:module.
 id,unitId:unit.id,position,modulePosition:slot.modulePosition,unitIndex:slot.unitIndex};return karnamehSheetCell(unit.inputs.m,label+" · مستمر",{field:"co\
 ntinuous",unitContext})+karnamehSheetCell(unit.inputs.c,label+" · شایستگی",{field:"competency",unitContext})+karnamehSheetCell(null,label+" · نتیجه واحد\
  کار",{result:unit,field:"unit-result",unitContext})}).join("")+"</tr>");const table='<table class="karnameh-sheet-table karnameh-unit-competency-table" data\
@@ -2587,43 +2592,43 @@ if(!report)throw Error("کارنامه ثابت موجود نیست.");if(report
 thead><tr><th>درس</th><th>مرحله</th><th>عملی / پایانی</th><th>نظری / مستمر</th><th>'+(independent?"نتیجه":"میانگین / نتیجه")+
 "</th><th>وضعیت</th></tr></thead><tbody>"+st.lessons.map(lesson=>frozenLessonRows(lesson,{independent,roundedAssessments,archived:st.membership==="archived"})).
 join("")+"</tbody></table></div>"+(!independent&&st.lessons.some(lesson=>!EduPolicy.unitBased(lesson.policy))?'<p class="frozen-average">'+(st.lessons.some(lesson=>EduPolicy.
-unitBased(lesson.policy))?"میانگین دروس دارای نمرهٔ نهایی: ":"میانگین نهایی: ")+(Number.isFinite(st.average)?st.average.toFixed(
-2):"—")+"</p>":"")+"</article>").join("")+"</section>").join("")+"</div>")}function averageLabel(results){results=results.filter(result=>!result.unitBased&&!result.
-modules&&!result.components);const numeric=results.filter(r=>Number.isFinite(r.final));const missing=results.filter(r=>r.complete===false||r.final==null&&r.passed!==
-false).length;const remedial=results.filter(r=>r.passed===false).length;const pending=missing||numeric.length!==results.length;const average=numeric.length?numeric.
-reduce((n,r)=>n+r.final,0)/numeric.length:null;const details=[missing?missing+" درس با ورود ناقص":"",remedial?remedial+" درس نیازمند جبران":
-""].filter(Boolean);return{applicable:results.length>0,average,missing,remedial,label:(pending?"میانگین ساده موقت":"میانگین ساده دروس")+
-(details.length?" ("+details.join("؛ ")+")":"")}}function scoreSource(c,l,p,u,sid,field){if(ownScoreRecord(u.unitScores,sid)[field]!=null)return"ثبت گروهی (اول\
-ویت بالاتر)";const type=field==="m"?"mostamar":"payani";const x=db.sessions.filter(x2=>x2.classId===c.id&&x2.lessonId===l.id&&x2.poudmanId===p.id&&x2.unitId===
-u.id&&x2.scores.some(sc=>sc.studentId===sid&&sc.type===type)).sort((a,b)=>b.date.localeCompare(a.date)||b.period-a.period||b.id.localeCompare(a.id))[0];return x?
-"جلسه "+faDate(x.date)+" / زنگ "+(x.period+1):"ثبت نشده"}function gradeReportStatus(result,label){if(result.unitBased||Array.isArray(result.modules)){
-const complete=result.complete===true;const items=result.unitBased?"واحدهای کار":"پودمان‌ها";return'<span class="report-grade-status is-'+(complete?
-"complete":"pending")+'">'+(complete?items+" تکمیل شده":items+" در حال تکمیل")+"</span>"}const tone=result.complete===false||result.final==null&&
-result.passed!==false?"pending":result.passed===false?"remedial":result.passed===true?"passed":"complete";return'<span class="report-grade-status is-'+tone+'">'+
-esc(label)+"</span>"}function assessmentOverviewCell(lesson,sid,parts=null,classId=""){const general=lesson.gradingPolicy?.subjectType==="general";const annual=!!lesson.
-assessmentScores;const practicalPresentation=EduReportGrades.practicalPresentation(lesson,annual&&useWorkspaceAssessmentRounding(parts?.[0]?.period));const stages=annual?
-EduAcademicYearModel.slots.map(stage=>({term:"",stage})):parts?["اول","دوم"].flatMap(term=>["midterm","final"].map(stage=>({term,stage}))):["midterm","fin\
-al"].map(stage=>({term:"",stage}));return'<div class="report-assessment-stages'+(general?" report-assessment-general":"")+'"><div class="report-mobile-score-hea\
-ding" aria-hidden="true"><span>مرحله</span><div>'+(general?"":"<span>عملی</span><span>نظری</span>")+"<span>نتیجه</span></div></div>"+stages.map(
-({term,stage})=>{const source=annual?lesson:parts?parts.find(part=>part.period.term===term)?.data.schools.flatMap(school=>school.classes).find(classroom=>classroom.
-id===classId)?.lessons.find(item=>item.id===lesson.id):lesson;if(source&&parts)assertCompatibleTermLessons(lesson,source);const result=source?assessmentResult(source,
-sid,stage,annual?parts?.[0]?.period:void 0):{practical:null,theory:null,final:null,complete:false};return'<div class="report-lesson-stage"><span class="report-s\
-tage-title">'+(annual?"ارزشیابی "+stage.slice(-1):stage==="midterm"?"میان‌ترم":"پایان‌ترم")+(term?" "+term:"")+'</span><div class="re\
-port-stage-values">'+(general?"":'<span><span class="report-score-label">عملی</span> <b>'+esc(EduReportGrades.practicalForResult(result,{display:true,...practicalPresentation})??
-"—")+'</b></span><span><span class="report-score-label">نظری</span> <b>'+esc(result.theory??"—")+"</b></span>")+'<span><span class="report-score-label">'+
-(general?"نمره":"میانگین")+"</span> <strong>"+(general?esc(result.theory??"—"):EduReportGrades.assessmentFinalForReport(result,finalText,practicalPresentation)??
-"—")+"</strong></span></div></div>"}).join("")+"</div>"}function karnamehLessons(parts,schoolId,classroom){const lessons=new Map(classroom.lessons.map(lesson=>[
-lesson.id,lesson]));for(const part of parts)for(const lesson of part.data.schools.find(school=>school.id===schoolId)?.classes.find(item=>item.id===classroom.id)?.
-lessons||[])if(!lessons.has(lesson.id))lessons.set(lesson.id,lesson);return[...lessons.values()]}function modularReportGrades(modules,result,{independent=false}={}){
-const unitBased=result.unitBased===true||EduPolicy.unitBased(result.policy);const gradeRow=(item,unit=false)=>'<div class="report-module-row'+(unit?" report-uni\
-t-row":"")+'" data-'+(unit?"unit":"module")+'-id="'+esc(item.id)+'"><span class="report-module-title">'+esc(item.name)+'</span><div class="report-stage-values">\
-<span><span class="report-score-label">مستمر</span><b>'+esc(item.inputs?.m??"—")+'</b></span><span><span class="report-score-label">شایستگی</span><b>'+
-esc(item.inputs?.c??"—")+'</b></span><span><span class="report-score-label">نتیجه</span><strong>'+finalText(item)+"</strong>"+(unit||independent?'<small \
-class="report-unit-status">'+esc(gradeStatus(item))+"</small>":"")+"</span></div></div>";return'<div class="report-modular-grades"><section class="report-modula\
-r-course"><div class="report-mobile-score-heading" aria-hidden="true"><span>'+(unitBased?"واحد کار":"پودمان")+"</span><div><span>مستمر</span><span>\
-شایستگی</span><span>نتیجه</span></div></div>"+modules.map(module=>unitBased?'<section class="report-unit-module" data-module-id="'+esc(module.id)+'"\
-><h5>'+esc(module.name)+"</h5>"+module.units.map(unit=>gradeRow(unit,true)).join("")+"</section>":gradeRow(module)).join("")+(unitBased||independent?"":'<div cl\
-ass="report-modular-final"><span>نهایی درس</span><strong>'+finalText(result)+"</strong></div>")+"</section></div>"}function modularOverviewCell(lesson,sid,parts=null,classId="",source=db){
+unitBased(lesson.policy))?"میانگین دروس دارای نمرهٔ نهایی: ":"میانگین نهایی: ")+(Number.isFinite(st.average)?gradeNumberText(
+st.average):"—")+"</p>":"")+"</article>").join("")+"</section>").join("")+"</div>")}function averageLabel(results){results=results.filter(result=>!result.unitBased&&
+!result.modules&&!result.components);const numeric=results.filter(r=>Number.isFinite(r.final));const missing=results.filter(r=>r.complete===false||r.final==null&&
+r.passed!==false).length;const remedial=results.filter(r=>r.passed===false).length;const pending=missing||numeric.length!==results.length;const average=numeric.
+length?numeric.reduce((n,r)=>n+r.final,0)/numeric.length:null;const details=[missing?missing+" درس با ورود ناقص":"",remedial?remedial+" درس نیازمند\
+ جبران":""].filter(Boolean);return{applicable:results.length>0,average,missing,remedial,label:(pending?"میانگین ساده موقت":"میانگین ساده درو\
+س")+(details.length?" ("+details.join("؛ ")+")":"")}}function scoreSource(c,l,p,u,sid,field){if(ownScoreRecord(u.unitScores,sid)[field]!=null)return"ثبت گروهی\
+ (اولویت بالاتر)";const type=field==="m"?"mostamar":"payani";const x=db.sessions.filter(x2=>x2.classId===c.id&&x2.lessonId===l.id&&x2.poudmanId===p.
+id&&x2.unitId===u.id&&x2.scores.some(sc=>sc.studentId===sid&&sc.type===type)).sort((a,b)=>b.date.localeCompare(a.date)||b.period-a.period||b.id.localeCompare(a.
+id))[0];return x?"جلسه "+faDate(x.date)+" / زنگ "+(x.period+1):"ثبت نشده"}function gradeReportStatus(result,label){if(result.unitBased||Array.isArray(
+result.modules)){const complete=result.complete===true;const items=result.unitBased?"واحدهای کار":"پودمان‌ها";return'<span class="report-gra\
+de-status is-'+(complete?"complete":"pending")+'">'+(complete?items+" تکمیل شده":items+" در حال تکمیل")+"</span>"}const tone=result.complete===
+false||result.final==null&&result.passed!==false?"pending":result.passed===false?"remedial":result.passed===true?"passed":"complete";return'<span class="report-\
+grade-status is-'+tone+'">'+esc(label)+"</span>"}function assessmentOverviewCell(lesson,sid,parts=null,classId=""){const general=lesson.gradingPolicy?.subjectType===
+"general";const annual=!!lesson.assessmentScores;const practicalPresentation=EduReportGrades.practicalPresentation(lesson,annual&&useWorkspaceAssessmentRounding(
+parts?.[0]?.period));const stages=annual?EduAcademicYearModel.slots.map(stage=>({term:"",stage})):parts?["اول","دوم"].flatMap(term=>["midterm","final"].map(
+stage=>({term,stage}))):["midterm","final"].map(stage=>({term:"",stage}));return'<div class="report-assessment-stages'+(general?" report-assessment-general":"")+
+'"><div class="report-mobile-score-heading" aria-hidden="true"><span>مرحله</span><div>'+(general?"":"<span>عملی</span><span>نظری</span>")+"<span>نت\
+یجه</span></div></div>"+stages.map(({term,stage})=>{const source=annual?lesson:parts?parts.find(part=>part.period.term===term)?.data.schools.flatMap(school=>school.
+classes).find(classroom=>classroom.id===classId)?.lessons.find(item=>item.id===lesson.id):lesson;if(source&&parts)assertCompatibleTermLessons(lesson,source);const result=source?
+assessmentResult(source,sid,stage,annual?parts?.[0]?.period:void 0):{practical:null,theory:null,final:null,complete:false};return'<div class="report-lesson-stag\
+e"><span class="report-stage-title">'+(annual?"ارزشیابی "+stage.slice(-1):stage==="midterm"?"میان‌ترم":"پایان‌ترم")+(term?" "+term:"")+
+'</span><div class="report-stage-values">'+(general?"":'<span><span class="report-score-label">عملی</span> <b>'+esc(EduReportGrades.practicalForResult(result,
+{display:true,...practicalPresentation})??"—")+'</b></span><span><span class="report-score-label">نظری</span> <b>'+esc(result.theory??"—")+"</b></span>")+
+'<span><span class="report-score-label">'+(general?"نمره":"میانگین")+"</span> <strong>"+(general?esc(result.theory??"—"):EduReportGrades.assessmentFinalForReport(
+result,finalText,practicalPresentation)??"—")+"</strong></span></div></div>"}).join("")+"</div>"}function karnamehLessons(parts,schoolId,classroom){const lessons=new Map(
+classroom.lessons.map(lesson=>[lesson.id,lesson]));for(const part of parts)for(const lesson of part.data.schools.find(school=>school.id===schoolId)?.classes.find(
+item=>item.id===classroom.id)?.lessons||[])if(!lessons.has(lesson.id))lessons.set(lesson.id,lesson);return[...lessons.values()]}function modularReportGrades(modules,result,{
+independent=false}={}){const unitBased=result.unitBased===true||EduPolicy.unitBased(result.policy);const gradeRow=(item,unit=false)=>'<div class="report-module-\
+row'+(unit?" report-unit-row":"")+'" data-'+(unit?"unit":"module")+'-id="'+esc(item.id)+'"><span class="report-module-title">'+esc(item.name)+'</span><div class\
+="report-stage-values"><span><span class="report-score-label">مستمر</span><b>'+esc(item.inputs?.m??"—")+'</b></span><span><span class="report-score-label\
+">شایستگی</span><b>'+esc(item.inputs?.c??"—")+'</b></span><span><span class="report-score-label">نتیجه</span><strong>'+finalText(item)+"</strong>"+
+(unit||independent?'<small class="report-unit-status">'+esc(gradeStatus(item))+"</small>":"")+"</span></div></div>";return'<div class="report-modular-grades"><s\
+ection class="report-modular-course"><div class="report-mobile-score-heading" aria-hidden="true"><span>'+(unitBased?"واحد کار":"پودمان")+"</span><d\
+iv><span>مستمر</span><span>شایستگی</span><span>نتیجه</span></div></div>"+modules.map(module=>unitBased?'<section class="report-unit-module" dat\
+a-module-id="'+esc(module.id)+'"><h5>'+esc(module.name)+"</h5>"+module.units.map(unit=>gradeRow(unit,true)).join("")+"</section>":gradeRow(module)).join("")+(unitBased||
+independent?"":'<div class="report-modular-final"><span>نهایی درس</span><strong>'+finalText(result)+"</strong></div>")+"</section></div>"}function modularOverviewCell(lesson,sid,parts=null,classId="",source=db){
 if(lesson.gradingPolicy?.method==="modular"){const versions=parts||[{data:source}];const schoolId=versions.flatMap(part=>part.data.schools||[]).find(school=>school.
 classes.some(item=>item.id===classId))?.id;let annual2;try{annual2=parts?annualModularLesson(parts,schoolId,classId,lesson,sid):lesson}catch(error){return'<div \
 class="report-modular-conflict" role="alert">'+esc(error.message)+"</div>"}const result=EduPolicy.lesson(annual2.gradingPolicy,annual2.poudmans,sid);return modularReportGrades(
@@ -2752,7 +2757,7 @@ r.modules?"نمرات مستقل پودمان‌ها":finalText(r))+"</strong></
 r):r.final===null?"ناقص":"تکمیل")+'</td><td><div class="report-attendance-counts"><span class="is-present">حاضر <b>'+((r.att.present||0)+(r.att.late||
 0))+'</b></span><span class="is-absent">غایب <b>'+r.att.absent+'</b></span><span class="is-late">تأخیر <b>'+r.att.late+'</b></span><span class="is-leav\
 e">مرخصی <b>'+(r.att.leave||0)+"</b></span></div></td></tr>"}).join("")+"</tbody></table></div>"+(mean.applicable?"<p><b>"+esc(mean.label)+": "+(mean.average===
-null?"—":mean.average.toFixed(2))+"</b></p>":"");for(let i=0;i<lessons.length;i++){const l=lessons[i],r=stats[i];if(l.gradeMode==="kardanesh"){html+=termAssessmentReport(
+null?"—":gradeNumberText(mean.average))+"</b></p>":"");for(let i=0;i<lessons.length;i++){const l=lessons[i],r=stats[i];if(l.gradeMode==="kardanesh"){html+=termAssessmentReport(
 c,l,sid);continue}if(l.gradingPolicy){html+=courseUI.table(c,l,sid,false);continue}html+="<h3>"+esc(l.name)+"</h3><p>نمره گروهی بر جلسه اولویت دارد. هر واحد با \
 وزن‌های مستمر "+l.weightMostamar+"٪ و پایانی "+l.weightPayani+"٪ محاسبه می‌شود.</p><table><thead><tr><th>پودمان / واحد</th><th>مستمر و منبع\
 </th><th>پایانی و منبع</th><th>نهایی واحد</th></tr></thead><tbody>"+l.poudmans.map(p=>p.units.map(u=>{const d=r.details[p.id][u.id];return"<\
@@ -2774,7 +2779,7 @@ gradeStatus(result)}).join("\n"):modular?modularReportText(l,r,st.id):"مستم�
 "":"\nنهایی "+finalText(r)+(l.gradingPolicy||l.gradeMode==="kardanesh"?" | "+gradeStatus(r):""))+"\nحاضر "+((attendance.present||0)+(attendance.late||0))+
 " | غایب "+attendance.absent+" | مرخصی "+(attendance.leave||0)+" | تأخیر "+attendance.late+(annual?" | تعیین‌نشده "+attendance.unknown:
 "")+"\n"}if(annual)return text;const mean=averageLabel(c.lessons.map(l=>calcV24(c,l,st.id,source)));return mean.applicable?text+"\n"+mean.label+": "+(mean.average===
-null?"—":mean.average.toFixed(2)):text}const karnamehExcelBuilder=EduKarnamehExcel({grades:EduReportGrades,annualGradeRows,annualModularLesson,annualTechnicalRows,
+null?"—":gradeNumberText(mean.average)):text}const karnamehExcelBuilder=EduKarnamehExcel({grades:EduReportGrades,annualGradeRows,annualModularLesson,annualTechnicalRows,
 assertAnnualLessonCompatibility,assessmentWeights,finalText,lessons:karnamehLessons,students:karnamehReportStudents,ownScoreRecord});function karnamehExcelSheets(options){
 return karnamehExcelBuilder.sheets(options)}let karnamehExcelDialog=null;function karnamehExcelFilename({classroom,studentId,lessonId="",year,generatedAt}){const clean=value=>Array.
 from(String(value||""),character=>character.charCodeAt(0)<32||character.charCodeAt(0)===127||'\\/:*?"<>|'.includes(character)?"-":character).join("").trim().slice(

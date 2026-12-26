@@ -91,11 +91,12 @@ value)?value:null,result=value=>EduReportGrades.finalForWorkbook(value,finalText
 teacher||"")],preparedAt=new Intl.DateTimeFormat("fa-IR",{calendar:"persian",dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(prepared),scope=(studentId?
 "هنرجو: "+students[0].name+" · کد "+String(students[0].code??""):"تمام هنرجویان کلاس؛ فعال و بایگانی")+(lessonId?" · درس: "+
 lessons[0].name:""),banner=["کارنامهٔ نمرات · "+classroom.name,"مدرسه: "+school.name+" | سال تحصیلی: "+year,"محدوده: "+scope,"\
-تهیه‌شده در "+preparedAt+" | دبیر: "+(teachers.join("، ")||"ثبت‌نشده")],sheets2=[],sheet=(name,headers2,rows,widths2)=>{sheets2.push({name,
-rows:[headers2,...rows],widths:widths2,banner:[...banner]})};sheet("مشخصات و راهنما",["عنوان","مقدار"],[["نوع گزارش","کارنامهٔ نم\
-رات سال تحصیلی؛ مراحل امتحان، نمرات پودمان و واحدهای کار مستقل"],["مدرسه",school.name],["کلاس",classroom.
-name],["سال تحصیلی",String(year)],["محدوده",scope],["تعداد هنرجویان انتخاب‌شده",students.length],[annual?"محدودهٔ زمانی":
-"نوبت اول",annual?"تمام سال تحصیلی":scoped.some(part=>part.period.term==="اول")?"موجود":"موجود نیست؛ نمرات این نوبت خالی‌اند"],
+تهیه‌شده در "+preparedAt+" | دبیر: "+(teachers.join("، ")||"ثبت‌نشده")],sheets2=[],sheet=(name,headers2,rows,widths2,generalColumns=[])=>{
+sheets2.push({name,rows:[headers2,...rows],widths:widths2,banner:[...banner],...generalColumns.length?{columnStyles:headers2.map(header=>generalColumns.includes(
+header)?{format:"general"}:null)}:{}})};sheet("مشخصات و راهنما",["عنوان","مقدار"],[["نوع گزارش","کارنامهٔ نمرات سال تحصیلی؛ مراحل\
+ امتحان، نمرات پودمان و واحدهای کار مستقل"],["مدرسه",school.name],["کلاس",classroom.name],["سال تحصیلی",String(
+year)],["محدوده",scope],["تعداد هنرجویان انتخاب‌شده",students.length],[annual?"محدودهٔ زمانی":"نوبت اول",annual?
+"تمام سال تحصیلی":scoped.some(part=>part.period.term==="اول")?"موجود":"موجود نیست؛ نمرات این نوبت خالی‌اند"],
 [annual?"ارزشیابی‌ها":"نوبت دوم",annual?"چهار مرحلهٔ مستقل در یک سال":scoped.some(part=>part.period.term==="دوم")?"م\
 وجود":"موجود نیست؛ نمرات این نوبت خالی‌اند"],["دبیر",teachers.join("، ")||"ثبت‌نشده"],["زمان تهیه (شمسی)",
 preparedAt],["ترتیب هنرجویان","ترتیب ثبت در کلاس؛ پس از هنرجویان فعال، سوابق بایگانی با وضعیت مشخص آمده‌اند."],
@@ -125,40 +126,42 @@ scoped[0]:scoped.find(item=>item.period.term===term),course=part&&locate(part)?.
 id);for(const pod of course?.poudmans||[])for(const unit of pod.units||[]){const raw=ownScoreRecord(unit.unitScores,student.id),m=finite(raw.m),p=finite(raw.p);
 if(m!==null||p!==null)units.push([...prefix,term,pod.name,unit.name,m,p])}}}else{for(const term of annual?["سالانه"]:["اول","دوم"]){const row=legacyIndex.
 get(JSON.stringify([student.id,lesson.id,term]));if(row)for(const unit of row.legacyUnits?.length?row.legacyUnits:[null])legacy.push([...prefix,term,unit?.moduleName||
-"",unit?.unitName||"",finite(unit?.mostamar),finite(unit?.payani),finite(unit?.final),result(row),status(row)])}}}}if(vocational.length)sheet("کاردانش",[
-...headers,"سهم عملی (%)","سهم نظری (%)",...stages.flatMap(stage=>[stage.label+" · عملی (نمایشی)",stage.label+" · نظری",stage.label+
-" · نتیجه"]),...stages.map(stage=>"وضعیت · "+stage.label)],vocational,[...widths,17,17,...stages.flatMap(()=>[22,22,22]),...stages.map(()=>35)]);if(general.
-length)sheet("عمومی",[...headers,...stages.map(stage=>stage.label+" · نمره")],general,[...widths,...Array(4).fill(24)]);if(modular.length)sheet("پودما\
-نی",[...headers,"پودمان","مستمر پودمان","شایستگی","نتیجه پودمان","وضعیت پودمان"],modular,[...widths,32,19,16,19,
-23]);if(units.length)sheet("جزئیات واحد کار",[...headers,"نوبت","پودمان","واحد کار","مستمر واحد","پایانی واحد"],
-units,[...widths,14,28,30,19,19]);if(competencyUnits.length)sheet("واحدهای کار پودمانی",[...headers,"پودمان","واحد کار","مستمر واح\
-د","شایستگی واحد","نتیجه واحد","وضعیت واحد"],competencyUnits,[...widths,28,30,19,19,19,23]);if(legacy.length)sheet("سوابق واحدی",
-[...headers,"نوبت","پودمان","واحد کار","مستمر","پایانی","نتیجه واحد","نتیجه درس در نوبت","وضعیت درس در نوبت"],
-legacy,[...widths,14,28,30,18,18,20,23,23]);return[...sheets2.slice(1),sheets2[0]]}return Object.freeze({sheets})};(function(root){"use strict";root.EduInstallationBackup=
-function({getState,storage,drafts,reports,identity}){function portableGradeDrafts(rows,periods,snapshotNotes=[]){const storedRows=[],ids=new Set(periods.map(period=>period.
-id));let keys;try{keys=Object.keys(storage.local())}catch(error){snapshotNotes.push("خواندن پیش‌نویس‌های محلی ممکن نشد؛ نسخه بانک و حافظه حفظ شد.");
-keys=[]}for(const key of keys){const match=/^Edu24\.drafts\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)/.exec(key);if(!match||!ids.has(match[1]))continue;try{const raw=storage.
-local().getItem(key);if(raw!==null)storedRows.push({key,value:JSON.parse(raw)})}catch(error){throw Object.assign(Error("یک پیش‌نویس نمره قابل خواندن نیست؛ پشتیب\
-ان کامل ساخته نشد. پیش‌نویس‌ها را بررسی کنید یا نسخه خام بگیرید."),{code:"BACKUP_DRAFT_UNREADABLE",cause:error})}}
-return drafts.portable(rows,periods,storedRows)}function backupReportDrafts(catalog){const output={};for(const period of catalog){const getDrafts=reports.drafts();
-if(getDrafts){output[period.id]=getDrafts(period.id,period.reportNotesRecovery)}else{const raw=storage.local().getItem("EduManager.periodicDrafts."+period.id);output[period.
-id]=raw===null?{}:JSON.parse(raw)}}return output}function backupExtraData(stores,snapshotNotes=[],currentDrafts=drafts.current()){const assessmentDraft=drafts.assessment();
-return{gradeDrafts:portableGradeDrafts([...stores.drafts,currentDrafts,...assessmentDraft?[assessmentDraft]:[]],stores.catalog,snapshotNotes),reportDrafts:backupReportDrafts(
-stores.catalog),deputyExportIdentity:identity(stores.drafts)}}function backupSourceSignature({catalog,keys,gradeDrafts,reportDrafts,deputyExportIdentity,activeWorkspace,
-installation}){return JSON.stringify({installation,activeWorkspace,catalog,keys:Object.fromEntries(["backups","events","reports","undo"].map(name=>[name,[...keys[name]].
-sort()])),gradeDrafts:gradeDrafts.map(({key,workspace,generation,entries})=>({key,workspace,generation,entries})).sort((a,b)=>a.key.localeCompare(b.key)),reportDrafts,
-deputyExportIdentity:deputyExportIdentity||null})}function scanPortableBackups(store){return new Promise((resolve,reject)=>{const rows=[],keys=[],request=store.
-openCursor();request.onerror=()=>reject(request.error);request.onsuccess=()=>{const cursor=request.result;if(!cursor)return resolve({rows,keys});keys.push(cursor.
-primaryKey);const row=cursor.value;if(!row.full)rows.push(row);cursor.continue()}})}async function readBackupSourceSignature(){const initial=getState(),origin=initial.
-workspaceId,sourceConnection=initial.connection,installation=initial.installation;if(!initial.ready||initial.periodLoading||initial.resetBusy||initial.connectionRetired)
-throw Object.assign(Error("Backup source is changing"),{code:"BACKUP_CONTEXT_CHANGED"});const tx=sourceConnection.transaction([...storage.storeNames(),"drafts"],
-"readonly"),done=storage.done(tx);const requests=[storage.request(tx.objectStore("catalog").getAll()),storage.request(tx.objectStore("drafts").getAll()),storage.
-request(tx.objectStore("records").get(storage.resetRecordKey())),...["backups","events","reports","undo"].map(name=>storage.request(tx.objectStore(name).getAllKeys()))];
-const[catalog,durableDrafts,marker,backups,events,reports2,undo]=await Promise.all(requests);await done;const current=getState();if(current.workspaceId!==origin||
-current.connection!==sourceConnection||current.installation!==installation||current.periodLoading||current.resetBusy||current.connectionRetired)throw Object.assign(
-Error("Backup source changed"),{code:"BACKUP_CONTEXT_CHANGED"});if((marker?.value?.token||"")!==installation)throw Object.assign(Error("اطلاعات برنامه در پنجره \
-دیگری جایگزین شده است؛ صفحه را بازخوانی کنید."),{code:"INSTALLATION_CHANGED"});return backupSourceSignature({catalog,keys:{
-backups,events,reports:reports2,undo},...backupExtraData({catalog,drafts:durableDrafts}),activeWorkspace:origin,installation})}async function snapshotInstallation({
+"",unit?.unitName||"",finite(unit?.mostamar),finite(unit?.payani),finite(unit?.final),result(row),status(row)])}}}}if(vocational.length){const gradeColumns=stages.
+flatMap(stage=>[stage.label+" · عملی (نمایشی)",stage.label+" · نظری",stage.label+" · نتیجه"]);sheet("کاردانش",[...headers,"سهم عملی\
+ (%)","سهم نظری (%)",...gradeColumns,...stages.map(stage=>"وضعیت · "+stage.label)],vocational,[...widths,17,17,...stages.flatMap(()=>[22,22,22]),...stages.
+map(()=>35)],gradeColumns)}if(general.length){const gradeColumns=stages.map(stage=>stage.label+" · نمره");sheet("عمومی",[...headers,...gradeColumns],general,
+[...widths,...Array(4).fill(24)],gradeColumns)}if(modular.length)sheet("پودمانی",[...headers,"پودمان","مستمر پودمان","شایستگی","ن\
+تیجه پودمان","وضعیت پودمان"],modular,[...widths,32,19,16,19,23],["مستمر پودمان","شایستگی","نتیجه پودمان"]);if(units.
+length)sheet("جزئیات واحد کار",[...headers,"نوبت","پودمان","واحد کار","مستمر واحد","پایانی واحد"],units,[...widths,
+14,28,30,19,19],["مستمر واحد","پایانی واحد"]);if(competencyUnits.length)sheet("واحدهای کار پودمانی",[...headers,"پودمان",
+"واحد کار","مستمر واحد","شایستگی واحد","نتیجه واحد","وضعیت واحد"],competencyUnits,[...widths,28,30,19,19,19,23],["م\
+ستمر واحد","شایستگی واحد","نتیجه واحد"]);if(legacy.length)sheet("سوابق واحدی",[...headers,"نوبت","پودمان","واحد \
+کار","مستمر","پایانی","نتیجه واحد","نتیجه درس در نوبت","وضعیت درس در نوبت"],legacy,[...widths,14,28,30,18,18,
+20,23,23],["مستمر","پایانی","نتیجه واحد","نتیجه درس در نوبت"]);return[...sheets2.slice(1),sheets2[0]]}return Object.freeze({sheets})};
+(function(root){"use strict";root.EduInstallationBackup=function({getState,storage,drafts,reports,identity}){function portableGradeDrafts(rows,periods,snapshotNotes=[]){
+const storedRows=[],ids=new Set(periods.map(period=>period.id));let keys;try{keys=Object.keys(storage.local())}catch(error){snapshotNotes.push("خواندن پیش‌نویس‌\
+های محلی ممکن نشد؛ نسخه بانک و حافظه حفظ شد.");keys=[]}for(const key of keys){const match=/^Edu24\.drafts\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)/.
+exec(key);if(!match||!ids.has(match[1]))continue;try{const raw=storage.local().getItem(key);if(raw!==null)storedRows.push({key,value:JSON.parse(raw)})}catch(error){
+throw Object.assign(Error("یک پیش‌نویس نمره قابل خواندن نیست؛ پشتیبان کامل ساخته نشد. پیش‌نویس‌ها را بررسی کنید یا نسخه خام بگیرید."),
+{code:"BACKUP_DRAFT_UNREADABLE",cause:error})}}return drafts.portable(rows,periods,storedRows)}function backupReportDrafts(catalog){const output={};for(const period of catalog){
+const getDrafts=reports.drafts();if(getDrafts){output[period.id]=getDrafts(period.id,period.reportNotesRecovery)}else{const raw=storage.local().getItem("EduMana\
+ger.periodicDrafts."+period.id);output[period.id]=raw===null?{}:JSON.parse(raw)}}return output}function backupExtraData(stores,snapshotNotes=[],currentDrafts=drafts.
+current()){const assessmentDraft=drafts.assessment();return{gradeDrafts:portableGradeDrafts([...stores.drafts,currentDrafts,...assessmentDraft?[assessmentDraft]:
+[]],stores.catalog,snapshotNotes),reportDrafts:backupReportDrafts(stores.catalog),deputyExportIdentity:identity(stores.drafts)}}function backupSourceSignature({
+catalog,keys,gradeDrafts,reportDrafts,deputyExportIdentity,activeWorkspace,installation}){return JSON.stringify({installation,activeWorkspace,catalog,keys:Object.
+fromEntries(["backups","events","reports","undo"].map(name=>[name,[...keys[name]].sort()])),gradeDrafts:gradeDrafts.map(({key,workspace,generation,entries})=>({
+key,workspace,generation,entries})).sort((a,b)=>a.key.localeCompare(b.key)),reportDrafts,deputyExportIdentity:deputyExportIdentity||null})}function scanPortableBackups(store){
+return new Promise((resolve,reject)=>{const rows=[],keys=[],request=store.openCursor();request.onerror=()=>reject(request.error);request.onsuccess=()=>{const cursor=request.
+result;if(!cursor)return resolve({rows,keys});keys.push(cursor.primaryKey);const row=cursor.value;if(!row.full)rows.push(row);cursor.continue()}})}async function readBackupSourceSignature(){
+const initial=getState(),origin=initial.workspaceId,sourceConnection=initial.connection,installation=initial.installation;if(!initial.ready||initial.periodLoading||
+initial.resetBusy||initial.connectionRetired)throw Object.assign(Error("Backup source is changing"),{code:"BACKUP_CONTEXT_CHANGED"});const tx=sourceConnection.transaction(
+[...storage.storeNames(),"drafts"],"readonly"),done=storage.done(tx);const requests=[storage.request(tx.objectStore("catalog").getAll()),storage.request(tx.objectStore(
+"drafts").getAll()),storage.request(tx.objectStore("records").get(storage.resetRecordKey())),...["backups","events","reports","undo"].map(name=>storage.request(
+tx.objectStore(name).getAllKeys()))];const[catalog,durableDrafts,marker,backups,events,reports2,undo]=await Promise.all(requests);await done;const current=getState();
+if(current.workspaceId!==origin||current.connection!==sourceConnection||current.installation!==installation||current.periodLoading||current.resetBusy||current.connectionRetired)
+throw Object.assign(Error("Backup source changed"),{code:"BACKUP_CONTEXT_CHANGED"});if((marker?.value?.token||"")!==installation)throw Object.assign(Error("اطلا\
+عات برنامه در پنجره دیگری جایگزین شده است؛ صفحه را بازخوانی کنید."),{code:"INSTALLATION_CHANGED"});return backupSourceSignature(
+{catalog,keys:{backups,events,reports:reports2,undo},...backupExtraData({catalog,drafts:durableDrafts}),activeWorkspace:origin,installation})}async function snapshotInstallation({
 onDurableDrafts,onSourceSignature,omitMigrationArchives=false}={}){const initial=getState(),origin=initial.workspaceId,sourceConnection=initial.connection,sourceInstallation=initial.
 installation;const check=()=>{const current=getState();if(!current.ready||current.periodLoading||current.resetBusy||current.connectionRetired||current.workspaceId!==
 origin||current.connection!==sourceConnection||current.installation!==sourceInstallation)throw Object.assign(Error("بانک یا سال تحصیلی هنگام تهیه پشتیبان آماده \

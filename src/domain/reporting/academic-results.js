@@ -251,7 +251,7 @@
         result.quarterRoundingUnavailable
           ? reportScore(exact, result.threshold ?? 14)
           : Number((100n * exact.n) / exact.d) / 100;
-      return workbook ? value : value.toFixed(2);
+      return workbook ? value : gradeNumberText(value);
     },
     withAssessmentPrecision(result, policy) {
       if (
@@ -283,7 +283,10 @@
           : formatFinal(result);
       if (result.quarterRoundingUnavailable) return result.final;
       const display = formatFinal(result);
-      return display === result.final.toFixed(2) ? result.final : display;
+      return display === String(result.final) ||
+        display === result.final.toFixed(2)
+        ? result.final
+        : display;
     },
     directForWorkbook(value) {
       if (!Number.isFinite(value)) return null;

@@ -37,7 +37,7 @@ function xlsxWorkbook(sheets) {
   const entries = [];
   const extraStyles = [],
     extraStyleIds = new Map();
-  // Opt-in entry-column formatting. Report sheets retain the original styles.
+  // Apply column formatting without changing the base cell alignment or fill.
   const columnStyle = (base, options) => {
     if (!options || (!options.format && !options.direction)) return base;
     const key =
@@ -96,7 +96,8 @@ function xlsxWorkbook(sheets) {
             options != null &&
             (typeof options !== "object" ||
               Array.isArray(options) ||
-              (options.format != null && options.format !== "text") ||
+              (options.format != null &&
+                !["text", "general"].includes(options.format)) ||
               (options.direction != null &&
                 !["context", "ltr", "rtl"].includes(options.direction))),
         ))
@@ -411,7 +412,11 @@ function xlsxWorkbook(sheets) {
         .map(
           ({ base: i, format, direction }) =>
             '<xf numFmtId="' +
-            (format === "text" ? 49 : i === 3 || i === 4 ? 164 : 0) +
+            (format === "text"
+              ? 49
+              : !format && (i === 3 || i === 4)
+                ? 164
+                : 0) +
             '" fontId="' +
             (i === 8 ? 2 : i === 9 ? 3 : i === 1 ? 1 : 0) +
             '" fillId="' +

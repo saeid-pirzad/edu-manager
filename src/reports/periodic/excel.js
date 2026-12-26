@@ -7,11 +7,18 @@ function excelReportSheets(m) {
     sheets = [],
     attendanceReview = globalThis.EduReportCompleteness.build(m),
     academicReview = buildAcademicSummary(m);
-  const sheet = (name, headers, rows, widths) =>
+  const sheet = (name, headers, rows, widths, generalColumns = []) =>
     sheets.push({
       name,
       rows: [headers, ...rows],
       widths,
+      ...(generalColumns.length
+        ? {
+            columnStyles: headers.map((header) =>
+              generalColumns.includes(header) ? { format: "general" } : null,
+            ),
+          }
+        : {}),
     });
   const counts = (row) => [
     row.sessions,
@@ -425,7 +432,11 @@ function excelReportSheets(m) {
       "نمره مرحله",
       "وضعیت",
     ];
-    sheet("امتحانات چهار مرحله", gradeHeaders, rows);
+    sheet("امتحانات چهار مرحله", gradeHeaders, rows, undefined, [
+      "عملی (نمایشی)",
+      "نظری",
+      "نمره مرحله",
+    ]);
   }
   if (m.technicalGrades?.length) {
     const totals = [],
@@ -511,6 +522,8 @@ function excelReportSheets(m) {
         "نتیجه فنی",
         [...headers, "نمره درس", "وضعیت", "میانگین موقت روش قدیمی"],
         totals,
+        undefined,
+        ["نمره درس", "میانگین موقت روش قدیمی"],
       );
     if (modules.length)
       sheet(
@@ -525,12 +538,16 @@ function excelReportSheets(m) {
           "شایستگی",
         ],
         modules,
+        undefined,
+        ["نمره", "مستمر پودمان", "شایستگی"],
       );
     if (units.length)
       sheet(
         "واحدهای کار",
         [...headers, "پودمان", "واحد کار", "مستمر", "پایانی", "نمره ترکیبی"],
         units,
+        undefined,
+        ["مستمر", "پایانی", "نمره ترکیبی"],
       );
     if (competencyUnits.length)
       sheet(
@@ -545,6 +562,8 @@ function excelReportSheets(m) {
           "وضعیت واحد",
         ],
         competencyUnits,
+        undefined,
+        ["مستمر", "شایستگی", "نتیجه واحد"],
       );
   }
   const reportTitle = m.studentReport

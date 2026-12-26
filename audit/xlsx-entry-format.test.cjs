@@ -178,6 +178,37 @@ test("context, LTR and RTL entry directions are explicit without changing report
     /numFmtId="164".*horizontal="center".*readingOrder="2"/,
   );
 });
+test("General grade columns keep whole and fractional values numeric and centered", async () => {
+  const book = await workbook([
+    {
+      name: "پودمانی",
+      rows: [
+        ["مستمر", "شایستگی", "نتیجه", "ضریب"],
+        [4, 3, 19, 5],
+        [4.5, 2, 14.5, 5],
+        [0, null, null, 5],
+      ],
+      columnStyles: Array.from({ length: 3 }, () => ({ format: "general" })),
+    },
+  ]);
+  for (const [ref, value] of [
+    ["A2", "4"],
+    ["B2", "3"],
+    ["C2", "19"],
+    ["A3", "4.5"],
+    ["B3", "2"],
+    ["C3", "14.5"],
+    ["A4", "0"],
+  ]) {
+    const entry = cell(book.sheet, ref);
+    assert.equal(entry.attributes, "");
+    assert.equal(entry.body, "<v>" + value + "</v>");
+    assert.match(book.styles[entry.style], /numFmtId="0".*horizontal="center"/);
+  }
+  assert.doesNotMatch(book.sheet, /<c r="B4"/);
+  assert.match(book.styles[cell(book.sheet, "D2").style], /numFmtId="164"/);
+});
+
 test("invalid entry-column metadata fails before producing an ambiguous workbook", () => {
   for (const columnStyles of [
     "text",

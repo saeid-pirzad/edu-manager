@@ -151,7 +151,7 @@ test("closing the current year requires every module grade and keeps the individ
   assert.equal(c.validateFrozenReport(snapshot), true);
   const html = c.frozenLessonRows(saved, { independent: true });
   assert.match(html, /18\.50/);
-  assert.match(html, /10\.00/);
+  assert.match(html, /<strong>10<\/strong>/);
   assert.match(html, /نیازمند جبران/);
   assert.doesNotMatch(html, /نهایی درس|report-modular-final/);
 
@@ -341,13 +341,13 @@ test("frozen module rows reveal completed, failed, partial and empty modules wit
     assert.match(html, new RegExp('data-module-id="module-' + index + '"'));
   for (const fragment of [
     "18.50",
-    "10.00",
+    "<strong>10</strong>",
     "<b>3.5</b>",
     "<b>0</b>",
     "<b>1.5</b>",
   ])
     assert.ok(html.includes(fragment), fragment);
-  assert.doesNotMatch(html, /20\.00/);
+  assert.doesNotMatch(html, /<strong>20(?:\.00)?<\/strong>/);
   assert.equal(JSON.stringify(lesson), before);
 });
 
@@ -360,7 +360,7 @@ test("result-only old frozen reports remain valid and show every module without 
   assert.equal(c.validateFrozenReport(snapshot), true);
   const html = c.frozenLessonRows(lesson);
   assert.match(html, /18\.50/);
-  assert.match(html, /10\.00/);
+  assert.match(html, /<strong>10<\/strong>/);
   assert.equal((html.match(/<b>—<\/b>/g) || []).length, 8);
   assert.equal(JSON.stringify(snapshot), before);
 });

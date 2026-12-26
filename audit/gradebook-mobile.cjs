@@ -289,7 +289,10 @@ async function prepareGradeLayouts() {
   const unit = await create("آزمون چینش واحد کار", "course_method", "modular");
   return { general, module: module.id, unit };
 }
-async function checkGradeLayouts({ cdp, evaluate, cases }, vocationalProfiles) {
+async function checkGradeLayouts(
+  { cdp, evaluate, cases, delay },
+  vocationalProfiles,
+) {
   const lessons = await evaluate("(" + prepareGradeLayouts.toString() + ")()");
   const widths = [320, 390, 500, 600, 650, 680, 768, 1024, 1440];
   await cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
@@ -347,23 +350,53 @@ async function checkGradeLayouts({ cdp, evaluate, cases }, vocationalProfiles) {
       }
       checkGradeGrowth(cases, variant, mode, profiles);
     }
+    if (variant !== "module") {
+      await evaluate("closeModal()");
+      await enableGradeEditing(evaluate);
+      const { expected } = await evaluate(
+        "(" +
+          prepareGradeTyping.toString() +
+          ")('#lessonGradesArea .gradebook', " +
+          (variant === "general") +
+          ")",
+      );
+      await checkSlowGradeInput({ cdp, evaluate, cases, delay }, variant);
+      await completeGradeInput({ cdp, evaluate, delay }, variant === "general");
+      const { after, stored } = await evaluate("__gradeTypingProbe.finish()");
+      cases.push({
+        id: "GRADE_COMPLETION_" + variant,
+        name:
+          variant === "general"
+            ? "Enter on the last direct grade saves it"
+            : "Leaving the work-unit field saves its completed grade",
+        pass:
+          after.value === expected &&
+          after.state === "saved" &&
+          stored === Number(expected) &&
+          (variant !== "general" || after.focused),
+        observed: { after, stored, expected },
+      });
+    }
   }
   await evaluate("closeModal()");
 }
-async function prepareGradeTyping(selector) {
+async function prepareGradeTyping(selector, last = false) {
   const nextFrame = () =>
     new Promise((resolve) => requestAnimationFrame(resolve));
   let editor, input;
   for (let frame = 0; frame < 80 && !input; frame++) {
     await nextFrame();
     editor = document.querySelector(selector);
-    input = [...(editor?.querySelectorAll('input[data-grade="1"]') || [])].find(
+    const fields = [
+      ...(editor?.querySelectorAll('input[data-grade="1"]') || []),
+    ].filter(
       (field) =>
         field.isConnected &&
         !field.disabled &&
         !field.readOnly &&
         field.getClientRects().length,
     );
+    input = last ? fields.at(-1) : fields[0];
   }
   if (!input) throw Error("No editable grade field for " + selector);
   const {
@@ -372,6 +405,8 @@ async function prepareGradeTyping(selector) {
     lesson: lessonId,
     student,
     pod,
+    unit,
+    kind,
   } = input.dataset;
   const periodId = EduV24.getReportContext().id,
     annualField = EduAcademicYearModel.gradeField(field),
@@ -387,10 +422,13 @@ async function prepareGradeTyping(selector) {
       request.onerror = () => reject(request.error);
     });
     const record = classroom.lessons.find((item) => item.id === lessonId);
-    if (pod)
-      return record.poudmans.find((item) => item.id === pod).podScores?.[
-        student
-      ]?.[field];
+    if (pod) {
+      const module = record.poudmans.find((item) => item.id === pod);
+      const scores = unit
+        ? module.units.find((item) => item.id === unit)?.competencyScores
+        : module.podScores;
+      return scores?.[student]?.[field];
+    }
     if (annualField)
       return record.assessmentScores[annualField.slot]?.[student]?.[
         annualField.field
@@ -470,6 +508,27 @@ async function prepareGradeTyping(selector) {
   window.__gradeTypingProbe = {
     input,
     read,
+    stored,
+    expected,
+    async backupKeepsDraft(value) {
+      const snapshot = await EduV24.snapshotInstallation();
+      return snapshot.gradeDrafts.some(
+        ({ workspace, entries }) =>
+          workspace === periodId &&
+          entries.some(
+            (item) =>
+              item.classId === classId &&
+              item.lid === lessonId &&
+              item.sid === student &&
+              item.kind === kind &&
+              item.field === field &&
+              (item.pid || "") === (pod || "") &&
+              (item.uid || "") === (unit || "") &&
+              item.value === value &&
+              item.review === true,
+          ),
+      );
+    },
     async finish() {
       observer.disconnect();
       return {
@@ -481,6 +540,91 @@ async function prepareGradeTyping(selector) {
     },
   };
   return { expected, contextual: !!input.dataset.assessmentContext };
+}
+async function checkSlowGradeInput({ cdp, evaluate, cases, delay }, mode) {
+  const original = await evaluate(
+    "__gradeTypingProbe.stored().then(value => value ?? null)",
+  );
+  const modular = mode === "module" || mode === "unit";
+  const prefix = String(
+    modular ? (original === 4 ? 3 : 4) : original === 2 ? 3 : 2,
+  );
+  await evaluate("__gradeTypingProbe.input.select()");
+  await cdp("Input.insertText", { text: prefix });
+  await delay(400);
+  const afterPause = await evaluate(
+    "__gradeTypingProbe.stored().then(value => value ?? null)",
+  );
+  const held = await evaluate("__gradeTypingProbe.read()");
+  const backupKeptDraft = await evaluate(
+    "__gradeTypingProbe.backupKeepsDraft(" + JSON.stringify(prefix) + ")",
+  );
+  const afterBackup = await evaluate(
+    "__gradeTypingProbe.stored().then(value => value ?? null)",
+  );
+  await cdp("Input.insertText", { text: "1" });
+  await delay(400);
+  const afterInvalid = await evaluate(
+    "__gradeTypingProbe.stored().then(value => value ?? null)",
+  );
+  const invalid = await evaluate("__gradeTypingProbe.read()");
+  cases.push({
+    id: "GRADE_SLOW_PREFIX_" + mode,
+    name: "A valid focused prefix stays a reviewable draft even through backup and a rejected final value",
+    pass:
+      held.focused &&
+      held.value === prefix &&
+      held.invalid === "false" &&
+      afterPause === original &&
+      backupKeptDraft &&
+      afterBackup === original &&
+      invalid.focused &&
+      invalid.value === prefix + "1" &&
+      invalid.invalid === "true" &&
+      afterInvalid === original,
+    observed: {
+      original,
+      prefix,
+      afterPause,
+      held,
+      backupKeptDraft,
+      afterBackup,
+      invalid,
+      afterInvalid,
+    },
+  });
+}
+async function completeGradeInput(
+  { cdp, evaluate, delay },
+  enter = false,
+  typed = false,
+) {
+  if (!typed) {
+    await evaluate("__gradeTypingProbe.input.select()");
+    await cdp("Input.insertText", {
+      text: await evaluate("__gradeTypingProbe.expected"),
+    });
+  }
+  if (enter) {
+    await cdp("Input.dispatchKeyEvent", {
+      type: "rawKeyDown",
+      key: "Enter",
+      code: "Enter",
+      windowsVirtualKeyCode: 13,
+    });
+    await cdp("Input.dispatchKeyEvent", {
+      type: "keyUp",
+      key: "Enter",
+      code: "Enter",
+      windowsVirtualKeyCode: 13,
+    });
+  } else {
+    await evaluate("__gradeTypingProbe.input.blur()");
+  }
+  for (let attempt = 0; attempt < 160; attempt++) {
+    if (await evaluate("__gradeTypingProbe.read().state === 'saved'")) break;
+    await delay(25);
+  }
 }
 async function checkGradeTyping(
   { cdp, evaluate, cases, delay },
@@ -496,6 +640,8 @@ async function checkGradeTyping(
   const { expected, contextual } = await evaluate(
     "(" + prepareGradeTyping.toString() + ")(" + JSON.stringify(selector) + ")",
   );
+  await checkSlowGradeInput({ cdp, evaluate, cases, delay }, mode);
+  await evaluate("__gradeTypingProbe.input.select()");
   const states = [];
   await cdp("Input.insertText", { text: "99" });
   const invalid = await evaluate("__gradeTypingProbe.read()");
@@ -534,14 +680,11 @@ async function checkGradeTyping(
     await cdp("Input.insertText", { text });
     states.push(await evaluate("__gradeTypingProbe.read()"));
   }
-  for (let attempt = 0; attempt < 160; attempt++) {
-    if (await evaluate("__gradeTypingProbe.read().state === 'saved'")) break;
-    await delay(25);
-  }
+  await completeGradeInput({ cdp, evaluate, delay }, false, true);
   const { before, after, stored, notices } = await evaluate(
     "__gradeTypingProbe.finish()",
   );
-  const stable = [before, ...states, after].every(
+  const stable = [before, ...states].every(
     (state) =>
       state.focused &&
       Math.abs(state.top - before.top) <= 1 &&
@@ -552,7 +695,7 @@ async function checkGradeTyping(
   );
   cases.push({
     id: "GRADE_TYPING_390_" + mode,
-    name: "Typing and autosave keep the grade field steady and show feedback beside it",
+    name: "Typing keeps the grade field steady and saves the completed value on blur",
     pass:
       stable &&
       notices.length === 0 &&
@@ -1507,7 +1650,10 @@ if (require.main === module)
         "#lessonGradesArea .module-simple",
         "module",
       );
-      await checkGradeLayouts({ cdp, evaluate, cases }, vocationalProfiles);
+      await checkGradeLayouts(
+        { cdp, evaluate, cases, delay },
+        vocationalProfiles,
+      );
       await checkPrecisionThreshold({ cdp, evaluate, cases, delay });
       await cdp("Emulation.setDeviceMetricsOverride", {
         width: 390,

@@ -180,11 +180,13 @@ async function measureTable({ scopeSelector = "#karnamehTabOutput" } = {}) {
       box.height > 0
     );
   };
-  const value = (cell) => {
-    const text = cell
+  const gradeText = (cell) =>
+    cell
       .querySelector(".karnameh-sheet-value")
       .textContent.trim()
       .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 1776));
+  const value = (cell) => {
+    const text = gradeText(cell);
     return text === "—" || text === "جبران" ? null : Number(text);
   };
   const styleOf = (element, properties) => {
@@ -404,6 +406,8 @@ async function measureTable({ scopeSelector = "#karnamehTabOutput" } = {}) {
                   .getAttribute("aria-label"),
               ),
               values: grades.map(value),
+              inputText: grades.slice(0, 2).map(gradeText),
+              resultText: grades[2] ? gradeText(grades[2]) : null,
               fields: grades.map((cell) => cell.dataset.karnamehField),
               sameIdentity: grades.every(
                 (cell) =>
@@ -826,6 +830,8 @@ async function run({ cdp, evaluate, cases, delay }) {
                 return false;
               continue;
             }
+            const expected =
+              fixture.expected[lesson.id]?.[unit.id]?.[table.student];
             if (
               group.unavailable ||
               !group.sameIdentity ||
@@ -841,10 +847,14 @@ async function run({ cdp, evaluate, cases, delay }) {
                 "competency",
                 "unit-result",
               ]) ||
+              !expected ||
+              !equal(group.values, expected) ||
               !equal(
-                group.values,
-                fixture.expected[lesson.id]?.[unit.id]?.[table.student],
-              )
+                group.inputText,
+                expected.slice(0, 2).map((grade) => String(grade ?? "—")),
+              ) ||
+              (Number.isInteger(expected[2]) &&
+                group.resultText !== String(expected[2]))
             )
               return false;
             student.actualUnits++;

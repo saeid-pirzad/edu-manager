@@ -91,7 +91,7 @@ async function deletionFlow() {
       "DUAL_MIDTERM_WEIGHTED",
       document.querySelector(
         '#modalBody [data-assessment-final="' + student.id + '"]',
-      ).textContent === "14.00",
+      ).textContent === "14",
     );
     const stages = [
       ...document.querySelectorAll(

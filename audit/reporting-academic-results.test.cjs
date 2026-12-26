@@ -206,6 +206,37 @@ test("Kardanesh report rounds decimal ties and preserves both sides of configure
   );
 });
 
+test("whole final grades render without decimals and stay numeric in workbooks", () => {
+  const c = fixture(),
+    grades = c.EduReportGrades;
+  for (const final of [0, 11, 20]) {
+    const result = {
+      final,
+      complete: true,
+      threshold: 14,
+      passed: final >= 14,
+    };
+    assert.equal(c.finalText(result), String(final));
+    assert.equal(grades.assessmentFinalForReport(result), String(final));
+    assert.equal(grades.finalForWorkbook(result, c.finalText), final);
+  }
+  const belowMinimum = {
+    final: 13.999,
+    complete: true,
+    threshold: 14,
+    passed: false,
+  };
+  assert.equal(c.finalText(belowMinimum), "13.999 (کمتر از 14)");
+  assert.equal(
+    grades.finalForWorkbook(belowMinimum, c.finalText),
+    "13.999 (کمتر از 14)",
+  );
+  assert.equal(
+    grades.assessmentFinalForReport({ final: 14.5, complete: true }),
+    "14.50",
+  );
+});
+
 function parts(first, second = structuredClone(first)) {
   return [first, second].map((course, index) => ({
     period: {

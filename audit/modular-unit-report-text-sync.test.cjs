@@ -12,12 +12,15 @@ test("parent text exposes the independent units, zero, missing component and sta
     grades = c.modularReportText(lesson, result, "student"),
     parent = c.parentReportV24(classroom.students[0], classroom, source);
   assert.ok(parent.includes(grades));
-  assert.match(parent, /واحد 0: مستمر 0 \| شایستگی 3 \| 15\.00/);
+  assert.match(parent, /واحد 0: مستمر 0 \| شایستگی 3 \| 15 \/ قبول/);
   assert.match(parent, /واحد 1: مستمر 4\.5 \| شایستگی 3 \| 19\.50/);
-  assert.match(parent, /واحد 2: مستمر 1 \| شایستگی 1 \| 6\.00/);
+  assert.match(parent, /واحد 2: مستمر 1 \| شایستگی 1 \| 6 \/ نیازمند جبران/);
   assert.match(parent, /واحد 3: مستمر 2 \| شایستگی —/);
   assert.match(parent, /نیازمند جبران/);
-  assert.doesNotMatch(parent, /نهایی:|نهایی درس|میانگین|PRIVATE|20\.00/);
+  assert.doesNotMatch(
+    parent,
+    /نهایی:|نهایی درس|میانگین|PRIVATE|\| 20(?:\.00)? \/ /,
+  );
   assert.equal(JSON.stringify(source), before);
 });
 
@@ -69,11 +72,8 @@ test("module-based parent reports retain each module's score and status", () => 
   lesson.poudmans[0].podScores.student = { m: 0, c: 3 };
   lesson.poudmans[1].podScores.student = { m: 0, c: 1 };
   const text = c.parentReportV24(classroom.students[0], classroom);
-  assert.match(text, /پودمان 0: مستمر 0 \| شایستگی 3 \| 15\.00 \/ قبول/);
-  assert.match(
-    text,
-    /پودمان 1: مستمر 0 \| شایستگی 1 \| 5\.00 \/ نیازمند جبران/,
-  );
+  assert.match(text, /پودمان 0: مستمر 0 \| شایستگی 3 \| 15 \/ قبول/);
+  assert.match(text, /پودمان 1: مستمر 0 \| شایستگی 1 \| 5 \/ نیازمند جبران/);
   assert.doesNotMatch(text, /واحد 0:|واحد 1:|\nنهایی|میانگین/);
 });
 

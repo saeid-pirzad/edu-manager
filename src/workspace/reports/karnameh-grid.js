@@ -104,9 +104,7 @@ function karnamehSheetCell(
                 assessmentPresentation,
               )
             : finalText(result)
-          : Number(value.toFixed(2)) === value
-            ? finalText({ final: value })
-            : String(value),
+          : String(value),
       )
     : failed
       ? "جبران"

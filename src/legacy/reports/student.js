@@ -153,13 +153,13 @@ function legacy_buildOverviewKarnamehHtml(c) {
     h += `<tr><td>${i + 1}</td><td>${esc(st.name)}</td>`;
     lessons.forEach((l) => {
       const s = calcStudentLesson(c, l, st.id);
-      h += `<td>${s.final !== null ? s.final.toFixed(2) : "—"}</td>`;
+      h += `<td>${s.final !== null ? gradeNumberText(s.final) : "—"}</td>`;
       if (s.final !== null) {
         sum += s.final;
         count++;
       }
     });
-    const avg = count > 0 ? (sum / count).toFixed(2) : "—";
+    const avg = count > 0 ? gradeNumberText(sum / count) : "—";
     h += `<td style="background:var(--theme-primary-soft, #fff5f3);font-weight:700;color:var(--theme-primary-hover, #9e3038)">${avg}</td></tr>`;
   });
   h += `</tbody></table></div></div>`;
@@ -196,14 +196,15 @@ function legacy_buildDetailedKarnamehHtml(c, stId) {
       countFinal++;
     }
     h += `<tr><td>${esc(l.name)}</td><td>${esc(l.teacher || "—")}</td>
-      <td>${s.avgM !== null ? s.avgM.toFixed(2) : "—"}</td>
-      <td>${s.avgP !== null ? s.avgP.toFixed(2) : "—"}</td>
-      <td><b>${s.final !== null ? s.final.toFixed(2) : "—"}</b></td>
+      <td>${s.avgM !== null ? gradeNumberText(s.avgM) : "—"}</td>
+      <td>${s.avgP !== null ? gradeNumberText(s.avgP) : "—"}</td>
+      <td><b>${s.final !== null ? gradeNumberText(s.final) : "—"}</b></td>
       <td style="color:var(--status-success, #166534)">${s.posCount}</td><td style="color:var(--status-danger, #9f2635)">${s.negCount}</td><td>${s.hwCount}</td>
       <td>${(s.att.present || 0) + (s.att.late || 0)}</td><td>${s.att.absent}</td><td>${s.att.leave || 0}</td>
-      <td style="background:var(--theme-primary-soft, #fff5f3);font-weight:700;color:var(--theme-primary-hover, #9e3038)">${s.final !== null ? s.final.toFixed(2) : "—"}</td></tr>`;
+      <td style="background:var(--theme-primary-soft, #fff5f3);font-weight:700;color:var(--theme-primary-hover, #9e3038)">${s.final !== null ? gradeNumberText(s.final) : "—"}</td></tr>`;
   });
-  const overallAvg = countFinal > 0 ? (sumFinal / countFinal).toFixed(2) : "—";
+  const overallAvg =
+    countFinal > 0 ? gradeNumberText(sumFinal / countFinal) : "—";
   h += `</tbody></table></div>`;
   h += `<p style="text-align:left;font-size:1em;margin-top:8px;background:var(--theme-primary-soft, #fff5f3);padding:10px;border-radius:8px">
     <b style="color:var(--theme-primary-hover, #9e3038)">📊 میانگین کل نمرات این دانش‌آموز: ${overallAvg}</b></p>`;
@@ -257,12 +258,12 @@ function legacy_buildDetailedKarnamehHtml(c, stId) {
             <label title="حضور" style="cursor:pointer"><input type="checkbox" ${ao.present ? "checked" : ""} data-legacy-change="reports-student:13" data-legacy-change-arg21="${esc(l.id)}" data-legacy-change-arg22="${esc(p.id)}" data-legacy-change-arg23="${esc(u.id)}"></label>
             <label title="تأخیر" style="cursor:pointer"><input type="checkbox" ${ao.late ? "checked" : ""} data-legacy-change="reports-student:14" data-legacy-change-arg25="${esc(l.id)}" data-legacy-change-arg26="${esc(p.id)}" data-legacy-change-arg27="${esc(u.id)}"></label>
           </div></td>
-          <td style="background:var(--theme-primary-soft, #fff5f3);font-weight:600;color:var(--theme-primary-hover, #9e3038)">${d.final !== null ? d.final.toFixed(2) : "—"}</td></tr>`;
+          <td style="background:var(--theme-primary-soft, #fff5f3);font-weight:600;color:var(--theme-primary-hover, #9e3038)">${d.final !== null ? gradeNumberText(d.final) : "—"}</td></tr>`;
       });
     });
     h += `</tbody></table></div>
       <p style="text-align:left;font-size:.9em;background:var(--theme-secondary-soft, #f3effa);padding:8px;border-radius:8px;margin-top:6px">
-        <b>📊 نمره نهایی این درس: ${s.final !== null ? s.final.toFixed(2) : "—"}</b>
+        <b>📊 نمره نهایی این درس: ${s.final !== null ? gradeNumberText(s.final) : "—"}</b>
         <span class="muted" style="font-size:.85em"> (میانگین نمرات نهایی واحدها)</span>
       </p>`;
   });
@@ -304,8 +305,8 @@ function legacy_generateParentReportText(student, c) {
       text += `📚 درس: ${lesson.name} (دبیر: ${lesson.teacher || "---"})\n`;
       text += `- حضور: حاضر ${(stats.att.present || 0) + (stats.att.late || 0)} | غایب ${stats.att.absent} | مرخصی ${stats.att.leave || 0} | تأخیر ${stats.att.late}\n`;
       text += `- امتیازات: ➕ ${stats.posCount} | ➖ ${stats.negCount} | 📝 ${stats.hwCount}\n`;
-      text += `- نمرات: ${lesson.gradeMode === "kardanesh" ? "تئوری" : "مستمر"} ${stats.avgM !== null ? stats.avgM.toFixed(2) : "---"} | ${lesson.gradeMode === "kardanesh" ? "عملی" : "پایانی"} ${stats.avgP !== null ? stats.avgP.toFixed(2) : "---"}\n`;
-      text += `- نمره نهایی: ${stats.final !== null ? stats.final.toFixed(2) : "---"}${lesson.gradeMode === "kardanesh" ? " | " + gradeStatus(stats) : ""}\n--------------------------------\n`;
+      text += `- نمرات: ${lesson.gradeMode === "kardanesh" ? "تئوری" : "مستمر"} ${stats.avgM !== null ? gradeNumberText(stats.avgM) : "---"} | ${lesson.gradeMode === "kardanesh" ? "عملی" : "پایانی"} ${stats.avgP !== null ? gradeNumberText(stats.avgP) : "---"}\n`;
+      text += `- نمره نهایی: ${stats.final !== null ? gradeNumberText(stats.final) : "---"}${lesson.gradeMode === "kardanesh" ? " | " + gradeStatus(stats) : ""}\n--------------------------------\n`;
     }
   });
   if (!hasData) text += `هنوز هیچ اطلاعاتی برای این دانش‌آموز ثبت نشده است.\n`;

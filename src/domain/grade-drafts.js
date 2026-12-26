@@ -3,6 +3,21 @@
 // Select the newest generation before interpreting its content. Empty newest
 // rows are tombstones; unsupported content must never revive an older value.
 globalThis.EduGradeDrafts = (() => {
+  const activeInputs = new WeakMap();
+  const isEditing = (item) => activeInputs.has(item);
+
+  function holdEdit(item, input) {
+    activeInputs.set(item, input);
+  }
+  function finishEdit(item, input) {
+    if (item && activeInputs.get(item) === input) activeInputs.delete(item);
+  }
+  function copyForStorage(items) {
+    return Array.from(items, (item) =>
+      isEditing(item) ? { ...item, review: true } : item,
+    );
+  }
+
   function ownerKey(key) {
     if (
       typeof key !== "string" ||
@@ -140,6 +155,10 @@ globalThis.EduGradeDrafts = (() => {
     return selected.filter((row) => row.entries.length);
   }
   return Object.freeze({
+    holdEdit,
+    finishEdit,
+    isEditing,
+    copyForStorage,
     ownerKey,
     isSupportedGradeDraft,
     assertEntries,

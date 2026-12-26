@@ -153,7 +153,7 @@ async function frozenModularReports() {
       "frozen UI shows every module even when the annual course is unfinished",
       displayed.length === 4 &&
         displayed[0].final === "18.50" &&
-        displayed[1].final === "10.00" &&
+        displayed[1].final === "10" &&
         displayed[1].inputs[0] === "0" &&
         displayed[2].inputs[0] === "1.5" &&
         displayed[2].final === "—" &&
@@ -186,7 +186,7 @@ async function frozenModularReports() {
       "old result-only reports survive full-backup restore and display results without invented inputs",
       oldRows.length === 4 &&
         oldRows[0].final === "18.50" &&
-        oldRows[1].final === "10.00" &&
+        oldRows[1].final === "10" &&
         oldRows.every((row) => row.inputs.every((value) => value === "—")),
       { oldRows },
     );

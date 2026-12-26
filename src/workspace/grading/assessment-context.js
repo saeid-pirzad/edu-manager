@@ -219,7 +219,9 @@ const assessmentContext = (() => {
       workspace: context.period.id,
       owner: owner(context),
       generation,
-      entries: discardEntries ? [] : clone([...context.entries.values()]),
+      entries: discardEntries
+        ? []
+        : clone(EduGradeDrafts.copyForStorage(context.entries.values())),
       updatedAt: new Date().toISOString(),
     };
     let localFailure = false,
@@ -491,7 +493,9 @@ const assessmentContext = (() => {
       if (item.baseRevision !== context.period.revision || item.review) {
         item.review = true;
         item.error =
-          "دادهٔ این مرحله تغییر کرده است؛ مقدار را بررسی و دوباره وارد کنید.";
+          item.baseRevision !== context.period.revision
+            ? "دادهٔ این مرحله تغییر کرده است؛ مقدار را بررسی و دوباره وارد کنید."
+            : "پیش‌نویس این نمره نیازمند بررسی است. مقدار را دوباره وارد کنید.";
       }
       context.entries.set(entryKey(item), item);
     }
@@ -777,12 +781,25 @@ const assessmentContext = (() => {
     if (parsed.ok && parsed.normalized !== undefined)
       item.value = input.value = parsed.normalized;
     item.error = parsed.ok ? "" : parsed.message;
+    const editing = globalThis.document?.activeElement === input;
+    if (editing) EduGradeDrafts.holdEdit(item, input);
     context.entries.set(entryKey(item), item);
     showInputState(input, item);
     persist(context);
-    clearTimeout(context.timer);
-    if (parsed.ok)
-      context.timer = setTimeout(() => flush().catch(() => {}), 180);
+    if (!editing) {
+      clearTimeout(context.timer);
+      if (parsed.ok)
+        context.timer = setTimeout(() => flush().catch(() => {}), 180);
+    }
+  }
+  function finish(input) {
+    const context = selected;
+    if (!context || input.dataset.assessmentContext !== context.token) return;
+    const { student: sid, field } = input.dataset;
+    EduGradeDrafts.finishEdit(
+      context.entries.get(entryKey({ sid, field })),
+      input,
+    );
   }
   function clear(input) {
     const context = inputContext(input);
@@ -1081,7 +1098,9 @@ const assessmentContext = (() => {
     }
     const entries = [...context.entries].filter(
       ([, item]) =>
-        !item.review && (item.remove || parseInput(context, item.value).ok),
+        !item.review &&
+        (strict || !EduGradeDrafts.isEditing(item)) &&
+        (item.remove || parseInput(context, item.value).ok),
     );
     if (!entries.length) return;
     check(context, { write: true });
@@ -1156,7 +1175,9 @@ const assessmentContext = (() => {
     if (
       [...context.entries.values()].some(
         (item) =>
-          !item.review && (item.remove || parseInput(context, item.value).ok),
+          !item.review &&
+          !EduGradeDrafts.isEditing(item) &&
+          (item.remove || parseInput(context, item.value).ok),
       )
     )
       context.timer = setTimeout(() => flush().catch(() => {}), 180);
@@ -1251,7 +1272,7 @@ const assessmentContext = (() => {
       workspace: selected.period.id,
       owner: owner(selected),
       generation: selected.generation,
-      entries: [...selected.entries.values()],
+      entries: EduGradeDrafts.copyForStorage(selected.entries.values()),
       updatedAt: new Date().toISOString(),
     });
   }
@@ -1261,6 +1282,7 @@ const assessmentContext = (() => {
     resolve,
     cell,
     input,
+    finish,
     clear,
     refreshInput,
     flush,

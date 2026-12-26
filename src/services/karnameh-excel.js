@@ -112,12 +112,21 @@ globalThis.EduKarnamehExcel = function ({
           (teachers.join("، ") || "ثبت‌نشده"),
       ],
       sheets = [],
-      sheet = (name, headers, rows, widths) => {
+      sheet = (name, headers, rows, widths, generalColumns = []) => {
         sheets.push({
           name,
           rows: [headers, ...rows],
           widths,
           banner: [...banner],
+          ...(generalColumns.length
+            ? {
+                columnStyles: headers.map((header) =>
+                  generalColumns.includes(header)
+                    ? { format: "general" }
+                    : null,
+                ),
+              }
+            : {}),
         });
       };
     sheet(
@@ -345,18 +354,19 @@ globalThis.EduKarnamehExcel = function ({
         }
       }
     }
-    if (vocational.length)
+    if (vocational.length) {
+      const gradeColumns = stages.flatMap((stage) => [
+        stage.label + " · عملی (نمایشی)",
+        stage.label + " · نظری",
+        stage.label + " · نتیجه",
+      ]);
       sheet(
         "کاردانش",
         [
           ...headers,
           "سهم عملی (%)",
           "سهم نظری (%)",
-          ...stages.flatMap((stage) => [
-            stage.label + " · عملی (نمایشی)",
-            stage.label + " · نظری",
-            stage.label + " · نتیجه",
-          ]),
+          ...gradeColumns,
           ...stages.map((stage) => "وضعیت · " + stage.label),
         ],
         vocational,
@@ -367,14 +377,19 @@ globalThis.EduKarnamehExcel = function ({
           ...stages.flatMap(() => [22, 22, 22]),
           ...stages.map(() => 35),
         ],
+        gradeColumns,
       );
-    if (general.length)
+    }
+    if (general.length) {
+      const gradeColumns = stages.map((stage) => stage.label + " · نمره");
       sheet(
         "عمومی",
-        [...headers, ...stages.map((stage) => stage.label + " · نمره")],
+        [...headers, ...gradeColumns],
         general,
         [...widths, ...Array(4).fill(24)],
+        gradeColumns,
       );
+    }
     if (modular.length)
       sheet(
         "پودمانی",
@@ -388,6 +403,7 @@ globalThis.EduKarnamehExcel = function ({
         ],
         modular,
         [...widths, 32, 19, 16, 19, 23],
+        ["مستمر پودمان", "شایستگی", "نتیجه پودمان"],
       );
     if (units.length)
       sheet(
@@ -395,6 +411,7 @@ globalThis.EduKarnamehExcel = function ({
         [...headers, "نوبت", "پودمان", "واحد کار", "مستمر واحد", "پایانی واحد"],
         units,
         [...widths, 14, 28, 30, 19, 19],
+        ["مستمر واحد", "پایانی واحد"],
       );
     if (competencyUnits.length)
       sheet(
@@ -410,6 +427,7 @@ globalThis.EduKarnamehExcel = function ({
         ],
         competencyUnits,
         [...widths, 28, 30, 19, 19, 19, 23],
+        ["مستمر واحد", "شایستگی واحد", "نتیجه واحد"],
       );
     if (legacy.length)
       sheet(
@@ -427,6 +445,7 @@ globalThis.EduKarnamehExcel = function ({
         ],
         legacy,
         [...widths, 14, 28, 30, 18, 18, 20, 23, 23],
+        ["مستمر", "پایانی", "نتیجه واحد", "نتیجه درس در نوبت"],
       );
     return [...sheets.slice(1), sheets[0]];
   }

@@ -324,8 +324,8 @@ test("generated HTML, plain text and Excel expose identical annual unit inputs a
       ["پودمان 1", "واحد 3", null, null, null, "ناقص"],
     ],
   );
-  assert.match(text, /واحد 0: مستمر 0 \| شایستگی 3 \| نتیجه واحد 15\.00/);
-  assert.match(text, /واحد 1: مستمر 2 \| شایستگی 1 \| نتیجه واحد 7\.00/);
+  assert.match(text, /واحد 0: مستمر 0 \| شایستگی 3 \| نتیجه واحد 15(?:\s|$)/);
+  assert.match(text, /واحد 1: مستمر 2 \| شایستگی 1 \| نتیجه واحد 7(?:\s|$)/);
   assert.match(text, /واحد 2: مستمر 0 \| شایستگی — \| نتیجه واحد — — ناقص/);
   for (const output of [html, fallback, text, JSON.stringify(sheets)]) {
     assert.doesNotMatch(output, /PRIVATE|FIRST_OUTSIDE/);

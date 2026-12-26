@@ -98,8 +98,7 @@ module.exports = async function businessConsistency() {
         12 &&
         EduV24.assessmentResult(lesson, student.id, "assessment-4").passed ===
           true &&
-        document.querySelector("[data-assessment-final]").textContent ===
-          "12.00",
+        document.querySelector("[data-assessment-final]").textContent === "12",
     );
     await EduV24.finalizePeriod();
     check(

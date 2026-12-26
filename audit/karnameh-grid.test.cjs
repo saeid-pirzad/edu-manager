@@ -44,13 +44,13 @@ const read = (file) =>
       }),
     );
   },
-  cells = (row) =>
+  cells = (row, { formatted = false } = {}) =>
     [...row.html.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((match) => {
       const value = match[1].match(
         /<span\b[^>]*class="[^"]*\b(?:karnameh-sheet-value|karnameh-legacy-result)\b[^"]*"[^>]*>([\s\S]*?)<\/span>/,
       )?.[1];
       const content = text(value ?? match[1]).replace(/^نتیجه:\s*/, "");
-      return /^\d+(?:\.\d+)?$/.test(content)
+      return !formatted && /^\d+(?:\.\d+)?$/.test(content)
         ? String(Number(content))
         : content;
     }),
@@ -262,13 +262,13 @@ test("Kardanesh shows all four raw practical/theory pairs, exact stage results, 
       "karnameh-assessment-table",
       f.classroom.lessons[0].name,
     );
-  assert.deepEqual(cells(row), [
+  assert.deepEqual(cells(row, { formatted: true }), [
     "0",
     "0",
     "0",
     "18",
     "12",
-    "16.2",
+    "16.20",
     "10",
     "20",
     "13",
@@ -286,7 +286,7 @@ test("Kardanesh shows all four raw practical/theory pairs, exact stage results, 
 test("general subject shows only its four theory scores without invented practical or annual values", () => {
   const f = fixture(),
     row = lessonRow(sheet(f), "karnameh-general-table", "عمومی");
-  assert.deepEqual(cells(row), ["0", "10", "20", "12"]);
+  assert.deepEqual(cells(row, { formatted: true }), ["0", "10", "20", "12"]);
   assert.doesNotMatch(row.html, /data-grade-tone="remedial"/);
   assert.equal(
     f.c
@@ -496,7 +496,7 @@ test("stage results preserve exact subthreshold classification independently", (
 test("formal modules expose continuous, competency, and result without an annual score column", () => {
   const f = fixture(),
     row = lessonRow(sheet(f), "karnameh-modular-table", "پودمانی");
-  assert.deepEqual(cells(row), ["5", "3", "20"]);
+  assert.deepEqual(cells(row, { formatted: true }), ["5", "3", "20"]);
   assert.ok(row.html.includes(esc("پودمان <یک>")));
 });
 
@@ -923,7 +923,10 @@ test("class annual work-unit tables retain independent units, zero, incomplete s
     for (const student of [...cls.students, ...cls.archivedStudents]) {
       lesson.poudmans[0].units[0].competencyScores[student.id] =
         student.id === "student_1" ? { m: 0 } : { m: 0, c: 3 };
-      lesson.poudmans[0].units[1].competencyScores[student.id] = { m: 4, c: 2 };
+      lesson.poudmans[0].units[1].competencyScores[student.id] = {
+        m: 4.5,
+        c: 2,
+      };
       lesson.poudmans[1].units[0].competencyScores[student.id] = { m: 3, c: 1 };
     }
   }
@@ -946,13 +949,13 @@ test("class annual work-unit tables retain independent units, zero, incomplete s
       [1, 0],
     ],
   );
-  assert.deepEqual(cells(rows[0]), [
+  assert.deepEqual(cells(rows[0], { formatted: true }), [
     "0",
     "3",
     "15",
-    "4",
+    "4.5",
     "2",
-    "14",
+    "14.50",
     "3",
     "1",
     "8",

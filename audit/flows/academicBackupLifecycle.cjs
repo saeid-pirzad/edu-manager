@@ -248,14 +248,17 @@ module.exports = async function academicBackupLifecycle() {
         String(digit.charCodeAt(0) - 1776),
       ),
     );
+    const firstGradeText = Number.isInteger(firstGrade)
+      ? String(firstGrade)
+      : firstGrade.toFixed(2);
     check(
       "ACADEMIC10",
       "karnameh displays distinct weighted grades from both original terms without an overall-average column",
       displayed.length === 4 &&
-        displayed[0] === firstGrade.toFixed(2) &&
-        displayed[1] === firstGrade.toFixed(2) &&
-        displayed[2] === "20.00" &&
-        displayed[3] === "20.00" &&
+        displayed[0] === firstGradeText &&
+        displayed[1] === firstGradeText &&
+        displayed[2] === "20" &&
+        displayed[3] === "20" &&
         document.querySelector(".karnameh-student-sheet")?.dataset.studentId ===
           student.id &&
         gradeDisclosure?.open === true &&

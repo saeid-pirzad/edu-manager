@@ -146,8 +146,8 @@ test("failed modules keep numeric results and zero mostamar is not treated as mi
   const html = c.modularOverviewCell(lesson, "student");
   const rows = sections(html, "report-module-row");
   assert.ok(textNodes(rows[0]).includes("0"));
-  assert.ok(textNodes(rows[0]).includes("5.00"));
-  assert.ok(textNodes(rows[1]).includes("6.00"));
+  assert.ok(textNodes(rows[0]).includes("5"));
+  assert.ok(textNodes(rows[1]).includes("6"));
   assert.ok(rows.every((row) => row.includes("نیازمند جبران")));
   assert.doesNotMatch(html, /report-modular-final|قبول/);
 });
@@ -241,8 +241,8 @@ test("annual modular karnameh unites disjoint records while retaining each modul
   assert.equal(courses.length, 1);
   assert.equal(rows.length, 2);
   assert.equal(totals.length, 0);
-  assert.ok(textNodes(rows[0]).includes("18.00"));
-  assert.ok(textNodes(rows[1]).includes("12.00"));
+  assert.ok(textNodes(rows[0]).includes("18"));
+  assert.ok(textNodes(rows[1]).includes("12"));
   assert.doesNotMatch(html, /نوبت اول|نوبت دوم|report-modular-conflict/);
   assert.equal(JSON.stringify(parts), before);
 });
@@ -262,7 +262,7 @@ test("annual modular karnameh deduplicates equal module grades and keeps zero mo
   const rows = sections(html, "report-module-row");
   assert.equal(rows.length, 1);
   assert.ok(textNodes(rows[0]).includes("0"));
-  assert.ok(textNodes(rows[0]).includes("15.00"));
+  assert.ok(textNodes(rows[0]).includes("15"));
   assert.equal(sections(html, "report-modular-final").length, 0);
 });
 
@@ -278,7 +278,7 @@ test("annual modular karnameh never arbitrarily picks one conflicting score", ()
     assert.equal(sections(html, "report-modular-conflict").length, 1);
     assert.match(html, /دو نمرهٔ متفاوت/);
     assert.doesNotMatch(html, /report-module-row|report-modular-final/);
-    assert.doesNotMatch(html, /15\.00|20\.00/);
+    assert.doesNotMatch(html, /<strong>(?:15|20)(?:\.00)?<\/strong>/);
     assert.throws(
       () => c.annualTechnicalRows(parts, "school", "class"),
       /دو نمرهٔ متفاوت/,
@@ -420,9 +420,9 @@ test("legacy unit grades are calculated from each term's session snapshot, not a
   assert.equal(terms.length, 2);
   const firstValues = textNodes(sections(terms[0], "report-module-row")[0]);
   const secondValues = textNodes(sections(terms[1], "report-module-row")[0]);
-  for (const value of ["3", "8", "6.00"])
+  for (const value of ["3", "8", "6"])
     assert.ok(firstValues.includes(value), value);
-  for (const value of ["10", "20", "16.00"])
+  for (const value of ["10", "20", "16"])
     assert.ok(secondValues.includes(value), value);
   assert.match(html, /مستمر/);
   assert.match(html, /پایانی/);
@@ -454,7 +454,7 @@ test("selected-student modular overview does not leak another student's scores o
   });
   assert.match(html, /هنرجوی بایگانی/);
   assert.doesNotMatch(html, /19\.50/);
-  assert.match(html, /12\.00/);
+  assert.match(html, /<strong>12<\/strong>/);
   assert.match(html, /پودمان &lt;ویژه&gt;/);
   assert.doesNotMatch(html, /پودمان <ویژه>/);
   assert.equal(JSON.stringify(cls), before);

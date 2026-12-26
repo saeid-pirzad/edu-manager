@@ -46,3 +46,7 @@ function gradeWorkbookNumber(value) {
   // Excel retains 15 significant digits. The grade style shows up to 15 decimals.
   return Number(Number(value.toPrecision(15)).toFixed(15));
 }
+
+function gradeNumberText(value) {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}

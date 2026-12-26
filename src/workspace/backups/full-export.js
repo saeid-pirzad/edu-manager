@@ -23,7 +23,7 @@ const installationBackup = EduInstallationBackup({
       workspace: workspace.id,
       owner: documentToken,
       generation: draftGeneration,
-      entries: clone([...drafts.values()]),
+      entries: clone(EduGradeDrafts.copyForStorage(drafts.values())),
       updatedAt: new Date().toISOString(),
     }),
     assessment: () =>

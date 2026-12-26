@@ -95,7 +95,7 @@ function assessmentFinalText(result, general) {
   if (result.adjustedPractical == null && !result.quarterRoundingUnavailable)
     return EduReportGrades.assessmentFinalForReport(result);
   if (result.exactFinal != null) return result.exactFinal;
-  const text = result.final.toFixed(2),
+  const text = gradeNumberText(result.final),
     threshold = result.threshold ?? 14;
   const wouldHideFinalFailure =
     result.passed === false &&

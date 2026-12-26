@@ -92,7 +92,7 @@ function weightedKardanesh(practical, theory, { minimumTheory = 10 } = {}) {
 
 function finalText(result) {
   if (result.final == null) return "—";
-  const text = result.final.toFixed(2);
+  const text = gradeNumberText(result.final);
   if (result.exactFinal != null)
     return (
       result.exactFinal +
@@ -106,7 +106,7 @@ function finalText(result) {
     Number(text) >= result.threshold
   )
     return String(result.final) + " (کمتر از " + result.threshold + ")";
-  if (result.passed === false && result.final < 14 && text === "14.00")
+  if (result.passed === false && result.final < 14 && Number(text) === 14)
     return String(result.final) + " (کمتر از ۱۴)";
   return result.quarterRoundingUnavailable && Number(text) !== result.final
     ? String(result.final)

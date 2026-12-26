@@ -84,13 +84,14 @@ function fixture({ expected = "old", actual = "new" } = {}) {
       return tx;
     },
   };
-  vm.runInContext(
-    fs.readFileSync(
-      path.join(__dirname, "../src/workspace/drafts/persistence.js"),
-      "utf8",
-    ),
-    c,
-  );
+  for (const file of [
+    "domain/grade-drafts.js",
+    "workspace/drafts/persistence.js",
+  ])
+    vm.runInContext(
+      fs.readFileSync(path.join(__dirname, "../src", file), "utf8"),
+      c,
+    );
   return { c, committed, local, draft };
 }
 test("stale installation cannot recreate a grade draft after full replacement", async () => {
@@ -119,6 +120,20 @@ for (const token of ["", "same"]) {
     },
   );
 }
+test("focused input persists separately from its final approval in both draft stores", async () => {
+  const f = fixture({ expected: "same", actual: "same" });
+  const input = {};
+  f.c.EduGradeDrafts.holdEdit(f.draft, input);
+  await f.c.storeDrafts();
+  const row = f.committed[0];
+  assert.equal(row.entries[0].review, true);
+  assert.equal(JSON.parse(f.local.get(row.key)).entries[0].review, true);
+  assert.equal(f.draft.review, undefined);
+  f.c.EduGradeDrafts.finishEdit(f.draft, input);
+  await f.c.storeDrafts();
+  assert.equal(f.committed[1].entries[0].review, undefined);
+});
+
 test("queued draft keeps the installation token captured at input time", async () => {
   const f = fixture();
   let release;

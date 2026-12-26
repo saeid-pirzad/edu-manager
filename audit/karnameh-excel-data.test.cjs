@@ -402,13 +402,22 @@ test("four independent Kardanesh stages reuse exact raw inputs and domain result
   const f = fixture(),
     sheets = f.build(),
     row = data(sheets, "کاردانش")[0],
-    headers = sheet(sheets, "کاردانش").rows[0];
+    vocational = sheet(sheets, "کاردانش"),
+    headers = vocational.rows[0];
   assert.deepEqual(
     row.slice(5, 19),
     [70, 30, 0, 0, 0, 18, 12, 16.2, 10, 20, 13, 20, 20, 20],
   );
   assert.equal(headers.length, 23);
   assert.equal(row.length, headers.length);
+  assert.deepEqual(
+    plain(
+      headers.filter(
+        (_, i) => vocational.columnStyles[i]?.format === "general",
+      ),
+    ),
+    plain(headers.slice(7, 19)),
+  );
   assert.ok(headers.every((header) => !/سالانه|نهایی دقیق/.test(header)));
   const calculated = f.c.annualGradeRows(
     f.parts,
@@ -447,11 +456,19 @@ test("incomplete assessments retain their actual partial input while the result 
 
 test("general courses expose only four direct grades and ignore unrelated practical inputs", () => {
   const f = fixture(),
-    sheets = f.build({ studentId: "student_0" });
+    sheets = f.build({ studentId: "student_0" }),
+    general = sheet(sheets, "عمومی"),
+    headers = general.rows[0];
   assert.deepEqual(data(sheets, "عمومی")[0].slice(5), [0, 10, 20, 12]);
-  assert.equal(sheet(sheets, "عمومی").rows[0].length, 9);
+  assert.equal(headers.length, 9);
+  assert.deepEqual(
+    plain(
+      headers.filter((_, i) => general.columnStyles[i]?.format === "general"),
+    ),
+    plain(headers.slice(5)),
+  );
   assert.ok(
-    sheet(sheets, "عمومی").rows[0].every(
+    headers.every(
       (header) => !header.includes("عملی") && !header.includes("سالانه"),
     ),
   );
@@ -480,7 +497,31 @@ test("module raw inputs/results align by identity despite reversed term order an
   const f = fixture();
   for (const part of f.parts)
     for (const pod of courses(part)[2].poudmans) pod.name = "عنوان مشترک";
-  const rows = data(f.build({ studentId: "student_0" }), "پودمانی");
+  const workbook = f.build({ studentId: "student_0" }),
+    modular = sheet(workbook, "پودمانی"),
+    rows = data(workbook, "پودمانی");
+  assert.deepEqual(
+    plain(
+      modular.rows[0].filter(
+        (_, i) => modular.columnStyles[i]?.format === "general",
+      ),
+    ),
+    ["مستمر پودمان", "شایستگی", "نتیجه پودمان"],
+  );
+  for (const [name, columns] of [
+    ["جزئیات واحد کار", ["مستمر واحد", "پایانی واحد"]],
+    ["سوابق واحدی", ["مستمر", "پایانی", "نتیجه واحد", "نتیجه درس در نوبت"]],
+  ]) {
+    const report = sheet(workbook, name);
+    assert.deepEqual(
+      plain(
+        report.rows[0].filter(
+          (_, i) => report.columnStyles[i]?.format === "general",
+        ),
+      ),
+      columns,
+    );
+  }
   assert.deepEqual(
     rows.map((row) => row.slice(5)),
     [

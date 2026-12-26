@@ -24,6 +24,8 @@ function gradeInput(input) {
   if (parsed.ok && parsed.normalized !== undefined)
     item.value = input.value = parsed.normalized;
   item.error = parsed.ok ? "" : parsed.message;
+  const editing = globalThis.document?.activeElement === input;
+  if (editing) EduGradeDrafts.holdEdit(item, input);
   drafts.set(key, item);
   input.setAttribute("aria-invalid", parsed.ok ? "false" : "true");
   const row = input.closest(".assessment-student");
@@ -38,9 +40,21 @@ function gradeInput(input) {
   if (row?.querySelector('.grade-note[data-state="error"]'))
     row.dataset.editState = "error";
   storeDrafts();
-  clearTimeout(draftTimer);
-  if (parsed.ok)
-    draftTimer = setTimeout(() => flushDrafts().catch(() => {}), 180);
+  if (!editing) {
+    clearTimeout(draftTimer);
+    if (parsed.ok)
+      draftTimer = setTimeout(() => flushDrafts().catch(() => {}), 180);
+  }
+}
+
+function finishGradeInput(input) {
+  if (assessmentContext.handles(input)) assessmentContext.finish(input);
+  else
+    EduGradeDrafts.finishEdit(
+      drafts.get(inputKey(contextFromInput(input))),
+      input,
+    );
+  void flushDrafts().catch(() => {});
 }
 
 function clearGrade(input) {

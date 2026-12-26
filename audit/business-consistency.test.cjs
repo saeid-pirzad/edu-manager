@@ -325,7 +325,7 @@ test("missing lessons remain missing and equal lesson names never merge distinct
     [...html.matchAll(/<strong>([^<]*)<\/strong>/g)]
       .map((match) => match[1])
       .join(","),
-    "12.00,12.00,—,—",
+    "12,12,—,—",
   );
   second.data.schools[0].classes[0].lessons = [];
   assert.equal(
