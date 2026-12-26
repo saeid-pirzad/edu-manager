@@ -123,11 +123,13 @@ async function deletionFlow() {
           '"][data-stage="assessment-2"]',
       ),
     );
+    const secondStageFinal = document.querySelector(
+      '#modalBody [data-assessment-final="' + student.id + '"]',
+    );
     check(
       "DUAL_FINAL_WEIGHTED",
-      document.querySelector(
-        '#modalBody [data-assessment-final="' + student.id + '"]',
-      ).textContent === "15.75",
+      secondStageFinal.textContent === "15.60",
+      secondStageFinal.textContent,
     );
     document.querySelector("#modalBody [data-grade-edit-action]").click();
     const practicalInput = document.querySelector(
@@ -138,14 +140,25 @@ async function deletionFlow() {
     practicalInput.value = "۱۹";
     practicalInput.dispatchEvent(new Event("input", { bubbles: true }));
     await EduV24.flushDrafts({ strict: true });
+    const savedSecondStage =
+      vocational.assessmentScores["assessment-2"][student.id];
+    const savedSecondFinal = EduV24.assessmentResult(
+      vocational,
+      student.id,
+      "assessment-2",
+    ).final;
+    const savedFirstFinal = EduV24.assessmentResult(
+      vocational,
+      student.id,
+      "assessment-1",
+    ).final;
     check(
       "DUAL_PERSISTED_FROM_INPUT",
-      vocational.assessmentScores["assessment-2"][student.id].practical ===
-        19 &&
-        EduV24.assessmentResult(vocational, student.id, "assessment-2")
-          .final === 16.25 &&
-        EduV24.assessmentResult(vocational, student.id, "assessment-1")
-          .final === 14,
+      savedSecondStage.practical === 19 &&
+        savedSecondStage.theory === 12 &&
+        savedSecondFinal === 16.2 &&
+        savedFirstFinal === 14,
+      { savedSecondStage, savedSecondFinal, savedFirstFinal },
     );
     closeModal();
     state.view = "class";
@@ -519,8 +532,8 @@ async function deletionFlow() {
     const storedStage =
       storedLesson?.assessmentScores["assessment-2"][student.id];
     const stageValues = values(stageReport);
-    // The report rounds the adjusted practical to a quarter for display only.
-    const expectedStages = [10, 20, 14, 19.25, 12, 16.25];
+    // Current assessments report the entered components and their weighted result.
+    const expectedStages = [10, 20, 14, 19, 12, 16.2];
     check(
       "DUAL_REPORT_COMPONENTS_MATCH_INPUT",
       storedStage?.practical === 19 &&

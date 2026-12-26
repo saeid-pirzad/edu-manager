@@ -502,7 +502,7 @@ async function checkGradeTyping(
   states.push(invalid);
   if (mode !== "module") {
     await evaluate("__gradeTypingProbe.input.select()");
-    await cdp("Input.insertText", { text: "۱۹٫۱۲۳۴۵۶۷" });
+    await cdp("Input.insertText", { text: "۱۹٫۱۲٫۳" });
     const format = await evaluate(`(() => {
       const { input, read } = __gradeTypingProbe;
       const range = document.createRange();
@@ -512,16 +512,21 @@ async function checkGradeTyping(
         lines: new Set([...range.getClientRects()].map((rect) => rect.top)).size,
       };
     })()`);
+    await evaluate("__gradeTypingProbe.input.select()");
+    await cdp("Input.insertText", { text: "۱۹٫۱۲۳۴۵۶۷" });
+    const decimal = await evaluate("__gradeTypingProbe.read()");
     cases.push({
       id: "GRADE_VALIDATION_COPY_390_" + mode,
-      name: "Grade errors are short and the precision hint fits on one line",
+      name: "Vocational grade errors fit on one line and valid decimals truncate",
       pass:
         invalid.note === "خارج از بازهٔ ۰ تا ۲۰" &&
         format.invalid === "true" &&
         format.state === "error" &&
-        format.note === "۰ تا ۲۰ · حداکثر ۶ اعشار" &&
-        format.lines === 1,
-      observed: { invalid, format },
+        format.note === "عدد معتبر از ۰ تا ۲۰ وارد کنید." &&
+        format.lines === 1 &&
+        decimal.value === "19.12" &&
+        decimal.invalid !== "true",
+      observed: { invalid, format, decimal },
     });
   }
   await evaluate("__gradeTypingProbe.input.select()");
@@ -636,13 +641,13 @@ async function checkGradeTyping(
     observed: { expected, touch, mouse, focus },
   });
 }
-async function preparePrecisionRounding() {
-  const { classId } = state,
+async function preparePrecisionThreshold() {
+  const { schoolId, classId } = state,
     lessonId = uid();
   goClass(classId);
   await EduV24.course.open("", {
     id: lessonId,
-    name: "Precision rounding layout fixture",
+    name: "Precision threshold layout fixture",
     teacher: "",
     periodsPerWeek: 2,
     gradeMode: "kardanesh",
@@ -656,23 +661,57 @@ async function preparePrecisionRounding() {
     },
   });
   await EduV24.course.save();
+  const classroom = getClassObj(schoolId, classId),
+    lesson = classroom.lessons.find((item) => item.id === lessonId),
+    student = getSortedStudents(classroom)[0];
+  lesson.assessmentScores["assessment-1"][student.id] = { theory: 13.999999 };
+  await saveDB();
   goLesson(lessonId);
   setTab("grades");
 }
-async function checkPrecisionRounding({ cdp, evaluate, cases, delay }) {
+async function checkPrecisionThreshold({ cdp, evaluate, cases, delay }) {
   await cdp("Emulation.setDeviceMetricsOverride", {
     width: 320,
     height: 900,
     deviceScaleFactor: 1,
     mobile: true,
   });
-  await evaluate("(" + preparePrecisionRounding.toString() + ")()");
+  await evaluate("(" + preparePrecisionThreshold.toString() + ")()");
+  const stageSelector = '#lessonGradesArea button[data-stage="assessment-1"]';
+  await evaluate(`(() => {
+    const stage = document.querySelector(${JSON.stringify(stageSelector)});
+    if (stage?.getAttribute('aria-pressed') !== 'true') stage?.click();
+  })()`);
+  for (let attempt = 0; attempt < 160; attempt++) {
+    if (
+      await evaluate(
+        "!!document.querySelector('#lessonGradesArea [data-field=assessment1Theory]')",
+      )
+    )
+      break;
+    await delay(25);
+  }
   await enableGradeEditing(evaluate);
   const field = (kind) =>
     `document.querySelector('#lessonGradesArea .assessment-student input[data-field$="${kind}"]')`;
   await evaluate(`window.scrollTo({ top: 0, behavior: 'instant' });
     ${field("Practical")}.focus({ preventScroll: true });`);
   await cdp("Input.insertText", { text: "20" });
+  const readResult = `() => {
+    const active = ${field("Theory")};
+    const row = active.closest('.assessment-student');
+    const final = row.querySelector('[data-assessment-final]');
+    const status = row.querySelector('[data-assessment-status]');
+    const classroom = getClassObj(state.schoolId, active.dataset.class);
+    const lesson = classroom.lessons.find((item) => item.id === active.dataset.lesson);
+    const result = EduV24.assessmentResult(lesson, active.dataset.student, final.dataset.stage);
+    return { active, row, final, status, result };
+  }`;
+  const legacy = await evaluate(`(async () => {
+    await EduV24.flushDrafts({ strict: true });
+    const { final, status, result } = (${readResult})();
+    return { theory: result.theory, final: result.final, shown: final.textContent, status: status.textContent };
+  })()`);
   const before = await evaluate(`(async () => {
     const active = ${field("Theory")};
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -682,13 +721,9 @@ async function checkPrecisionRounding({ cdp, evaluate, cases, delay }) {
     return { top: box.top, scroll: window.scrollY, visible: box.top >= 0 && box.bottom <= innerHeight };
   })()`);
   await cdp("Input.insertText", { text: "13.999999" });
-  await delay(700);
-  const observed = await evaluate(`(() => {
-    const active = ${field("Theory")};
-    const row = active.closest('.assessment-student');
-    const final = row.querySelector('[data-assessment-final]');
-    const status = row.querySelector('[data-assessment-status]');
-    const note = row.querySelector('[data-assessment-rounding]');
+  const observed = await evaluate(`(async () => {
+    await EduV24.flushDrafts({ strict: true });
+    const { active, row, final, status, result } = (${readResult})();
     const passMark = row.closest('.gradebook').querySelector('.gradebook-pass-mark bdi');
     const statusText = document.createRange();
     statusText.selectNodeContents(status);
@@ -698,37 +733,43 @@ async function checkPrecisionRounding({ cdp, evaluate, cases, delay }) {
       scroll: window.scrollY,
       saved: active.parentElement.querySelector('.grade-note').dataset.state,
       visibleRaw: [${field("Practical")}.value, active.value],
+      stored: [result.practical, result.theory],
       weights: [...row.querySelectorAll('.assessment-field-weight bdi')].map((badge) => badge.textContent),
       final: final.textContent,
       status: status.textContent,
       fullReason: status.title,
       statusOnOneLine: statusText.getClientRects().length === 1,
       passMark: passMark.textContent,
-      note: note.textContent,
+      hasRoundingNote: !!row.querySelector('[data-assessment-rounding]'),
       height: row.getBoundingClientRect().height,
-      fits: [row, final, status, note, document.documentElement].every((item) => item.scrollWidth <= item.clientWidth + 1),
+      fits: [row, final, status, document.documentElement].every((item) => item.scrollWidth <= item.clientWidth + 1),
     };
   })()`);
   cases.push({
     id: "GRADE_MOBILE_320_PRECISE_FALLBACK",
-    name: "Fractional weights and a long unrounded score remain visible at 320 pixels",
+    name: "Fractional weights and exact failing scores stay legible at 320 pixels",
     pass:
+      legacy.theory === 13.999999 &&
+      legacy.final === 13.99999906000001 &&
+      legacy.shown === "13.99" &&
+      legacy.status === "نیازمند جبران" &&
       before.visible &&
       observed.focused &&
       Math.abs(observed.top - before.top) <= 1 &&
       Math.abs(observed.scroll - before.scroll) <= 1 &&
       observed.saved === "saved" &&
-      observed.visibleRaw.join() === "20,13.999999" &&
+      observed.visibleRaw.join() === "20,13.99" &&
+      observed.stored.join() === "20,13.99" &&
       observed.weights.join() === "۰٫۰۰۰۰۰۱٪,۹۹٫۹۹۹۹۹۹٪" &&
-      Number(observed.final) === 13.99999906000001 &&
+      observed.final === "13.99" &&
       observed.status === "نیازمند جبران" &&
       observed.statusOnOneLine &&
       observed.fullReason.includes("کمتر از 14") &&
       observed.passMark === "۱۴" &&
-      observed.note === "بدون گردکردن" &&
+      !observed.hasRoundingNote &&
       observed.height < 230 &&
       observed.fits,
-    observed: { ...observed, before },
+    observed: { ...observed, before, legacy },
   });
 }
 async function prepareGradeDraftReference(lessonId) {
@@ -1467,7 +1508,7 @@ if (require.main === module)
         "module",
       );
       await checkGradeLayouts({ cdp, evaluate, cases }, vocationalProfiles);
-      await checkPrecisionRounding({ cdp, evaluate, cases, delay });
+      await checkPrecisionThreshold({ cdp, evaluate, cases, delay });
       await cdp("Emulation.setDeviceMetricsOverride", {
         width: 390,
         height: 900,
