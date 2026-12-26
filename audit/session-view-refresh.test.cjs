@@ -30,11 +30,18 @@ function fixture(scores = []) {
     },
   };
   function rowFromHTML(html) {
+    const badge = { className: "", textContent: "" };
+    const cells = Array.from({ length: 5 }, () => ({
+      textContent: "",
+      querySelector: () => badge,
+    }));
     const row = {
       html,
       isConnected: true,
       parentElement: body,
       querySelector: () => button,
+      querySelectorAll: () => cells,
+      cells,
       contains: (control) => control === button,
       remove() {
         const index = body.children.indexOf(this);
@@ -43,6 +50,7 @@ function fixture(scores = []) {
       },
     };
     const button = {
+      setAttribute() {},
       dataset: {
         legacyClickArg6: /data-legacy-click-arg6="([^"]*)"/.exec(html)?.[1],
       },
@@ -246,14 +254,14 @@ test("replacing a filtered score preserves other rows and rejects an obsolete co
   assert.equal(f.body.children[1].html.includes("<td>2</td>"), true);
 });
 
-test("an in-place score edit replaces only that row", () => {
+test("an in-place score edit retains the row and actions while updating its cells", () => {
   const f = fixture([score(), score("b", 1)]),
     [old, kept] = f.body.children;
   f.session.scores[0].note = "updated";
   f.context.refreshSessionActivityRecords(f.session);
-  assert.notEqual(f.body.children[0], old);
+  assert.equal(f.body.children[0], old);
   assert.equal(f.body.children[1], kept);
-  assert.match(f.body.children[0].html, /updated/);
+  assert.equal(f.body.children[0].cells[3].textContent, "updated");
 });
 
 test("activity records transition from empty to table and back with current tracking", () => {

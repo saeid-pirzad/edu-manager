@@ -98,23 +98,25 @@ function modalFixture() {
     created: () => created,
   };
 }
-test("session modal shows its pending, successful and failed writes while the saved header stays compact", () => {
+test("session modal omits routine save notices while preserving scoped failures", () => {
   const f = modalFixture(),
     notice = f.open("session", "session-a");
   const scope = f.context.captureSaveFeedback();
   f.context.busy = 1;
   f.context.paintStatus(scope);
-  assert.equal(notice.hidden, false);
-  assert.equal(notice.dataset.state, "pending");
+  assert.equal(notice.hidden, true);
   f.context.setStatus("saved-session-a", "saved", scope);
   f.context.busy = 0;
   f.context.paintStatus();
-  assert.equal(notice.textContent, "saved-session-a");
-  assert.equal(notice.dataset.state, "saved");
+  assert.equal(notice.textContent, "");
+  assert.equal(notice.hidden, true);
   assert.equal(f.element.hidden, true);
   f.context.setStatus("failed-session-a", "error", scope);
   assert.equal(notice.textContent, "failed-session-a");
   assert.equal(notice.dataset.state, "error");
+  f.context.setStatus("retry-saved", "saved", scope);
+  assert.equal(notice.hidden, true);
+  assert.equal(notice.textContent, "");
 });
 test("late session save feedback cannot appear in a different session or installation", () => {
   const f = modalFixture();
@@ -144,7 +146,7 @@ test("grade feedback is bound to the exact assessment stage and survives same-ed
   f.context.paintStatus();
   assert.equal(final.hidden, true);
 });
-test("inline grade saves keep routine banners hidden alongside an independently visible session write", () => {
+test("inline grade and session saves keep routine banners off the background page", () => {
   const f = modalFixture(),
     grades = f.open("grades", "lesson-a", "assessment-1"),
     gradeScope = f.context.captureSaveFeedback({ gradeInput: true });
@@ -157,12 +159,12 @@ test("inline grade saves keep routine banners hidden alongside an independently 
     sessionScope = f.context.captureSaveFeedback();
   f.context.busy++;
   f.context.paintStatus(sessionScope);
-  assert.equal(f.element.hidden, false);
-  assert.equal(session.dataset.state, "pending");
+  assert.equal(f.element.hidden, true);
+  assert.equal(session.hidden, true);
   f.context.busy--;
   f.context.paintStatus(gradeScope, { completed: true });
-  assert.equal(f.element.hidden, false);
-  assert.equal(session.hidden, false);
+  assert.equal(f.element.hidden, true);
+  assert.equal(session.hidden, true);
   f.context.busy--;
   f.context.paintStatus(sessionScope, { completed: true });
   assert.equal(f.element.hidden, true);

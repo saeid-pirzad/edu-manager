@@ -1,3 +1,36 @@
+const sessionSaveButtonLocks = new WeakMap();
+function setSessionSaveButtonLock(control, locked) {
+  if (locked) {
+    if (!sessionSaveButtonLocks.has(control))
+      sessionSaveButtonLocks.set(
+        control,
+        control.getAttribute("aria-disabled"),
+      );
+    control.dataset.sessionSaveLock = "1";
+    if (control.getAttribute("aria-disabled") !== "true")
+      control.setAttribute("aria-disabled", "true");
+  } else if (sessionSaveButtonLocks.has(control)) {
+    const previous = sessionSaveButtonLocks.get(control);
+    if (previous === null) control.removeAttribute("aria-disabled");
+    else control.setAttribute("aria-disabled", previous);
+    delete control.dataset.sessionSaveLock;
+    sessionSaveButtonLocks.delete(control);
+  }
+}
+function guardSessionSavingAction(event) {
+  const control =
+    event.type === "submit"
+      ? event.submitter ||
+        event.target.querySelector?.("button[data-session-save-lock]")
+      : event.target.closest?.("button[data-session-save-lock]");
+  if (
+    !control?.matches?.("[data-session-save-lock]") ||
+    !control.closest(".session-workspace")
+  )
+    return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
 function workspaceControlsReadOnly() {
   return (
     fileMode ||
@@ -21,6 +54,9 @@ function syncControlLocks() {
   const baseReadonly = workspaceControlsReadOnly();
   const readonly = baseReadonly || !!workspace?.closed;
   const modalBody = document.getElementById("modalBody");
+  const sessionModalOpen = !!document.querySelector(
+    "#modal:not(.hidden) #modalBody .session-workspace",
+  );
   const modalWrite =
     modalBody &&
     !modalBody.querySelector("form") &&
@@ -68,14 +104,16 @@ function syncControlLocks() {
         !control.matches("[data-session-edit-control]") &&
         !isSessionEditable(currentSessionId),
     );
-    setControlLock(
-      control,
-      "workspace-saving",
+    const saving =
       mutation &&
-        busy >
-          (typeof inlineGradeWrites === "undefined" ? 0 : inlineGradeWrites) &&
-        !control.matches("[data-grade]"),
-    );
+      busy >
+        (typeof inlineGradeWrites === "undefined" ? 0 : inlineGradeWrites) &&
+      (!sessionModalOpen || modalBody?.contains(control)) &&
+      !control.matches("[data-grade]");
+    const stableButton =
+      control.matches("button") && !!control.closest(".session-workspace");
+    setSessionSaveButtonLock(control, saving && stableButton);
+    setControlLock(control, "workspace-saving", saving && !stableButton);
     setControlLock(
       control,
       "form-saving",

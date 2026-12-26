@@ -318,10 +318,10 @@ async function dailyFlow() {
   );
   check(
     "PROGRESS_COMPLETE",
-    "Attendance completion and local saved feedback are visible",
+    "Attendance completion is visible without a routine save notice",
     !!progress &&
       progress.textContent.includes("۰") &&
-      !!document.querySelector(
+      !document.querySelector(
         '[data-modal-save-feedback][data-state="saved"]:not([hidden])',
       ),
     {
@@ -570,10 +570,10 @@ async function dailyFlow() {
   await waitCount(4);
   check(
     "RETRY",
-    "Retry after write failure records the intended value exactly once and changes local feedback to saved",
+    "Retry after write failure records the intended value exactly once and removes the error notice",
     (await stored()).scores[3].value === 17 &&
       (await stored()).scores[3].note === "retained-after-failure" &&
-      !!document.querySelector(
+      !document.querySelector(
         '[data-modal-save-feedback][data-state="saved"]:not([hidden])',
       ),
   );

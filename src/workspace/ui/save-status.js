@@ -28,6 +28,7 @@ function modalSaveFeedbackTarget() {
   return {
     scope: JSON.stringify(scope),
     host: session || input.closest(".gradebook") || body,
+    session: !!session,
   };
 }
 function captureSaveFeedback({ gradeInput = false } = {}) {
@@ -41,6 +42,15 @@ function paintModalSaveFeedback(showBusy) {
   let notice = target.host.querySelector("[data-modal-save-feedback]");
   const pending = showBusy && pendingModalSaveScope === target.scope;
   const matching = status.feedbackScope === target.scope;
+  // Routine session writes already update the selected control and counters.
+  // Only failures need space in this editor; never hide a scoped save error.
+  if (target.session && !(matching && status.type === "error")) {
+    if (notice) {
+      notice.hidden = true;
+      if (notice.textContent) notice.textContent = "";
+    }
+    return;
+  }
   if (!notice && !pending && !matching) return;
   if (!notice) {
     notice = document.createElement("p");
@@ -74,16 +84,27 @@ function paintStatus(feedbackScope, { completed = false } = {}) {
   else if (arguments.length && !completed)
     pendingModalSaveScope = feedbackScope;
   const showBusy = busy > inlineGradeWrites;
+  const modalTarget = modalSaveFeedbackTarget();
+  const sessionFeedback =
+    modalTarget?.session &&
+    (pendingModalSaveScope === modalTarget.scope ||
+      status.feedbackScope === modalTarget.scope);
+  const showHeaderBusy = showBusy && !sessionFeedback;
   const el = document.getElementById("saveStatus");
   if (el) {
     const showMessage =
+      !sessionFeedback &&
       !!status.message &&
       status.type !== "saved" &&
       (status.type === "error" || status.feedbackScope !== inlineGradeFeedback);
-    const text = showBusy ? "در حال ذخیره…" : showMessage ? status.message : "";
+    const text = showHeaderBusy
+      ? "در حال ذخیره…"
+      : showMessage
+        ? status.message
+        : "";
     if (el.textContent !== text) el.textContent = text;
     el.dataset.state = showBusy ? "pending" : status.type;
-    el.hidden = !showBusy && !showMessage;
+    el.hidden = !showHeaderBusy && !showMessage;
   }
   paintModalSaveFeedback(showBusy);
   if (typeof paintGradeDraftReference === "function")

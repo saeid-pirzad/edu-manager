@@ -15,6 +15,18 @@ function installWorkspaceActions() {
   );
   const commands = new Map([
     [
+      "session-activity-edit",
+      (button) =>
+        runSessionEditorAction(button, () => editSessionScoreV24(button)),
+    ],
+    [
+      "session-activity-cancel",
+      (button) =>
+        runSessionEditorAction(button, () =>
+          cancelSessionScoreEditV24(button.closest("form")),
+        ),
+    ],
+    [
       "week-settings-toggle-edit",
       (button) => toggleWeekSettingsEditing(button),
     ],

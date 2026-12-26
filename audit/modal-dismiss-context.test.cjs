@@ -40,6 +40,7 @@ function fixture({
     },
     installWorkspaceActions() {},
     installGradeEvents() {},
+    guardSessionSavingAction() {},
     installAttendanceReminderClock() {},
     beforeReportPrint() {},
     channel: null,

@@ -50,6 +50,12 @@ module.exports = async function businessConsistency() {
     await EduV24.course.save();
     const lesson = classroom.lessons[0],
       student = classroom.students[0];
+    const belowTheoryMinimum = EduPolicy.dual(lesson.gradingPolicy, 20, 0);
+    check(
+      "BIZ00-THEORY-MINIMUM",
+      "custom 60/40 weights and pass threshold never bypass the written minimum of 10",
+      belowTheoryMinimum.final === 12 && belowTheoryMinimum.passed === false,
+    );
     goLesson(lesson.id);
     setTab("grades");
     document.querySelector("#app [data-grade-edit-action]").click();
@@ -70,8 +76,8 @@ module.exports = async function businessConsistency() {
       )
         await new Promise((resolve) => setTimeout(resolve, 10));
       for (const [component, value] of [
-        [field, "20"],
-        ["assessment" + stage + "Theory", "0"],
+        [field, "10"],
+        ["assessment" + stage + "Theory", "15"],
       ]) {
         const input = document.querySelector(
           '#app [data-grade][data-student="' +
@@ -87,7 +93,7 @@ module.exports = async function businessConsistency() {
     }
     check(
       "BIZ01",
-      "configured 60/40 grade entered through native controls is 12 and passes at 12",
+      "configured 60/40 grades of practical 10 and theory 15 produce exact 12 and pass at 12",
       EduV24.assessmentResult(lesson, student.id, "assessment-4").final ===
         12 &&
         EduV24.assessmentResult(lesson, student.id, "assessment-4").passed ===

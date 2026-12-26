@@ -32,6 +32,8 @@ function dismissWorkspaceModal({ checkPending = false } = {}) {
 }
 
 function installUI() {
+  document.addEventListener("click", guardSessionSavingAction, true);
+  document.addEventListener("submit", guardSessionSavingAction, true);
   installWorkspaceActions();
   installGradeEvents();
   installAttendanceReminderClock();

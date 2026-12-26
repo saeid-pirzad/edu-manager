@@ -325,7 +325,7 @@ module.exports = async function postFixFlows() {
         stage?.getAttribute("aria-pressed") === "true" &&
           final?.dataset.stage === "assessment-3" &&
           final?.textContent === "16.20" &&
-          roundingNote?.hidden === true &&
+          !roundingNote &&
           passMark?.textContent === "۱۴" &&
           fields.map((field) => field.value).join(",") === "18,12" &&
           fields.every((field) => field.readOnly),
@@ -454,7 +454,7 @@ module.exports = async function postFixFlows() {
       "reopening removes the current closure reference and resumes current grading while retaining the archive",
       openCatalog.closed === false &&
         !Object.hasOwn(openCatalog, "closedReportId") &&
-        (await closedAssessment()).final === 16.25 &&
+        (await closedAssessment()).final === 16.2 &&
         (await readAll("reports")).some((item) => item.id === frozen.id),
     );
     const immutable = JSON.stringify(

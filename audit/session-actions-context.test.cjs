@@ -66,6 +66,7 @@ function fixture() {
     findClass: () => cls,
     getLessonObj: () => lesson,
     document: {
+      querySelector: () => null,
       getElementById: (id) => ({
         value:
           id === "sessDate"

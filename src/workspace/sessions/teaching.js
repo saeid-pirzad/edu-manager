@@ -78,11 +78,11 @@ function mountSessionTeachingPanel(root, session, selectedPanel) {
     );
   root.insertAdjacentHTML(
     "beforeend",
-    '<section data-session-panel="teaching" class="session-teaching" aria-label="تدریس و یادداشت جلسه" hidden><p data-teaching-feedback role="alert" hidden></p><form class="session-teaching-topic-form session-teaching-draft" data-workspace-submit="teaching-topic-save" data-mutating="1"><label class="session-field"><span data-teaching-topic-label>سرفصل جدید</span><input name="title" type="text" dir="auto" maxlength="1000" required placeholder="موضوع تدریس"></label><div class="session-teaching-form-actions"><button type="submit" class="session-teaching-topic-submit ui-button ui-button-flat ui-button-icon-only" data-ui-tone="create" data-ui-variant="soft" aria-label="افزودن سرفصل" title="افزودن سرفصل">' +
+    '<section data-session-panel="teaching" class="session-teaching" aria-label="تدریس و یادداشت جلسه" hidden><p data-teaching-feedback role="alert" hidden></p><form class="session-teaching-topic-form session-teaching-draft" data-workspace-submit="teaching-topic-save" data-mutating="1"><label class="session-field"><span data-teaching-topic-label>سرفصل جدید</span><input name="title" type="text" dir="rtl" maxlength="1000" required placeholder="عنوان سرفصل تدریس را بنویسید"></label><div class="session-teaching-form-actions"><button type="submit" class="session-teaching-topic-submit ui-button ui-button-flat ui-button-icon-only" data-ui-tone="create" data-ui-variant="soft" aria-label="افزودن سرفصل" title="افزودن سرفصل">' +
       EduIcons.html("add") +
       '</button><button type="button" class="ghost" data-mutating="1" data-workspace-action="teaching-topic-cancel" hidden>انصراف</button></div></form><ul class="session-teaching-topics" aria-label="سرفصل‌های جلسه">' +
       sessionTeachingTopicsHtml(session) +
-      '</ul><form class="session-teaching-note-form session-teaching-draft" data-workspace-submit="teaching-note-save" data-mutating="1"><label class="session-field"><span>یادداشت جلسه</span><textarea name="note" dir="auto" rows="2" maxlength="20000" placeholder="نکته یا تمرین تدریس‌شده…">' +
+      '</ul><form class="session-teaching-note-form session-teaching-draft" data-workspace-submit="teaching-note-save" data-mutating="1"><label class="session-field"><span>یادداشت جلسه</span><textarea name="note" dir="rtl" rows="2" maxlength="20000" placeholder="نکته‌ها و تمرین‌های این جلسه را بنویسید">' +
       esc(log.note) +
       '</textarea></label><div class="session-teaching-form-actions"><button type="submit" class="session-teaching-note-submit ui-button ui-button-flat" data-ui-tone="save" data-ui-variant="solid">' +
       EduIcons.html("save") +

@@ -180,6 +180,8 @@ async function flow(baseline) {
     const root = body.querySelector(".session-workspace"),
       previousForm = form(),
       rows = [...body.querySelectorAll(".att-row")],
+      buttons = [...body.querySelectorAll("button")],
+      icons = [...body.querySelectorAll("button svg,button .control-icon")],
       scores = [...body.querySelectorAll(".session-score-table tbody tr")],
       active = document.activeElement,
       selectionStart = active.selectionStart,
@@ -189,18 +191,67 @@ async function flow(baseline) {
       searchValue = search.value,
       entry = captureSessionActivityForm();
     const mutations = [];
+    const background = document.getElementById("app");
+    const backgroundControls = [
+      ...background.querySelectorAll("input,select,textarea,button"),
+    ];
+    const backgroundChanges = [];
+    const backgroundObserver = new MutationObserver((records) =>
+      backgroundChanges.push(...records),
+    );
+    backgroundObserver.observe(background, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["disabled"],
+    });
     const observer = new MutationObserver((records) =>
       mutations.push(...records),
     );
-    observer.observe(body, { childList: true, subtree: true });
+    observer.observe(body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["disabled"],
+    });
     const start = performance.now();
     try {
       await action();
       await settle();
     } finally {
       observer.disconnect();
+      backgroundObserver.disconnect();
     }
     const result = {
+      buttonsRetained: buttons.every(
+        (node) => node.isConnected && body.contains(node),
+      ),
+      iconsRetained: icons.every(
+        (node) => node.isConnected && body.contains(node),
+      ),
+      attendanceButtonDisabledChanges: mutations.filter(
+        (record) =>
+          record.type === "attributes" &&
+          record.target.tagName === "BUTTON" &&
+          record.target.closest(".att-btns"),
+      ).length,
+      backgroundControlsRetained: backgroundControls.every(
+        (node) => node.isConnected && background.contains(node),
+      ),
+      backgroundDisabledChanges: backgroundChanges.filter(
+        (record) => record.type === "attributes",
+      ).length,
+      backgroundChanges: backgroundChanges
+        .filter((record) => record.type === "childList")
+        .slice(0, 12)
+        .map((record) => ({
+          target:
+            record.target.id ||
+            record.target.className ||
+            record.target.nodeName,
+          removed: record.removedNodes.length,
+          added: record.addedNodes.length,
+        })),
       durationMs: Math.round((performance.now() - start) * 10) / 10,
       roster: rows.length,
       scoreRowsBefore: scores.length,
@@ -324,9 +375,40 @@ async function flow(baseline) {
       single.formRetained &&
       single.attendanceRowsRetained === 250 &&
       single.scoreRowsRetained === 125 &&
+      single.buttonsRetained &&
+      single.iconsRetained &&
+      single.attendanceButtonDisabledChanges === 0 &&
+      single.backgroundControlsRetained &&
+      single.backgroundDisabledChanges === 0 &&
+      single.backgroundChanges.length === 0 &&
+      single.removedElements === 0 &&
+      !body.querySelector("[data-modal-save-feedback]:not([hidden])") &&
       single.entryRetained,
     single,
   );
+  const duplicateButton = target.parentElement.querySelector(".absent");
+  duplicateButton.focus({ preventScroll: true });
+  duplicateButton.click();
+  duplicateButton.click();
+  const blockedDuplicate =
+    getSessionById(id).attendance.local_render_student_249 === "absent" &&
+    !duplicateButton.disabled &&
+    duplicateButton.getAttribute("aria-disabled") === "true" &&
+    document.activeElement === duplicateButton;
+  await settle();
+  add(
+    "STABLE_PENDING_BUTTON",
+    blockedDuplicate &&
+      getSessionById(id).attendance.local_render_student_249 === "absent" &&
+      duplicateButton.isConnected &&
+      !duplicateButton.disabled &&
+      !duplicateButton.hasAttribute("data-session-save-lock") &&
+      document.activeElement === duplicateButton,
+    { blockedDuplicate, focused: document.activeElement === duplicateButton },
+  );
+  await toggleAtt(duplicateButton, "absent");
+  search.focus();
+  search.setSelectionRange(2, 5);
   const reuse = await measure(() => copyPreviousAttendance(id));
   add(
     "REUSE_LOCAL",
@@ -664,6 +746,117 @@ async function flow(baseline) {
       getSessionById(audit.ids.previous).scores.length === 0,
     { empty: !!body.querySelector(".session-activity-records .empty") },
   );
+  closeModal();
+  openSessionModal(getSessionById(id));
+  await globalThis.__unlockRecordedSessionForAudit(id);
+  showSessionPanel("activity");
+  await settle();
+  setEntry();
+  const editForm = form(),
+    originalDraft = captureSessionActivityForm();
+  const editButton = body.querySelector(
+    '[data-workspace-action="session-activity-edit"]',
+  );
+  const editedRow = editButton.closest("tr"),
+    originalIcons = [...editedRow.querySelectorAll("svg")];
+  const scoreIndex = Number(editButton.dataset.index),
+    originalScore = structuredClone(getSessionById(id).scores[scoreIndex]);
+  const scoreCount = getSessionById(id).scores.length;
+  const otherRows = [
+    ...body.querySelectorAll(".session-score-table tbody tr"),
+  ].filter((row) => row !== editedRow);
+  editButton.click();
+  await settle();
+  add(
+    "ACTIVITY_EDIT_OPEN",
+    editForm.dataset.activityMode === "edit" &&
+      editForm.elements.value.value === String(originalScore.value) &&
+      editForm.elements.note.value === (originalScore.note || "") &&
+      editForm.querySelector("[data-session-next]").hidden,
+    { mode: editForm.dataset.activityMode },
+  );
+  editForm.elements.note.value = "Cancelled edit";
+  editForm
+    .querySelector('[data-workspace-action="session-activity-cancel"]')
+    .click();
+  await settle();
+  add(
+    "ACTIVITY_EDIT_CANCEL",
+    JSON.stringify(captureSessionActivityForm()) ===
+      JSON.stringify(originalDraft) &&
+      JSON.stringify(getSessionById(id).scores[scoreIndex]) ===
+        JSON.stringify(originalScore),
+    { count: getSessionById(id).scores.length },
+  );
+  editButton.click();
+  await settle();
+  editForm.elements.type.value = "classGrade";
+  editForm.elements.value.value = "21";
+  editForm.requestSubmit();
+  await settle();
+  add(
+    "ACTIVITY_EDIT_INVALID",
+    getSessionById(id).scores.length === scoreCount &&
+      JSON.stringify(getSessionById(id).scores[scoreIndex]) ===
+        JSON.stringify(originalScore) &&
+      editForm.dataset.activityMode === "edit",
+    { value: editForm.elements.value.value },
+  );
+  editForm.elements.value.value = "17.25";
+  editForm.elements.note.value = "Edited <b>plain text</b>";
+  EduV24.test.failNextWrite();
+  editForm.requestSubmit();
+  await settle();
+  add(
+    "ACTIVITY_EDIT_ROLLBACK",
+    editForm.dataset.activityMode === "edit" &&
+      editForm.elements.value.value === "17.25" &&
+      JSON.stringify(getSessionById(id).scores[scoreIndex]) ===
+        JSON.stringify(originalScore),
+    { count: getSessionById(id).scores.length },
+  );
+  editForm.requestSubmit();
+  await settle();
+  const edited = getSessionById(id).scores[scoreIndex];
+  add(
+    "ACTIVITY_EDIT_SAVE",
+    edited.value === 17.25 &&
+      edited.type === "classGrade" &&
+      edited.note === "Edited <b>plain text</b>" &&
+      edited.recordedAt === originalScore.recordedAt &&
+      getSessionById(id).scores.length === scoreCount &&
+      editForm.dataset.activityMode === "add" &&
+      JSON.stringify(captureSessionActivityForm()) ===
+        JSON.stringify(originalDraft) &&
+      editedRow.isConnected &&
+      originalIcons.every((icon) => icon.isConnected) &&
+      otherRows.every((row) => row.isConnected) &&
+      !editedRow.querySelector("td b"),
+    { edited, count: scoreCount },
+  );
+  editButton.click();
+  await settle();
+  editForm.elements.note.value = "Draft survives session refresh";
+  openSessionModal(getSessionById(id));
+  await settle();
+  const refreshedForm = form();
+  add(
+    "ACTIVITY_EDIT_REFRESH",
+    refreshedForm !== editForm &&
+      refreshedForm.dataset.activityMode === "edit" &&
+      refreshedForm.elements.note.value === "Draft survives session refresh" &&
+      !refreshedForm.querySelector(
+        '[data-workspace-action="session-activity-cancel"]',
+      ).hidden,
+    {
+      mode: refreshedForm.dataset.activityMode,
+      note: refreshedForm.elements.note.value,
+    },
+  );
+  refreshedForm
+    .querySelector('[data-workspace-action="session-activity-cancel"]')
+    .click();
+  await settle();
   const tx = EduV24.test.getConnection().transaction("records", "readonly"),
     done = EduDataStoreRuntime.transactionDone(tx);
   const stored = await Promise.all(
@@ -740,15 +933,61 @@ async function viewportFlow({ baseline, width }) {
     noModalOverflow: body.scrollWidth <= body.clientWidth + 1,
     noEditorOverflow: current.scrollWidth <= current.clientWidth + 1,
   };
+  showSessionPanel("activity");
+  observed.activityRecordActionsFit = [
+    ...body.querySelectorAll(".session-score-actions"),
+  ].every((group) => {
+    const row = group.closest("tr").getBoundingClientRect();
+    const buttons = [...group.querySelectorAll("button")].map((button) =>
+      button.getBoundingClientRect(),
+    );
+    return (
+      buttons.length === 2 &&
+      Math.abs(buttons[0].top - buttons[1].top) <= 1 &&
+      buttons.every(
+        (box) =>
+          box.width >= 44 &&
+          box.height >= 44 &&
+          box.left >= row.left &&
+          box.right <= row.right,
+      )
+    );
+  });
+
+  body.querySelector('[data-workspace-action="session-activity-edit"]').click();
+  await EduV24.test.settle();
+  for (let frame = 0; frame < 2; frame++)
+    await new Promise(requestAnimationFrame);
+  const actions = form.querySelector(".session-entry-actions");
+  const bounds = actions.getBoundingClientRect();
+  observed.activityEditFits =
+    form.dataset.activityMode === "edit" &&
+    current.scrollWidth <= current.clientWidth + 1 &&
+    [...actions.querySelectorAll("button:not([hidden])")].every((button) => {
+      const box = button.getBoundingClientRect();
+      return (
+        box.left >= bounds.left - 1 &&
+        box.right <= bounds.right + 1 &&
+        box.width > 0
+      );
+    });
+  form
+    .querySelector('[data-workspace-action="session-activity-cancel"]')
+    .click();
+  observed.activityDraftRestored =
+    form.elements.note.value === "Viewport unfinished input " + width;
   return {
     id: "LOCAL_SESSION_VIEWPORT_" + width,
     name: "Attendance updates preserve editing context and layout at " + width,
     pass:
+      observed.activityRecordActionsFit &&
       observed.inputRetained &&
       observed.visibleRows === 1 &&
       observed.noPageOverflow &&
       observed.noModalOverflow &&
       observed.noEditorOverflow &&
+      observed.activityEditFits &&
+      observed.activityDraftRestored &&
       (baseline ||
         (observed.rootRetained &&
           observed.formRetained &&
@@ -768,7 +1007,7 @@ async function run(env) {
     cases.push(
       ...(await evaluate("(" + flow.toString() + ")(" + baseline + ")")),
     );
-    for (const width of [390, 768, 1280]) {
+    for (const width of [320, 390, 768, 1280]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
         width,
         height: 850,

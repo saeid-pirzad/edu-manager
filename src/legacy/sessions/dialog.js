@@ -101,13 +101,15 @@ function refreshSessionAttendanceProgress() {
   if (!session || !classroom) return;
   const progress = sessionAttendanceProgress(session, classroom);
   const label = root.querySelector("[data-session-attendance-progress]");
-  if (label)
-    label.textContent =
+  if (label) {
+    const text =
       (progress.total - progress.unset).toLocaleString("fa-IR") +
       " از " +
       progress.total.toLocaleString("fa-IR") +
       " نفر ثبت شده · تعیین‌نشده: " +
       progress.unset.toLocaleString("fa-IR");
+    if (label.textContent !== text) label.textContent = text;
+  }
   const presentLabel = root.querySelector("[data-session-attendance-present]");
   if (presentLabel) {
     const text = progress.present.toLocaleString("fa-IR") + " حاضر";
@@ -195,8 +197,6 @@ function legacy_openSessionModal(
       : null;
   const school = getSchool(session.schoolId);
   let h = `<div class="session-workspace" data-session-id="${esc(session.id)}"><header class="session-context"><span class="session-context-icon" aria-hidden="true">${EduIcons.html("book")}</span><div class="session-context-copy"><p class="session-context-path">${esc(school?.name || "")} / ${esc(c.name)}</p><h4>${esc(lesson.name)}</h4><p class="session-context-meta">${esc(DAYS[dIdx])} · ${esc(faDate(session.date))} · زنگ ${(session.period + 1).toLocaleString("fa-IR")}</p>${lesson.teacher ? `<p class="session-context-teacher">دبیر: ${esc(lesson.teacher)}</p>` : ""}</div></header>`;
-  h +=
-    '<div data-modal-save-feedback role="status" aria-live="polite" hidden></div>';
   const academicRange = EduAcademicYear.range(db.settings.academicYear);
   if (!EduAcademicYear.contains(db.settings.academicYear, session.date))
     h +=
@@ -273,7 +273,8 @@ function legacy_openSessionModal(
       </select></label>
       <label class="session-field"><span>نمره یا مقدار</span><input name="value" aria-label="مقدار" type="text" inputmode="decimal" placeholder="مثلاً ۱۸ یا ۱" required></label>
       <label class="session-field session-field-wide"><span>توضیح <small>(اختیاری)</small></span><input name="note" aria-label="توضیح فعالیت" placeholder="موضوع تمرین یا توضیح فعالیت"></label>
-      <div class="session-entry-actions"><button type="submit">ثبت فعالیت</button><button type="submit" class="ghost" data-session-next>ثبت و نفر بعد</button></div>
+      <p class="session-activity-edit-notice" data-session-activity-edit-notice hidden>ویرایش فعالیت ثبت‌شده</p>
+      <div class="session-entry-actions"><button type="submit"><span data-session-submit-label>ثبت فعالیت</span></button><button type="submit" class="ghost" data-session-next>ثبت و نفر بعد</button><button type="button" class="ghost" data-mutating="1" data-workspace-action="session-activity-cancel" hidden>لغو ویرایش</button></div>
     </form><div class="session-activity-records">${sessionActivityRecordsHtml(session, c)}`;
   h += `</div></section></div>`;
   if (showModal("ثبت اطلاعات جلسه", h, { preserveEditor }) === false)

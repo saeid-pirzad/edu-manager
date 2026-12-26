@@ -90,6 +90,17 @@ function paintWelcomeStorageStatus() {
     return;
   }
   const files = storageFileViews();
+  // Keep the underlying home banner stable while a session is being edited.
+  // Closing the session renders the latest file state; file operations and
+  // permission handling continue independently of this presentation pause.
+  if (
+    document.querySelector?.(
+      "#modal:not(.hidden) #modalBody .session-workspace",
+    )
+  ) {
+    paintFileAccessGate(files);
+    return;
+  }
   const context = app.querySelector(".schools-welcome .schools-period-context");
   let element = document.getElementById("welcomeFileSummary");
   if (context) {

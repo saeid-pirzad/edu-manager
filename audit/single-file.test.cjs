@@ -180,6 +180,28 @@ function fileAccessFixture() {
   };
   return { f, ui, bank };
 }
+test("connected-file status preserves the background banner until the session closes", () => {
+  const { f, ui, bank } = fileAccessFixture();
+  f.context.paintWelcomeStorageStatus();
+  const before = ui.welcome.innerHTML;
+  const query = f.context.document.querySelector;
+  let editing = true;
+  f.context.document.querySelector = (selector) =>
+    selector === "#modal:not(.hidden) #modalBody .session-workspace"
+      ? editing
+        ? {}
+        : null
+      : query(selector);
+  bank.state = "active";
+  bank.savedAt = "2026-12-26T10:00:00Z";
+  f.context.paintWelcomeStorageStatus();
+  assert.equal(ui.welcome.innerHTML, before);
+  editing = false;
+  f.context.paintWelcomeStorageStatus();
+  assert.equal(compactState(ui.welcome.innerHTML, "bank"), "active");
+  assertNoFileOperations(f);
+});
+
 function clickFileAccess(f, scope, action = "permission") {
   const button = {
     disabled: false,

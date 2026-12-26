@@ -323,7 +323,7 @@ function rememberRecordEditor(
 function hasRecordEditorChanges(preserveEditor) {
   return [
     ...document.querySelectorAll(
-      "#modal:not(.hidden) .record-editor, #modal:not(.hidden) .session-teaching-draft, #app #courseEditor",
+      '#modal:not(.hidden) .record-editor, #modal:not(.hidden) .session-teaching-draft, #modal:not(.hidden) form[data-activity-mode="edit"], #app #courseEditor',
     ),
   ].some(
     (form) =>

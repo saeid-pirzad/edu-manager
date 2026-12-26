@@ -39,7 +39,7 @@ module.exports = async function seniorReviewFlows() {
       ).find((x) => x.lessonId === "lesson_dual");
       record(
         id,
-        "each assessment preserves finite raw inputs and applies its official rounded result",
+        "each assessment preserves finite raw inputs and exact results below the pass threshold",
         row.final === null &&
           row.passed === null &&
           row.components.length === 4 &&
@@ -47,9 +47,9 @@ module.exports = async function seniorReviewFlows() {
             (stage) =>
               stage.practical === value &&
               stage.theory === value &&
-              stage.rawFinal === value &&
-              stage.final === (id === "R01" ? 0.25 : 14) &&
-              stage.passed === (id === "R02"),
+              stage.final === value &&
+              stage.adjustedPractical === undefined &&
+              stage.passed === false,
           ),
         { components: row.components },
       );

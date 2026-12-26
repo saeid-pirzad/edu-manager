@@ -137,31 +137,8 @@ async function toggleAttendanceV24(button, status) {
   if (selected) delete session.attendance[studentId];
   else session.attendance[studentId] = value;
   await saveDBV24({ sessionId: id, action: "ثبت حضور و غیاب هنرجو" });
-  if (isCurrent() && button.isConnected !== false) {
-    const saved = getSessionById(id)?.attendance[studentId];
-    for (const control of wrap.querySelectorAll("button")) {
-      const kind = ["present", "absent", "late", "leave"].find((name) =>
-        control.classList.contains(name),
-      );
-      control.classList.remove("active");
-      control.setAttribute("aria-pressed", "false");
-      if (kind === "present") control.textContent = "حاضر";
-      if (kind === "absent") control.textContent = "غایب";
-      if (kind === "leave") control.textContent = "مرخصی";
-      if (kind === "late") control.textContent = "تأخیر";
-      if (
-        kind &&
-        (kind === "late" ? saved?.startsWith("late") : saved === kind)
-      ) {
-        control.classList.add("active");
-        control.setAttribute("aria-pressed", "true");
-        if (kind === "late" && saved.includes(":"))
-          control.textContent = "تأخیر (" + Number(saved.split(":")[1]) + "د)";
-      }
-    }
-  }
-  if (isCurrent() && typeof refreshSessionAttendanceProgress === "function")
-    refreshSessionAttendanceProgress();
+  if (isCurrent() && button.isConnected !== false)
+    refreshSessionAttendanceRows(getSessionById(id), studentId);
   return true;
 }
 
@@ -173,6 +150,14 @@ async function removeSessionScoreV24(id, index, control = null) {
   if (!session) throw Error("جلسه دیگر وجود ندارد.");
   if (!Number.isInteger(index) || index < 0 || index >= session.scores.length)
     throw Error("امتیاز انتخاب‌شده دیگر وجود ندارد.");
+  const editingForm = document.querySelector("#modalBody .session-entry-form");
+  const editing = editingForm && sessionScoreEdits.get(editingForm);
+  if (
+    editing &&
+    editing.id === id &&
+    Number(editing.control.dataset.index) === index
+  )
+    throw Error("ابتدا ویرایش این فعالیت را ذخیره یا لغو کنید.");
   if (control && !sessionActivityControlMatches(control, session, index))
     throw Error(
       "ردیف فعالیت تغییر کرده است؛ فعالیت موردنظر را دوباره انتخاب کنید.",
@@ -573,6 +558,127 @@ function updateSessionUnitsV24() {
 }
 
 const sessionScoreForms = new WeakSet();
+const sessionScoreEdits = new WeakMap();
+function paintSessionScoreEditing(form, editing) {
+  form.dataset.activityMode = editing ? "edit" : "add";
+  const label = form.querySelector("[data-session-submit-label]");
+  if (label) label.textContent = editing ? "ذخیرهٔ تغییرات" : "ثبت فعالیت";
+  const notice = form.querySelector("[data-session-activity-edit-notice]");
+  if (notice) notice.hidden = !editing;
+  const next = form.querySelector("[data-session-next]");
+  if (next) next.hidden = !!editing;
+  const cancel = form.querySelector(
+    '[data-workspace-action="session-activity-cancel"]',
+  );
+  if (cancel) cancel.hidden = !editing;
+}
+function cancelSessionScoreEditV24(form) {
+  const editing = sessionScoreEdits.get(form);
+  if (!editing || sessionScoreForms.has(form)) return false;
+  for (const [name, value] of Object.entries(editing.draft))
+    form.elements[name].value = value;
+  sessionScoreEdits.delete(form);
+  delete form.dataset.savedState;
+  paintSessionScoreEditing(form, false);
+  refreshSessionActivityInput(form);
+  return true;
+}
+function editSessionScoreV24(control) {
+  const id = control.dataset.session;
+  assertSessionEditable(id);
+  const session = getSessionById(id),
+    index = Number(control.dataset.index);
+  if (
+    !session ||
+    !/^\d+$/.test(control.dataset.index) ||
+    !Number.isSafeInteger(index) ||
+    !sessionActivityControlMatches(control, session, index)
+  )
+    throw Error("فعالیت تغییر کرده است؛ موردنظر را دوباره انتخاب کنید.");
+  const root = control.closest(".session-workspace"),
+    form = root.querySelector(".session-entry-form");
+  if (sessionScoreForms.has(form)) return false;
+  const active = sessionScoreEdits.get(form);
+  if (active) {
+    if (active.control !== control)
+      throw Error("ابتدا ویرایش فعلی را ذخیره یا لغو کنید.");
+    form.elements.value.focus({ preventScroll: true });
+    return false;
+  }
+  const score = session.scores[index];
+  const editing = {
+    id,
+    root,
+    control,
+    signature: JSON.stringify(score),
+    workspaceId: workspace.id,
+    connection,
+    installation: installationToken,
+    draft: Object.fromEntries(
+      ["studentId", "type", "value", "note"].map((name) => [
+        name,
+        form.elements[name].value,
+      ]),
+    ),
+  };
+  for (const name of ["studentId", "type", "value", "note"])
+    form.elements[name].value = String(score[name] ?? "");
+  sessionScoreEdits.set(form, editing);
+  form.dataset.savedState = recordEditorState(form);
+  editing.savedState = form.dataset.savedState;
+  paintSessionScoreEditing(form, true);
+  refreshSessionActivityInput(form);
+  form.scrollIntoView({ block: "nearest", behavior: "auto" });
+  form.elements.value.focus({ preventScroll: true });
+  form.elements.value.select();
+  return true;
+}
+function resolveSessionScoreEdit(form, session) {
+  const editing = sessionScoreEdits.get(form);
+  if (!editing) return null;
+  const index = Number(editing.control.dataset.index);
+  if (
+    editing.id !== session.id ||
+    editing.workspaceId !== workspace.id ||
+    editing.connection !== connection ||
+    editing.installation !== installationToken ||
+    form.closest(".session-workspace") !== editing.root ||
+    !Number.isSafeInteger(index) ||
+    !sessionActivityControlMatches(editing.control, session, index) ||
+    JSON.stringify(session.scores[index]) !== editing.signature
+  )
+    throw Error(
+      "فعالیت یا دسترسی تغییر کرده است؛ ویرایش را لغو و دوباره انتخاب کنید.",
+    );
+  return { editing, index };
+}
+function captureSessionScoreEditing(root) {
+  const form = root?.querySelector(".session-entry-form");
+  const editing = form && sessionScoreEdits.get(form);
+  return editing ? { ...editing, pending: sessionScoreForms.has(form) } : null;
+}
+function restoreSessionScoreEditing(editing, root, session) {
+  if (
+    !editing ||
+    editing.id !== session.id ||
+    editing.workspaceId !== workspace.id ||
+    editing.connection !== connection ||
+    editing.installation !== installationToken
+  )
+    return;
+  const index = Number(editing.control.dataset.index);
+  if (JSON.stringify(session.scores[index]) !== editing.signature) return;
+  const form = root.querySelector(".session-entry-form");
+  const control = root.querySelector(
+    '[data-workspace-action="session-activity-edit"][data-index="' +
+      index +
+      '"]',
+  );
+  if (!form || !control) return;
+  sessionScoreEdits.set(form, { ...editing, root, control });
+  form.dataset.savedState = editing.savedState;
+  paintSessionScoreEditing(form, true);
+}
 async function addSessionScoreV24(e, id) {
   e.preventDefault();
   const f = e.target;
@@ -593,6 +699,7 @@ async function addSessionScoreV24(e, id) {
       throw Error(
         "فرم فعالیت مربوط به جلسهٔ فعلی نیست؛ جلسه را دوباره باز کنید.",
       );
+    const edit = resolveSessionScoreEdit(f, x);
     const submitted = Object.fromEntries(
       ["studentId", "type", "value", "note"].map((name) => [
         name,
@@ -624,9 +731,22 @@ async function addSessionScoreV24(e, id) {
       const parsed = parseGrade(f.value.value);
       if (!parsed.ok) throw Error(parsed.message);
       value = parsed.value;
-      x.scores = x.scores.filter(
-        (sc) => sc.studentId !== sid || sc.type !== type,
-      );
+      if (
+        edit &&
+        x.scores.some(
+          (score, index) =>
+            index !== edit.index &&
+            score.studentId === sid &&
+            score.type === type,
+        )
+      )
+        throw Error(
+          "این هنرجو از همین نوع نمره دارد؛ ابتدا همان مورد را ویرایش کنید.",
+        );
+      if (!edit)
+        x.scores = x.scores.filter(
+          (sc) => sc.studentId !== sid || sc.type !== type,
+        );
     } else {
       const text = asciiDigits(f.value.value);
       if (!/^\d+(?:\.\d{1,6})?$/.test(text))
@@ -635,13 +755,14 @@ async function addSessionScoreV24(e, id) {
       if (!Number.isFinite(value) || value > 1000)
         throw Error("امتیاز باید صفر تا هزار باشد.");
     }
-    x.scores.push({
+    const saved = {
       studentId: sid,
       type,
       value,
       note,
-      recordedAt: new Date().toISOString(),
-    });
+    };
+    if (edit) Object.assign(x.scores[edit.index], saved);
+    else x.scores.push({ ...saved, recordedAt: new Date().toISOString() });
     await saveDBV24({
       sessionId: id,
       action: "ثبت یا اصلاح " + TYPE_LABELS[type],
@@ -649,14 +770,27 @@ async function addSessionScoreV24(e, id) {
     if (isCurrent()) {
       refreshSessionActivityRecords(getSessionById(id));
       syncControlLocks();
-      activityFinished = finishSessionActivitySave(
-        f,
-        {
-          submitted,
-          advance: !!e.submitter?.hasAttribute("data-session-next"),
-        },
-        focusOrigin,
-      );
+      if (edit) {
+        edit.editing.signature = JSON.stringify(x.scores[edit.index]);
+        if (
+          Object.entries(submitted).every(
+            ([name, value]) => f.elements[name].value === value,
+          )
+        ) {
+          // The operation remains protected by sessionScoreForms until finally.
+          sessionScoreForms.delete(f);
+          cancelSessionScoreEditV24(f);
+        }
+        activityFinished = true;
+      } else
+        activityFinished = finishSessionActivitySave(
+          f,
+          {
+            submitted,
+            advance: !!e.submitter?.hasAttribute("data-session-next"),
+          },
+          focusOrigin,
+        );
     }
     return true;
   } finally {

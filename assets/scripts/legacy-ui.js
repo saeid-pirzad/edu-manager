@@ -1045,98 +1045,107 @@ activeElement;if(!root||!root.contains(control)||!control.matches("input,select,
 end:control.selectionEnd,direction:control.selectionDirection};return()=>{if(liveSessionWorkspace(getSessionById(id))!==root||!control.isConnected||!root.contains(
 control)||control.disabled||control.closest("[hidden]")||document.activeElement!==document.body&&document.activeElement!==control)return false;control.focus({preventScroll:true});
 if(Number.isInteger(selection.start)&&Number.isInteger(selection.end)){try{control.setSelectionRange(selection.start,selection.end,selection.direction)}catch{}}
-return true}}function refreshSessionAttendanceRows(session){const root=liveSessionWorkspace(session);if(!root)return false;for(const group of root.querySelectorAll(
-".att-btns[data-sid]")){const status=session.attendance[group.dataset.sid]||"";for(const button of group.querySelectorAll("button")){const kind=["present","late",
-"leave","absent"].find(name=>button.classList.contains(name));if(!kind)continue;const active=kind==="late"?status.startsWith("late"):status===kind,pressed=String(
-active);if(button.classList.contains("active")!==active)button.classList.toggle("active",active);if(button.getAttribute("aria-pressed")!==pressed)button.setAttribute(
-"aria-pressed",pressed);if(kind==="late"){const hasMinutes=active&&status.includes(":"),minutes=hasMinutes?Number(status.split(":")[1]):0,text="تأخیر"+(hasMinutes?
-" ("+minutes+"د)":"");if(button.textContent.trim()!==text)button.textContent=text}}}refreshSessionAttendanceProgress();return true}function sessionActivityRowHtml(session,classroom,score,index){
-const student=sessionStudent(classroom,session,score.studentId);return`<tr><td>${esc(student?student.name:"—")}</td>
+return true}}function refreshSessionAttendanceRows(session,studentId=null){const root=liveSessionWorkspace(session);if(!root)return false;for(const group of root.
+querySelectorAll(".att-btns[data-sid]")){if(studentId!==null&&group.dataset.sid!==studentId)continue;const status=session.attendance[group.dataset.sid]||"";for(const button of group.
+querySelectorAll("button")){const kind=["present","late","leave","absent"].find(name=>button.classList.contains(name));if(!kind)continue;const active=kind==="la\
+te"?status.startsWith("late"):status===kind,pressed=String(active);if(button.classList.contains("active")!==active)button.classList.toggle("active",active);if(button.
+getAttribute("aria-pressed")!==pressed)button.setAttribute("aria-pressed",pressed);if(kind==="late"){const hasMinutes=active&&status.includes(":"),minutes=hasMinutes?
+Number(status.split(":")[1]):0,text="تأخیر"+(hasMinutes?" ("+minutes+"د)":"");if(button.textContent.trim()!==text)button.textContent=text}}}refreshSessionAttendanceProgress();
+return true}function sessionActivityRowHtml(session,classroom,score,index){const student=sessionStudent(classroom,session,score.studentId);return`<tr><td>${esc(
+student?student.name:"—")}</td>
         <td><span class="badge ${score.type}">${TYPE_LABELS[score.type]}</span></td>
         <td>${score.value}</td><td>${esc(score.note||"")}</td>
-        <td><button type="button" class="danger" data-mutating="1" aria-label="حذف فعالیت ${esc(student?.name||"هنرجو")}" data-legacy-click="sessi\
-ons-dialog:12" data-legacy-click-arg5="${esc(session.id)}" data-legacy-click-arg6="${esc(index)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str\
-oke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"\
-/></svg></button></td></tr>`}function sessionActivityTableHtml(session,classroom){return`<table class="karnameh-table session-score-table"><thead><tr><th>دانش‌آ\
-موز</th><th>نوع</th><th>مقدار</th><th>توضیح</th><th>عملیات</th></tr></thead><tbody>${session.scores.map((score,index)=>sessionActivityRowHtml(
-session,classroom,score,index)).join("")}</tbody></table>`}function sessionActivityRecordsHtml(session,classroom){return"<h4>فعالیت‌های ثبت‌شده</h4>"+
-(session.scores.length?sessionActivityTableHtml(session,classroom):'<div class="empty">امتیازی ثبت نشده</div>')}function bindSessionActivityRecords(session){
-const root=liveSessionWorkspace(session),records=root?.querySelector(".session-activity-records");if(!records)return false;const rows=[...records.querySelectorAll(
-"tbody > tr")];if(rows.length!==session.scores.length)return false;sessionActivityViews.set(records,{root,session,scope:[session.id,session.schoolId,session.classId,
-session.lessonId],rows:new Map(session.scores.map((score,index)=>[score,rows[index]])),snapshots:new Map(rows.map((row,index)=>[row,JSON.stringify(session.scores[index])]))});
-return true}function currentSessionActivityView(session){const root=liveSessionWorkspace(session),records=root?.querySelector(".session-activity-records"),view=records&&
-sessionActivityViews.get(records);if(!view||view.root!==root||view.scope.some((value,index)=>value!==[session.id,session.schoolId,session.classId,session.lessonId][index]))
-return null;return{records,view}}function rebindSessionActivityView(view,session){if(view.session===session)return true;const rows=[...view.rows.values()];if(rows.
-length!==session.scores.length||rows.some((row,index)=>view.snapshots.get(row)!==JSON.stringify(session.scores[index])))return false;view.session=session;view.rows=
-new Map(session.scores.map((score,index)=>[score,rows[index]]));return true}function prepareSessionActivityRecords(session){const current=currentSessionActivityView(
-session);return!!current&&rebindSessionActivityView(current.view,session)}function sessionActivityControlMatches(control,session,index){const current=currentSessionActivityView(
-session);if(!current||!control?.isConnected||!rebindSessionActivityView(current.view,session))return false;const row=current.view.rows.get(session.scores[index]);
-return!!row&&row.isConnected&&current.view.snapshots.get(row)===JSON.stringify(session.scores[index])&&row.contains(control)&&control.closest("tr")===row&&current.
-records.contains(row)}function refreshSessionActivityRecords(session){const current=currentSessionActivityView(session);if(!current)return false;const{records,view}=current,
-classroom=getClassObj(session.schoolId,session.classId);if(!classroom)return false;if(!rebindSessionActivityView(view,session)){records.innerHTML=sessionActivityRecordsHtml(
-session,classroom);bindSessionActivityRecords(session)}else if(!session.scores.length){if(view.rows.size){records.innerHTML=sessionActivityRecordsHtml(session,classroom);
-bindSessionActivityRecords(session)}}else{let body=records.querySelector("tbody");if(!body){records.innerHTML=sessionActivityRecordsHtml(session,classroom);bindSessionActivityRecords(
-session)}else{const desired=new Map(session.scores.map(score=>[score,JSON.stringify(score)])),nextRows=new Map,nextSnapshots=new Map;for(const[score,row]of view.
-rows)if(!desired.has(score)||view.snapshots.get(row)!==desired.get(score))row.remove();for(const[index,score]of session.scores.entries()){const snapshot=desired.
-get(score);let row=view.rows.get(score);if(!row||view.snapshots.get(row)!==snapshot){const template=document.createElement("template");template.innerHTML=sessionActivityRowHtml(
-session,classroom,score,index);row=template.content.firstElementChild}const position=body.children[index];if(position!==row)body.insertBefore(row,position||null);
-const remove=row.querySelector('[data-legacy-click="sessions-dialog:12"]');if(remove.dataset.legacyClickArg6!==String(index))remove.dataset.legacyClickArg6=String(
-index);nextRows.set(score,row);nextSnapshots.set(row,snapshot)}view.rows=nextRows;view.snapshots=nextSnapshots}}return true}function finishSessionActivitySave(form,{
-submitted,advance=false},focusOrigin=document.activeElement){const names=["studentId","type","value","note"],root=form?.closest(".session-workspace"),session=root&&
-getSessionById(root.dataset.sessionId);if(!form?.isConnected||!submitted||liveSessionWorkspace(session)!==root||names.some(name=>form.elements[name].value!==submitted[name]))
-return false;form.elements.value.value="";form.elements.note.value="";if(advance){const select=form.elements.studentId;select.value=select.options[select.selectedIndex+
-1]?.value||""}refreshSessionActivityInput(form);const cleared=names.map(name=>form.elements[name].value),focusAtCompletion=document.activeElement;setTimeout(()=>{
-const active=document.activeElement;if(form.isConnected&&liveSessionWorkspace(session)===root&&root.querySelector('[data-session-tab="activity"]')?.getAttribute(
-"aria-pressed")==="true"&&!form.elements.value.disabled&&names.every((name,index)=>form.elements[name].value===cleared[index])&&active===focusAtCompletion&&(active===
-document.body||active===form.elements.value||active===focusOrigin&&root.contains(active)||active?.contains?.(form)||root.contains(active)&&active.closest?.("[hi\
-dden]")))form.elements.value.focus({preventScroll:true})},0);return true}async function runSessionFormAction(control,action){const host=control.closest(".sessio\
-n-create,.session-date-tools,.session-start-panel,.today-agenda-row");if(!host)return action();host.querySelector(".session-validation-alert")?.remove();try{return await action()}catch(error){
-return showSessionFormError(host,error)}}function showSessionFormError(host,error){if(!host.isConnected)return false;if(host.tagName==="DETAILS")host.open=true;
-host.querySelector(".session-validation-alert")?.remove();const notice=document.createElement("div");notice.className="session-validation-alert";notice.setAttribute(
-"role","alert");notice.tabIndex=-1;notice.innerHTML='<span class="session-validation-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M1\
-0.3 3.8a2 2 0 0 1 3.4 0l8 13.7a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3l8-13.7Z" fill="currentColor" opacity=".16"/><path d="M12 8v5" stroke="currentColor" stroke-widt\
-h="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor"/></svg></span><div class="session-validation-body"><strong>ثبت جلسه نیاز به \
-بررسی دارد</strong><p></p><small>اطلاعات فرم حفظ شده است؛ پس از اصلاح، دوباره ثبت کنید.</small></div>';notice.
-querySelector("p").textContent=error.message||String(error);host.append(notice);notice.focus({preventScroll:true});notice.scrollIntoView({block:"nearest",behavior:"\
-instant"});return false}async function runSessionEditorAction(control,action){const root=control.closest(".session-workspace");const id=currentSessionId;try{return await action()}catch(error){
-if(root?.isConnected&&root.dataset.sessionId===id&&currentSessionId===id)EduV24.course.error(error);return false}}function showSessionPanel(panel){if(!["attenda\
-nce","activity","teaching"].includes(panel))return;const root=document.querySelector("#modalBody .session-workspace");if(!root)return;for(const section of root.
-querySelectorAll("[data-session-panel]"))section.hidden=section.dataset.sessionPanel!==panel;for(const button of root.querySelectorAll("[data-session-tab]"))button.
-setAttribute("aria-pressed",String(button.dataset.sessionTab===panel))}function filterSessionAttendance(input){const root=input.closest(".session-workspace");if(!root)
-return;const normalize=value=>String(value).normalize("NFKC").replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200d]/g," ").replace(/\s+/g," ").trim().
-toLocaleLowerCase("fa");const query=normalize(input.value);let visible=0;for(const row of root.querySelectorAll(".att-row")){row.hidden=!normalize(row.dataset.search).
-includes(query);if(!row.hidden)visible++}const empty=root.querySelector(".session-attendance-no-results");if(empty)empty.hidden=!query||visible>0}function sessionAttendanceProgress(session,classroom){
-const roster=sessionStudents(classroom,session);const counts=EduReportAttendance.emptyCounts();for(const student of roster)EduReportAttendance.tally(counts,EduReportAttendance.
-normalize(session.attendance[student.id]));return{total:roster.length,unset:counts.unknown,present:counts.present+counts.late}}function refreshSessionAttendanceProgress(){
-const root=document.querySelector("#modalBody .session-workspace");if(!root||root.dataset.sessionId!==currentSessionId)return;const session=getSessionById(currentSessionId);
-const classroom=session&&getClassObj(session.schoolId,session.classId);if(!session||!classroom)return;const progress=sessionAttendanceProgress(session,classroom);
-const label=root.querySelector("[data-session-attendance-progress]");if(label)label.textContent=(progress.total-progress.unset).toLocaleString("fa-IR")+" از "+
-progress.total.toLocaleString("fa-IR")+" نفر ثبت شده · تعیین‌نشده: "+progress.unset.toLocaleString("fa-IR");const presentLabel=root.querySelector(
-"[data-session-attendance-present]");if(presentLabel){const text=progress.present.toLocaleString("fa-IR")+" حاضر";if(presentLabel.textContent!==text)presentLabel.
-textContent=text}const fillButtons=root.querySelectorAll('[data-legacy-click="sessions-dialog:6"],[data-legacy-click="sessions-dialog:remaining-absent"]');const meter=root.
-querySelector("[data-session-attendance-meter]");if(meter){meter.max=Math.max(progress.total,1);meter.value=progress.total-progress.unset}for(const fill of fillButtons)
-setControlLock(fill,"attendance-complete",progress.unset===0);const reuse=root.querySelector('[data-legacy-click="sessions-dialog:reuse-previous"]');if(reuse)setControlLock(
-reuse,"attendance-complete",progress.unset===0)}function refreshSessionActivityInput(form,changedControl=null){if(!form?.isConnected)return;const type=form.elements.
-type.value;const value=form.elements.value;const count=["positive","negative"].includes(type);if(count&&(value.value===""||changedControl?.name==="type"))value.
-value=type==="positive"?"0.25":"0.5";value.placeholder=["classGrade","mostamar","payani"].includes(type)?"۰ تا ۲۰":"۰ تا ۱۰۰۰";const students=form.elements.
-studentId;const next=form.querySelector("[data-session-next]");if(next)setControlLock(next,"student-last",students.selectedIndex<1||students.selectedIndex>=students.
-options.length-1)}function captureSessionActivityForm(){const form=document.querySelector("#modalBody .session-entry-form");if(!form)return null;return Object.fromEntries(
-["studentId","type","value","note"].map(name=>[name,form.elements[name].value]))}function legacy_openSessionModal(session,{activitySaved=null,preserveEditor}={}){
-const selectedPanel=!document.getElementById("modal").classList.contains("hidden")&&currentSessionId===session.id?document.querySelector("#modalBody [data-sessi\
-on-tab][aria-pressed=true]")?.dataset.sessionTab:null;const entry=selectedPanel?captureSessionActivityForm():null;const attendanceQuery=selectedPanel?document.querySelector(
-"#modalBody .session-attendance-search input")?.value||"":"";const scroll=selectedPanel?document.getElementById("modalBody").scrollTop:0;currentSessionId=session.
-id;const c=getClassObj(session.schoolId,session.classId);if(!c){closeModal();return}const lesson=getLessonObj(c,session.lessonId);if(!lesson){closeModal();return}
-const dIdx=getDayIdxFromDate(session.date);const previousAttendance=typeof previousSessionAttendance==="function"?previousSessionAttendance(session):null;const school=getSchool(
-session.schoolId);let h=`<div class="session-workspace" data-session-id="${esc(session.id)}"><header class="session-context"><span class="session-context-icon" \
-aria-hidden="true">${EduIcons.html("book")}</span><div class="session-context-copy"><p class="session-context-path">${esc(school?.name||"")} / ${esc(c.name)}</p\
-><h4>${esc(lesson.name)}</h4><p class="session-context-meta">${esc(DAYS[dIdx])} · ${esc(faDate(session.date))} · زنگ ${(session.period+1).toLocaleString("f\
-a-IR")}</p>${lesson.teacher?`<p class="session-context-teacher">دبیر: ${esc(lesson.teacher)}</p>`:""}</div></header>`;h+='<div data-modal-save-feedback role\
-="status" aria-live="polite" hidden></div>';const academicRange=EduAcademicYear.range(db.settings.academicYear);if(!EduAcademicYear.contains(db.settings.academicYear,
-session.date))h+='<aside class="session-year-warning" role="status"><strong>جلسهٔ قدیمی خارج از سال تحصیلی</strong><p>سوابق این جلسه حفظ شده‌اند. این تاریخ در گ\
-زارش سالانهٔ '+esc(db.settings.academicYear)+" قرار نمی‌گیرد؛ تاریخ را بررسی و در صورت نیاز اصلاح کنید.</p></aside>";
-const sessionSelection=sessionScheduleSelection(session,String(session.period+1),[session]);h+=`<details class="session-date-tools"><summary>${EduIcons.html("ed\
-it")}<span class="session-tool-copy"><strong>اصلاح تاریخ و زنگ جلسه</strong><small>برای اصلاح جلسه‌ای که اشتباه ثبت شده است</small></span></summary><p class="se\
-ssion-date-help">حضور و فعالیت‌های همین جلسه حفظ می‌شوند؛ فقط تاریخ و زنگ اصلاح می‌شود.</p><div class="form-row session-date-grid">
+        <td><div class="session-score-actions"><button type="button" class="ghost session-score-edit" data-mutating="1" data-workspace-action="session-activity-\
+edit" data-session="${esc(session.id)}" data-index="${esc(index)}" aria-label="ویرایش فعالیت ${esc(student?.name||"هنرجو")}" title="ویرایش فعال\
+یت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="f\
+alse"><path d="m14 5 5 5M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15v5Z"/></svg></button><button type="button" class="danger" data-mutating="1" aria-label="حذف فعالیت ${esc(
+student?.name||"هنرجو")}" data-legacy-click="sessions-dialog:12" data-legacy-click-arg5="${esc(session.id)}" data-legacy-click-arg6="${esc(index)}"><svg vi\
+ewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path\
+ d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></button></div></td></tr>`}function sessionActivityTableHtml(session,classroom){return`<table cla\
+ss="karnameh-table session-score-table"><thead><tr><th>دانش‌آموز</th><th>نوع</th><th>مقدار</th><th>توضیح</th><th>عملیات</th></tr></thead><tbody>${session.
+scores.map((score,index)=>sessionActivityRowHtml(session,classroom,score,index)).join("")}</tbody></table>`}function sessionActivityRecordsHtml(session,classroom){
+return"<h4>فعالیت‌های ثبت‌شده</h4>"+(session.scores.length?sessionActivityTableHtml(session,classroom):'<div class="empty">امتیازی ثبت نشده</\
+div>')}function bindSessionActivityRecords(session){const root=liveSessionWorkspace(session),records=root?.querySelector(".session-activity-records");if(!records)
+return false;const rows=[...records.querySelectorAll("tbody > tr")];if(rows.length!==session.scores.length)return false;sessionActivityViews.set(records,{root,session,
+scope:[session.id,session.schoolId,session.classId,session.lessonId],rows:new Map(session.scores.map((score,index)=>[score,rows[index]])),snapshots:new Map(rows.
+map((row,index)=>[row,JSON.stringify(session.scores[index])]))});return true}function currentSessionActivityView(session){const root=liveSessionWorkspace(session),
+records=root?.querySelector(".session-activity-records"),view=records&&sessionActivityViews.get(records);if(!view||view.root!==root||view.scope.some((value,index)=>value!==
+[session.id,session.schoolId,session.classId,session.lessonId][index]))return null;return{records,view}}function rebindSessionActivityView(view,session){if(view.
+session===session)return true;const rows=[...view.rows.values()];if(rows.length!==session.scores.length||rows.some((row,index)=>view.snapshots.get(row)!==JSON.stringify(
+session.scores[index])))return false;view.session=session;view.rows=new Map(session.scores.map((score,index)=>[score,rows[index]]));return true}function prepareSessionActivityRecords(session){
+const current=currentSessionActivityView(session);return!!current&&rebindSessionActivityView(current.view,session)}function sessionActivityControlMatches(control,session,index){
+const current=currentSessionActivityView(session);if(!current||!control?.isConnected||!rebindSessionActivityView(current.view,session))return false;const row=current.
+view.rows.get(session.scores[index]);return!!row&&row.isConnected&&current.view.snapshots.get(row)===JSON.stringify(session.scores[index])&&row.contains(control)&&
+control.closest("tr")===row&&current.records.contains(row)}function refreshSessionActivityRecords(session){const current=currentSessionActivityView(session);if(!current)
+return false;const{records,view}=current,classroom=getClassObj(session.schoolId,session.classId);if(!classroom)return false;if(!rebindSessionActivityView(view,session)){
+records.innerHTML=sessionActivityRecordsHtml(session,classroom);bindSessionActivityRecords(session)}else if(!session.scores.length){if(view.rows.size){records.innerHTML=
+sessionActivityRecordsHtml(session,classroom);bindSessionActivityRecords(session)}}else{let body=records.querySelector("tbody");if(!body){records.innerHTML=sessionActivityRecordsHtml(
+session,classroom);bindSessionActivityRecords(session)}else{const desired=new Map(session.scores.map(score=>[score,JSON.stringify(score)])),nextRows=new Map,nextSnapshots=new Map;
+for(const[score,row]of view.rows)if(!desired.has(score))row.remove();for(const[index,score]of session.scores.entries()){const snapshot=desired.get(score);let row=view.
+rows.get(score);if(!row){const template=document.createElement("template");template.innerHTML=sessionActivityRowHtml(session,classroom,score,index);row=template.
+content.firstElementChild}else if(view.snapshots.get(row)!==snapshot){const cells=row.querySelectorAll("td"),badge=cells[1].querySelector(".badge");cells[0].textContent=
+sessionStudent(classroom,session,score.studentId)?.name||"—";badge.className="badge "+score.type;badge.textContent=TYPE_LABELS[score.type];cells[2].textContent=
+String(score.value);cells[3].textContent=score.note||"";const name=sessionStudent(classroom,session,score.studentId)?.name||"هنرجو";row.querySelector('[dat\
+a-workspace-action="session-activity-edit"]')?.setAttribute("aria-label","ویرایش فعالیت "+name);row.querySelector('[data-legacy-click="sessions-dial\
+og:12"]')?.setAttribute("aria-label","حذف فعالیت "+name)}const position=body.children[index];if(position!==row)body.insertBefore(row,position||null);const remove=row.
+querySelector('[data-legacy-click="sessions-dialog:12"]');if(remove.dataset.legacyClickArg6!==String(index))remove.dataset.legacyClickArg6=String(index);const edit=row.
+querySelector('[data-workspace-action="session-activity-edit"]');if(edit)edit.dataset.index=String(index);nextRows.set(score,row);nextSnapshots.set(row,snapshot)}
+view.rows=nextRows;view.snapshots=nextSnapshots}}return true}function finishSessionActivitySave(form,{submitted,advance=false},focusOrigin=document.activeElement){
+const names=["studentId","type","value","note"],root=form?.closest(".session-workspace"),session=root&&getSessionById(root.dataset.sessionId);if(!form?.isConnected||
+!submitted||liveSessionWorkspace(session)!==root||names.some(name=>form.elements[name].value!==submitted[name]))return false;form.elements.value.value="";form.elements.
+note.value="";if(advance){const select=form.elements.studentId;select.value=select.options[select.selectedIndex+1]?.value||""}refreshSessionActivityInput(form);
+const cleared=names.map(name=>form.elements[name].value),focusAtCompletion=document.activeElement;setTimeout(()=>{const active=document.activeElement;if(form.isConnected&&
+liveSessionWorkspace(session)===root&&root.querySelector('[data-session-tab="activity"]')?.getAttribute("aria-pressed")==="true"&&!form.elements.value.disabled&&
+names.every((name,index)=>form.elements[name].value===cleared[index])&&active===focusAtCompletion&&(active===document.body||active===form.elements.value||active===
+focusOrigin&&root.contains(active)||active?.contains?.(form)||root.contains(active)&&active.closest?.("[hidden]")))form.elements.value.focus({preventScroll:true})},
+0);return true}async function runSessionFormAction(control,action){const host=control.closest(".session-create,.session-date-tools,.session-start-panel,.today-a\
+genda-row");if(!host)return action();host.querySelector(".session-validation-alert")?.remove();try{return await action()}catch(error){return showSessionFormError(
+host,error)}}function showSessionFormError(host,error){if(!host.isConnected)return false;if(host.tagName==="DETAILS")host.open=true;host.querySelector(".session\
+-validation-alert")?.remove();const notice=document.createElement("div");notice.className="session-validation-alert";notice.setAttribute("role","alert");notice.
+tabIndex=-1;notice.innerHTML='<span class="session-validation-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M10.3 3.8a2 2 0 0 1 3.4 0\
+l8 13.7a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3l8-13.7Z" fill="currentColor" opacity=".16"/><path d="M12 8v5" stroke="currentColor" stroke-width="2" stroke-linecap="r\
+ound"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor"/></svg></span><div class="session-validation-body"><strong>ثبت جلسه نیاز به بررسی دارد</strong><p><\
+/p><small>اطلاعات فرم حفظ شده است؛ پس از اصلاح، دوباره ثبت کنید.</small></div>';notice.querySelector("p").textContent=
+error.message||String(error);host.append(notice);notice.focus({preventScroll:true});notice.scrollIntoView({block:"nearest",behavior:"instant"});return false}async function runSessionEditorAction(control,action){
+const root=control.closest(".session-workspace");const id=currentSessionId;try{return await action()}catch(error){if(root?.isConnected&&root.dataset.sessionId===
+id&&currentSessionId===id)EduV24.course.error(error);return false}}function showSessionPanel(panel){if(!["attendance","activity","teaching"].includes(panel))return;
+const root=document.querySelector("#modalBody .session-workspace");if(!root)return;for(const section of root.querySelectorAll("[data-session-panel]"))section.hidden=
+section.dataset.sessionPanel!==panel;for(const button of root.querySelectorAll("[data-session-tab]"))button.setAttribute("aria-pressed",String(button.dataset.sessionTab===
+panel))}function filterSessionAttendance(input){const root=input.closest(".session-workspace");if(!root)return;const normalize=value=>String(value).normalize("N\
+FKC").replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200d]/g," ").replace(/\s+/g," ").trim().toLocaleLowerCase("fa");const query=normalize(input.value);
+let visible=0;for(const row of root.querySelectorAll(".att-row")){row.hidden=!normalize(row.dataset.search).includes(query);if(!row.hidden)visible++}const empty=root.
+querySelector(".session-attendance-no-results");if(empty)empty.hidden=!query||visible>0}function sessionAttendanceProgress(session,classroom){const roster=sessionStudents(
+classroom,session);const counts=EduReportAttendance.emptyCounts();for(const student of roster)EduReportAttendance.tally(counts,EduReportAttendance.normalize(session.
+attendance[student.id]));return{total:roster.length,unset:counts.unknown,present:counts.present+counts.late}}function refreshSessionAttendanceProgress(){const root=document.
+querySelector("#modalBody .session-workspace");if(!root||root.dataset.sessionId!==currentSessionId)return;const session=getSessionById(currentSessionId);const classroom=session&&
+getClassObj(session.schoolId,session.classId);if(!session||!classroom)return;const progress=sessionAttendanceProgress(session,classroom);const label=root.querySelector(
+"[data-session-attendance-progress]");if(label){const text=(progress.total-progress.unset).toLocaleString("fa-IR")+" از "+progress.total.toLocaleString("fa-IR")+
+" نفر ثبت شده · تعیین‌نشده: "+progress.unset.toLocaleString("fa-IR");if(label.textContent!==text)label.textContent=text}const presentLabel=root.
+querySelector("[data-session-attendance-present]");if(presentLabel){const text=progress.present.toLocaleString("fa-IR")+" حاضر";if(presentLabel.textContent!==
+text)presentLabel.textContent=text}const fillButtons=root.querySelectorAll('[data-legacy-click="sessions-dialog:6"],[data-legacy-click="sessions-dialog:remainin\
+g-absent"]');const meter=root.querySelector("[data-session-attendance-meter]");if(meter){meter.max=Math.max(progress.total,1);meter.value=progress.total-progress.
+unset}for(const fill of fillButtons)setControlLock(fill,"attendance-complete",progress.unset===0);const reuse=root.querySelector('[data-legacy-click="sessions-d\
+ialog:reuse-previous"]');if(reuse)setControlLock(reuse,"attendance-complete",progress.unset===0)}function refreshSessionActivityInput(form,changedControl=null){
+if(!form?.isConnected)return;const type=form.elements.type.value;const value=form.elements.value;const count=["positive","negative"].includes(type);if(count&&(value.
+value===""||changedControl?.name==="type"))value.value=type==="positive"?"0.25":"0.5";value.placeholder=["classGrade","mostamar","payani"].includes(type)?"۰ تا \
+۲۰":"۰ تا ۱۰۰۰";const students=form.elements.studentId;const next=form.querySelector("[data-session-next]");if(next)setControlLock(next,"student-last",
+students.selectedIndex<1||students.selectedIndex>=students.options.length-1)}function captureSessionActivityForm(){const form=document.querySelector("#modalBody\
+ .session-entry-form");if(!form)return null;return Object.fromEntries(["studentId","type","value","note"].map(name=>[name,form.elements[name].value]))}function legacy_openSessionModal(session,{
+activitySaved=null,preserveEditor}={}){const selectedPanel=!document.getElementById("modal").classList.contains("hidden")&&currentSessionId===session.id?document.
+querySelector("#modalBody [data-session-tab][aria-pressed=true]")?.dataset.sessionTab:null;const entry=selectedPanel?captureSessionActivityForm():null;const attendanceQuery=selectedPanel?
+document.querySelector("#modalBody .session-attendance-search input")?.value||"":"";const scroll=selectedPanel?document.getElementById("modalBody").scrollTop:0;
+currentSessionId=session.id;const c=getClassObj(session.schoolId,session.classId);if(!c){closeModal();return}const lesson=getLessonObj(c,session.lessonId);if(!lesson){
+closeModal();return}const dIdx=getDayIdxFromDate(session.date);const previousAttendance=typeof previousSessionAttendance==="function"?previousSessionAttendance(
+session):null;const school=getSchool(session.schoolId);let h=`<div class="session-workspace" data-session-id="${esc(session.id)}"><header class="session-context\
+"><span class="session-context-icon" aria-hidden="true">${EduIcons.html("book")}</span><div class="session-context-copy"><p class="session-context-path">${esc(school?.
+name||"")} / ${esc(c.name)}</p><h4>${esc(lesson.name)}</h4><p class="session-context-meta">${esc(DAYS[dIdx])} · ${esc(faDate(session.date))} · زنگ ${(session.
+period+1).toLocaleString("fa-IR")}</p>${lesson.teacher?`<p class="session-context-teacher">دبیر: ${esc(lesson.teacher)}</p>`:""}</div></header>`;const academicRange=EduAcademicYear.
+range(db.settings.academicYear);if(!EduAcademicYear.contains(db.settings.academicYear,session.date))h+='<aside class="session-year-warning" role="status"><stron\
+g>جلسهٔ قدیمی خارج از سال تحصیلی</strong><p>سوابق این جلسه حفظ شده‌اند. این تاریخ در گزارش سالانهٔ '+
+esc(db.settings.academicYear)+" قرار نمی‌گیرد؛ تاریخ را بررسی و در صورت نیاز اصلاح کنید.</p></aside>";const sessionSelection=sessionScheduleSelection(
+session,String(session.period+1),[session]);h+=`<details class="session-date-tools"><summary>${EduIcons.html("edit")}<span class="session-tool-copy"><strong>اصل\
+اح تاریخ و زنگ جلسه</strong><small>برای اصلاح جلسه‌ای که اشتباه ثبت شده است</small></span></summary><p class="session-date-help">حضور و فعالیت‌های همین جلسه حفظ\
+ می‌شوند؛ فقط تاریخ و زنگ اصلاح می‌شود.</p><div class="form-row session-date-grid">
     <label class="session-field"><span>تاریخ جلسه</span>
       <input type="date" id="sessDate" data-session-calendar="edit" data-session-id="${esc(session.id)}" value="${session.date}" min="${academicRange.start}" ma\
 x="${academicRange.end}" data-legacy-change="sessions-dialog:0">
@@ -1208,8 +1217,10 @@ ue="negative">منفی</option>
 required></label>
       <label class="session-field session-field-wide"><span>توضیح <small>(اختیاری)</small></span><input name="note" aria-label="توضیح فعالیت" placeholder="موضوع\
  تمرین یا توضیح فعالیت"></label>
-      <div class="session-entry-actions"><button type="submit">ثبت فعالیت</button><button type="submit" class="ghost" data-session-next>ثبت و نفر بعد</button></\
-div>
+      <p class="session-activity-edit-notice" data-session-activity-edit-notice hidden>ویرایش فعالیت ثبت‌شده</p>
+      <div class="session-entry-actions"><button type="submit"><span data-session-submit-label>ثبت فعالیت</span></button><button type="submit" class="ghost" dat\
+a-session-next>ثبت و نفر بعد</button><button type="button" class="ghost" data-mutating="1" data-workspace-action="session-activity-cancel" hidden>لغو ویرایش</bu\
+tton></div>
     </form><div class="session-activity-records">${sessionActivityRecordsHtml(session,c)}`;h+=`</div></section></div>`;if(showModal("ثبت اطلاعات جلسه",
 h,{preserveEditor})===false)return false;if(selectedPanel)showSessionPanel(selectedPanel);const form=document.querySelector("#modalBody .session-entry-form");if(entry){
 for(const[name,value]of Object.entries(entry))form.elements[name].value=value}bindSessionActivityRecords(session);if(!entry||!activitySaved||!finishSessionActivitySave(

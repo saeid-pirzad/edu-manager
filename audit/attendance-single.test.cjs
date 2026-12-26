@@ -15,15 +15,30 @@ function fixture() {
   const controls = ["present", "absent", "late", "leave"].map((kind) => {
     const classes = new Set([kind]),
       attributes = new Map([["aria-pressed", "false"]]);
+    let text = {
+      present: "حاضر",
+      absent: "غایب",
+      late: "تأخیر",
+      leave: "مرخصی",
+    }[kind];
     return {
       isConnected: true,
-      textContent: kind,
+      textUpdates: 0,
+      get textContent() {
+        return text;
+      },
+      set textContent(value) {
+        text = value;
+        this.textUpdates++;
+      },
       setAttribute: (name, value) => attributes.set(name, value),
       getAttribute: (name) => attributes.get(name),
       classList: {
         contains: (name) => classes.has(name),
         add: (name) => classes.add(name),
         remove: (name) => classes.delete(name),
+        toggle: (name, enabled) =>
+          enabled ? classes.add(name) : classes.delete(name),
       },
     };
   });
@@ -52,7 +67,23 @@ function fixture() {
     asciiDigits: (value) => value.replace(/۲/g, "2").replace(/۰/g, "0").trim(),
     prompt: () => "10",
     saveDBV24: async (scope) => writes.push(scope),
+    refreshSessionAttendanceProgress() {},
+    document: {
+      querySelector: () => ({
+        isConnected: true,
+        dataset: { sessionId: "session" },
+        querySelectorAll: () => [wrap],
+      }),
+      getElementById: () => ({ classList: { contains: () => false } }),
+    },
   });
+  vm.runInContext(
+    fs.readFileSync(
+      path.join(__dirname, "../src/legacy/sessions/view-refresh.js"),
+      "utf8",
+    ),
+    c,
+  );
   vm.runInContext(
     fs.readFileSync(
       path.join(__dirname, "../src/workspace/sessions/actions.js"),
@@ -79,6 +110,12 @@ for (const [status, index] of [
     assert.equal(f.controls[index].classList.contains("active"), true);
     for (const [i, control] of f.controls.entries())
       assert.equal(control.getAttribute("aria-pressed"), String(i === index));
+    if (status !== "late")
+      assert.equal(
+        f.controls.reduce((total, control) => total + control.textUpdates, 0),
+        0,
+        "ordinary attendance must preserve button labels and icons",
+      );
   });
 }
 test("cancelled lateness does not alter attendance or controls", async () => {

@@ -119,27 +119,27 @@ pending.delete(token);if(!pending.size)form.removeAttribute("aria-busy");control
 form);window.EduV24?.refreshControlLocks?.();syncShamsiDisabledInputs()}}function recordEditorState(form){return JSON.stringify([...form.querySelectorAll("input\
 :not([data-gregorian-target]),select,textarea")].map(x=>[x.id||x.name,/^(checkbox|radio)$/.test(x.type)?x.checked:x.type==="password"?x.value?"رمز جدید وارد شده":
 "":x.value]))}function rememberRecordEditor(form=document.querySelector("#modal .record-editor")){if(form){form.dataset.savedState=recordEditorState(form);form.
-_reviewSignature=null;updateRecordEditorReview(form)}}function hasRecordEditorChanges(preserveEditor){return[...document.querySelectorAll("#modal:not(.hidden) .\
-record-editor, #modal:not(.hidden) .session-teaching-draft, #app #courseEditor")].some(form=>!!form.dataset.savedState&&form.dataset.savedState!==recordEditorState(
-form)&&!(typeof preserveEditor==="function"&&preserveEditor(form)))}function closeModal(){if(document.querySelector('#modal:not(.hidden) :is(.record-editor,.ses\
-sion-teaching-draft)[aria-busy="true"]'))return;if(hasRecordEditorChanges()&&!confirm("تغییرات این فرم ذخیره نشده‌اند؛ بدون ذخیره بسته شود؟"))
-return;const modal=document.getElementById("modal");closeShamsiCalendar();globalThis.EduV24?.releaseSessionEditAccess?.();modal.classList.add("hidden");modal.setAttribute(
-"aria-hidden","true");setModalBackground(false);const previous=modalReturnFocus;modalReturnFocus=null;render();requestAnimationFrame(()=>requestAnimationFrame(()=>{
-if(!modal.classList.contains("hidden"))return;let target=previous?.element?.isConnected?previous.element:previous?.id&&document.getElementById(previous.id)||previous?.
-headerAction&&[...document.querySelectorAll("#app button[data-header-action]")].find(element=>element.dataset.headerAction===previous.headerAction)||previous?.legacyAction&&
-[...document.querySelectorAll("#app [data-legacy-click]")].find(element=>element.getAttribute("data-legacy-click")===previous.legacyAction&&previous.legacyArgs.
-every(([name,value])=>element.getAttribute(name)===value))||previous?.action&&[...document.querySelectorAll("#app button[onclick],#app a[onclick]")].find(element=>element.
-getAttribute("onclick")===previous.action)||document.getElementById("app");let closedMenu=target?.closest("details:not([open])");while(closedMenu){target=closedMenu.
-querySelector(":scope > summary");closedMenu=closedMenu.parentElement?.closest("details:not([open])")}if(target&&!target.matches(":disabled")&&!target.closest("\
-[inert]"))target.focus({preventScroll:true})}))}const recordEditAccess=new WeakMap;function initializeRecordEditAccess(form,{enabled=false,validate=()=>{},title="",
-onEnable=()=>{}}={}){if(!form)throw Error("فرم اطلاعات در دسترس نیست.");const access={enabled,validate,title,onEnable};recordEditAccess.set(
-form,access);form.dataset.recordMode=enabled?"edit":"view";if(!enabled){const notice=document.createElement("div");notice.className="record-access";notice.innerHTML=
-'<span class="record-access-status" role="status">فقط مشاهده؛ برای تغییر، ویرایش را فعال کنید.</span><button type="button" class="ghost" data-mutating="1" data-\
-record-enable-edit data-workspace-action="record-enable-edit">'+EduIcons.html("edit")+"<span>ویرایش</span></button>";const context=form.id==="courseEditor"?
-null:form.querySelector(".record-editor-context");if(context)context.append(notice);else form.prepend(notice)}form.querySelectorAll("input,select,textarea,butto\
-n").forEach(control=>{if(control.matches('[data-record-enable-edit],[data-workspace-action="close"],[data-course-cancel]'))return;setControlLock(control,"record\
--view",!enabled)})}function assertRecordEditAccess(form){const access=form&&recordEditAccess.get(form);if(!access?.enabled||!form.isConnected||form.closest("#mo\
-dal.hidden,[hidden],[inert]"))throw Error("ابتدا ویرایش این اطلاعات را فعال کنید.");access.validate()}function enableRecordEditAccess(button){
+_reviewSignature=null;updateRecordEditorReview(form)}}function hasRecordEditorChanges(preserveEditor){return[...document.querySelectorAll('#modal:not(.hidden) .\
+record-editor, #modal:not(.hidden) .session-teaching-draft, #modal:not(.hidden) form[data-activity-mode="edit"], #app #courseEditor')].some(form=>!!form.dataset.
+savedState&&form.dataset.savedState!==recordEditorState(form)&&!(typeof preserveEditor==="function"&&preserveEditor(form)))}function closeModal(){if(document.querySelector(
+'#modal:not(.hidden) :is(.record-editor,.session-teaching-draft)[aria-busy="true"]'))return;if(hasRecordEditorChanges()&&!confirm("تغییرات این فرم ذخیره نشده‌ان\
+د؛ بدون ذخیره بسته شود؟"))return;const modal=document.getElementById("modal");closeShamsiCalendar();globalThis.EduV24?.releaseSessionEditAccess?.();
+modal.classList.add("hidden");modal.setAttribute("aria-hidden","true");setModalBackground(false);const previous=modalReturnFocus;modalReturnFocus=null;render();
+requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!modal.classList.contains("hidden"))return;let target=previous?.element?.isConnected?previous.element:previous?.
+id&&document.getElementById(previous.id)||previous?.headerAction&&[...document.querySelectorAll("#app button[data-header-action]")].find(element=>element.dataset.
+headerAction===previous.headerAction)||previous?.legacyAction&&[...document.querySelectorAll("#app [data-legacy-click]")].find(element=>element.getAttribute("da\
+ta-legacy-click")===previous.legacyAction&&previous.legacyArgs.every(([name,value])=>element.getAttribute(name)===value))||previous?.action&&[...document.querySelectorAll(
+"#app button[onclick],#app a[onclick]")].find(element=>element.getAttribute("onclick")===previous.action)||document.getElementById("app");let closedMenu=target?.
+closest("details:not([open])");while(closedMenu){target=closedMenu.querySelector(":scope > summary");closedMenu=closedMenu.parentElement?.closest("details:not([\
+open])")}if(target&&!target.matches(":disabled")&&!target.closest("[inert]"))target.focus({preventScroll:true})}))}const recordEditAccess=new WeakMap;function initializeRecordEditAccess(form,{
+enabled=false,validate=()=>{},title="",onEnable=()=>{}}={}){if(!form)throw Error("فرم اطلاعات در دسترس نیست.");const access={enabled,validate,
+title,onEnable};recordEditAccess.set(form,access);form.dataset.recordMode=enabled?"edit":"view";if(!enabled){const notice=document.createElement("div");notice.className=
+"record-access";notice.innerHTML='<span class="record-access-status" role="status">فقط مشاهده؛ برای تغییر، ویرایش را فعال کنید.</span><button type="button" clas\
+s="ghost" data-mutating="1" data-record-enable-edit data-workspace-action="record-enable-edit">'+EduIcons.html("edit")+"<span>ویرایش</span></button>";const context=form.
+id==="courseEditor"?null:form.querySelector(".record-editor-context");if(context)context.append(notice);else form.prepend(notice)}form.querySelectorAll("input,s\
+elect,textarea,button").forEach(control=>{if(control.matches('[data-record-enable-edit],[data-workspace-action="close"],[data-course-cancel]'))return;setControlLock(
+control,"record-view",!enabled)})}function assertRecordEditAccess(form){const access=form&&recordEditAccess.get(form);if(!access?.enabled||!form.isConnected||form.
+closest("#modal.hidden,[hidden],[inert]"))throw Error("ابتدا ویرایش این اطلاعات را فعال کنید.");access.validate()}function enableRecordEditAccess(button){
 const form=button.closest(".record-editor"),access=form&&recordEditAccess.get(form);if(!access||!form.isConnected||button.disabled||form.getAttribute("aria-busy")===
 "true"||form.closest("#modal.hidden,[hidden],[inert]"))return;access.validate();access.enabled=true;form.dataset.recordMode="edit";access.onEnable();form.querySelectorAll(
 "input,select,textarea,button").forEach(control=>setControlLock(control,"record-view",false));const status=form.querySelector(".record-access-status");if(status)

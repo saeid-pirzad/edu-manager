@@ -101,6 +101,7 @@ function fixture({ today = "2026-11-06", view = "attendance-reminders" } = {}) {
       closeModal: forbidden,
       installWorkspaceActions() {},
       installGradeEvents() {},
+      guardSessionSavingAction() {},
       channel: null,
       beforeReportPrint() {},
       setInterval(callback, milliseconds) {

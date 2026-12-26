@@ -173,6 +173,12 @@ function renderSessionDialogV24(session, options, created) {
       previousAccess && !created
         ? captureSessionTeachingDrafts(previousAccess.root)
         : [],
+    activityEdit =
+      previousAccess &&
+      !created &&
+      typeof captureSessionScoreEditing === "function"
+        ? captureSessionScoreEditing(previousAccess.root)
+        : null,
     sameSource = () =>
       previousAccess &&
       sessionEditAccess === previousAccess &&
@@ -183,6 +189,7 @@ function renderSessionDialogV24(session, options, created) {
       previousAccess.session === session &&
       currentSessionId === session.id &&
       db.sessions.includes(session);
+  if (activityEdit?.pending) return false;
   const result = old.openSessionModal(session, {
     ...options,
     // Exempt only the exact teaching forms that will be restored below. All
@@ -190,7 +197,9 @@ function renderSessionDialogV24(session, options, created) {
     preserveEditor: (form) =>
       sameSource() &&
       currentSessionEditAccess(session.id) === previousAccess &&
-      teachingDrafts.some((draft) => draft.form === form),
+      (teachingDrafts.some((draft) => draft.form === form) ||
+        (!!activityEdit &&
+          form === previousAccess.root.querySelector(".session-entry-form"))),
   });
   if (result === false) {
     currentSessionId = previousId;
@@ -203,6 +212,8 @@ function renderSessionDialogV24(session, options, created) {
   }
   mountSessionTeachingPanel(root, session, previousPanel);
   if (sameSource()) restoreSessionTeachingDrafts(root, teachingDrafts);
+  if (activityEdit && sameSource())
+    restoreSessionScoreEditing(activityEdit, root, session);
   sessionEditAccess = {
     sessionId: session.id,
     session,

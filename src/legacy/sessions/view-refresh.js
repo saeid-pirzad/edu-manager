@@ -58,10 +58,11 @@ function captureSessionControlFocus(session) {
   };
 }
 
-function refreshSessionAttendanceRows(session) {
+function refreshSessionAttendanceRows(session, studentId = null) {
   const root = liveSessionWorkspace(session);
   if (!root) return false;
   for (const group of root.querySelectorAll(".att-btns[data-sid]")) {
+    if (studentId !== null && group.dataset.sid !== studentId) continue;
     const status = session.attendance[group.dataset.sid] || "";
     for (const button of group.querySelectorAll("button")) {
       const kind = ["present", "late", "leave", "absent"].find((name) =>
@@ -92,7 +93,7 @@ function sessionActivityRowHtml(session, classroom, score, index) {
   return `<tr><td>${esc(student ? student.name : "—")}</td>
         <td><span class="badge ${score.type}">${TYPE_LABELS[score.type]}</span></td>
         <td>${score.value}</td><td>${esc(score.note || "")}</td>
-        <td><button type="button" class="danger" data-mutating="1" aria-label="حذف فعالیت ${esc(student?.name || "هنرجو")}" data-legacy-click="sessions-dialog:12" data-legacy-click-arg5="${esc(session.id)}" data-legacy-click-arg6="${esc(index)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`;
+        <td><div class="session-score-actions"><button type="button" class="ghost session-score-edit" data-mutating="1" data-workspace-action="session-activity-edit" data-session="${esc(session.id)}" data-index="${esc(index)}" aria-label="ویرایش فعالیت ${esc(student?.name || "هنرجو")}" title="ویرایش فعالیت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 5 5 5M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15v5Z"/></svg></button><button type="button" class="danger" data-mutating="1" aria-label="حذف فعالیت ${esc(student?.name || "هنرجو")}" data-legacy-click="sessions-dialog:12" data-legacy-click-arg5="${esc(session.id)}" data-legacy-click-arg6="${esc(index)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></button></div></td></tr>`;
 }
 
 function sessionActivityTableHtml(session, classroom) {
@@ -219,15 +220,11 @@ function refreshSessionActivityRecords(session) {
       // Remove obsolete rows before positioning survivors, so deleting one
       // record does not move every following row around the removed node.
       for (const [score, row] of view.rows)
-        if (
-          !desired.has(score) ||
-          view.snapshots.get(row) !== desired.get(score)
-        )
-          row.remove();
+        if (!desired.has(score)) row.remove();
       for (const [index, score] of session.scores.entries()) {
         const snapshot = desired.get(score);
         let row = view.rows.get(score);
-        if (!row || view.snapshots.get(row) !== snapshot) {
+        if (!row) {
           const template = document.createElement("template");
           template.innerHTML = sessionActivityRowHtml(
             session,
@@ -236,6 +233,24 @@ function refreshSessionActivityRecords(session) {
             index,
           );
           row = template.content.firstElementChild;
+        } else if (view.snapshots.get(row) !== snapshot) {
+          const cells = row.querySelectorAll("td"),
+            badge = cells[1].querySelector(".badge");
+          cells[0].textContent =
+            sessionStudent(classroom, session, score.studentId)?.name || "—";
+          badge.className = "badge " + score.type;
+          badge.textContent = TYPE_LABELS[score.type];
+          cells[2].textContent = String(score.value);
+          cells[3].textContent = score.note || "";
+          const name =
+            sessionStudent(classroom, session, score.studentId)?.name ||
+            "هنرجو";
+          row
+            .querySelector('[data-workspace-action="session-activity-edit"]')
+            ?.setAttribute("aria-label", "ویرایش فعالیت " + name);
+          row
+            .querySelector('[data-legacy-click="sessions-dialog:12"]')
+            ?.setAttribute("aria-label", "حذف فعالیت " + name);
         }
         const position = body.children[index];
         if (position !== row) body.insertBefore(row, position || null);
@@ -244,6 +259,10 @@ function refreshSessionActivityRecords(session) {
         );
         if (remove.dataset.legacyClickArg6 !== String(index))
           remove.dataset.legacyClickArg6 = String(index);
+        const edit = row.querySelector(
+          '[data-workspace-action="session-activity-edit"]',
+        );
+        if (edit) edit.dataset.index = String(index);
         nextRows.set(score, row);
         nextSnapshots.set(row, snapshot);
       }
