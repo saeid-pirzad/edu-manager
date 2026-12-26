@@ -205,7 +205,11 @@
       if (parts.length === 1 && parts[0].period.scope === "academic-year") {
         const { period, data } = parts[0];
         return academicYearGradeRows(data, schoolId, classId, studentId, {
-          roundUp: !period.closed || period.assessmentRounding === "quarter-up",
+          roundUp:
+            !!period.closed && period.assessmentRounding === "quarter-up",
+          minimumTheory: period.closed
+            ? (period.vocationalTheoryMinimum ?? 0)
+            : 10,
         });
       }
       assertAnnualLessonCompatibility(parts, schoolId, classId);
@@ -308,7 +312,7 @@
               general,
               practicalPresentation: grades.practicalPresentation(
                 lesson,
-                options?.roundUp !== false,
+                options?.roundUp === true,
               ),
               ...academicYearAssessmentResult(lesson, student.id, options),
             });

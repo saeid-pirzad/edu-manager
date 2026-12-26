@@ -78,6 +78,7 @@ function readWorkspaceReportPeriod(transaction, id) {
       const finish = (report) =>
         resolve({
           ...period,
+          vocationalTheoryMinimum: report?.vocationalTheoryMinimum ?? 0,
           assessmentRounding:
             report?.assessmentRounding === "quarter-up"
               ? "quarter-up"

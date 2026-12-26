@@ -33,7 +33,10 @@ function parseDraft(item) {
       };
     return EduPolicy.parse(item.value, l.gradingPolicy, item.field, item.kind);
   }
-  return parseGrade(item.value);
+  return parseGrade(item.value, {
+    maxDecimals:
+      item.kind === "k" && l.gradingPolicy?.subjectType !== "general" ? 2 : 6,
+  });
 }
 
 function validateCourse(l, ids, year) {

@@ -8,7 +8,7 @@
       ? root.EduPolicy.dualSettings(lesson.gradingPolicy)
       : {
           practicalWeight: 70,
-          theoryMin: 0,
+          theoryMin: 10,
           practicalMin: 0,
           passMin: 14,
         };
@@ -30,7 +30,7 @@
     lesson,
     studentId,
     stage = "final",
-    { fallbackPolicy = null, roundUp = true } = {},
+    { fallbackPolicy = null, roundUp = false, minimumTheory = 10 } = {},
   ) {
     const annualStage = /^assessment-[1-4]$/.test(stage);
     if (!["midterm", "final"].includes(stage) && !annualStage)
@@ -53,8 +53,12 @@
         practical,
         theory,
         ...(roundUp
-          ? root.EduPolicy.assessment(policy || {}, practical, theory)
-          : root.EduPolicy.dual(policy || {}, practical, theory)),
+          ? root.EduPolicy.assessment(policy || {}, practical, theory, {
+              minimumTheory,
+            })
+          : root.EduPolicy.dual(policy || {}, practical, theory, {
+              minimumTheory,
+            })),
       };
     if (policy?.method === "dual" || policy?.subjectType === "general")
       return {
@@ -216,19 +220,23 @@
         ? (result.adjustedPracticalDisplay ?? Number(adjusted.toFixed(6)))
         : adjusted;
     },
-    assessmentFinalForReport(result, formatFinal, presentation) {
+    assessmentFinalForReport(
+      result,
+      formatFinal,
+      presentation,
+      { workbook = false } = {},
+    ) {
       if (result?.complete === false || !Number.isFinite(result?.final))
         return null;
-      if (!(
-        presentation?.roundPractical ??
-        (result?.adjustedPractical != null ||
-          result?.quarterRoundingUnavailable)
-      ))
-        return formatFinal(result);
-      return reportScore(
-        fraction(result.exactFinal ?? result.final),
-        result.threshold,
-      );
+      const exact = fraction(result.exactFinal ?? result.final);
+      // Frozen quarter-up reports retain their original presentation policy.
+      const value =
+        presentation?.roundPractical ||
+        result.adjustedPractical != null ||
+        result.quarterRoundingUnavailable
+          ? reportScore(exact, result.threshold ?? 14)
+          : Number((100n * exact.n) / exact.d) / 100;
+      return workbook ? value : value.toFixed(2);
     },
     withAssessmentPrecision(result, policy) {
       if (

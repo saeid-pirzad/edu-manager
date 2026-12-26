@@ -108,6 +108,7 @@ function annualFixture() {
     );
   const report = fixture();
   report.scope = "academic-year";
+  report.vocationalTheoryMinimum = 10;
   delete report.term;
   const student = report.classes[0].students[0],
     lesson = student.lessons[0],
@@ -321,6 +322,35 @@ for (const value of [null, undefined, "stage", 0, false, [], {}])
     );
     assert.equal(JSON.stringify(f.report), before);
   });
+
+test("frozen reports retain historical written thresholds while new reports require ten", () => {
+  const f = annualFixture();
+  const student = f.report.classes[0].students[0];
+  const lesson = student.lessons[0];
+  f.report.gradeAggregation = "none";
+  f.report.assessmentRounding = "quarter-up";
+  student.average = lesson.final = lesson.passed = null;
+  delete f.report.vocationalTheoryMinimum;
+  const stages = (minimumTheory) =>
+    [1, 2, 3, 4].map((number) => ({
+      assessmentId: "assessment-" + number,
+      practicalWeight: 70,
+      practical: 20,
+      theory: 0,
+      ...f.c.EduPolicy.assessment({}, 20, 0, { minimumTheory }),
+    }));
+  lesson.assessments.stages = stages(0);
+  const before = JSON.stringify(f.report);
+  assert.equal(f.validate(), true);
+  assert.equal(JSON.stringify(f.report), before);
+  f.report.vocationalTheoryMinimum = 10;
+  assert.throws(f.validate);
+  lesson.assessments.stages = stages(10);
+  assert.equal(f.validate(), true);
+  assert.equal(lesson.assessments.stages[0].passed, false);
+  f.report.vocationalTheoryMinimum = 9;
+  assert.throws(f.validate);
+});
 
 test("a sparse annual frozen assessment bank is rejected with a clear validation error", () => {
   const f = annualFixture();

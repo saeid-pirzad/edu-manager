@@ -236,12 +236,15 @@ test("class export preserves registration order, leading-zero codes and explicit
   assert.ok(rows.every((row) => typeof row[0] === "string"));
 });
 
-test("current workbook keeps imported grading precision while ordinary values remain numeric", async () => {
+test("historical quarter-up workbook keeps imported grading precision while ordinary values remain numeric", async () => {
   const f = fixture(),
     part = structuredClone(f.parts[0]),
     classroom = part.data.schools[0].classes[0],
     [dual, general] = classroom.lessons;
   part.period.scope = "academic-year";
+  part.period.closed = true;
+  part.period.assessmentRounding = "quarter-up";
+  part.period.vocationalTheoryMinimum = 10;
   Object.assign(dual.gradingPolicy, { dualConfigurable: true, passMin: 20 });
   dual.assessmentScores = {
     "assessment-1": { student_0: { practical: 17, theory: 14 } },
@@ -314,11 +317,11 @@ test("the vocational workbook distinguishes a failed theory minimum from a passi
   const passing = data(f.build({ parts: [part], classroom }), "کاردانش")[0];
   lesson.gradingPolicy.theoryMin = 15;
   const failed = data(f.build({ parts: [part], classroom }), "کاردانش")[0];
-  assert.equal(passing[9], 16.25);
+  assert.equal(passing[9], 16.1);
   assert.equal(failed[9], passing[9]);
   assert.equal(passing[19], "قبول");
   assert.equal(failed[19], "نیازمند جبران — نظری کمتر از 15");
-  assert.equal(failed[23], 16.25);
+  assert.equal(failed[23], 16.1);
 });
 
 for (const lessonId of ["dual", "general", "modular", "legacy"])
@@ -937,10 +940,9 @@ test("a real subthreshold Kardanesh result remains visibly below the threshold i
   assert.equal(grade.final, 13.999);
   assert.equal(grade.passed, false);
   const sheets = f.build({ studentId: "student_0" }),
-    row = data(sheets, "کاردانش")[0],
-    text = f.c.finalText(grade);
-  assert.equal(row[9], text);
-  assert.match(row[9], /^13\.999 \(کمتر از 14\)$/);
+    row = data(sheets, "کاردانش")[0];
+  assert.equal(row[9], 13.99);
+  assert.equal(row[23], 13.999);
   assert.equal(row[12], 16.2);
   assert.equal(typeof row[12], "number");
   const xml = storedParts(
@@ -949,8 +951,7 @@ test("a real subthreshold Kardanesh result remains visibly below the threshold i
     rowNumber = sheets[0].banner.length + 2,
     start = xml.indexOf('<c r="J' + rowNumber + '"'),
     cell = xml.slice(start, xml.indexOf("</c>", start) + 4);
-  assert.match(cell, /t="inlineStr"/);
-  assert.ok(cell.includes(text));
+  assert.match(cell, /<v>13\.99<\/v>/);
   assert.doesNotMatch(cell, /<v>14<\/v>/);
 });
 
@@ -970,8 +971,8 @@ test("configured threshold exceptions use the same report wording while normal a
       .components[0],
     row = data(f.build({ studentId: "student_0" }), "کاردانش")[0];
   assert.equal(grade.final, 15.999);
-  assert.equal(row[9], f.c.finalText(grade));
-  assert.match(row[9], /کمتر از 16/);
+  assert.equal(row[9], 15.99);
+  assert.equal(row[23], 15.999);
   assert.equal(row[12], 16.2);
   assert.equal(typeof row[12], "number");
   assert.ok(

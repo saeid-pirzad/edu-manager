@@ -78,13 +78,19 @@ function karnamehSheetCell(
   const failed = complete && result?.passed === false;
   const isProvisional = provisional && hasGrade;
   const tone =
-    !complete || isProvisional ? "pending" : failed ? "remedial" : "complete";
+    !complete || isProvisional
+      ? "pending"
+      : failed
+        ? "remedial"
+        : result?.passed === true
+          ? "passed"
+          : "complete";
   const status = !complete
     ? "تکمیل نشده"
     : isProvisional
       ? "موقت؛ ارزشیابی تکمیل نشده"
       : failed
-        ? "نیازمند جبران"
+        ? "مردود"
         : result?.passed === true
           ? "قبول"
           : "ثبت‌شده";
@@ -137,13 +143,9 @@ function karnamehSheetCell(
     '">' +
     esc(display) +
     "</span>" +
-    (field === "result" && failed && hasGrade
-      ? '<small class="karnameh-remedial-label" aria-hidden="true">' +
-        status +
-        "</small>"
-      : isProvisional
-        ? '<small class="karnameh-provisional-label" aria-hidden="true">موقت</small>'
-        : "") +
+    (isProvisional
+      ? '<small class="karnameh-provisional-label" aria-hidden="true">موقت</small>'
+      : "") +
     "</td>"
   );
 }

@@ -131,12 +131,7 @@ async function flushDrafts({ strict = false, lessonScope = null } = {}) {
         "pending",
         feedbackScope,
       );
-    refreshGradeResults();
-    if (
-      !document.activeElement?.matches?.("[data-grade]") &&
-      !document.activeElement?.closest?.(".gradebook")
-    )
-      render();
+    refreshGradeResults(entries.map(([, item]) => item));
   })()
     .catch(async (error) => {
       try {

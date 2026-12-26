@@ -1283,23 +1283,23 @@ s=>s.classes.forEach(c=>{c.archivedStudents=c.archivedStudents||[];c.lessons=c.l
 ["dual","modular"].includes(l.gradingPolicy.method)){const expected=l.gradingPolicy.method==="dual"?"kardanesh":"fani";if(l.gradingPolicy.branch!==expected){l.gradingPolicy.
 branch=expected;if(l.courseInfo)l.courseInfo.branch=expected;warnings.push("شاخه درس «"+l.name+"» با روش ثبت‌شده آن هماهنگ شد؛ قواعد را بررسی کنید.")}}
 l.kardaneshScores=l.kardaneshScores||{};l.weightMostamar=l.weightMostamar??40;l.weightPayani=l.weightPayani??60;for(const g of Object.values(l.kardaneshScores)){
-g.final=g.practical!=null&&g.theory!=null?(g.practical*7+g.theory*3)/10:null;g.passed=g.final===null?null:g.final>=14}})}));if(warnings.length)result.migrationWarnings=
-[...new Set(warnings)];return result}function legacy_validateDB(d){const fail=m=>{throw Error("ساختار نامعتبر: "+m)},obj=x=>x!==null&&typeof x==="o\
-bject"&&!Array.isArray(x);const arr=(x,m)=>{if(!Array.isArray(x))fail(m)},id=x=>{if(!isSafeRecordId(x))fail("شناسه")},text=x=>{if(typeof x!=="string"||x.length>
-1e4)fail("متن")};const score=x=>{if(typeof x!=="number"||!Number.isFinite(x)||x<0||x>20)fail("نمره صفر تا بیست")};const date=x=>{if(typeof x!=="\
-string"||!/^\d{4}-\d{2}-\d{2}$/.test(x)||!Number.isFinite(Date.parse(x+"T00:00:00Z"))||new Date(x+"T00:00:00Z").toISOString().slice(0,10)!==x)fail("تاریخ")};
-if(!obj(d))fail("بانک");assertSafeDataTree(d);arr(d.schools,"مدارس");arr(d.sessions,"جلسات");const classes=new Map,lessons=new Map,unique=new Set;
-const uid2=x=>{id(x);if(unique.has(x))fail("شناسه تکراری");unique.add(x)};d.schools.forEach(s=>{uid2(s.id);text(s.name);arr(s.classes,"کلاس‌ها");
-s.classes.forEach(c=>{uid2(c.id);text(c.name);arr(c.students,"دانش‌آموزان");arr(c.archivedStudents||[],"بایگانی");arr(c.lessons||[],"دروس");
-classes.set(c.id,{schoolId:s.id,c});const studentIds=new Set;[...c.students,...c.archivedStudents||[]].forEach(st=>{id(st.id);text(st.name);if(studentIds.has(st.
-id))fail("دانش‌آموز تکراری");studentIds.add(st.id)});(c.lessons||[]).forEach(l=>{uid2(l.id);text(l.name);if(l.teacher!==void 0)text(l.teacher);if(l.
-gradeMode&&!["standard","kardanesh"].includes(l.gradeMode))fail("نوع درس");for(const k of["weightMostamar","weightPayani"])if(l[k]!==void 0&&(!Number.isFinite(
-l[k])||l[k]<0||l[k]>100))fail("وزن");if((l.gradeMode||"standard")==="standard"&&(l.weightMostamar??40)+(l.weightPayani??60)!==100)fail("مجموع وزن‌ها صد نیست");
-arr(l.poudmans,"پودمان");const units=new Map,pids=new Set;l.poudmans.forEach(p=>{uid2(p.id);pids.add(p.id);text(p.name);arr(p.units,"واحد");p.units.forEach(
-u=>{uid2(u.id);units.set(u.id,p.id);text(u.name);if(u.applyOptions!==void 0){if(!obj(u.applyOptions)||Object.values(u.applyOptions).some(v=>typeof v!=="boolean"))
-fail("گزینه امتیاز")}if(u.unitScores!==void 0){if(!obj(u.unitScores))fail("نمرات واحد");for(const[sid,g]of Object.entries(u.unitScores)){id(
-sid);if(!obj(g))fail("نمره واحد");for(const k of["m","p"])if(g[k]!=null)score(g[k])}}if(u.competencyScores!==void 0){if(!obj(u.competencyScores))fail("ن\
-مرات شایستگی واحد کار");for(const[sid,g]of Object.entries(u.competencyScores)){id(sid);if(!obj(g)||Object.keys(g).some(key=>!["m","c"].includes(
+g.final=g.practical!=null&&g.theory!=null?(g.practical*7+g.theory*3)/10:null;g.passed=g.final===null?null:g.final>=14&&g.theory>=10}})}));if(warnings.length)result.
+migrationWarnings=[...new Set(warnings)];return result}function legacy_validateDB(d){const fail=m=>{throw Error("ساختار نامعتبر: "+m)},obj=x=>x!==null&&
+typeof x==="object"&&!Array.isArray(x);const arr=(x,m)=>{if(!Array.isArray(x))fail(m)},id=x=>{if(!isSafeRecordId(x))fail("شناسه")},text=x=>{if(typeof x!=="\
+string"||x.length>1e4)fail("متن")};const score=x=>{if(typeof x!=="number"||!Number.isFinite(x)||x<0||x>20)fail("نمره صفر تا بیست")};const date=x=>{
+if(typeof x!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(x)||!Number.isFinite(Date.parse(x+"T00:00:00Z"))||new Date(x+"T00:00:00Z").toISOString().slice(0,10)!==x)fail(
+"تاریخ")};if(!obj(d))fail("بانک");assertSafeDataTree(d);arr(d.schools,"مدارس");arr(d.sessions,"جلسات");const classes=new Map,lessons=new Map,
+unique=new Set;const uid2=x=>{id(x);if(unique.has(x))fail("شناسه تکراری");unique.add(x)};d.schools.forEach(s=>{uid2(s.id);text(s.name);arr(s.classes,
+"کلاس‌ها");s.classes.forEach(c=>{uid2(c.id);text(c.name);arr(c.students,"دانش‌آموزان");arr(c.archivedStudents||[],"بایگانی");arr(c.lessons||
+[],"دروس");classes.set(c.id,{schoolId:s.id,c});const studentIds=new Set;[...c.students,...c.archivedStudents||[]].forEach(st=>{id(st.id);text(st.name);if(studentIds.
+has(st.id))fail("دانش‌آموز تکراری");studentIds.add(st.id)});(c.lessons||[]).forEach(l=>{uid2(l.id);text(l.name);if(l.teacher!==void 0)text(l.teacher);
+if(l.gradeMode&&!["standard","kardanesh"].includes(l.gradeMode))fail("نوع درس");for(const k of["weightMostamar","weightPayani"])if(l[k]!==void 0&&(!Number.
+isFinite(l[k])||l[k]<0||l[k]>100))fail("وزن");if((l.gradeMode||"standard")==="standard"&&(l.weightMostamar??40)+(l.weightPayani??60)!==100)fail("مجموع وزن‌ها\
+ صد نیست");arr(l.poudmans,"پودمان");const units=new Map,pids=new Set;l.poudmans.forEach(p=>{uid2(p.id);pids.add(p.id);text(p.name);arr(p.units,"واحد");
+p.units.forEach(u=>{uid2(u.id);units.set(u.id,p.id);text(u.name);if(u.applyOptions!==void 0){if(!obj(u.applyOptions)||Object.values(u.applyOptions).some(v=>typeof v!==
+"boolean"))fail("گزینه امتیاز")}if(u.unitScores!==void 0){if(!obj(u.unitScores))fail("نمرات واحد");for(const[sid,g]of Object.entries(u.unitScores)){
+id(sid);if(!obj(g))fail("نمره واحد");for(const k of["m","p"])if(g[k]!=null)score(g[k])}}if(u.competencyScores!==void 0){if(!obj(u.competencyScores))fail(
+"نمرات شایستگی واحد کار");for(const[sid,g]of Object.entries(u.competencyScores)){id(sid);if(!obj(g)||Object.keys(g).some(key=>!["m","c"].includes(
 key)))fail("نمره شایستگی واحد کار");for(const key of["m","c"])if(g[key]!=null)score(g[key])}}})});if(l.kardaneshScores!==void 0){if(!obj(l.kardaneshScores))
 fail("کاردانش");for(const[sid,g]of Object.entries(l.kardaneshScores)){id(sid);if(!obj(g))fail("نمره کاردانش");for(const k of["practical","theo\
 ry","midtermPractical","midtermTheory"])if(g[k]!=null)score(g[k])}}lessons.set(l.id,{classId:c.id,units,pids})})})});const slots=new Set;d.sessions.forEach(x=>{
@@ -1330,29 +1330,29 @@ get(id);if(!student)throw Error("عضو ثبت‌شده در جلسه، در س�
 db.sessions.filter(x=>x.classId===c.id).forEach(x=>{if(!x.roster)x.roster=historicalRoster(c,x)});(c.archivedStudents||(c.archivedStudents=[])).push({...st});c.
 students=c.students.filter(x=>x.id!==st.id)}function legacy_calcStudentLesson(c,lesson,stId,source=db){const r=calcStudentLessonBase(c,lesson,stId,source);if(lesson.
 gradeMode!=="kardanesh")return r;const g=ownScoreRecord(lesson.kardaneshScores,stId);r.practical=g.practical??null;r.theory=g.theory??null;r.avgM=r.theory;r.avgP=
-r.practical;r.final=r.practical!==null&&r.theory!==null?(r.practical*7+r.theory*3)/10:null;r.passed=r.final===null?null:r.final>=14;return r}function legacy_gradeStatus(r){
+r.practical;r.final=r.practical!==null&&r.theory!==null?(r.practical*7+r.theory*3)/10:null;r.passed=r.final===null?null:r.final>=14&&r.theory>=10;return r}function legacy_gradeStatus(r){
 return r.final===null?"ناقص":r.passed?"قبول":"مردود"}function legacy_buildKardaneshSummaryHtml(c,l,studentId){return'<div class="card"><h3>کاردانش \
-— '+esc(l.name)+'</h3><p>نهایی = عملی × ۷۰٪ + تئوری × ۳۰٪؛ قبولی از ۱۴. هر دو نمره الزامی است.</p><div style="overflow-x:auto"><table><thead><tr><th>دانش‌آموز\
-</th><th>عملی</th><th>تئوری</th><th>نهایی</th><th>وضعیت</th></tr></thead><tbody>'+getSortedStudents(studentId?{students:[...c.students,...c.archivedStudents||
-[]]}:c).filter(st=>!studentId||st.id===studentId).map(st=>{const r=calcStudentLesson(c,l,st.id);return"<tr><td>"+esc(st.name)+"</td><td>"+(r.practical??"—")+"\
-</td><td>"+(r.theory??"—")+"</td><td>"+(r.final===null?"—":r.final.toFixed(2))+"</td><td>"+gradeStatus(r)+"</td></tr>"}).join("")+"</tbody></table></div></d\
-iv>"}function legacy_buildKardaneshGradesHtml(c,l){return'<div class="card"><h3>ثبت نمرات کاردانش — '+esc(l.name)+'</h3><p>نمره نهایی = عملی × \
-۷۰٪ + تئوری × ۳۰٪؛ قبولی از ۱۴. حضور و امتیازها این فرمول را تغییر نمی‌دهند. نهایی خودکار ذخیره می‌شود.</p><div style="overflow-x:auto"><table><thead><tr><th>دا\
-نش‌آموز</th><th>عملی (۷۰٪)</th><th>تئوری (۳۰٪)</th><th>نهایی</th><th>وضعیت</th></tr></thead><tbody>'+getSortedStudents(c).map(st=>{
-const r=calcStudentLesson(c,l,st.id);return"<tr><td>"+esc(st.name)+"</td>"+["practical","theory"].map(field=>'<td><input aria-label="'+(field==="midtermPractica\
-l"?"عملی میان‌ترم":field==="midtermTheory"?"تئوری میان‌ترم":field==="practical"?"عملی":"تئوری")+" "+esc(st.name)+'" type="nu\
-mber" min="0" max="20" step="any" value="'+(r[field]??"")+'" data-lesson="'+l.id+'" data-student="'+st.id+'" data-field="'+field+`" data-legacy-change="grading-\
-kardanesh:0"></td>`).join("")+'<td data-kfinal="'+st.id+'">'+(r.final===null?"—":r.final.toFixed(2))+'</td><td data-kstatus="'+st.id+'">'+gradeStatus(r)+"</td\
-></tr>"}).join("")+"</tbody></table></div></div>"}async function saveKardaneshScore(input){const{lesson:lid,student:sid,field}=input.dataset,c=getClassObj(state.
-schoolId,state.classId),l=getLessonObj(c,lid);if(!l||l.gradeMode!=="kardanesh"||!c.students.some(st=>st.id===sid)||!["practical","theory"].includes(field))return;
-const value=input.value.trim()===""?null:Number(input.value);if(value!==null&&(!Number.isFinite(value)||value<0||value>20)){input.setCustomValidity("نمره باید ص\
-فر تا بیست باشد.");input.reportValidity();return}input.setCustomValidity("");const g=writableScoreRecord(l.kardaneshScores||(l.kardaneshScores={}),sid);
-if(value===null)delete g[field];else g[field]=value;l.kardaneshScores[sid]=g;await saveDB();const r=calcStudentLesson(getClassObj(state.schoolId,state.classId),
-getLessonObj(getClassObj(state.schoolId,state.classId),lid),sid);document.querySelectorAll('[data-kfinal="'+sid+'"]').forEach(el=>el.textContent=r.final===null?
-"—":r.final.toFixed(2));document.querySelectorAll('[data-kstatus="'+sid+'"]').forEach(el=>el.textContent=gradeStatus(r))}EduLegacyEvents.register("grading-kar\
-danesh:0",function(event){return saveKardaneshScore(this)});function normalizedName(name){return name.normalize("NFKC").replace(/ي/g,"ی").replace(/ك/g,"ک").
-replace(/[\s\u200c]+/g," ").trim()}async function legacy_restoreStudent(studentId){const c=getClassObj(state.schoolId,state.classId),st=(c?.archivedStudents||[]).
-find(x=>x.id===studentId);if(!st)return;if(c.students.some(x=>x.id===studentId))return alert("دانش‌آموز در فهرست فعال وجود دارد.");
+— '+esc(l.name)+'</h3><p>نهایی = عملی × ۷۰٪ + تئوری × ۳۰٪؛ قبولی از ۱۴ و کتبی حداقل ۱۰. هر دو نمره الزامی است.</p><div style="overflow-x:auto"><table><thead><\
+tr><th>دانش‌آموز</th><th>عملی</th><th>تئوری</th><th>نهایی</th><th>وضعیت</th></tr></thead><tbody>'+getSortedStudents(studentId?{students:[
+...c.students,...c.archivedStudents||[]]}:c).filter(st=>!studentId||st.id===studentId).map(st=>{const r=calcStudentLesson(c,l,st.id);return"<tr><td>"+esc(st.name)+
+"</td><td>"+(r.practical??"—")+"</td><td>"+(r.theory??"—")+"</td><td>"+(r.final===null?"—":r.final.toFixed(2))+"</td><td>"+gradeStatus(r)+"</td></tr>"}).join(
+"")+"</tbody></table></div></div>"}function legacy_buildKardaneshGradesHtml(c,l){return'<div class="card"><h3>ثبت نمرات کاردانش — '+esc(l.name)+
+'</h3><p>نمره نهایی = عملی × ۷۰٪ + تئوری × ۳۰٪؛ قبولی از ۱۴ و کتبی حداقل ۱۰. حضور و امتیازها این فرمول را تغییر نمی‌دهند. نهایی خودکار ذخیره می‌شود.</p><div sty\
+le="overflow-x:auto"><table><thead><tr><th>دانش‌آموز</th><th>عملی (۷۰٪)</th><th>تئوری (۳۰٪)</th><th>نهایی</th><th>وضعیت</th></tr></thead><tbody>'+
+getSortedStudents(c).map(st=>{const r=calcStudentLesson(c,l,st.id);return"<tr><td>"+esc(st.name)+"</td>"+["practical","theory"].map(field=>'<td><input aria-labe\
+l="'+(field==="midtermPractical"?"عملی میان‌ترم":field==="midtermTheory"?"تئوری میان‌ترم":field==="practical"?"عملی":"تئوری")+
+" "+esc(st.name)+'" type="number" min="0" max="20" step="any" value="'+(r[field]??"")+'" data-lesson="'+l.id+'" data-student="'+st.id+'" data-field="'+field+`" \
+data-legacy-change="grading-kardanesh:0"></td>`).join("")+'<td data-kfinal="'+st.id+'">'+(r.final===null?"—":r.final.toFixed(2))+'</td><td data-kstatus="'+st.
+id+'">'+gradeStatus(r)+"</td></tr>"}).join("")+"</tbody></table></div></div>"}async function saveKardaneshScore(input){const{lesson:lid,student:sid,field}=input.
+dataset,c=getClassObj(state.schoolId,state.classId),l=getLessonObj(c,lid);if(!l||l.gradeMode!=="kardanesh"||!c.students.some(st=>st.id===sid)||!["practical","th\
+eory"].includes(field))return;const value=input.value.trim()===""?null:Number(input.value);if(value!==null&&(!Number.isFinite(value)||value<0||value>20)){input.
+setCustomValidity("نمره باید صفر تا بیست باشد.");input.reportValidity();return}input.setCustomValidity("");const g=writableScoreRecord(l.kardaneshScores||
+(l.kardaneshScores={}),sid);if(value===null)delete g[field];else g[field]=value;l.kardaneshScores[sid]=g;await saveDB();const r=calcStudentLesson(getClassObj(state.
+schoolId,state.classId),getLessonObj(getClassObj(state.schoolId,state.classId),lid),sid);document.querySelectorAll('[data-kfinal="'+sid+'"]').forEach(el=>el.textContent=
+r.final===null?"—":r.final.toFixed(2));document.querySelectorAll('[data-kstatus="'+sid+'"]').forEach(el=>el.textContent=gradeStatus(r))}EduLegacyEvents.register(
+"grading-kardanesh:0",function(event){return saveKardaneshScore(this)});function normalizedName(name){return name.normalize("NFKC").replace(/ي/g,"ی").replace(
+/ك/g,"ک").replace(/[\s\u200c]+/g," ").trim()}async function legacy_restoreStudent(studentId){const c=getClassObj(state.schoolId,state.classId),st=(c?.archivedStudents||
+[]).find(x=>x.id===studentId);if(!st)return;if(c.students.some(x=>x.id===studentId))return alert("دانش‌آموز در فهرست فعال وجود دارد.");
 c.students.push({...st});c.archivedStudents=c.archivedStudents.filter(x=>x.id!==studentId);await saveDB({classId:c.id});render()}function legacy_buildArchiveHtml(c){
 if(!c.archivedStudents?.length)return"";return'<div class="card"><h3>سوابق بایگانی‌شده</h3><p>سوابق کلاس قبلی حفظ شده‌اند. بازگردانی، عضویت فعال در این کلاس را \
 دوباره برقرار می‌کند.</p>'+c.archivedStudents.map(st=>'<div class="row"><span>'+esc(st.name)+'</span><button class="ghost" data-id="'+st.id+`\

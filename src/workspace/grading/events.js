@@ -29,6 +29,26 @@ function filterAssessmentRows(root) {
       ? "همه نمره‌های این مرحله تکمیل شده‌اند."
       : "دانش‌آموزی با این مشخصات پیدا نشد.";
 }
+function maskVocationalGradeInput(input) {
+  if (input.dataset?.kind !== "k") return;
+  const lesson = getLessonObj(
+    findClass(input.dataset.class),
+    input.dataset.lesson,
+  );
+  if (!lesson || lesson.gradingPolicy?.subjectType === "general") return;
+  const text = asciiDigits(input.value);
+  // Two integer digits, then decimals. Explicit decimal pastes remain supported.
+  // Keep invalid text visible for validation; never clamp it to a different grade.
+  if (!/^\d{3,}$/.test(text)) return;
+  const start = input.selectionStart,
+    end = input.selectionEnd;
+  input.value = text.slice(0, 2) + "." + text.slice(2);
+  if (start != null && end != null)
+    input.setSelectionRange(
+      start + (start > 2 ? 1 : 0),
+      end + (end > 2 ? 1 : 0),
+    );
+}
 function installGradeEvents() {
   document.addEventListener("focusin", (event) => {
     const input = event.target;
@@ -41,7 +61,15 @@ function installGradeEvents() {
       filterAssessmentRows(root);
       return;
     }
-    if (canEditGradeInput(event.target)) gradeInput(event.target);
+    if (canEditGradeInput(event.target) && !event.isComposing) {
+      maskVocationalGradeInput(event.target);
+      gradeInput(event.target);
+    }
+  });
+  document.addEventListener("compositionend", (event) => {
+    if (!canEditGradeInput(event.target)) return;
+    maskVocationalGradeInput(event.target);
+    gradeInput(event.target);
   });
   document.addEventListener("change", (event) => {
     if (event.target.dataset?.assessmentIncomplete === undefined) return;

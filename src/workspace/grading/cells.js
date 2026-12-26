@@ -46,7 +46,11 @@ function gradeCell(
     esc(shown) +
     '" placeholder="—" aria-label="' +
     esc(st.name + " " + gradeFieldLabel(l, field)) +
-    '"><button type="button" class="ghost grade-clear no-print" data-clear-grade aria-label="پاک‌کردن نمره" title="پاک‌کردن نمره">×</button><small class="grade-note" aria-live="polite" data-state="' +
+    '"' +
+    (kind === "k" && l.gradingPolicy?.subjectType !== "general"
+      ? ' title="دو رقم نمره، سپس اعشار؛ ۱۶۶۷ یعنی ۱۶٫۶۷ و ۰۹۵۰ یعنی ۹٫۵۰. نمرهٔ صحیح ۹ را می‌توانید به‌تنهایی وارد کنید."'
+      : "") +
+    '><button type="button" class="ghost grade-clear no-print" data-clear-grade aria-label="پاک‌کردن نمره" title="پاک‌کردن نمره">×</button><small class="grade-note" aria-live="polite" data-state="' +
     (draft
       ? draft.error
         ? "error"

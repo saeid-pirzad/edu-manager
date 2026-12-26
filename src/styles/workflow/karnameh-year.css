@@ -125,7 +125,7 @@
   }
   #app .karnameh-class-lesson .karnameh-sheet-value {
     min-width: 0;
-    padding-inline: 3px;
+    padding-inline: 0;
     font-size: 12px;
   }
 }

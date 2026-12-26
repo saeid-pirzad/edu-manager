@@ -1288,7 +1288,8 @@
                     {
                       fallbackPolicy,
                       // Earlier packets used quarter-up even after closure.
-                      roundUp: term.assessmentRounding !== "exact",
+                      roundUp:
+                        !!term.closed && term.assessmentRounding !== "exact",
                     },
                   ),
                 });

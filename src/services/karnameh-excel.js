@@ -244,6 +244,7 @@ globalThis.EduKarnamehExcel = function ({
                       value,
                       result,
                       row?.practicalPresentation,
+                      { workbook: true },
                     ),
                   ];
             });

@@ -48,7 +48,7 @@ function fixture() {
   return { c, ports };
 }
 
-test("current assessments round their own weighted results while retaining legacy raw inputs", () => {
+test("current assessments use exact weighted results while retaining legacy raw inputs", () => {
   const { c, ports } = fixture(),
     service = c.EduGradingResults(ports);
   for (const general of [false, true]) {
@@ -108,6 +108,12 @@ test("current assessments round their own weighted results while retaining legac
         "school",
         "class",
       )[0];
+    assert.equal(
+      service.academicYearGradeRows(data, "school", "class")[0]
+        .practicalPresentation.roundPractical,
+      false,
+      "default report presentation must match exact current calculations",
+    );
     for (const field of ["final", "passed", "complete", "threshold"])
       assert.equal(actual[field], expected[field], general + " / " + field);
     assert.equal(actual.final, null);
@@ -129,7 +135,7 @@ test("current assessments round their own weighted results while retaining legac
     );
     assert.deepEqual(
       Array.from(actual.components, ({ final }) => final),
-      general ? [18, 19, 11, 15] : [5.5, 14.25, 17.3, 15.75],
+      general ? [18, 19, 11, 15] : [5.4, 14.1, 17.3, 15.7],
     );
     assert.deepEqual(
       Array.from(actual.components, (item) => item.assessmentId),

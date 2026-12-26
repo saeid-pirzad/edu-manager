@@ -39,7 +39,7 @@ function legacy_prepareDB(input) {
             g.practical != null && g.theory != null
               ? (g.practical * 7 + g.theory * 3) / 10
               : null;
-          g.passed = g.final === null ? null : g.final >= 14;
+          g.passed = g.final === null ? null : g.final >= 14 && g.theory >= 10;
         }
       });
     }),

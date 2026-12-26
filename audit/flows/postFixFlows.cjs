@@ -11,9 +11,9 @@ module.exports = async function postFixFlows() {
           stage.assessmentId === slots[index] &&
           stage.practical === 18 &&
           stage.theory === 12 &&
-          stage.rawFinal === 16.2 &&
-          stage.final === 16.25 &&
-          Math.abs(stage.adjustedPractical - 18.07142857142857) < 1e-10,
+          stage.rawFinal === undefined &&
+          stage.final === 16.2 &&
+          stage.adjustedPractical === undefined,
       ),
     main = () =>
       db.schools
@@ -65,7 +65,7 @@ module.exports = async function postFixFlows() {
         serialized = JSON.parse(JSON.stringify(row));
       record(
         "P0" + (index + 1),
-        "tiny imported inputs retain their original marks and the quarter result after JSON serialization",
+        "tiny imported inputs retain their exact raw result after JSON serialization",
         row.final === null &&
           row.components.length === slots.length &&
           serialized.components.length === slots.length &&
@@ -74,10 +74,9 @@ module.exports = async function postFixFlows() {
               stage.assessmentId === slots[index] &&
               stage.practical === value &&
               stage.theory === value &&
-              stage.rawFinal === value &&
-              stage.final === 0.25 &&
-              serialized.components[index].rawFinal === value &&
-              serialized.components[index].final === 0.25,
+              stage.final === value &&
+              stage.adjustedPractical === undefined &&
+              serialized.components[index].final === value,
           ),
         { value, results: row.components.map((stage) => stage.final) },
       );
@@ -251,9 +250,9 @@ module.exports = async function postFixFlows() {
       grade = frozen.classes[0].students[0].lessons[0];
     record(
       "P10",
-      "annual frozen reports preserve raw and rounded assessment results without aggregate grades",
+      "annual frozen reports preserve exact entered assessment results without aggregate grades",
       frozen.gradeAggregation === "none" &&
-        frozen.assessmentRounding === "quarter-up" &&
+        frozen.assessmentRounding === "exact" &&
         frozen.classes[0].students[0].average === null &&
         grade.final === null &&
         grade.passed === null &&
@@ -322,10 +321,10 @@ module.exports = async function postFixFlows() {
         );
       record(
         "P11-CLOSED-GRADEBOOK",
-        "switching assessments in a closed year retains the rounded result and read-only entered grades",
+        "switching assessments in a newly closed year retains exact results and read-only entered grades",
         stage?.getAttribute("aria-pressed") === "true" &&
           final?.dataset.stage === "assessment-3" &&
-          final?.textContent === "16.25" &&
+          final?.textContent === "16.20" &&
           roundingNote?.hidden === true &&
           passMark?.textContent === "۱۴" &&
           fields.map((field) => field.value).join(",") === "18,12" &&
@@ -353,7 +352,7 @@ module.exports = async function postFixFlows() {
     };
     const currentClosure = await closedAssessment();
     const legacyClosure = structuredClone(frozen);
-    delete legacyClosure.assessmentRounding;
+    legacyClosure.assessmentRounding = "quarter-up";
     for (const classroom of legacyClosure.classes)
       for (const student of classroom.students)
         for (const lesson of student.lessons)
@@ -364,7 +363,7 @@ module.exports = async function postFixFlows() {
                 practicalWeight,
                 practical,
                 theory,
-                ...EduPolicy.dual(lesson.policy || {}, practical, theory),
+                ...EduPolicy.assessment(lesson.policy || {}, practical, theory),
               }),
             );
     const legacyCatalog = { ...closedCatalog };
@@ -382,9 +381,9 @@ module.exports = async function postFixFlows() {
       "P11-CLOSURE",
       "ordinary reports and their exports follow the issued rule for both older and current closed years",
       closedCatalog.closedReportId === frozen.id &&
-        currentClosure.final === 16.25 &&
-        oldClosure.final === 16.2 &&
-        oldClosure.adjustedPractical === undefined,
+        currentClosure.final === 16.2 &&
+        oldClosure.final === 16.25 &&
+        oldClosure.adjustedPractical !== undefined,
       {
         issuedReport: closedCatalog.closedReportId,
         current: currentClosure.final,

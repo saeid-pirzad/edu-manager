@@ -10,7 +10,7 @@ function legacy_calcStudentLesson(c, lesson, stId, source = db) {
     r.practical !== null && r.theory !== null
       ? (r.practical * 7 + r.theory * 3) / 10
       : null;
-  r.passed = r.final === null ? null : r.final >= 14;
+  r.passed = r.final === null ? null : r.final >= 14 && r.theory >= 10;
   return r;
 }
 
@@ -22,7 +22,7 @@ function legacy_buildKardaneshSummaryHtml(c, l, studentId) {
   return (
     '<div class="card"><h3>کاردانش — ' +
     esc(l.name) +
-    '</h3><p>نهایی = عملی × ۷۰٪ + تئوری × ۳۰٪؛ قبولی از ۱۴. هر دو نمره الزامی است.</p><div style="overflow-x:auto"><table><thead><tr><th>دانش‌آموز</th><th>عملی</th><th>تئوری</th><th>نهایی</th><th>وضعیت</th></tr></thead><tbody>' +
+    '</h3><p>نهایی = عملی × ۷۰٪ + تئوری × ۳۰٪؛ قبولی از ۱۴ و کتبی حداقل ۱۰. هر دو نمره الزامی است.</p><div style="overflow-x:auto"><table><thead><tr><th>دانش‌آموز</th><th>عملی</th><th>تئوری</th><th>نهایی</th><th>وضعیت</th></tr></thead><tbody>' +
     getSortedStudents(
       studentId
         ? { students: [...c.students, ...(c.archivedStudents || [])] }
@@ -54,7 +54,7 @@ function legacy_buildKardaneshGradesHtml(c, l) {
   return (
     '<div class="card"><h3>ثبت نمرات کاردانش — ' +
     esc(l.name) +
-    '</h3><p>نمره نهایی = عملی × ۷۰٪ + تئوری × ۳۰٪؛ قبولی از ۱۴. حضور و امتیازها این فرمول را تغییر نمی‌دهند. نهایی خودکار ذخیره می‌شود.</p><div style="overflow-x:auto"><table><thead><tr><th>دانش‌آموز</th><th>عملی (۷۰٪)</th><th>تئوری (۳۰٪)</th><th>نهایی</th><th>وضعیت</th></tr></thead><tbody>' +
+    '</h3><p>نمره نهایی = عملی × ۷۰٪ + تئوری × ۳۰٪؛ قبولی از ۱۴ و کتبی حداقل ۱۰. حضور و امتیازها این فرمول را تغییر نمی‌دهند. نهایی خودکار ذخیره می‌شود.</p><div style="overflow-x:auto"><table><thead><tr><th>دانش‌آموز</th><th>عملی (۷۰٪)</th><th>تئوری (۳۰٪)</th><th>نهایی</th><th>وضعیت</th></tr></thead><tbody>' +
     getSortedStudents(c)
       .map((st) => {
         const r = calcStudentLesson(c, l, st.id);

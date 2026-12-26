@@ -90,10 +90,10 @@ test("annual compatibility text exposes all four real banks, zero and an incompl
     before = JSON.stringify(c.db),
     text = c.parentReportV24(classroom.students[0], classroom);
   assert.match(text, /1405-1406\nکلاس/);
-  assert.match(text, /ارزشیابی ۱: عملی 0 \| نظری 0 \| 0 —/);
-  assert.match(text, /ارزشیابی ۲: عملی 12\.25 \| نظری 15 \| 13 —/);
-  assert.match(text, /ارزشیابی ۳: عملی 18\.25 \| نظری 20 \| 18\.75/);
-  assert.match(text, /ارزشیابی ۴: عملی 16\.25 \| نظری 10 \| 14\.25/);
+  assert.match(text, /ارزشیابی ۱: عملی 0 \| نظری 0 \| 0\.00 —/);
+  assert.match(text, /ارزشیابی ۲: عملی 12 \| نظری 15 \| 12\.90 —/);
+  assert.match(text, /ارزشیابی ۳: عملی 18 \| نظری 20 \| 18\.60/);
+  assert.match(text, /ارزشیابی ۴: عملی 16 \| نظری 10 \| 14\.20/);
   assert.match(text, /حاضر 2 \| غایب 1 \| مرخصی 1 \| تأخیر 1 \| تعیین‌نشده 1/);
   assert.doesNotMatch(
     text,
@@ -122,7 +122,7 @@ test("annual parent compatibility uses the supplied durable source instead of li
   assert.match(text, /کلاس ذخیره‌شده/);
   assert.match(text, /1404-1405\nکلاس/);
   assert.doesNotMatch(text, /1405-1406/);
-  assert.match(text, /ارزشیابی ۳: عملی 18\.25 \| نظری 10 \| 15\.75/);
+  assert.match(text, /ارزشیابی ۳: عملی 18 \| نظری 10 \| 15\.60/);
   assert.match(text, /حاضر 1 \| غایب 2 \| مرخصی 1 \| تأخیر 1 \| تعیین‌نشده 1/);
   assert.equal(JSON.stringify(durable), before);
   assert.equal(
@@ -163,7 +163,7 @@ test("annual compatibility rejects removed identities and resolves stale metadat
   const html = c.detailedV24(stale, "student"),
     text = c.parentReportV24(stale.students[0], stale);
   assert.doesNotMatch(html + text, /STALE/);
-  assert.match(text, /ارزشیابی ۱: عملی 0 \| نظری 0 \| 0 —/);
+  assert.match(text, /ارزشیابی ۱: عملی 0 \| نظری 0 \| 0\.00 —/);
   assert.match(c.detailedV24(classroom, "missing"), /دانش‌آموز یافت نشد/);
   assert.match(
     c.detailedV24({ id: "missing" }, "student"),

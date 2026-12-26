@@ -328,7 +328,7 @@ test("assessment identity mapping is independent from the shared DTO row order",
   assert.equal(sheet(f), before);
 });
 
-test("current individual and class report cards show the same rounded practical and calculated final", () => {
+test("current individual and class report cards show recorded practical grades and exact weighted results", () => {
   const f = fixture(),
     part = structuredClone(f.parts[0]),
     classroom = part.data.schools[0].classes[0],
@@ -350,13 +350,13 @@ test("current individual and class report cards show the same rounded practical 
     individualRow = lessonRow(individual, tableClass, dual.name),
     classRow = tableRows(table(roster, tableClass))[0],
     expected = [
-      "17.25",
+      "17",
       "14",
-      "16.25",
+      "16.1",
       "20",
       "19",
       "19.7",
-      "17.25",
+      "17.15",
       "14.15",
       "16.25",
     ];
@@ -391,12 +391,9 @@ test("vocational results label component failures and practical scores pending t
       table(f.c.classKarnamehLessons(classroom, options), tableClass),
     )[0];
   for (const row of [individualRow, classRow]) {
-    assert.equal(cells(row)[2], "16.25");
-    assert.match(
-      row.html,
-      /<small class="karnameh-remedial-label"[^>]*>نیازمند جبران<\/small>/,
-    );
-    assert.equal(row.html.match(/class="karnameh-remedial-label"/g)?.length, 1);
+    assert.equal(cells(row)[2], "16.1");
+    assert.doesNotMatch(row.html, /karnameh-remedial-label|نیازمند جبران/);
+    assert.match(row.html, /data-grade-tone="remedial"/);
     assert.match(row.html, /aria-label="[^"]*موقت؛ ارزشیابی تکمیل نشده[^"]*"/);
     assert.match(
       row.html,
@@ -497,7 +494,7 @@ test("stage results preserve exact subthreshold classification independently", (
   assert.ok(result.components.every((stage) => stage.passed === false));
   assert.ok(result.components.every((stage) => stage.final === 13.999));
   assert.match(row.html, /data-grade-tone="remedial"/);
-  assert.match(cells(row).at(-1), /^13\.999/);
+  assert.equal(cells(row).at(-1), "13.99");
   assert.doesNotMatch(cells(row).at(-1), /^14\.00$/);
 });
 

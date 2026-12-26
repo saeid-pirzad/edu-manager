@@ -836,12 +836,7 @@ function printDesign() {
       ...root.querySelectorAll("tbody tr:not([data-audit-hidden-row])"),
     ].every((row) => getComputedStyle(row).breakInside === "avoid"),
     valueTextFits: values.every(valueFits),
-    remedialLabelsReadable: remedialLabels.every(
-      (label) =>
-        label.textContent.trim() === "نیازمند جبران" &&
-        label.getBoundingClientRect().height > 0 &&
-        valueFits(label),
-    ),
+    noRemedialLabels: remedialLabels.length === 0,
     whitePaper:
       getComputedStyle(document.body).backgroundColor === "rgb(255, 255, 255)",
     minimumScorePoints: minimumFont,
@@ -1094,24 +1089,65 @@ async function run(env) {
       { assessment: current.assessmentGroups, modular: current.modularGroups },
     );
     check(
-      "ROUNDED_PRACTICAL",
-      "The full student table shows rounded practical, unchanged theory, and four independent weighted results",
+      "EXACT_PRACTICAL",
+      "The full student table preserves practical and theory inputs with four independent exact weighted results",
       same(
         numbers(current.assessment[0]),
-        [10, 20, 13, 18.5, 14, 17, 18.25, 16, 17.5, 20, 18, 19.4],
+        [10, 20, 13, 18, 14, 16.8, 18, 16, 17.4, 20, 18, 19.4],
       ) &&
         same(
           numbers(current.assessment[1]),
-          [17.5, 13, 16, 17.5, 13, 16, 19.25, 18, 18.75, 19.25, 18, 18.75],
+          [17, 13, 15.8, 17, 13, 15.8, 19, 18, 18.7, 19, 18, 18.7],
         ),
       current.assessment,
     );
     check(
-      "REMEDIAL_STATUS_VISIBLE",
-      "A remedial grade has a visible label, and a passing grade leaves the cell compact",
-      current.assessment[0].cells[2].remedialLabel === "نیازمند جبران" &&
+      "GRADE_STATUS_TEXT_COLOR",
+      "Failed and passing grades have distinct tones without extra remedial labels",
+      current.assessment[0].cells[2].tone === "remedial" &&
+        current.assessment[0].cells[5].tone === "passed" &&
+        current.assessment[0].cells[2].remedialLabel === "" &&
         current.assessment[0].cells[5].remedialLabel === "",
       [current.assessment[0].cells[2], current.assessment[0].cells[5]],
+    );
+    const gradeThemes = await evaluate(`(() => {
+      const root = document.documentElement, previous = root.getAttribute('data-theme');
+      try {
+        return ['light', 'dark'].map(theme => {
+          root.setAttribute('data-theme', theme);
+          const sheet = document.querySelector('#karnamehTabOutput .karnameh-student-sheet');
+          const read = tone => {
+            const node = sheet.querySelector('.karnameh-sheet-value[data-grade-tone="' + tone + '"]');
+            const style = getComputedStyle(node);
+            return { color: style.color, background: style.backgroundColor, border: style.borderTopWidth, padding: style.padding, display: style.display };
+          };
+          return { theme, passed: read('passed'), failed: read('remedial'), labels: sheet.querySelectorAll('.karnameh-remedial-label').length };
+        });
+      } finally {
+        if (previous === null) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', previous);
+      }
+    })()`);
+    check(
+      "GRADE_LIGHT_DARK",
+      "Both themes show green passing and red failed text without badge decoration",
+      gradeThemes.every((item) => {
+        const rgb = (color) => color.match(/\d+/g).map(Number);
+        const green = rgb(item.passed.color),
+          red = rgb(item.failed.color);
+        return (
+          green[1] > green[0] &&
+          red[0] > red[1] &&
+          item.labels === 0 &&
+          [item.passed, item.failed].every(
+            (style) =>
+              style.background === "rgba(0, 0, 0, 0)" &&
+              style.border === "0px" &&
+              style.padding === "0px" &&
+              style.display === "inline",
+          )
+        );
+      }),
+      gradeThemes,
     );
     check(
       "MODULE_IDENTITY",
@@ -1216,28 +1252,28 @@ async function run(env) {
         "first-midterm",
         [
           [10, 20, 13],
-          [17.5, 13, 16],
+          [17, 13, 15.8],
         ],
       ],
       [
         "first-final",
         [
-          [18.5, 14, 17],
-          [17.5, 13, 16],
+          [18, 14, 16.8],
+          [17, 13, 15.8],
         ],
       ],
       [
         "second-midterm",
         [
-          [18.25, 16, 17.5],
-          [19.25, 18, 18.75],
+          [18, 16, 17.4],
+          [19, 18, 18.7],
         ],
       ],
       [
         "second-final",
         [
           [20, 18, 19.4],
-          [19.25, 18, 18.75],
+          [19, 18, 18.7],
         ],
       ],
     ];
@@ -1401,8 +1437,8 @@ async function run(env) {
       printStage.sameReport &&
         printStage.sameStudent &&
         same(printStage.values, [
-          [18.25, 16, 17.5],
-          [19.25, 18, 18.75],
+          [18, 16, 17.4],
+          [19, 18, 18.7],
         ]) &&
         printModule.sameReport &&
         printModule.sameStudent &&
@@ -1527,7 +1563,7 @@ async function run(env) {
         "repeatedHeaders",
         "rowsStayTogether",
         "valueTextFits",
-        "remedialLabelsReadable",
+        "noRemedialLabels",
         "whitePaper",
       ];
       check(
@@ -1538,7 +1574,7 @@ async function run(env) {
         designKeys.every((key) => design[key]) &&
           (kind !== "stress" ||
             (design.belowPassingResults >= 80 &&
-              design.remedialLabelCount >= 80)),
+              design.remedialLabelCount === 0)),
         design,
       );
       const output = await cdp("Page.printToPDF", {

@@ -258,7 +258,10 @@
   #printRoot .karnameh-sheet-value[data-grade-tone="remedial"] {
     color: var(--status-danger);
   }
-  #printRoot :is(.karnameh-remedial-label, .karnameh-provisional-label) {
+  #printRoot .karnameh-sheet-value[data-grade-tone="passed"] {
+    color: var(--status-success);
+  }
+  #printRoot .karnameh-provisional-label {
     display: block;
     margin-top: 0.6mm;
     color: var(--theme-ink);

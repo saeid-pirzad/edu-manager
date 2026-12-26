@@ -9,44 +9,46 @@ length-1,exponent=digits2.length-scale-1,significant=digits2.replace(/0+$/,"");i
 "")}function quarterAdjustment(raw,theory,weight){const quarter=(4n*raw.n+raw.d-1n)/raw.d;if(quarter*raw.d===4n*raw.n)return null;if(weight.n===0n)return{quarterRoundingUnavailable:true};
 const final={n:quarter,d:4n},practical=practicalForWeightedFinal(final,theory,weight);if(practical.n>20n*practical.d)return{quarterRoundingUnavailable:true};return{
 practical,final}}function defaults(method="dual",year=""){return{version:1,revision:1,method,year,branch:method==="dual"?"kardanesh":"fani",grade:"",field:"",code:"",
-authority:"",circularNumber:"",circularDate:"",reference:"",confirmed:false,practicalWeight:70,theoryMin:0,practicalMin:0,passMin:14,mostamarMax:5,competencyFactor:5,
-competencyMin:2,moduleMin:12,continuousStep:.5,requireGate:false,unitCount:1}}function validate(p){if(p?.modularScope!==void 0&&(!["module","unit"].includes(p.modularScope)||
-p.modularScope==="unit"&&p.method!=="modular"))throw Error("سطح ارزشیابی پودمانی نامعتبر است.");if(p?.dualConfigurable!==void 0&&typeof p.
-dualConfigurable!=="boolean")throw Error("وضعیت تنظیم ضرایب نامعتبر است.");if(p?.subjectType!==void 0&&!["general","vocational"].includes(
-p.subjectType))throw Error("نوع درس نامعتبر است.");if(p?.subjectType==="general"&&p.method!=="dual")throw Error("درس عمومی نمره مستقیم دارد.");
-if(!p||![1,2].includes(p.version)||p.version===2!==unitBased(p)||!Number.isSafeInteger(p.revision)||p.revision<1||!["dual","modular"].includes(p.method))throw Error(
-"نسخه یا روش ارزشیابی نامعتبر است.");if(!["kardanesh","fani"].includes(p.branch)||!["","10","11","12"].includes(p.grade))throw Error(
-"شاخه یا پایه نامعتبر است.");if(p.branch==="kardanesh"!==(p.method==="dual"))throw Error("کاردانش باید نظری و عملی و فنی‌وحرفه‌ای باید پودما\
-نی باشد.");for(const k of["year","field","code","authority","circularNumber","circularDate","reference"])if(typeof p[k]!=="string"||p[k].length>2e3)throw Error(
-"مشخصات ابلاغیه نامعتبر است: "+k);if(!/^\d{4}-\d{4}$/.test(p.year)||Number(p.year.slice(5))-Number(p.year.slice(0,4))!==1)throw Error("سا\
-ل تحصیلی مانند 1405-1406 باشد.");if(typeof p.confirmed!=="boolean"||typeof p.requireGate!=="boolean")throw Error("وضعیت تأیید نامعتبر است.");
-if(p.confirmed&&!p.code.trim())throw Error("برای تأیید قواعد، کد درس / استاندارد را تکمیل کنید.");for(const k of["practi\
-calWeight","theoryMin","practicalMin","passMin","mostamarMax","competencyFactor","competencyMin","moduleMin","continuousStep"])if(typeof p[k]!=="number"||!Number.
-isFinite(p[k]))throw Error("عدد قواعد نامعتبر است: "+k);if(p.practicalWeight<0||p.practicalWeight>100||[p.theoryMin,p.practicalMin,p.passMin,p.
-moduleMin].some(x=>x<0||x>20))throw Error("وزن باید صفر تا صد و حدنصاب صفر تا بیست باشد.");if(p.mostamarMax<=0||p.mostamarMax>
-20||p.competencyFactor<=0||p.mostamarMax+3*p.competencyFactor!==20)throw Error("حداکثر مستمر + سه برابر ضریب شایستگی باید ۲۰ باشد.");
-if(![1,2,3].includes(p.competencyMin)||p.continuousStep<=0||p.continuousStep>p.mostamarMax||!Number.isInteger(p.unitCount)||p.unitCount<1||p.unitCount>10)throw Error(
-"گام مستمر، حد شایستگی یا تعداد واحد نامعتبر است.");return true}function parse(value,p,field,kind){const text=digits(value);
-if(!text)return{ok:false,message:"برای حذف نمره از دکمه پاک‌کردن استفاده کنید."};if(!/^(?:\d{1,2}(?:\.\d{1,6})?|\.\d{1,6})$/.
-test(text))return{ok:false,message:"عدد معتبر با حداکثر شش رقم اعشار وارد کنید."};const v=Number(text);const competency=kind===
-"pod"||kind==="unit";let max=20;if(competency)max=field==="c"?3:p.mostamarMax;if(v<0||v>max)return{ok:false,message:"بازه مجاز صفر تا "+max+" است."};
-if(competency&&field==="c"&&![1,2,3].includes(v))return{ok:false,message:"شایستگی فقط ۱، ۲ یا ۳ است."};if(competency&&field==="m"){const a=decimal(
-v),b=decimal(p.continuousStep);if(a.n*b.d%(a.d*b.n)!==0n)return{ok:false,message:"نمره مستمر باید مضربی از "+p.continuousStep+" باشد."}}
-return{ok:true,value:v}}function moduleGradeRange(policy){const scale=1000000n,step=decimal(policy.continuousStep),maximum=decimal(policy.mostamarMax),factor=decimal(
-policy.competencyFactor);const{n:increment}=reduceGradeFraction(step.n*scale,step.d);const top=maximum.n*scale/(maximum.d*increment)*increment;const final={n:top*
-factor.d+3n*factor.n*scale,d:scale*factor.d};return{mostamarMax:finiteRatio(top,scale),maxGrade:finiteRatio(final.n,final.d),usableStep:finiteRatio(increment,scale),
-canPass:atLeast(final,policy.moduleMin)}}function dualSettings(p){return p.dualConfigurable===true?p:{...p,practicalWeight:70,theoryMin:0,practicalMin:0,passMin:14}}
-function dual(p,practical,theory,{roundUp=false}={}){if(p.subjectType==="general")return{final:theory??null,complete:theory!=null,passed:null,reason:theory==null?
-"نمره ثبت نشده است.":""};p=dualSettings(p);if(practical==null||theory==null)return{final:null,passed:null,complete:false,reason:"هر دو نمره نظری و\
- عملی لازم است."};const rawPractical=decimal(practical),theoryGrade=decimal(theory),weight=decimal(p.practicalWeight),raw=weightedGrade(rawPractical,
-theoryGrade,weight),adjustment=roundUp?quarterAdjustment(raw,theoryGrade,weight):null,practicalGrade=adjustment?.practical||rawPractical,finalGrade=adjustment?.
-final||raw,final=finiteRatio(finalGrade.n,finalGrade.d),practicalPassed=atLeast(practicalGrade,p.practicalMin),finalPassed=atLeast(finalGrade,p.passMin),reasons=[];
-if(!atLeast(theoryGrade,p.theoryMin))reasons.push("نظری کمتر از "+p.theoryMin);if(!practicalPassed)reasons.push("عملی کمتر از "+p.practicalMin);
-if(!finalPassed)reasons.push("نهایی کمتر از "+p.passMin);let roundingDetails={};if(adjustment?.practical){const adjustedPractical=finiteRatio(practicalGrade.
-n,practicalGrade.d);roundingDetails={rawFinal:finiteRatio(raw.n,raw.d),adjustedPractical};if(!practicalPassed&&Number(adjustedPractical.toFixed(6))>=p.practicalMin)
-roundingDetails.adjustedPracticalDisplay=Number(practicalGrade.n*1000000n/practicalGrade.d)/1e6;if(!practicalPassed&&gradeWorkbookNumber(adjustedPractical)>=p.practicalMin){
-const scale=10n**15n;roundingDetails.adjustedPracticalWorkbookDisplay=decimalText({n:practicalGrade.n*scale/practicalGrade.d,d:scale})}}else if(adjustment?.quarterRoundingUnavailable){
-roundingDetails.quarterRoundingUnavailable=true;const inWorkbook=decimal(gradeWorkbookNumber(final));if(inWorkbook.n*raw.d!==raw.n*inWorkbook.d){roundingDetails.
+authority:"",circularNumber:"",circularDate:"",reference:"",confirmed:false,practicalWeight:70,theoryMin:method==="dual"?10:0,practicalMin:0,passMin:14,mostamarMax:5,
+competencyFactor:5,competencyMin:2,moduleMin:12,continuousStep:.5,requireGate:false,unitCount:1}}function validate(p){if(p?.modularScope!==void 0&&(!["module","\
+unit"].includes(p.modularScope)||p.modularScope==="unit"&&p.method!=="modular"))throw Error("سطح ارزشیابی پودمانی نامعتبر است.");if(p?.
+dualConfigurable!==void 0&&typeof p.dualConfigurable!=="boolean")throw Error("وضعیت تنظیم ضرایب نامعتبر است.");if(p?.subjectType!==void 0&&
+!["general","vocational"].includes(p.subjectType))throw Error("نوع درس نامعتبر است.");if(p?.subjectType==="general"&&p.method!=="dual")throw Error(
+"درس عمومی نمره مستقیم دارد.");if(!p||![1,2].includes(p.version)||p.version===2!==unitBased(p)||!Number.isSafeInteger(p.revision)||p.revision<
+1||!["dual","modular"].includes(p.method))throw Error("نسخه یا روش ارزشیابی نامعتبر است.");if(!["kardanesh","fani"].includes(p.branch)||
+!["","10","11","12"].includes(p.grade))throw Error("شاخه یا پایه نامعتبر است.");if(p.branch==="kardanesh"!==(p.method==="dual"))throw Error(
+"کاردانش باید نظری و عملی و فنی‌وحرفه‌ای باید پودمانی باشد.");for(const k of["year","field","code","authority",
+"circularNumber","circularDate","reference"])if(typeof p[k]!=="string"||p[k].length>2e3)throw Error("مشخصات ابلاغیه نامعتبر است: "+k);if(!/^\d{4}-\d{4}$/.
+test(p.year)||Number(p.year.slice(5))-Number(p.year.slice(0,4))!==1)throw Error("سال تحصیلی مانند 1405-1406 باشد.");if(typeof p.confirmed!=="b\
+oolean"||typeof p.requireGate!=="boolean")throw Error("وضعیت تأیید نامعتبر است.");if(p.confirmed&&!p.code.trim())throw Error("برای تأیید قوا\
+عد، کد درس / استاندارد را تکمیل کنید.");for(const k of["practicalWeight","theoryMin","practicalMin","passMin","mostamarMax","compete\
+ncyFactor","competencyMin","moduleMin","continuousStep"])if(typeof p[k]!=="number"||!Number.isFinite(p[k]))throw Error("عدد قواعد نامعتبر است: "+
+k);if(p.practicalWeight<0||p.practicalWeight>100||[p.theoryMin,p.practicalMin,p.passMin,p.moduleMin].some(x=>x<0||x>20))throw Error("وزن باید صفر تا صد و حدنصاب\
+ صفر تا بیست باشد.");if(p.mostamarMax<=0||p.mostamarMax>20||p.competencyFactor<=0||p.mostamarMax+3*p.competencyFactor!==20)throw Error("حداکثر مستم\
+ر + سه برابر ضریب شایستگی باید ۲۰ باشد.");if(![1,2,3].includes(p.competencyMin)||p.continuousStep<=0||p.continuousStep>p.mostamarMax||
+!Number.isInteger(p.unitCount)||p.unitCount<1||p.unitCount>10)throw Error("گام مستمر، حد شایستگی یا تعداد واحد نامعتبر است.");
+return true}function parse(value,p,field,kind){const text=digits(value);if(!text)return{ok:false,message:"برای حذف نمره از دکمه پاک‌کردن استفاده کنید."};
+if(!/^(?:\d{1,2}(?:\.\d{1,6})?|\.\d{1,6})$/.test(text))return{ok:false,message:"عدد معتبر با حداکثر شش رقم اعشار وارد کنید."};
+const v=Number(text);const competency=kind==="pod"||kind==="unit";let max=20;if(competency)max=field==="c"?3:p.mostamarMax;if(v<0||v>max)return{ok:false,message:"\
+بازه مجاز صفر تا "+max+" است."};if(competency&&field==="c"&&![1,2,3].includes(v))return{ok:false,message:"شایستگی فقط ۱، ۲ یا ۳ است."};
+if(competency&&field==="m"){const a=decimal(v),b=decimal(p.continuousStep);if(a.n*b.d%(a.d*b.n)!==0n)return{ok:false,message:"نمره مستمر باید مضربی از "+
+p.continuousStep+" باشد."}}return{ok:true,value:v}}function moduleGradeRange(policy){const scale=1000000n,step=decimal(policy.continuousStep),maximum=decimal(
+policy.mostamarMax),factor=decimal(policy.competencyFactor);const{n:increment}=reduceGradeFraction(step.n*scale,step.d);const top=maximum.n*scale/(maximum.d*increment)*
+increment;const final={n:top*factor.d+3n*factor.n*scale,d:scale*factor.d};return{mostamarMax:finiteRatio(top,scale),maxGrade:finiteRatio(final.n,final.d),usableStep:finiteRatio(
+increment,scale),canPass:atLeast(final,policy.moduleMin)}}function dualSettings(p,{minimumTheory=10}={}){return p.dualConfigurable===true?{...p,theoryMin:Math.max(
+minimumTheory,p.theoryMin??0)}:{...p,practicalWeight:70,theoryMin:minimumTheory,practicalMin:0,passMin:14}}function dual(p,practical,theory,{roundUp=false,minimumTheory=10}={}){
+if(p.subjectType==="general")return{final:theory??null,complete:theory!=null,passed:null,reason:theory==null?"نمره ثبت نشده است.":""};p=dualSettings(
+p,{minimumTheory});if(practical==null||theory==null)return{final:null,passed:null,complete:false,reason:"هر دو نمره نظری و عملی لازم است."};
+const rawPractical=decimal(practical),theoryGrade=decimal(theory),weight=decimal(p.practicalWeight),raw=weightedGrade(rawPractical,theoryGrade,weight),adjustment=roundUp?
+quarterAdjustment(raw,theoryGrade,weight):null,practicalGrade=adjustment?.practical||rawPractical,finalGrade=adjustment?.final||raw,final=finiteRatio(finalGrade.
+n,finalGrade.d),practicalPassed=atLeast(practicalGrade,p.practicalMin),finalPassed=atLeast(finalGrade,p.passMin),reasons=[];if(!atLeast(theoryGrade,p.theoryMin))
+reasons.push("نظری کمتر از "+p.theoryMin);if(!practicalPassed)reasons.push("عملی کمتر از "+p.practicalMin);if(!finalPassed)reasons.push("نها\
+یی کمتر از "+p.passMin);let roundingDetails={};if(adjustment?.practical){const adjustedPractical=finiteRatio(practicalGrade.n,practicalGrade.d);roundingDetails=
+{rawFinal:finiteRatio(raw.n,raw.d),adjustedPractical};if(!practicalPassed&&Number(adjustedPractical.toFixed(6))>=p.practicalMin)roundingDetails.adjustedPracticalDisplay=
+Number(practicalGrade.n*1000000n/practicalGrade.d)/1e6;if(!practicalPassed&&gradeWorkbookNumber(adjustedPractical)>=p.practicalMin){const scale=10n**15n;roundingDetails.
+adjustedPracticalWorkbookDisplay=decimalText({n:practicalGrade.n*scale/practicalGrade.d,d:scale})}}else if(adjustment?.quarterRoundingUnavailable){roundingDetails.
+quarterRoundingUnavailable=true;const inWorkbook=decimal(gradeWorkbookNumber(final));if(inWorkbook.n*raw.d!==raw.n*inWorkbook.d){roundingDetails.exactFinal=decimalText(
+raw);if(!finalPassed)roundingDetails.exactFinalBelowMinimum=true}}else if(!roundUp){const projected=decimal(final);if(projected.n*raw.d!==raw.n*projected.d){roundingDetails.
 exactFinal=decimalText(raw);if(!finalPassed)roundingDetails.exactFinalBelowMinimum=true}}return{final,...roundingDetails,passed:reasons.length===0,complete:true,
 reason:reasons.join("؛ "),threshold:p.passMin}}function moduleResult(p,g={}){g=Object.assign(Object.create(null),isDataObject(g)?g:null);const complete=g.m!=null&&
 g.c!=null;if(!complete)return{final:null,passed:null,complete:false,reason:g.m==null&&g.c==null?"نمره‌ای ثبت نشده":g.m==null?"مستمر ثبت نشده":
@@ -88,12 +90,12 @@ if(l.gradingPolicy?.subjectType==="general")return"درس عمومی؛ هر مر
 ای":"کاردانش")+" | پایه "+identity(l).grade+" | "+p.year+" | "+(p.method==="dual"?"نظری "+(100-p.practicalWeight)+"٪ + عملی "+p.practicalWeight+
 "٪؛ حد نهایی "+p.passMin+"، نظری "+p.theoryMin+"، عملی "+p.practicalMin:(unitBased(p)?"واحدهای کار پودمان؛ مستمر تا ":
 "پودمانی؛ مستمر تا ")+p.mostamarMax+" + شایستگی × "+p.competencyFactor+"؛ حد "+p.moduleMin)+" | "+(p.confirmed?"قواعد تأییدشده توسط کا\
-ربر":"قواعد پیش‌نویس")}root.EduPolicy={defaults,validate,parse,moduleGradeRange,dual,assessment:(p,practical,theory)=>dual(p,practical,theory,{
-roundUp:true}),dualSettings,moduleResult,moduleAggregate,unitBased,lesson,hasGrades,sessionAffectsGrade,inactiveAssessments,retainInactiveAssessments,freshCopy,
-identity,describe,clone}})(globalThis);(function(root){"use strict";const clone=value=>typeof structuredClone==="function"?structuredClone(value):JSON.parse(JSON.
-stringify(value)),own=(value,key)=>Object.prototype.hasOwnProperty.call(value||{},key),object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value),
-fields=["m","c"],policyFields=["version","mostamarMax","competencyFactor","competencyMin","moduleMin","continuousStep"];function isFormalModular(lesson){return lesson?.
-gradingPolicy?.method==="modular"}function unitBased(lesson){return isFormalModular(lesson)&&lesson.gradingPolicy.modularScope==="unit"}function assessments(lesson){
+ربر":"قواعد پیش‌نویس")}root.EduPolicy={defaults,validate,parse,moduleGradeRange,dual,assessment:(p,practical,theory,options={})=>dual(p,practical,
+theory,{...options,roundUp:true}),dualSettings,moduleResult,moduleAggregate,unitBased,lesson,hasGrades,sessionAffectsGrade,inactiveAssessments,retainInactiveAssessments,
+freshCopy,identity,describe,clone}})(globalThis);(function(root){"use strict";const clone=value=>typeof structuredClone==="function"?structuredClone(value):JSON.
+parse(JSON.stringify(value)),own=(value,key)=>Object.prototype.hasOwnProperty.call(value||{},key),object=value=>value!==null&&typeof value==="object"&&!Array.isArray(
+value),fields=["m","c"],policyFields=["version","mostamarMax","competencyFactor","competencyMin","moduleMin","continuousStep"];function isFormalModular(lesson){
+return lesson?.gradingPolicy?.method==="modular"}function unitBased(lesson){return isFormalModular(lesson)&&lesson.gradingPolicy.modularScope==="unit"}function assessments(lesson){
 const result=new Map;for(const[pid,pod]of index(lesson.poudmans)){const add=(node,uid,field)=>{result.set(JSON.stringify([pid,uid??null]),{pid,uid,node,field,name:uid?
 pod.name+" / "+(node.name||uid):pod.name||pid})};if(unitBased(lesson)){for(const[uid,unit]of index(pod.units))add(unit,uid,"competencyScores")}else add(pod,void 0,
 "podScores")}return result}function identify(value){if(!object(value)||typeof value.id!=="string"||!value.id||["__proto__","prototype","constructor","toString"].

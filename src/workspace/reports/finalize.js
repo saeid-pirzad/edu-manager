@@ -253,11 +253,12 @@ async function finalizePeriod() {
       id: uid(),
       workspace: context.id,
       year: workspace.year,
+      vocationalTheoryMinimum: 10,
       ...(workspace.scope === "academic-year"
         ? {
             scope: "academic-year",
             gradeAggregation: "none",
-            assessmentRounding: "quarter-up",
+            assessmentRounding: "exact",
             ...(report.classes.some((c) =>
               c.students.some((student) => student.membership === "archived"),
             )
@@ -337,6 +338,7 @@ async function finalizePeriod() {
       ? {
           ...finalizedWorkspace,
           assessmentRounding: snapshot.assessmentRounding,
+          vocationalTheoryMinimum: snapshot.vocationalTheoryMinimum,
         }
       : finalizedWorkspace;
   await assessmentContext.dispose({ abandon: true });

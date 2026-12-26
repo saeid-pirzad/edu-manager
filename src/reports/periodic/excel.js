@@ -412,6 +412,7 @@ function excelReportSheets(m) {
                 c,
                 safe,
                 g.practicalPresentation,
+                { workbook: true },
               ),
           resultLabel(c),
           ...(hasVocational

@@ -44,6 +44,11 @@ const assessmentContext = (() => {
   const storageKey = (context) =>
     "Edu24.drafts." + context.period.id + "." + owner(context);
   const entryKey = (item) => item.sid + "|" + item.field;
+  const parseInput = (context, value) =>
+    parseGrade(value, {
+      maxDecimals:
+        context.lesson.gradingPolicy?.subjectType === "general" ? 6 : 2,
+    });
   const draftReferences = (context, items) =>
     Array.from(items, (item) => ({
       ...item,
@@ -138,11 +143,12 @@ const assessmentContext = (() => {
     const note = input.parentElement?.querySelector(".grade-note");
     if (note) {
       const filled = input.value.trim() !== "";
-      note.textContent = item
+      const message = item
         ? item.error || "در انتظار ذخیره"
         : filled
           ? "ذخیره شد"
           : "";
+      if (note.textContent !== message) note.textContent = message;
       note.dataset.state = item
         ? item.error
           ? "error"
@@ -767,7 +773,9 @@ const assessmentContext = (() => {
         value: input.value,
         at: new Date().toISOString(),
       },
-      parsed = parseGrade(item.value);
+      parsed = parseInput(context, item.value);
+    if (parsed.ok && parsed.normalized !== undefined)
+      item.value = input.value = parsed.normalized;
     item.error = parsed.ok ? "" : parsed.message;
     context.entries.set(entryKey(item), item);
     showInputState(input, item);
@@ -937,7 +945,7 @@ const assessmentContext = (() => {
       const field = annualField?.field || item.field;
       if (item.remove) delete target[field];
       else {
-        const result = parseGrade(item.value);
+        const result = parseInput(context, item.value);
         if (!result.ok) throw Error(result.message);
         target[field] = result.value;
       }
@@ -1059,7 +1067,7 @@ const assessmentContext = (() => {
         throw error;
       }
       const invalid = entries.filter(
-        (item) => !item.remove && !parseGrade(item.value).ok,
+        (item) => !item.remove && !parseInput(context, item.value).ok,
       );
       if (invalid.length)
         throw Object.assign(
@@ -1072,7 +1080,8 @@ const assessmentContext = (() => {
         );
     }
     const entries = [...context.entries].filter(
-      ([, item]) => !item.review && (item.remove || parseGrade(item.value).ok),
+      ([, item]) =>
+        !item.review && (item.remove || parseInput(context, item.value).ok),
     );
     if (!entries.length) return;
     check(context, { write: true });
@@ -1107,7 +1116,7 @@ const assessmentContext = (() => {
             context.entries.size ? "pending" : "saved",
             feedbackScope,
           );
-          refreshGradeResults();
+          refreshGradeResults(entries.map(([, item]) => item));
         }
       })
       .catch(async (error) => {
@@ -1146,7 +1155,8 @@ const assessmentContext = (() => {
     }
     if (
       [...context.entries.values()].some(
-        (item) => !item.review && (item.remove || parseGrade(item.value).ok),
+        (item) =>
+          !item.review && (item.remove || parseInput(context, item.value).ok),
       )
     )
       context.timer = setTimeout(() => flush().catch(() => {}), 180);

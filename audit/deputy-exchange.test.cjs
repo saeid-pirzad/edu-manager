@@ -276,7 +276,7 @@ test("closed annual deputy snapshots round-trip the teacher's assessment mode", 
   }
 });
 
-test("old annual deputy packets without a closure rule keep quarter-up behavior", () => {
+test("closed historical deputy packets keep quarter-up while open years use exact entered marks", () => {
   const original = exchange.build(annualFixture({ closed: true }));
   delete original.periods[0].assessmentRounding;
   const open = exchange.build(annualFixture());
@@ -290,7 +290,7 @@ test("old annual deputy packets without a closure rule keep quarter-up behavior"
       false,
     );
     assert.deepEqual(json(row.stages.map((stage) => stage.final)), [
-      16.25,
+      output === original ? 16.25 : 16.1,
       19.7,
       0,
       null,

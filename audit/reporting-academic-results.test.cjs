@@ -129,11 +129,11 @@ test("report rounding stays separate from the exact assessment and never display
   );
   assert.equal(
     grades.assessmentFinalForReport(adjusted, c.finalText, presentation),
-    16.25,
+    "16.25",
   );
   assert.equal(
     grades.assessmentFinalForReport(limit, c.finalText, presentation),
-    19.99,
+    "19.99",
   );
   assert.equal(limit.exactFinal, "19.9999999999999988");
   assert.equal(limit.passed, false);
@@ -157,12 +157,12 @@ test("Kardanesh report rounds decimal ties and preserves both sides of configure
   assert.equal(nearPass.passed, true);
   assert.equal(
     grades.assessmentFinalForReport(nearPass, c.finalText, presentation),
-    19.71,
+    "19.71",
   );
   assert.equal(tie.final, 19.985);
   assert.equal(
     grades.assessmentFinalForReport(tie, c.finalText, presentation),
-    19.99,
+    "19.99",
   );
 
   const practicalPolicy = {

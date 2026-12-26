@@ -21,6 +21,8 @@ function gradeInput(input) {
   const item = contextFromInput(input),
     key = inputKey(item),
     parsed = parseDraft(item);
+  if (parsed.ok && parsed.normalized !== undefined)
+    item.value = input.value = parsed.normalized;
   item.error = parsed.ok ? "" : parsed.message;
   drafts.set(key, item);
   input.setAttribute("aria-invalid", parsed.ok ? "false" : "true");

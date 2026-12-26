@@ -279,7 +279,7 @@ test("editable gradebook shows the pass mark once and keeps only the entered gra
     /class="gradebook-pass-mark">حد قبولی <bdi>۱۶٫۲۵<\/bdi>/,
   );
   assert.doesNotMatch(adjusted, /تعدیل‌شده|۱۷٫۲۱۴۲۸۶/);
-  assert.match(adjusted, /data-assessment-rounding hidden>/);
+  assert.doesNotMatch(adjusted, /data-assessment-rounding/);
 
   delete result.adjustedPractical;
   result.quarterRoundingUnavailable = true;
@@ -291,7 +291,7 @@ test("editable gradebook shows the pass mark once and keeps only the entered gra
     fallback,
     /data-assessment-final=[^>]+>13\.99999906000001<\/strong>/,
   );
-  assert.match(fallback, /data-assessment-rounding>بدون گردکردن<\/small>/);
+  assert.doesNotMatch(fallback, /data-assessment-rounding|بدون گردکردن/);
   assert.match(
     fallback,
     /data-assessment-status title="نهایی کمتر از 16\.25">نیازمند جبران<\/span>/,
@@ -391,6 +391,10 @@ test("read-only annual gradebook shows four independent scores and their statuse
   context.getSortedStudents = (classroom) => classroom.students;
   context.esc = String;
   context.useWorkspaceAssessmentRounding = () => false;
+  context.workspaceAssessmentOptions = () => ({
+    roundUp: false,
+    minimumTheory: 10,
+  });
   context.gradeStatus = ({ complete, passed }) =>
     !complete ? "ناقص" : passed ? "قبول" : "نیازمند جبران";
   context.gradingResults = {

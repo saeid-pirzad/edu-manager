@@ -92,6 +92,8 @@ function assessmentGradeStatus(result) {
 function assessmentFinalText(result, general) {
   if (general) return String(result.theory ?? "—");
   if (result.final == null) return "—";
+  if (result.adjustedPractical == null && !result.quarterRoundingUnavailable)
+    return EduReportGrades.assessmentFinalForReport(result);
   if (result.exactFinal != null) return result.exactFinal;
   const text = result.final.toFixed(2),
     threshold = result.threshold ?? 14;
@@ -171,7 +173,10 @@ function buildAssessmentEditor(c, l) {
         passMark.toLocaleString("fa-IR", { maximumSignificantDigits: 17 }) +
         "</bdi></span>") +
     '</div><p class="gradebook-meta"><span class="gradebook-method">' +
-    (general ? "عمومی · یک نمره از ۲۰" : "کاردانش · عملی و تئوری") +
+    (general
+      ? "عمومی · یک نمره از ۲۰"
+      : "کاردانش · عملی و تئوری · کتبی حداقل " +
+        EduReportGrades.settings(l).theoryMin.toLocaleString("fa-IR")) +
     '</span></p></div><span class="gradebook-class-count lesson-count"><strong><bdi>' +
     students.length.toLocaleString("fa-IR") +
     "</bdi></strong> <span>هنرجو</span></span></header>" +
@@ -260,11 +265,6 @@ function buildAssessmentEditor(c, l) {
       '">' +
       esc(assessmentFinalText(r, general)) +
       "</strong>" +
-      (general
-        ? ""
-        : '<small class="assessment-rounding-note" data-assessment-rounding' +
-          (r.quarterRoundingUnavailable ? "" : " hidden") +
-          ">بدون گردکردن</small>") +
       ' <span data-assessment-status title="' +
       esc(r.passed === false ? r.reason || "" : "") +
       '">' +
@@ -287,7 +287,7 @@ function buildKardaneshSummary(c, l, sid) {
   return (
     '<div class="card"><h3>کاردانش — ' +
     esc(l.name) +
-    '</h3><p>عملی ۷۰٪ + تئوری ۳۰٪؛ حد قبولی ۱۴. وضعیت قبولی با محاسبه ده‌دهی دقیق تعیین می‌شود.</p><div class="table-scroll"><table><thead><tr><th>دانش‌آموز</th><th>عملی</th><th>تئوری</th><th>نهایی</th><th>وضعیت</th></tr></thead><tbody>' +
+    '</h3><p>عملی ۷۰٪ + تئوری ۳۰٪؛ حد قبولی ۱۴ و کتبی حداقل ۱۰. وضعیت قبولی با محاسبه ده‌دهی دقیق تعیین می‌شود.</p><div class="table-scroll"><table><thead><tr><th>دانش‌آموز</th><th>عملی</th><th>تئوری</th><th>نهایی</th><th>وضعیت</th></tr></thead><tbody>' +
     getSortedStudents(sid ? { students: knownStudents(c) } : c)
       .filter((st) => !sid || st.id === sid)
       .map((st) => {
@@ -330,7 +330,7 @@ function annualAssessmentTable(c, lesson, studentId = "", editable = false) {
         const result = gradingResults.academicYearAssessmentResult(
           lesson,
           student.id,
-          { roundUp: useWorkspaceAssessmentRounding() },
+          workspaceAssessmentOptions(),
         );
         return (
           '<tr><th scope="row">' +
@@ -354,10 +354,21 @@ function annualAssessmentTable(c, lesson, studentId = "", editable = false) {
   );
 }
 
-function refreshGradeResults() {
+function refreshGradeResults(changes = null) {
+  const affected =
+    changes &&
+    new Set(
+      changes.map((item) => JSON.stringify([item.classId, item.lid, item.sid])),
+    );
+  const shouldRefresh = (source) =>
+    !affected ||
+    affected.has(
+      JSON.stringify([source?.class, source?.lesson, source?.student]),
+    );
   for (const el of document.querySelectorAll("[data-assessment-final]")) {
     const article = el.closest(".assessment-student"),
       source = article?.querySelector("[data-grade]")?.dataset;
+    if (!shouldRefresh(source)) continue;
     const c = findClass(source?.class),
       l = getLessonObj(c, source?.lesson);
     if (!l) continue;
@@ -370,30 +381,34 @@ function refreshGradeResults() {
       el.dataset.assessmentFinal,
       el.dataset.stage,
     );
-    el.textContent = assessmentFinalText(
+    const finalDisplay = assessmentFinalText(
       result,
       lesson.gradingPolicy?.subjectType === "general",
     );
+    if (el.textContent !== finalDisplay) el.textContent = finalDisplay;
     article.dataset.assessmentComplete = String(result.complete);
     article.dataset.resultState = assessmentResultState(result);
     const status = article.querySelector("[data-assessment-status]");
-    status.textContent = assessmentGradeStatus(result);
+    const statusText = assessmentGradeStatus(result);
+    if (status.textContent !== statusText) status.textContent = statusText;
     status.title = result.passed === false ? result.reason || "" : "";
-    const rounding = article.querySelector("[data-assessment-rounding]");
-    if (rounding) rounding.hidden = !result.quarterRoundingUnavailable;
   }
   document.querySelectorAll("[data-kfinal]").forEach((el) => {
-    const source = el.parentElement?.querySelector("[data-grade]")?.dataset,
-      c = findClass(source?.class || state.classId),
+    const source = el.parentElement?.querySelector("[data-grade]")?.dataset;
+    if (!shouldRefresh(source)) return;
+    const c = findClass(source?.class || state.classId),
       l = getLessonObj(c, source?.lesson || state.lessonId);
     if (!l) return;
     const sid = el.dataset.kfinal,
       r = calcV24(c, l, sid);
-    el.textContent = finalText(r);
+    const finalDisplay = finalText(r);
+    if (el.textContent !== finalDisplay) el.textContent = finalDisplay;
     const statusEl = el.parentElement?.querySelector("[data-kstatus]");
-    if (statusEl) statusEl.textContent = gradeStatus(r);
+    const statusText = gradeStatus(r);
+    if (statusEl && statusEl.textContent !== statusText)
+      statusEl.textContent = statusText;
   });
-  refreshPolicyResults();
+  refreshPolicyResults(shouldRefresh);
   for (const root of document.querySelectorAll(".gradebook")) {
     const rows = [...root.querySelectorAll("[data-assessment-complete]")];
     const completed = rows.filter(
@@ -402,14 +417,17 @@ function refreshGradeResults() {
     const progress = root.querySelector("[data-assessment-progress]");
     const text = root.querySelector("[data-assessment-progress-text]");
     if (progress) progress.value = completed;
-    if (text)
-      text.textContent =
+    if (text) {
+      const message =
         completed.toLocaleString("fa-IR") +
         " از " +
         rows.length.toLocaleString("fa-IR") +
         " تکمیل شده";
+      if (text.textContent !== message) text.textContent = message;
+    }
   }
   document.querySelectorAll("[data-grade]").forEach((input) => {
+    if (!shouldRefresh(input.dataset)) return;
     if (assessmentContext.handles(input)) {
       assessmentContext.refreshInput(input);
       return;
@@ -419,11 +437,12 @@ function refreshGradeResults() {
     input.setAttribute("aria-invalid", item?.error ? "true" : "false");
     if (note) {
       const filled = input.value.trim() !== "";
-      note.textContent = item
+      const message = item
         ? item.error || "در انتظار ذخیره"
         : filled
           ? "ذخیره شد"
           : "";
+      if (note.textContent !== message) note.textContent = message;
       note.dataset.state = item
         ? item.error
           ? "error"
@@ -436,6 +455,7 @@ function refreshGradeResults() {
   for (const row of document.querySelectorAll(
     ".gradebook .assessment-student",
   )) {
+    if (!shouldRefresh(row.querySelector("[data-grade]")?.dataset)) continue;
     const notes = [...row.querySelectorAll(".grade-note")];
     row.dataset.editState = notes.some((note) => note.dataset.state === "error")
       ? "error"

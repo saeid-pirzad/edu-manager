@@ -477,11 +477,6 @@
     color: var(--workflow-muted);
     line-height: 1.8;
   }
-  .assessment-editor .assessment-rounding-note {
-    color: var(--theme-muted);
-    font-size: 10px;
-    line-height: 1.5;
-  }
   .gradebook-no-results {
     padding: 24px 12px;
     font-size: 13px;

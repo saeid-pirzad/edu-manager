@@ -67,7 +67,11 @@ test("annual dual course rejects differences in effective weights and every acce
     "practicalMin",
   ])
     assert.throws(
-      () => c.assertCompatibleTermLessons(dual(c), dual(c, { [field]: 1 })),
+      () =>
+        c.assertCompatibleTermLessons(
+          dual(c),
+          dual(c, { [field]: field === "theoryMin" ? 11 : 1 }),
+        ),
       /قواعد نمره‌دهی/,
       field,
     );

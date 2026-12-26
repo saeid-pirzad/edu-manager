@@ -258,7 +258,7 @@
   .karnameh-sheet-table:has([data-karnameh-group]) .karnameh-sheet-value {
     min-width: 0;
     max-width: 100%;
-    padding: 3px 4px;
+    padding: 0;
     font-size: 13px;
   }
   .karnameh-sheet-table:has([data-karnameh-group])

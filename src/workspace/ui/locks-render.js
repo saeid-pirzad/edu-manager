@@ -71,7 +71,10 @@ function syncControlLocks() {
     setControlLock(
       control,
       "workspace-saving",
-      mutation && busy > 0 && !control.matches("[data-grade]"),
+      mutation &&
+        busy >
+          (typeof inlineGradeWrites === "undefined" ? 0 : inlineGradeWrites) &&
+        !control.matches("[data-grade]"),
     );
     setControlLock(
       control,

@@ -87,7 +87,7 @@ test("configurable dual grading uses saved weights and the exact passing thresho
   };
   assert.equal(policy.validate(p), true);
   assert.equal(policy.dual(p, 20, 0).final, 12);
-  assert.equal(policy.dual(p, 20, 0).passed, true);
+  assert.equal(policy.dual(p, 20, 0).passed, false);
   assert.equal(policy.dual(p, 19.999999, 0).passed, false);
   assert.equal(policy.dual(p, 18, 12).final, 15.6);
   assert.equal(policy.dual({ ...p, practicalWeight: 0 }, 20, 10).final, 10);
@@ -121,10 +121,38 @@ test("general subjects need one grade, preserve zero and do not use vocational w
 test("grade domain works independently and respects the exact passing boundary", () => {
   const p = policy.defaults("dual", "1405-1406");
   assert.equal(policy.dual(p, 20, 0).final, 14);
-  assert.equal(policy.dual(p, 20, 0).passed, true);
+  assert.equal(policy.dual(p, 20, 0).passed, false);
   assert.equal(policy.dual(p, 19.999999, 0).passed, false);
   assert.equal(policy.dual(p, 18, 12).final, 16.2);
 });
+test("vocational passing requires the exact written minimum even with high totals and quarter rounding", () => {
+  const saved = { ...policy.defaults("dual", "1405-1406"), theoryMin: 0 };
+  const original = JSON.stringify(saved);
+  for (const p of [saved, { ...saved, dualConfigurable: true }]) {
+    for (const calculate of [policy.dual, policy.assessment]) {
+      for (const theory of [0, 9.99, 9.999999]) {
+        const result = calculate(p, 20, theory);
+        assert.ok(result.final >= 14);
+        assert.equal(result.complete, true);
+        assert.equal(result.passed, false);
+        assert.match(result.reason, /نظری کمتر از 10/);
+      }
+      assert.equal(calculate(p, 20, 10).passed, true);
+      assert.equal(calculate(p, 15, 10).passed, false);
+      assert.equal(calculate(p, null, 10).passed, null);
+      assert.equal(calculate(p, 20, null).passed, null);
+    }
+  }
+  assert.equal(JSON.stringify(saved), original);
+  const strict = { ...saved, dualConfigurable: true, theoryMin: 12 };
+  assert.equal(policy.dual(strict, 20, 11).passed, false);
+  assert.equal(policy.dual(strict, 20, 12).passed, true);
+  assert.equal(
+    policy.dual({ ...saved, subjectType: "general" }, null, 9).passed,
+    null,
+  );
+});
+
 test("Kardanesh assessments raise the weighted result to the next quarter through the practical grade", () => {
   const p = policy.defaults("dual", "1405-1406"),
     grade = policy.assessment(p, 17, 14);

@@ -90,6 +90,11 @@ globalThis.EduFrozenReportValidator = Object.freeze({
     assertSafeDataTree(report);
     const independent = report?.gradeAggregation === "none";
     const roundedAssessments = report?.assessmentRounding === "quarter-up";
+    const exactAssessments = report?.assessmentRounding === "exact";
+    const explicitCalculation = roundedAssessments || exactAssessments;
+    const minimumTheory = report?.vocationalTheoryMinimum ?? 0;
+    if (report?.vocationalTheoryMinimum !== undefined && minimumTheory !== 10)
+      fail();
     const coversArchivedGrades =
       report?.studentCoverage === "active-and-archived-grades";
     if (
@@ -103,9 +108,9 @@ globalThis.EduFrozenReportValidator = Object.freeze({
       (report.gradeAggregation !== undefined &&
         (!independent || report.scope !== "academic-year")) ||
       (report.assessmentRounding !== undefined &&
-        (!independent || !roundedAssessments)) ||
+        (!independent || !explicitCalculation)) ||
       (report.studentCoverage !== undefined &&
-        (!independent || !roundedAssessments || !coversArchivedGrades)) ||
+        (!independent || !explicitCalculation || !coversArchivedGrades)) ||
       typeof report.at !== "string" ||
       !Number.isFinite(Date.parse(report.at)) ||
       !Array.isArray(report.classes)
@@ -213,7 +218,7 @@ globalThis.EduFrozenReportValidator = Object.freeze({
                 (!archived &&
                   l.policy?.subjectType !== "general" &&
                   r.practical == null) ||
-                (roundedAssessments &&
+                (explicitCalculation &&
                   l.policy?.subjectType === "general" &&
                   r.practical !== null) ||
                 (!archived && r.theory == null) ||
@@ -230,18 +235,24 @@ globalThis.EduFrozenReportValidator = Object.freeze({
                 gradePolicy.validate(l.policy);
               }
               if (roundedAssessments && !gradePolicy?.assessment) fail();
+              if (exactAssessments && !gradePolicy?.dual) fail();
               const expected = roundedAssessments
                 ? gradePolicy.assessment(
                     l.policy ?? { dualConfigurable: false },
                     r.practical,
                     r.theory,
+                    { minimumTheory },
                   )
-                : l.policy?.dualConfigurable === true
-                  ? gradePolicy.dual(l.policy, r.practical, r.theory)
+                : exactAssessments || l.policy?.dualConfigurable === true
+                  ? gradePolicy.dual(l.policy, r.practical, r.theory, {
+                      minimumTheory,
+                    })
                   : l.policy?.subjectType === "general"
                     ? { final: r.theory, passed: null }
-                    : weightedKardanesh(r.practical, r.theory);
-              if (roundedAssessments) {
+                    : weightedKardanesh(r.practical, r.theory, {
+                        minimumTheory,
+                      });
+              if (explicitCalculation) {
                 const resultFields = Object.keys(expected),
                   hasDerivedPresentation = derivedPresentationFields.some(
                     (field) => Object.hasOwn(r, field),

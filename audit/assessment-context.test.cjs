@@ -420,6 +420,20 @@ function fixture({
   };
 }
 
+test("assessment context displays, persists and commits the same two retained decimal digits", async () => {
+  const f = recoveryFixture(true);
+  const context = await f.select();
+  const input = f.input(context, "assessment1Practical", "۱۶٫۶۷۹۹۹۹۹۹۹");
+  f.context.input(input);
+  assert.equal(input.value, "16.67");
+  await f.context.flush({ strict: true });
+  const lesson = f.data.get("first").schools[0].classes[0].lessons[0];
+  assert.equal(
+    lesson.assessmentScores["assessment-1"].student.practical,
+    16.67,
+  );
+});
+
 function mountedInputs(f, context, fields) {
   const rows = new Map(),
     notes = [],
@@ -431,7 +445,9 @@ function mountedInputs(f, context, fields) {
         rows.set(studentId, {
           dataset: {},
           notes: [],
+          inputs: [],
           querySelector(selector) {
+            if (selector === "[data-grade]") return this.inputs[0] || null;
             return selector === '.grade-note[data-state="error"]'
               ? this.notes.find((item) => item.dataset.state === "error") ||
                   null
@@ -442,6 +458,7 @@ function mountedInputs(f, context, fields) {
           },
         });
       const row = rows.get(studentId);
+      row.inputs.push(input);
       row.notes.push(note);
       notes.push(note);
       input.dataset.kind = "k";
@@ -1164,8 +1181,9 @@ test("a mixed assessment commit must not label a remaining invalid grade as save
   );
   inputs[0].value = "۱۹٫۱۲۳۴۵۶۷";
   f.context.input(inputs[0]);
-  assert.equal(notes[0].textContent, "۰ تا ۲۰ · حداکثر ۶ اعشار");
-  assert.equal(inputs[0].getAttribute("aria-invalid"), "true");
+  assert.equal(inputs[0].value, "19.12");
+  assert.equal(notes[0].textContent, "در انتظار ذخیره");
+  assert.equal(inputs[0].getAttribute("aria-invalid"), "false");
 });
 
 for (const kind of ["first", "second"])

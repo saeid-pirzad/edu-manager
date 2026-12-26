@@ -19,7 +19,7 @@ function policyStatus(r, { compact = false } = {}) {
   return label;
 }
 
-function refreshPolicyResults() {
+function refreshPolicyResults(shouldRefresh = () => true) {
   for (const gradebook of document.querySelectorAll(
     "[data-module-class][data-module-lesson]",
   )) {
@@ -34,6 +34,10 @@ function refreshPolicyResults() {
       compact = gradebook.classList.contains("modular-gradebook");
     const selector = unitBased ? "[data-unit-final]" : "[data-pod-final]";
     for (const el of gradebook.querySelectorAll(selector)) {
+      const source = el
+        .closest(".assessment-student,tr")
+        ?.querySelector("[data-grade]")?.dataset;
+      if (!shouldRefresh(source)) continue;
       const [podId, selectedId, studentId] = (
           unitBased ? el.dataset.unitFinal : el.dataset.podFinal
         ).split("|"),
@@ -48,13 +52,15 @@ function refreshPolicyResults() {
           policy,
           ownScoreRecord(scores, studentId ?? selectedId),
         );
-      el.textContent = finalText(result);
+      const finalDisplay = finalText(result);
+      if (el.textContent !== finalDisplay) el.textContent = finalDisplay;
       const row = el.closest(".assessment-student"),
         status = (row || el.closest("tr"))?.querySelector(
           "[data-pod-status],[data-unit-status]",
         );
       if (status) {
-        status.textContent = policyStatus(result, { compact });
+        const statusText = policyStatus(result, { compact });
+        if (status.textContent !== statusText) status.textContent = statusText;
         if (compact)
           status.title = result.passed === false ? result.reason || "" : "";
       }

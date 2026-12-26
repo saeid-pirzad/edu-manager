@@ -30,7 +30,7 @@ function asciiDigits(value) {
     .trim();
 }
 
-function parseGrade(value) {
+function parseGrade(value, { maxDecimals = 6 } = {}) {
   const text = asciiDigits(value);
   if (text === "")
     return {
@@ -38,15 +38,30 @@ function parseGrade(value) {
       empty: true,
       message: "برای حذف، دکمهٔ × را بزنید.",
     };
-  if (!/^(?:\d{1,2}(?:\.\d{1,6})?|\.\d{1,6})$/.test(text))
+  const truncate = maxDecimals === 2;
+  const valid = truncate
+    ? /^(?:\d{1,2}(?:\.\d+)?|\.\d+)$/.test(text)
+    : /^(?:\d{1,2}(?:\.\d{1,6})?|\.\d{1,6})$/.test(text);
+  if (!valid)
     return {
       ok: false,
-      message: "۰ تا ۲۰ · حداکثر ۶ اعشار",
+      message: truncate
+        ? "عدد معتبر از ۰ تا ۲۰ وارد کنید."
+        : "۰ تا ۲۰ · حداکثر ۶ اعشار",
     };
+  const [whole, decimals = ""] = text.split(".");
   const number = Number(text);
-  return number >= 0 && number <= 20
-    ? { ok: true, value: number }
-    : { ok: false, message: "خارج از بازهٔ ۰ تا ۲۰" };
+  if (
+    number < 0 ||
+    number > 20 ||
+    (Number(whole) === 20 && /[1-9]/.test(decimals))
+  )
+    return { ok: false, message: "خارج از بازهٔ ۰ تا ۲۰" };
+  if (truncate && decimals.length > 2) {
+    const normalized = (whole || "0") + "." + decimals.slice(0, 2);
+    return { ok: true, value: Number(normalized), normalized };
+  }
+  return { ok: true, value: number };
 }
 
 function fraction(value) {
@@ -62,13 +77,17 @@ function fraction(value) {
     : { n: n * 10n ** BigInt(-scale), d: 1n };
 }
 
-function weightedKardanesh(practical, theory) {
+function weightedKardanesh(practical, theory, { minimumTheory = 10 } = {}) {
   if (practical == null || theory == null) return { final: null, passed: null };
   const a = fraction(practical),
     b = fraction(theory),
     n = 7n * a.n * b.d + 3n * b.n * a.d,
     d = 10n * a.d * b.d;
-  return { final: finiteRatio(n, d), passed: n >= 14n * d };
+  const minimum = fraction(minimumTheory);
+  return {
+    final: finiteRatio(n, d),
+    passed: n >= 14n * d && b.n * minimum.d >= minimum.n * b.d,
+  };
 }
 
 function finalText(result) {

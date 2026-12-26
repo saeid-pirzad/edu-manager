@@ -177,6 +177,6 @@ find(pod=>pod.id===module.id).podScores,student2.id);return{id:module.id,name:mo
 ear"?{scope:"academic-year"}:{termKind:term.termKind},poudmanId:pod.id,poudmanName:pod.name,unitId:unit.id,unitName:unit.name,m:grade.m??null,p:grade.p??null})}}else{
 const fallbackPolicy=policy||{...root.EduPolicy.defaults("dual",packet.academicYear),dualConfigurable:false};for(const stage of lesson.assessmentScores?[1,2,3,4].
 map(n=>"assessment-"+n):["midterm","final"]){row.stages.push({...term.scope==="academic-year"?{assessmentId:stage}:{termKind:term.termKind},stage,...root.EduReportGrades.
-assessment(lesson,student2.id,stage,{fallbackPolicy,roundUp:term.assessmentRounding!=="exact"})})}}rows.set(key2,row)}return[...rows.values()]}root.EduDeputyExchange=
-Object.freeze({build,validate,key,plan,gradeRows,normalizeCode:code,assertSafeTree:tree,maxBytes:MAX_BYTES})})(globalThis);
+assessment(lesson,student2.id,stage,{fallbackPolicy,roundUp:!!term.closed&&term.assessmentRounding!=="exact"})})}}rows.set(key2,row)}return[...rows.values()]}root.
+EduDeputyExchange=Object.freeze({build,validate,key,plan,gradeRows,normalizeCode:code,assertSafeTree:tree,maxBytes:MAX_BYTES})})(globalThis);
 //# sourceMappingURL=deputy-exchange-legacy.js.map

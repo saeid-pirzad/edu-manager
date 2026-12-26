@@ -47,7 +47,7 @@ async function assessmentChecks() {
   check(
     "G06",
     "each assessment uses 70/30 independently",
-    a.final === 13 && b.final === 14 && b.passed === true,
+    a.final === 13 && b.final === 14 && b.passed === false,
   );
   const second = structuredClone(fixture);
   second.schools[0].classes[0].lessons[0].kardaneshScores.student_a = {
@@ -73,7 +73,7 @@ async function assessmentChecks() {
     rows.length === 1 &&
       grade.components.map((stage) => stage.final).join() === "13,14,16.2,20" &&
       grade.components.map((stage) => stage.passed).join() ===
-        "false,true,true,true" &&
+        "false,false,true,true" &&
       grade.final === null &&
       grade.passed === null &&
       grade.complete,
@@ -121,9 +121,9 @@ async function assessmentChecks() {
   };
   check(
     "G11",
-    "dual calculation follows confirmed 70/30 business rule",
+    "dual calculation retains 70/30 and requires a written grade of at least ten",
     EduPolicy.dual(custom, 20, 0).final === 14 &&
-      EduPolicy.dual(custom, 20, 0).passed,
+      EduPolicy.dual(custom, 20, 0).passed === false,
   );
   return cases;
 }

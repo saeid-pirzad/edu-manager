@@ -12,27 +12,29 @@ length!==2||!Object.hasOwn(inputs,"m")||!Object.hasOwn(inputs,"c"))fail();for(co
 final!==expected.final||item.complete!==expected.complete||item.passed!==expected.passed||(item.exactFinal!==void 0||item.exactFinalBelowMinimum!==void 0)&&(item.
 exactFinal!==expected.exactFinal||item.exactFinalBelowMinimum!==expected.exactFinalBelowMinimum)||required&&(item.reason!==expected.reason||item.threshold!==expected.
 threshold))fail()};assertSafeDataTree(report);const independent=report?.gradeAggregation==="none";const roundedAssessments=report?.assessmentRounding==="quarter\
--up";const coversArchivedGrades=report?.studentCoverage==="active-and-archived-grades";if(!isDataObject(report)||!isSafeRecordId(report.id)||!isSafeRecordId(report.
-workspace)||!text(report.year)||(report.scope==="academic-year"?Object.hasOwn(report,"term"):!text(report.term))||report.gradeAggregation!==void 0&&(!independent||
-report.scope!=="academic-year")||report.assessmentRounding!==void 0&&(!independent||!roundedAssessments)||report.studentCoverage!==void 0&&(!independent||!roundedAssessments||
-!coversArchivedGrades)||typeof report.at!=="string"||!Number.isFinite(Date.parse(report.at))||!Array.isArray(report.classes))fail();let hasArchivedStudent=false;
-for(const c of report.classes){if(!isDataObject(c)||!text(c.school)||!text(c.name)||!Array.isArray(c.students))fail();const students=new Set;for(const st of c.students){
-const archived=st?.membership==="archived";if(!isDataObject(st)||!isSafeRecordId(st.id)||students.has(st.id)||!text(st.name)||st.code!==void 0&&!text(st.code)||
-!score(st.average)||independent&&st.average!==null||!Array.isArray(st.lessons)||st.membership!==void 0&&(!coversArchivedGrades||!archived||!st.lessons.length))fail();
-hasArchivedStudent||=archived;students.add(st.id);const lessons=new Set;for(const l of st.lessons){if(!isDataObject(l)||!isSafeRecordId(l.id)||lessons.has(l.id)||
-!text(l.name)||l.mode!==void 0&&!["standard","kardanesh"].includes(l.mode)||!optionalBoolean(l.passed)||l.reason!==void 0&&!text(l.reason)||l.teacher!==void 0&&
-!text(l.teacher)||l.policy!=null&&!isDataObject(l.policy)||l.courseInfo!=null&&!isDataObject(l.courseInfo)||independent&&l.mode==="kardanesh"&&l.assessments?.version!==
-2||["practical","theory","mostamar","payani","final","threshold"].some(key=>!score(l[key]))||archived&&!EduFrozenReportValidator.hasRecordedGrades(l))fail();lessons.
-add(l.id);if(l.policy?.version!==void 0||independent&&l.policy!=null){if(!gradePolicy||![1,2].includes(l.policy.version))fail();gradePolicy.validate(l.policy);if(l.
-policy.method==="dual"!==(l.mode==="kardanesh"))fail()}if(l.assessments!==void 0){if(l.mode!=="kardanesh"||!isDataObject(l.assessments)||![1,2].includes(l.assessments.
-version))fail();const annual=l.assessments.version===2;if(annual&&(!Array.isArray(l.assessments.stages)||l.assessments.stages.length!==4))fail();for(const[index,
-stage]of(annual?[0,1,2,3]:["midterm","final"]).entries()){const r=annual?l.assessments.stages[stage]:l.assessments[stage];if(!isDataObject(r))fail();if(annual&&
-(r.assessmentId!=="assessment-"+(index+1)||r.practicalWeight!==(l.policy?.dualConfigurable===true?l.policy.practicalWeight:70)))fail();if(!score(r.practical)||!score(
-r.theory)||!archived&&l.policy?.subjectType!=="general"&&r.practical==null||roundedAssessments&&l.policy?.subjectType==="general"&&r.practical!==null||!archived&&
-r.theory==null||archived&&(r.practical===void 0||r.theory===void 0)||!score(r.final)||!archived&&r.complete!==true||r.reason!==void 0&&!text(r.reason)||!score(r.
-threshold))fail();if(l.policy?.dualConfigurable===true){if(!gradePolicy||l.policy.method!=="dual")fail();gradePolicy.validate(l.policy)}if(roundedAssessments&&!gradePolicy?.
-assessment)fail();const expected=roundedAssessments?gradePolicy.assessment(l.policy??{dualConfigurable:false},r.practical,r.theory):l.policy?.dualConfigurable===
-true?gradePolicy.dual(l.policy,r.practical,r.theory):l.policy?.subjectType==="general"?{final:r.theory,passed:null}:weightedKardanesh(r.practical,r.theory);if(roundedAssessments){
+-up";const exactAssessments=report?.assessmentRounding==="exact";const explicitCalculation=roundedAssessments||exactAssessments;const minimumTheory=report?.vocationalTheoryMinimum??
+0;if(report?.vocationalTheoryMinimum!==void 0&&minimumTheory!==10)fail();const coversArchivedGrades=report?.studentCoverage==="active-and-archived-grades";if(!isDataObject(
+report)||!isSafeRecordId(report.id)||!isSafeRecordId(report.workspace)||!text(report.year)||(report.scope==="academic-year"?Object.hasOwn(report,"term"):!text(report.
+term))||report.gradeAggregation!==void 0&&(!independent||report.scope!=="academic-year")||report.assessmentRounding!==void 0&&(!independent||!explicitCalculation)||
+report.studentCoverage!==void 0&&(!independent||!explicitCalculation||!coversArchivedGrades)||typeof report.at!=="string"||!Number.isFinite(Date.parse(report.at))||
+!Array.isArray(report.classes))fail();let hasArchivedStudent=false;for(const c of report.classes){if(!isDataObject(c)||!text(c.school)||!text(c.name)||!Array.isArray(
+c.students))fail();const students=new Set;for(const st of c.students){const archived=st?.membership==="archived";if(!isDataObject(st)||!isSafeRecordId(st.id)||students.
+has(st.id)||!text(st.name)||st.code!==void 0&&!text(st.code)||!score(st.average)||independent&&st.average!==null||!Array.isArray(st.lessons)||st.membership!==void 0&&
+(!coversArchivedGrades||!archived||!st.lessons.length))fail();hasArchivedStudent||=archived;students.add(st.id);const lessons=new Set;for(const l of st.lessons){
+if(!isDataObject(l)||!isSafeRecordId(l.id)||lessons.has(l.id)||!text(l.name)||l.mode!==void 0&&!["standard","kardanesh"].includes(l.mode)||!optionalBoolean(l.passed)||
+l.reason!==void 0&&!text(l.reason)||l.teacher!==void 0&&!text(l.teacher)||l.policy!=null&&!isDataObject(l.policy)||l.courseInfo!=null&&!isDataObject(l.courseInfo)||
+independent&&l.mode==="kardanesh"&&l.assessments?.version!==2||["practical","theory","mostamar","payani","final","threshold"].some(key=>!score(l[key]))||archived&&
+!EduFrozenReportValidator.hasRecordedGrades(l))fail();lessons.add(l.id);if(l.policy?.version!==void 0||independent&&l.policy!=null){if(!gradePolicy||![1,2].includes(
+l.policy.version))fail();gradePolicy.validate(l.policy);if(l.policy.method==="dual"!==(l.mode==="kardanesh"))fail()}if(l.assessments!==void 0){if(l.mode!=="kard\
+anesh"||!isDataObject(l.assessments)||![1,2].includes(l.assessments.version))fail();const annual=l.assessments.version===2;if(annual&&(!Array.isArray(l.assessments.
+stages)||l.assessments.stages.length!==4))fail();for(const[index,stage]of(annual?[0,1,2,3]:["midterm","final"]).entries()){const r=annual?l.assessments.stages[stage]:
+l.assessments[stage];if(!isDataObject(r))fail();if(annual&&(r.assessmentId!=="assessment-"+(index+1)||r.practicalWeight!==(l.policy?.dualConfigurable===true?l.policy.
+practicalWeight:70)))fail();if(!score(r.practical)||!score(r.theory)||!archived&&l.policy?.subjectType!=="general"&&r.practical==null||explicitCalculation&&l.policy?.
+subjectType==="general"&&r.practical!==null||!archived&&r.theory==null||archived&&(r.practical===void 0||r.theory===void 0)||!score(r.final)||!archived&&r.complete!==
+true||r.reason!==void 0&&!text(r.reason)||!score(r.threshold))fail();if(l.policy?.dualConfigurable===true){if(!gradePolicy||l.policy.method!=="dual")fail();gradePolicy.
+validate(l.policy)}if(roundedAssessments&&!gradePolicy?.assessment)fail();if(exactAssessments&&!gradePolicy?.dual)fail();const expected=roundedAssessments?gradePolicy.
+assessment(l.policy??{dualConfigurable:false},r.practical,r.theory,{minimumTheory}):exactAssessments||l.policy?.dualConfigurable===true?gradePolicy.dual(l.policy,
+r.practical,r.theory,{minimumTheory}):l.policy?.subjectType==="general"?{final:r.theory,passed:null}:weightedKardanesh(r.practical,r.theory,{minimumTheory});if(explicitCalculation){
 const resultFields=Object.keys(expected),hasDerivedPresentation=derivedPresentationFields.some(field=>Object.hasOwn(r,field)),allowedFields=new Set(["assessment\
 Id","practicalWeight","practical","theory",...resultFields]);if(resultFields.some(field=>r[field]!==expected[field]&&(hasDerivedPresentation||!derivedPresentationFields.
 includes(field)))||Object.keys(r).some(field=>!allowedFields.has(field)))fail();continue}if(r.final!==expected.final||r.passed!==expected.passed||r.adjustedPractical!==

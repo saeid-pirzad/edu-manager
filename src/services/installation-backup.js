@@ -306,6 +306,8 @@
         requiredFeatures.push("frozen-independent-grades-v1");
       if (stores.reports.some((row) => row.assessmentRounding === "quarter-up"))
         requiredFeatures.push("frozen-quarter-up-v1");
+      if (stores.reports.some((row) => row.assessmentRounding === "exact"))
+        requiredFeatures.push("frozen-exact-assessments-v1");
       if (
         stores.reports.some(
           (row) => row.studentCoverage === "active-and-archived-grades",

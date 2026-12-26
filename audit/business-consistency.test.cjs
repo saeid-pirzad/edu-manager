@@ -61,7 +61,8 @@ test("each assessment in the report honors custom weights and thresholds", () =>
     l = lesson(c);
   const result = c.assessmentResult(l, "student", "final");
   assert.equal(result.final, 12);
-  assert.equal(result.passed, true);
+  assert.equal(result.passed, false);
+  assert.match(result.reason, /نظری کمتر از 10/);
   assert.equal(result.threshold, 12);
   const annual = c.annualGradeRows(
     [part(l, "اول"), part(l, "دوم")],
@@ -74,10 +75,36 @@ test("each assessment in the report honors custom weights and thresholds", () =>
   assert.equal(annual.components.length, 4);
   for (const stage of annual.components) {
     assert.equal(stage.final, 12);
-    assert.equal(stage.passed, true);
+    assert.equal(stage.passed, false);
     assert.equal(stage.threshold, 12);
   }
 });
+test("closed historical years preserve their written threshold and reopening applies the current minimum", () => {
+  const c = fixture();
+  const course = lesson(c);
+  course.gradingPolicy.theoryMin = 0;
+  course.assessmentScores = Object.fromEntries(
+    [1, 2, 3, 4].map((number) => [
+      "assessment-" + number,
+      { student: { practical: 20, theory: 0 } },
+    ]),
+  );
+  const period = { scope: "academic-year", closed: true };
+  const result = () =>
+    c.EduReportGrades.assessment(
+      course,
+      "student",
+      "assessment-1",
+      c.workspaceAssessmentOptions(period),
+    );
+  assert.equal(result().passed, true);
+  period.vocationalTheoryMinimum = 10;
+  assert.equal(result().passed, false);
+  delete period.vocationalTheoryMinimum;
+  period.closed = false;
+  assert.equal(result().passed, false);
+});
+
 test("annual report refuses conflicting annual course weights and thresholds in either term order", () => {
   const c = fixture(),
     first = lesson(c),

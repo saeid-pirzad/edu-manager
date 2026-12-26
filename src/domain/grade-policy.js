@@ -73,7 +73,7 @@
       reference: "",
       confirmed: false,
       practicalWeight: 70,
-      theoryMin: 0,
+      theoryMin: method === "dual" ? 10 : 0,
       practicalMin: 0,
       passMin: 14,
       mostamarMax: 5,
@@ -230,18 +230,23 @@
       canPass: atLeast(final, policy.moduleMin),
     };
   }
-  function dualSettings(p) {
+  function dualSettings(p, { minimumTheory = 10 } = {}) {
     return p.dualConfigurable === true
-      ? p
+      ? { ...p, theoryMin: Math.max(minimumTheory, p.theoryMin ?? 0) }
       : {
           ...p,
           practicalWeight: 70,
-          theoryMin: 0,
+          theoryMin: minimumTheory,
           practicalMin: 0,
           passMin: 14,
         };
   }
-  function dual(p, practical, theory, { roundUp = false } = {}) {
+  function dual(
+    p,
+    practical,
+    theory,
+    { roundUp = false, minimumTheory = 10 } = {},
+  ) {
     if (p.subjectType === "general")
       return {
         final: theory ?? null,
@@ -249,7 +254,7 @@
         passed: null,
         reason: theory == null ? "نمره ثبت نشده است." : "",
       };
-    p = dualSettings(p);
+    p = dualSettings(p, { minimumTheory });
     if (practical == null || theory == null)
       return {
         final: null,
@@ -299,6 +304,12 @@
       roundingDetails.quarterRoundingUnavailable = true;
       const inWorkbook = decimal(gradeWorkbookNumber(final));
       if (inWorkbook.n * raw.d !== raw.n * inWorkbook.d) {
+        roundingDetails.exactFinal = decimalText(raw);
+        if (!finalPassed) roundingDetails.exactFinalBelowMinimum = true;
+      }
+    } else if (!roundUp) {
+      const projected = decimal(final);
+      if (projected.n * raw.d !== raw.n * projected.d) {
         roundingDetails.exactFinal = decimalText(raw);
         if (!finalPassed) roundingDetails.exactFinalBelowMinimum = true;
       }
@@ -612,8 +623,8 @@
     parse,
     moduleGradeRange,
     dual,
-    assessment: (p, practical, theory) =>
-      dual(p, practical, theory, { roundUp: true }),
+    assessment: (p, practical, theory, options = {}) =>
+      dual(p, practical, theory, { ...options, roundUp: true }),
     dualSettings,
     moduleResult,
     moduleAggregate,

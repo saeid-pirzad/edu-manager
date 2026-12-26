@@ -507,10 +507,10 @@ test("annual modular work-unit export labels each independent term rather than t
 
 test("grade export preserves shared below-threshold display guards while normal grades stay numeric", async () => {
   const { c, m } = fixture("management", "annual");
-  for (const [final, threshold, expected] of [
-    [13.999999, 14, "13.999999 (کمتر از 14)"],
-    [11.999999, 12, "11.999999 (کمتر از 12)"],
-    [13.999999, undefined, "13.999999 (کمتر از ۱۴)"],
+  for (const [final, threshold, expected, vocational = expected] of [
+    [13.999999, 14, "13.999999 (کمتر از 14)", 13.99],
+    [11.999999, 12, "11.999999 (کمتر از 12)", 11.99],
+    [13.999999, undefined, "13.999999 (کمتر از ۱۴)", 13.99],
     [13.98, 14, 13.98],
     [14, 14, 14],
     [0, 14, 0],
@@ -559,7 +559,7 @@ test("grade export preserves shared below-threshold display guards while normal 
     ])
       assert.equal(
         sheets.find((sheet) => sheet.name === name).rows[1][column],
-        expected,
+        name === "امتحانات چهار مرحله" ? vocational : expected,
         name,
       );
     const workbook = unzipStored(
@@ -568,8 +568,7 @@ test("grade export preserves shared below-threshold display guards while normal 
       sheetIndex =
         sheets.findIndex((sheet) => sheet.name === "امتحانات چهار مرحله") + 1,
       xml = workbook.get("xl/worksheets/sheet" + sheetIndex + ".xml");
-    if (typeof expected === "string") assert.ok(xml.includes(expected));
-    else assert.ok(xml.includes("<v>" + expected + "</v>"));
+    assert.ok(xml.includes("<v>" + vocational + "</v>"));
   }
 });
 test("Excel filenames preserve the teacher name while excluding filesystem control characters", () => {
