@@ -416,18 +416,7 @@
               score: D.score(mark.value),
             };
             if (q.type === "mcq") q.options = options.map((n) => n.value);
-            D.question(q);
-            if (
-              q.type === "mcq" &&
-              (existing?.type !== "mcq" ||
-                q.options.some(
-                  (value, index) => value !== existing.options[index],
-                )) &&
-              new Set(q.options.map(D.optionKey)).size !== 4
-            )
-              throw Error(
-                "گزینه‌ها نباید فقط در شکل نوشتن ی، ک یا فاصله تفاوت داشته باشند؛ چهار پاسخ متمایز بنویسید.",
-              );
+            D.questionEdit(q, existing);
             await mutate((next) => {
               const index = next.questions.findIndex((x) => x.id === q.id);
               if (index < 0) next.questions.push(q);

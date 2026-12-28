@@ -46,10 +46,82 @@ function fixture(log) {
     persistence = { wait: null, error: null, commits: 0, durable: null },
     topics = {
       innerHTML: "original durable topics",
-      contains: () => false,
+      contains: (node) =>
+        topics.children.some((row) =>
+          Object.values(row.nodes || {}).includes(node),
+        ),
+      children: [],
+      visits: 0,
+      querySelectorAll: () => {
+        topics.visits++;
+        return topics.children.filter((row) => row.dataset?.teachingTopicId);
+      },
+      querySelector: () =>
+        topics.children.find(
+          (row) => row.className === "session-teaching-empty",
+        ) || null,
+      insertBefore(row, position) {
+        const previous = this.children.indexOf(row);
+        if (previous !== -1) this.children.splice(previous, 1);
+        const index = position
+          ? this.children.indexOf(position)
+          : this.children.length;
+        this.children.splice(index, 0, row);
+      },
+      append(row) {
+        this.children.push(row);
+      },
     },
     feedback = { textContent: "", hidden: true };
   if (log !== undefined) session.teachingLog = structuredClone(log);
+  function makeRow(topic) {
+    const row = {
+      dataset: { teachingTopicId: topic.id, done: String(topic.done) },
+      remove() {
+        topics.children.splice(topics.children.indexOf(row), 1);
+      },
+      nodes: {
+        "[data-teaching-topic-toggle]": { checked: topic.done },
+        "label span": { textContent: topic.title },
+      },
+      querySelector(selector) {
+        return this.nodes[selector];
+      },
+    };
+    for (const selector of [
+      "[data-teaching-topic-edit]",
+      "[data-teaching-topic-delete]",
+    ]) {
+      const attributes = new Map([
+        [
+          "aria-label",
+          (selector.includes("edit") ? "ویرایش سرفصل: " : "حذف سرفصل: ") +
+            topic.title,
+        ],
+      ]);
+      row.nodes[selector] = {
+        getAttribute: (key) => attributes.get(key),
+        setAttribute: (key, value) => attributes.set(key, value),
+      };
+    }
+    for (const [selector, name] of [
+      ["[data-teaching-topic-toggle]", "teachingTopicToggle"],
+      ["[data-teaching-topic-edit]", "teachingTopicEdit"],
+      ["[data-teaching-topic-delete]", "teachingTopicDelete"],
+    ])
+      Object.assign(row.nodes[selector], {
+        dataset: { [name]: topic.id },
+        isConnected: true,
+        closest: (target) =>
+          target === ".session-teaching-topic" ? row : root,
+        matches: (target) => target === selector,
+        focus() {
+          c.document.activeElement = this;
+        },
+      });
+    return row;
+  }
+  topics.children = (log?.topics || []).map(makeRow);
   let root;
   function makeForm(kind, name, value) {
     const nodes = {
@@ -81,6 +153,16 @@ function fixture(log) {
     dataset: { sessionId: "session" },
     isConnected: true,
     querySelector(selector) {
+      const selected =
+        /^\[(data-teaching-topic-(?:toggle|edit|delete))="([^"]*)"\]$/.exec(
+          selector,
+        );
+      if (selected)
+        return (
+          topics.children
+            .find((row) => row.dataset?.teachingTopicId === selected[2])
+            ?.querySelector("[" + selected[1] + "]") || null
+        );
       return (
         {
           ".session-teaching-topics": topics,
@@ -107,6 +189,25 @@ function fixture(log) {
       activeElement: null,
       body: {},
       querySelectorAll: () => [topicForm, noteForm],
+      createElement(tag) {
+        if (tag === "template")
+          return {
+            content: {},
+            set innerHTML(html) {
+              this.content.firstElementChild = makeRow({
+                id: /data-teaching-topic-id="([^"]*)"/.exec(html)[1],
+                title: /<span dir="auto">([\s\S]*?)<\/span>/.exec(html)[1],
+                done: html.includes('data-done="true"'),
+              });
+            },
+          };
+        const row = {
+          remove() {
+            topics.children.splice(topics.children.indexOf(row), 1);
+          },
+        };
+        return row;
+      },
     },
     currentSessionEditAccess: () => ({ root: dom.accessRoot }),
     assertSessionEditable(id) {
@@ -409,7 +510,11 @@ for (const [label, fail] of [
       assert.match(f.feedback.textContent, /Injected quota failure/);
     } else {
       assert.equal(f.log().topics[0].done, true);
-      assert.match(f.topics.innerHTML, / checked/);
+      assert.equal(
+        f.topics.children[0].querySelector("[data-teaching-topic-toggle]")
+          .checked,
+        true,
+      );
       assert.equal(f.feedback.hidden, true);
     }
   });
@@ -584,4 +689,122 @@ test("a committed old dialog never resets or refreshes a replacement session win
   assert.equal(f.dom.refreshes, 0);
   assert.equal(f.persistence.commits, 1);
   assert.equal(f.dom.locks, 0);
+});
+
+const twoTopics = () => ({
+  topics: [
+    { id: "topic", title: "First topic", done: false },
+    { id: "second", title: "Second topic", done: true },
+  ],
+  note: "",
+});
+
+test("saving a note never traverses or replaces teaching rows or their controls", async () => {
+  const f = fixture(twoTopics()),
+    rows = [...f.topics.children],
+    nodes = rows.map((row) => ({ ...row.nodes })),
+    focused = rows[1].querySelector("[data-teaching-topic-edit]");
+  f.c.document.activeElement = focused;
+  f.noteForm.elements.note.value = "New private note";
+  await f.c.saveTeachingNote(f.noteForm);
+  assert.equal(f.topics.visits, 0);
+  for (const [index, row] of rows.entries()) {
+    assert.equal(f.topics.children[index], row);
+    for (const [selector, node] of Object.entries(nodes[index]))
+      assert.equal(row.querySelector(selector), node);
+  }
+  assert.equal(f.c.document.activeElement, focused);
+});
+
+test("toggling completion patches the durable checkbox in place and retains every sibling control", async () => {
+  const f = fixture(twoTopics()),
+    rows = [...f.topics.children],
+    control = rows[0].querySelector("[data-teaching-topic-toggle]"),
+    sibling = rows[1].querySelector("[data-teaching-topic-toggle]"),
+    gate = deferred();
+  f.c.document.activeElement = control;
+  control.checked = true;
+  f.persistence.wait = gate.promise;
+  const saving = f.c.toggleTeachingTopic(control);
+  assert.equal(control.checked, false);
+  gate.resolve();
+  await saving;
+  assert.equal(f.topics.children[0], rows[0]);
+  assert.equal(f.topics.children[1], rows[1]);
+  assert.equal(rows[0].querySelector("[data-teaching-topic-toggle]"), control);
+  assert.equal(rows[1].querySelector("[data-teaching-topic-toggle]"), sibling);
+  assert.equal(control.checked, true);
+  assert.equal(rows[0].dataset.done, "true");
+  assert.equal(f.c.document.activeElement, control);
+});
+
+test("renaming a topic patches only its text and accessible labels without replacing controls", async () => {
+  const f = fixture(twoTopics()),
+    row = f.topics.children[0],
+    nodes = { ...row.nodes },
+    sibling = f.topics.children[1];
+  f.c.editTeachingTopic(row.querySelector("[data-teaching-topic-edit]"));
+  f.topicForm.elements.title.value = '<New & "safe" title>';
+  await f.c.saveTeachingTopic(f.topicForm);
+  assert.equal(f.topics.children[0], row);
+  assert.equal(f.topics.children[1], sibling);
+  for (const [selector, node] of Object.entries(nodes))
+    assert.equal(row.querySelector(selector), node);
+  assert.equal(nodes["label span"].textContent, '<New & "safe" title>');
+  assert.equal(
+    nodes["[data-teaching-topic-edit]"].getAttribute("aria-label"),
+    'ویرایش سرفصل: <New & "safe" title>',
+  );
+  assert.equal(
+    nodes["[data-teaching-topic-delete]"].getAttribute("aria-label"),
+    'حذف سرفصل: <New & "safe" title>',
+  );
+});
+
+test("adding and removing keyed topics retains surviving rows and shows one empty state", async () => {
+  const f = fixture(twoTopics()),
+    first = f.topics.children[0],
+    second = f.topics.children[1];
+  f.topicForm.elements.title.value = "Third topic";
+  await f.c.saveTeachingTopic(f.topicForm);
+  const third = f.topics.children[2];
+  assert.equal(f.topics.children[0], first);
+  assert.equal(f.topics.children[1], second);
+  assert.equal(third.dataset.teachingTopicId, "new-topic-1");
+  await f.c.deleteTeachingTopic(
+    second.querySelector("[data-teaching-topic-delete]"),
+  );
+  assert.equal(f.topics.children.length, 2);
+  assert.equal(f.topics.children[0], first);
+  assert.equal(f.topics.children[1], third);
+  await f.c.deleteTeachingTopic(
+    first.querySelector("[data-teaching-topic-delete]"),
+  );
+  await f.c.deleteTeachingTopic(
+    third.querySelector("[data-teaching-topic-delete]"),
+  );
+  assert.equal(f.topics.children.length, 1);
+  const empty = f.topics.children[0];
+  assert.equal(empty.className, "session-teaching-empty");
+  f.c.refreshSessionTeachingTopics(f.root, f.session);
+  assert.equal(f.topics.children[0], empty);
+  assert.equal(f.topics.children.length, 1);
+});
+
+test("a failed rename leaves the original row, text and controls intact", async () => {
+  const f = fixture(twoTopics()),
+    row = f.topics.children[0],
+    nodes = { ...row.nodes };
+  f.c.editTeachingTopic(row.querySelector("[data-teaching-topic-edit]"));
+  f.topicForm.elements.title.value = "Uncommitted rename";
+  f.persistence.error = Error("Synthetic write failure");
+  await assert.rejects(
+    f.c.saveTeachingTopic(f.topicForm),
+    /Synthetic write failure/,
+  );
+  assert.equal(f.topics.children[0], row);
+  for (const [selector, node] of Object.entries(nodes))
+    assert.equal(row.querySelector(selector), node);
+  assert.equal(nodes["label span"].textContent, "First topic");
+  assert.equal(f.topics.visits, 0);
 });

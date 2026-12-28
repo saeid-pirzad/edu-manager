@@ -131,3 +131,59 @@ test("browser focus acceptance requires actual system colors, outline geometry, 
   ])
     assert.equal(hasSystemFocus({ ...observed, ...change }), false);
 });
+
+test("backup permission actions identify keyboard focus without restoring pointer outlines or shadows", () => {
+  const css = fs.readFileSync(
+    path.join(__dirname, "../src/styles/backups/file-access-gate.css"),
+    "utf8",
+  );
+  const media = parsers.css
+    .parse(css)
+    .nodes.filter((node) => node.name === "media");
+  const normal = media
+    .filter((sheet) => sheet.params.value === "screen")
+    .flatMap((sheet) => sheet.nodes.filter((node) => node.type === "css-rule"));
+  const reset = normal.find((rule) => declarations(rule).outline?.[0] === "0");
+  const focus = normal.find(
+    (rule) => declarations(rule)["text-decoration-line"]?.[0] === "underline",
+  );
+  assert.ok(reset && focus);
+  assert.match(compact(reset.raws.selector), /:is\(:focus,:focus-visible\)$/);
+  assert.match(compact(focus.raws.selector), /:focus-visible$/);
+  assert.ok(focus.source.start.offset > reset.source.end.offset);
+  assert.deepEqual(
+    specificity(focus.selector.nodes[0]),
+    specificity(reset.selector.nodes[0]),
+  );
+  assert.deepEqual(declarations(reset).outline, ["0", false]);
+  assert.deepEqual(declarations(reset)["box-shadow"], ["none", false]);
+  const cue = declarations(focus);
+  assert.ok(parseFloat(cue["text-decoration-thickness"][0]) >= 2);
+  assert.ok(parseFloat(cue["text-underline-offset"][0]) >= 3);
+  assert.equal(cue.outline, undefined);
+  assert.equal(cue["box-shadow"], undefined);
+  assert.equal(cue.border, undefined);
+});
+
+test("backup keyboard underline uses system text colors in forced-colors mode", () => {
+  const css = fs.readFileSync(
+    path.join(__dirname, "../src/styles/backups/file-access-gate.css"),
+    "utf8",
+  );
+  const forced = parsers.css
+    .parse(css)
+    .nodes.filter(
+      (sheet) =>
+        sheet.name === "media" &&
+        sheet.params.value === "screen and (forced-colors: active)",
+    )
+    .flatMap((sheet) => sheet.nodes.filter((node) => node.type === "css-rule"));
+  const focus = forced.find((rule) =>
+    compact(rule.raws.selector).endsWith(":focus-visible"),
+  );
+  assert.ok(focus);
+  assert.deepEqual(declarations(focus), {
+    color: ["ButtonText", false],
+    "text-decoration-color": ["ButtonText", false],
+  });
+});

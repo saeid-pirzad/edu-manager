@@ -233,24 +233,27 @@ async function keyboardEditorProbe({ landscape = false } = {}) {
   const original = {
     height: viewport.height,
     offset: viewport.offsetTop,
+    scale: viewport.scale,
     scroll: body.scrollTop,
     focus: document.activeElement,
     descriptors: Object.fromEntries(
-      ["height", "offsetTop"].map((key) => [
+      ["height", "offsetTop", "scale"].map((key) => [
         key,
         Object.getOwnPropertyDescriptor(viewport, key),
       ]),
     ),
   };
   let height = original.height,
-    offset = original.offset;
+    offset = original.offset,
+    scale = original.scale;
   const wait = () =>
     new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
     );
-  const resize = async (nextHeight, nextOffset) => {
+  const resize = async (nextHeight, nextOffset, nextScale = 1) => {
     height = nextHeight;
     offset = nextOffset;
+    scale = nextScale;
     viewport.dispatchEvent(new Event("resize"));
     viewport.dispatchEvent(new Event("scroll"));
     await wait();
@@ -367,7 +370,7 @@ async function keyboardEditorProbe({ landscape = false } = {}) {
       if (item.start !== null)
         item.control.setSelectionRange(item.start, item.end);
     }
-    for (const key of ["height", "offsetTop"]) {
+    for (const key of ["height", "offsetTop", "scale"]) {
       if (original.descriptors[key])
         Object.defineProperty(viewport, key, original.descriptors[key]);
       else delete viewport[key];
@@ -390,6 +393,10 @@ async function keyboardEditorProbe({ landscape = false } = {}) {
     configurable: true,
     get: () => offset,
   });
+  Object.defineProperty(viewport, "scale", {
+    configurable: true,
+    get: () => scale,
+  });
   const cases = [];
   const chromeStable = (expected = keyboardChrome) =>
     !!expected &&
@@ -399,6 +406,94 @@ async function keyboardEditorProbe({ landscape = false } = {}) {
     (!tabs ||
       Math.abs(tabs.getBoundingClientRect().height - expected.tabs) <= 1);
   try {
+    // Pinch zoom and input auto-zoom shrink visualViewport in CSS pixels too.
+    // Run the real focus/input/viewport handlers and distinguish them from an
+    // unscaled keyboard; mocks remain scoped to this probe and are restored.
+    const zoomTarget =
+      controls.find((control) => control.tagName === "TEXTAREA") || controls[0];
+    for (const [nextScale, keyboard] of [
+      [1.5, false],
+      [2, false],
+      [3, false],
+      [2, true],
+    ]) {
+      const before = geometry(),
+        scroll = { x: window.scrollX, y: window.scrollY, body: body.scrollTop },
+        scrollCalls = [],
+        nativeScroll = { scrollBy: window.scrollBy, scrollTo: window.scrollTo };
+      let scrollOwner = body;
+      while (
+        scrollOwner &&
+        !Object.getOwnPropertyDescriptor(scrollOwner, "scrollTop")
+      )
+        scrollOwner = Object.getPrototypeOf(scrollOwner);
+      const scrollProperty = Object.getOwnPropertyDescriptor(
+          scrollOwner,
+          "scrollTop",
+        ),
+        ownScrollProperty = Object.getOwnPropertyDescriptor(body, "scrollTop");
+      try {
+        for (const method of ["scrollBy", "scrollTo"])
+          window[method] = function (...args) {
+            scrollCalls.push(method);
+            return nativeScroll[method].apply(this, args);
+          };
+        Object.defineProperty(body, "scrollTop", {
+          configurable: true,
+          get() {
+            return scrollProperty.get.call(this);
+          },
+          set(value) {
+            scrollCalls.push("body.scrollTop");
+            scrollProperty.set.call(this, value);
+          },
+        });
+        height =
+          (keyboard ? (landscape ? 210 : 320) : original.height) / nextScale;
+        offset = 60;
+        scale = nextScale;
+        zoomTarget.focus({ preventScroll: true });
+        zoomTarget.dispatchEvent(new Event("input", { bubbles: true }));
+        await resize(height, offset, scale);
+        const after = geometry(),
+          normalized = EduViewport.read(window);
+        cases.push({
+          phase: keyboard ? "zoom-with-keyboard" : "zoom-only-focus-input",
+          scale: nextScale,
+          normalized:
+            normalized.zoomed &&
+            normalized.keyboardReduced === keyboard &&
+            Math.abs(
+              normalized.height -
+                (keyboard ? (landscape ? 210 : 320) : original.height),
+            ) <= 1,
+          frame:
+            !dialog.hasAttribute("data-keyboard-viewport") &&
+            getComputedStyle(body).overflowY === "visible" &&
+            getComputedStyle(fields).overflowY === "visible" &&
+            ["top", "height", "footerTop", "footerBottom"].every(
+              (key) => Math.abs(before[key] - after[key]) <= 1,
+            ) &&
+            Math.abs(before.form.height - after.form.height) <= 1,
+          noCustomScroll:
+            scrollCalls.length === 0 &&
+            window.scrollX === scroll.x &&
+            window.scrollY === scroll.y &&
+            body.scrollTop === scroll.body,
+          focused: document.activeElement === zoomTarget,
+          chrome: chromeStable(normalChrome),
+          geometry: { before, after, scrollCalls, normalized },
+        });
+      } finally {
+        for (const method of ["scrollBy", "scrollTo"])
+          window[method] = nativeScroll[method];
+        if (ownScrollProperty)
+          Object.defineProperty(body, "scrollTop", ownScrollProperty);
+        else delete body.scrollTop;
+      }
+    }
+    document.activeElement?.blur();
+    await resize(original.height, original.offset, original.scale);
     const phases = landscape
       ? [
           [250, 0],
@@ -535,13 +630,20 @@ async function keyboardEditorProbe({ landscape = false } = {}) {
     const pass = cases.every((item) =>
       Object.entries(item).every(
         ([key, value]) =>
-          ["phase", "viewport", "offset", "field", "geometry"].includes(key) ||
-          value === true,
+          [
+            "phase",
+            "viewport",
+            "offset",
+            "scale",
+            "field",
+            "geometry",
+          ].includes(key) || value === true,
       ),
     );
     if (!pass) throw Error(JSON.stringify(cases));
     return {
       cases: cases.length,
+      zoomCases: cases.filter((item) => item.phase.startsWith("zoom-")).length,
       landscape,
       longTextarea: !!textarea,
       singleScroller:
@@ -721,6 +823,10 @@ main({
               `${name} keyboard keeps the frame, fields, caret, chrome and actions usable`,
               observed.cases >= 9 && observed.singleScroller,
             );
+            check(
+              `${name} zoom and input auto-zoom preserve the form without custom scrolling`,
+              observed.zoomCases === 4,
+            );
             await checkNativeTextareaCaret(name, observed);
             const keyboardShot = await cdp("Page.captureScreenshot", {
               format: "png",
@@ -756,6 +862,10 @@ main({
         check(
           `${name} keyboard supports a phone in landscape`,
           observed.cases >= 9 && observed.singleScroller,
+        );
+        check(
+          `${name} zoom preserves the landscape form and browser panning`,
+          observed.zoomCases === 4,
         );
         await checkNativeTextareaCaret(name + " landscape", observed);
       } finally {
@@ -1055,9 +1165,30 @@ main({
     await delay(100);
     await evaluate(`__qbClick('ویرایش درس')`);
     await captureEditor("course");
-    await evaluate(`__qbClick('بازگشت');__qbClick('فصل جدید')`);
+    check(
+      "real input events in the course viewport probe require explicit discard and leave saved data intact",
+      await evaluate(`(async()=>{
+        const before=JSON.stringify(await EduQuestionBankRepository.read());
+        __qbClick('بازگشت');
+        const confirmation=document.querySelector('.qb-confirm');
+        if(!confirmation||!confirmation.textContent.includes('ذخیره نشده'))return false;
+        __qbClick('تأیید',confirmation);
+        return !document.querySelector('.qb-form,.qb-confirm')&&JSON.stringify(await EduQuestionBankRepository.read())===before;
+      })()`),
+    );
+    await evaluate(`__qbClick('فصل جدید')`);
     await captureEditor("unit");
-    await evaluate(`__qbClick('بازگشت')`);
+    check(
+      "real input events in the chapter viewport probe require explicit discard and never create a chapter",
+      await evaluate(`(async()=>{
+        const before=JSON.stringify(await EduQuestionBankRepository.read());
+        __qbClick('بازگشت');
+        const confirmation=document.querySelector('.qb-confirm');
+        if(!confirmation||!confirmation.textContent.includes('ذخیره نشده'))return false;
+        __qbClick('تأیید',confirmation);
+        return !document.querySelector('.qb-form,.qb-confirm')&&JSON.stringify(await EduQuestionBankRepository.read())===before;
+      })()`),
+    );
     await evaluate(
       `__qbClick('افزودن سؤال');__qbFill('فصل',document.querySelector('.qb-page form select').options[1].value);__qbFill('متن سؤال','متن سؤال آزمایشی <img src=x onerror=alert(1)>');for(let i=1;i<=4;i++)__qbFill('گزینه '+i,'گزینه آزمایشی '+i);__qbFill('پاسخ صحیح','2');__qbFill('توضیح پاسخ (اختیاری)','SECRET-EXPLANATION');__qbFill('بارم','۱٫۲۵');document.querySelector('.qb-page form').requestSubmit();`,
     );

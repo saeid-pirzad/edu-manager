@@ -38,6 +38,9 @@ async function confirmWipe() {
   const target = deleteFile ? wipeFileTarget : null;
   const sourceConnection = connection;
   const sourceInstallation = installationToken;
+  const sourceWorkspace = workspace?.id;
+  const targetHandle = target?.handle;
+  const targetConnectionId = target?.connectionId || null;
   try {
     assertBankSettledForSchoolWipe();
   } catch (error) {
@@ -69,7 +72,51 @@ async function confirmWipe() {
     wasBlocked = blocked;
   let committedReset = false,
     fileRemoved = false,
-    resetConnection = null;
+    resetConnection = null,
+    retiredForReset = false;
+  const assertCurrent = () => {
+    if (
+      !ready ||
+      connectionRetired ||
+      connection !== sourceConnection ||
+      installationToken !== sourceInstallation ||
+      workspace?.id !== sourceWorkspace ||
+      periodLoading ||
+      document.querySelector("#modal:not(.hidden) #wipeEditor") !== form ||
+      (deleteFile &&
+        (singleFile !== target ||
+          target?.handle !== targetHandle ||
+          (target?.connectionId || null) !== targetConnectionId))
+    )
+      throw Error(
+        "فرم، اطلاعات یا اتصال فایل هنگام تأیید تغییر کرده؛ حذف ادامه پیدا نکرد.",
+      );
+    assertBankSettledForSchoolWipe();
+  };
+  const assertStoredTarget = async () => {
+    assertCurrent();
+    const stored = await readRecord("drafts", singleFileKey);
+    assertCurrent();
+    const installation = await readRecord("records", RESET_RECORD_KEY);
+    assertCurrent();
+    if ((installation?.value?.token || "") !== sourceInstallation)
+      throw Error("اطلاعات برنامه در پنجرهٔ دیگری تغییر کرده؛ حذف انجام نشد.");
+    if ((stored?.connectionId || null) !== targetConnectionId)
+      throw Error("اتصال فایل در پنجرهٔ دیگری تغییر کرده؛ حذف انجام نشد.");
+    if (!target) {
+      if (stored?.handle)
+        throw Error("یک فایل در پنجرهٔ دیگری متصل شده؛ حذف انجام نشد.");
+      return;
+    }
+    if (!stored?.handle || typeof targetHandle.isSameEntry !== "function")
+      throw Error(
+        "شناسایی فایل متصل برای حذف امن ممکن نیست؛ فایل را دوباره انتخاب کنید.",
+      );
+    const sameEntry = await targetHandle.isSameEntry(stored.handle);
+    assertCurrent();
+    if (!sameEntry)
+      throw Error("فایل متصل در پنجرهٔ دیگری تغییر کرده؛ حذف انجام نشد.");
+  };
   const marker = {
     key: RESET_RECORD_KEY,
     workspace: null,
@@ -81,69 +128,74 @@ async function confirmWipe() {
     },
   };
   try {
+    assertCurrent();
     if (deleteFile && target) {
-      assertClassroomFileName(target.handle.name);
-      if (target.handle.kind !== "file")
+      assertClassroomFileName(targetHandle.name);
+      if (targetHandle.kind !== "file")
         throw Error("فقط فایل متصل مدرسه قابل حذف است.");
-      if (typeof target.handle.remove !== "function")
+      if (typeof targetHandle.remove !== "function")
         throw Error(
           "این مرورگر حذف مستقیم فایل متصل را پشتیبانی نمی‌کند؛ هیچ اطلاعاتی حذف نشد. فایل را از مدیریت فایل دستگاه حذف کنید؛ سپس اتصال را قطع کرده و حذف اطلاعات را دوباره انجام دهید.",
         );
       if (
-        (await target.handle.requestPermission({ mode: "readwrite" })) !==
+        (await targetHandle.requestPermission({ mode: "readwrite" })) !==
         "granted"
       )
         throw Error("مجوز حذف فایل داده نشد؛ اطلاعات مدرسه حفظ شد.");
+      assertCurrent();
     }
     clearTimeout(draftTimer);
     if (flushing) await flushing.catch(() => {});
     if (singleFileWriting) await singleFileWriting.catch(() => {});
     await writer.catch(() => {});
     await draftWriter.catch(() => {});
+    assertCurrent();
+    // Let an already-started automatic save finish before capturing its latest
+    // verified fingerprint. No new writer starts while resetBusy is set.
+    const expectedHash = target?.contentHash || target?.restoreSourceHash;
+    const expectedSize = target?.size;
+    const expectedModified = target?.modified;
+    const inspectFile = async () => {
+      assertCurrent();
+      assertClassroomFileName(targetHandle.name);
+      const file = await targetHandle.getFile();
+      assertCurrent();
+      if (typeof file.name === "string") assertClassroomFileName(file.name);
+      if (file.lastModified !== expectedModified || file.size !== expectedSize)
+        throw Error("فایل متصل بیرون از برنامه تغییر کرده؛ حذف نشد.");
+      const hash = await singleFileContentHash(file, assertCurrent);
+      assertCurrent();
+      if (hash !== expectedHash)
+        throw Error(
+          "محتوای فایل متصل بیرون از برنامه تغییر کرده؛ فایل و اطلاعات مدرسه حذف نشدند.",
+        );
+      return file;
+    };
     const reset = async () => {
-      assertBankSettledForSchoolWipe();
+      assertCurrent();
       if (deleteFile) {
-        if (
-          !ready ||
-          connectionRetired ||
-          connection !== sourceConnection ||
-          installationToken !== sourceInstallation
-        )
-          throw Error("اطلاعات برنامه هنگام تأیید تغییر کرده؛ حذف انجام نشد.");
-        if (
-          singleFile !== target ||
-          document.querySelector("#modal:not(.hidden) #wipeEditor") !== form
-        )
-          throw Error("فرم یا اتصال فایل تغییر کرده؛ حذف انجام نشد.");
-        const stored = await readRecord("drafts", singleFileKey);
-        const installation = await readRecord("records", RESET_RECORD_KEY);
-        if ((installation?.value?.token || "") !== sourceInstallation)
-          throw Error(
-            "اطلاعات برنامه در پنجرهٔ دیگری تغییر کرده؛ حذف انجام نشد.",
-          );
-        if ((stored?.connectionId || null) !== (target?.connectionId || null))
-          throw Error("اتصال فایل در پنجرهٔ دیگری تغییر کرده؛ حذف انجام نشد.");
+        await assertStoredTarget();
         if (target) {
-          assertClassroomFileName(target.handle.name);
-          const file = await target.handle.getFile();
+          if (!expectedHash)
+            throw Error(
+              "اتصال قدیمی فایل هنوز اثرانگشت تأییدشده ندارد؛ ابتدا از «ذخیره اکنون» برای بررسی و تأیید فایل استفاده کنید یا فایل را دوباره انتخاب کنید. هیچ اطلاعاتی حذف نشد.",
+            );
+          const file = await inspectFile();
           await assertSingleFileDestination(file);
-          if (
-            file.lastModified !== target.modified ||
-            file.size !== target.size
-          )
-            throw Error("فایل متصل بیرون از برنامه تغییر کرده؛ حذف نشد.");
-          if (
-            singleFile !== target ||
-            document.querySelector("#modal:not(.hidden) #wipeEditor") !== form
-          )
-            throw Error("عملیات حذف لغو شد.");
-          assertBankSettledForSchoolWipe();
-          await target.handle.remove();
+          assertCurrent();
+          await assertStoredTarget();
+          // Connection validation and parsing await browser APIs. Read and
+          // fingerprint the destination again after them, under the file lock.
+          await inspectFile();
+          assertCurrent();
+          await targetHandle.remove();
           fileRemoved = true;
+          assertCurrent();
         }
       }
-      assertBankSettledForSchoolWipe();
+      assertCurrent();
       const nextVersion = connection.version + 1;
+      retiredForReset = true;
       connectionRetired = true;
       ready = false;
       connection.close();
@@ -179,7 +231,7 @@ async function confirmWipe() {
       ? Error("فایل متصل حذف شد. " + failure.message, { cause: failure })
       : failure;
     if (fileRemoved) {
-      singleFileFailure = true;
+      if (singleFile === target) singleFileFailure = true;
     }
     if (committedReset) {
       forgetInstallation();
@@ -194,6 +246,14 @@ async function confirmWipe() {
       );
     } else {
       try {
+        // A stale wipe must never reopen or unlock a replacement installation.
+        if (
+          connection !== sourceConnection ||
+          installationToken !== sourceInstallation ||
+          workspace?.id !== sourceWorkspace ||
+          (connectionRetired && !retiredForReset)
+        )
+          return false;
         // A permission/name/file failure can precede retiring the connection.
         // Reuse that live connection rather than abandoning it on every retry.
         if (connectionRetired) connection = await openDatabase();
@@ -233,9 +293,14 @@ async function confirmWipe() {
       if (
         hadFileTimer &&
         singleFile &&
+        (!deleteFile || singleFile === target) &&
+        installationToken === sourceInstallation &&
+        workspace?.id === sourceWorkspace &&
+        (retiredForReset || connection === sourceConnection) &&
         !singleFileFailure &&
         ready &&
         !blocked &&
+        !periodLoading &&
         !connectionRetired
       )
         startSingleFile();

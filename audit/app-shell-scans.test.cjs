@@ -112,6 +112,10 @@ function fixture() {
       }
     },
   });
+  vm.runInContext(
+    fs.readFileSync(path.join(__dirname, "../src/ui/viewport.js"), "utf8"),
+    context,
+  );
   vm.runInContext(source, context);
   const flush = () => {
     const waiting = frames.splice(0);

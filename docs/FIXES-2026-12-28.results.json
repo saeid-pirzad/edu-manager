@@ -1,0 +1,691 @@
+{
+  "units": {
+    "tests": 4369,
+    "pass": 4369,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "stages": [
+    {
+      "stage": "4-adversarial-workflow-review",
+      "total": 3170,
+      "passed": 3170,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-8ZTrKt\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "calendar-real-browser-lifecycle-and-viewports",
+      "total": 267,
+      "passed": 267,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-AooMS7\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "question-bank",
+      "total": 546,
+      "passed": 546,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-1iyWr3\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "question-bank-menu-compatibility",
+      "total": 513,
+      "passed": 513,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-UmH7kp\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "question-bank-business",
+      "total": 261,
+      "passed": 261,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-UjRm46\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "unified-backup-hub",
+      "total": 293,
+      "passed": 293,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-obWGgr\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "question-bank-import",
+      "total": 229,
+      "passed": 229,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-ci7U7O\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "modular-unit-grading",
+      "total": 219,
+      "passed": 219,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-NUOvN2\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "modular-unit-karnameh-layout",
+      "total": 328,
+      "passed": 328,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-4gqCdt\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "period-deletion",
+      "total": 241,
+      "passed": 241,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-zhqvhB\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "entity-cancellation-deletion",
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-kNo0KV\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "gradebook-mobile-layout",
+      "total": 332,
+      "passed": 332,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-poE0BP\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "academic-year-manager",
+      "total": 213,
+      "passed": 213,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-lLjU5w\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "annual-backup-file-scale",
+      "total": 204,
+      "passed": 204,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-Hk1Q7p\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "theme-reactium-acceptance",
+      "total": 458,
+      "passed": 458,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-QPznZH\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "theme-dark-acceptance",
+      "total": 217,
+      "passed": 217,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-cVJewF\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "appearance",
+      "total": 13,
+      "passed": 13,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-DWJcsy\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "logo-ui-pwa",
+      "total": 233,
+      "passed": 233,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-z3HxxD\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "navbar-layout",
+      "total": 699,
+      "passed": 699,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-mZJkyC\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "school-create-ui",
+      "total": 304,
+      "passed": 304,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-AwiDvr\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "record-edit-access",
+      "total": 229,
+      "passed": 229,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-g90AkX\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "timetable-edit-access",
+      "total": 200,
+      "passed": 200,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-uEmC1R\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "week-settings",
+      "total": 210,
+      "passed": 210,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-aok5iM\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "report-review-browser",
+      "total": 208,
+      "passed": 208,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-m8RkkL\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "final-output-audit",
+      "total": 192,
+      "passed": 192,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-XWXJH5\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "report-excel-offline",
+      "total": 217,
+      "passed": 217,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-GFWPbe\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "guarded-report-copy-two-windows",
+      "total": 199,
+      "passed": 199,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-IMFs8X\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "academic-karnameh-excel",
+      "total": 227,
+      "passed": 227,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-R4FzcM\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "individual-student-grade-sheet",
+      "total": 239,
+      "passed": 239,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-q162Jv\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "annual-karnameh-pagination",
+      "total": 256,
+      "passed": 256,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-NCGunk\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "report-class-layout",
+      "total": 220,
+      "passed": 220,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-66QYwF\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "student-report",
+      "total": 245,
+      "passed": 245,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-9T65wa\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "question-bank-output",
+      "total": 238,
+      "passed": 238,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-NaGtkX\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "session-history-pagination",
+      "total": 208,
+      "passed": 208,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-K3GYqS\\data-integrity-results.json",
+      "failures": []
+    },
+    {
+      "stage": "session-teaching",
+      "total": 290,
+      "passed": 290,
+      "failed": 0,
+      "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-zIvwGH\\data-integrity-results.json",
+      "failures": []
+    }
+  ],
+  "stageCount": 35,
+  "checks": 12133,
+  "failed": 0,
+  "performance": [
+    {
+      "id": "PERF-25",
+      "name": "modular grade rendering for 25 students preserves data and stays within the desktop rendering budget",
+      "pass": true,
+      "observed": {
+        "students": 25,
+        "repetitions": 3,
+        "correct": true,
+        "withinBudget": true,
+        "metric": "showModal through its timers and at least four frames, ending after two quiet DOM frames; excludes setup, HTML construction and cleanup",
+        "medianHtmlMs": 1.900000000372529,
+        "medianMountAndEnhanceMs": 220.90000000037253,
+        "maxMountAndEnhanceMs": 247.90000000037253,
+        "budget": {
+          "medianMountMs": 500,
+          "maxMountMs": 1000,
+          "medianHtmlMs": 75
+        },
+        "samples": [
+          {
+            "students": 25,
+            "sample": 1,
+            "htmlMs": 1.900000000372529,
+            "mountAndEnhanceMs": 220.90000000037253,
+            "gradeInputs": 50,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          },
+          {
+            "students": 25,
+            "sample": 2,
+            "htmlMs": 2.2000000001862645,
+            "mountAndEnhanceMs": 198,
+            "gradeInputs": 50,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          },
+          {
+            "students": 25,
+            "sample": 3,
+            "htmlMs": 1.2999999998137355,
+            "mountAndEnhanceMs": 247.90000000037253,
+            "gradeInputs": 50,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "PERF-40",
+      "name": "modular grade rendering for 40 students preserves data and stays within the desktop rendering budget",
+      "pass": true,
+      "observed": {
+        "students": 40,
+        "repetitions": 3,
+        "correct": true,
+        "withinBudget": true,
+        "metric": "showModal through its timers and at least four frames, ending after two quiet DOM frames; excludes setup, HTML construction and cleanup",
+        "medianHtmlMs": 1.900000000372529,
+        "medianMountAndEnhanceMs": 281.79999999981374,
+        "maxMountAndEnhanceMs": 283.09999999962747,
+        "budget": {
+          "medianMountMs": 500,
+          "maxMountMs": 1000,
+          "medianHtmlMs": 75
+        },
+        "samples": [
+          {
+            "students": 40,
+            "sample": 1,
+            "htmlMs": 2,
+            "mountAndEnhanceMs": 281.79999999981374,
+            "gradeInputs": 80,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          },
+          {
+            "students": 40,
+            "sample": 2,
+            "htmlMs": 1.800000000745058,
+            "mountAndEnhanceMs": 283.09999999962747,
+            "gradeInputs": 80,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          },
+          {
+            "students": 40,
+            "sample": 3,
+            "htmlMs": 1.900000000372529,
+            "mountAndEnhanceMs": 281.19999999925494,
+            "gradeInputs": 80,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "PERF-100",
+      "name": "modular grade rendering for 100 students preserves data and stays within the desktop rendering budget",
+      "pass": true,
+      "observed": {
+        "students": 100,
+        "repetitions": 3,
+        "correct": true,
+        "withinBudget": true,
+        "metric": "showModal through its timers and at least four frames, ending after two quiet DOM frames; excludes setup, HTML construction and cleanup",
+        "medianHtmlMs": 4.5,
+        "medianMountAndEnhanceMs": 464.90000000037253,
+        "maxMountAndEnhanceMs": 528,
+        "budget": {
+          "medianMountMs": 1000,
+          "maxMountMs": 2000,
+          "medianHtmlMs": 100
+        },
+        "samples": [
+          {
+            "students": 100,
+            "sample": 1,
+            "htmlMs": 4.599999999627471,
+            "mountAndEnhanceMs": 528,
+            "gradeInputs": 200,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          },
+          {
+            "students": 100,
+            "sample": 2,
+            "htmlMs": 4.199999999254942,
+            "mountAndEnhanceMs": 464.90000000037253,
+            "gradeInputs": 200,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          },
+          {
+            "students": 100,
+            "sample": 3,
+            "htmlMs": 4.5,
+            "mountAndEnhanceMs": 464.5,
+            "gradeInputs": 200,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "PERF-500",
+      "name": "modular grade rendering for 500 students preserves data and stays within the desktop rendering budget",
+      "pass": true,
+      "observed": {
+        "students": 500,
+        "repetitions": 3,
+        "correct": true,
+        "withinBudget": true,
+        "metric": "showModal through its timers and at least four frames, ending after two quiet DOM frames; excludes setup, HTML construction and cleanup",
+        "medianHtmlMs": 21.5,
+        "medianMountAndEnhanceMs": 842.8000000007451,
+        "maxMountAndEnhanceMs": 962.3000000007451,
+        "budget": {
+          "medianMountMs": 3000,
+          "maxMountMs": 6000,
+          "medianHtmlMs": 250
+        },
+        "samples": [
+          {
+            "students": 500,
+            "sample": 1,
+            "htmlMs": 21.699999999254942,
+            "mountAndEnhanceMs": 842.0999999996275,
+            "gradeInputs": 1000,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          },
+          {
+            "students": 500,
+            "sample": 2,
+            "htmlMs": 18.5,
+            "mountAndEnhanceMs": 962.3000000007451,
+            "gradeInputs": 1000,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          },
+          {
+            "students": 500,
+            "sample": 3,
+            "htmlMs": 21.5,
+            "mountAndEnhanceMs": 842.8000000007451,
+            "gradeInputs": 1000,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "PERF-1000",
+      "name": "modular grade rendering for 1000 students preserves data and stays within the desktop rendering budget",
+      "pass": true,
+      "observed": {
+        "students": 1000,
+        "repetitions": 3,
+        "correct": true,
+        "withinBudget": true,
+        "metric": "showModal through its timers and at least four frames, ending after two quiet DOM frames; excludes setup, HTML construction and cleanup",
+        "medianHtmlMs": 35.39999999944121,
+        "medianMountAndEnhanceMs": 1394.3999999994412,
+        "maxMountAndEnhanceMs": 1474.2000000001863,
+        "budget": {
+          "medianMountMs": 5000,
+          "maxMountMs": 10000,
+          "medianHtmlMs": 500
+        },
+        "samples": [
+          {
+            "students": 1000,
+            "sample": 1,
+            "htmlMs": 38.40000000037253,
+            "mountAndEnhanceMs": 1474.2000000001863,
+            "gradeInputs": 2000,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          },
+          {
+            "students": 1000,
+            "sample": 2,
+            "htmlMs": 35.39999999944121,
+            "mountAndEnhanceMs": 1339.5999999996275,
+            "gradeInputs": 2000,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          },
+          {
+            "students": 1000,
+            "sample": 3,
+            "htmlMs": 35.10000000055879,
+            "mountAndEnhanceMs": 1394.3999999994412,
+            "gradeInputs": 2000,
+            "opened": true,
+            "visible": true,
+            "titleMatches": true,
+            "markerMatches": true,
+            "studentIdentitiesMatch": true,
+            "settledBefore": true,
+            "settledMount": true,
+            "dataUnchanged": true,
+            "settledAfter": true,
+            "closedAfter": true
+          }
+        ]
+      }
+    }
+  ],
+  "verification": {
+    "date": "2026-12-28",
+    "node": "v24.21.0",
+    "release": {
+      "command": "npm run check:release",
+      "exitCode": 0,
+      "log": ".cache/fix-2026-12-28-release-final.log"
+    },
+    "package": {
+      "command": "npm run release:package",
+      "exitCode": 0,
+      "files": 85,
+      "bundles": 38,
+      "sources": 363,
+      "output": "dist"
+    },
+    "dependencyAudit": {
+      "command": "npm audit --json",
+      "exitCode": 0,
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      }
+    },
+    "note": "Stage totals include repeated baseline checks; they are not unique product scenarios. Chromium desktop/emulation only; physical Android/iPhone and Safari acceptance remains outstanding."
+  }
+}

@@ -1094,54 +1094,55 @@ view.rows=nextRows;view.snapshots=nextSnapshots}}return true}function finishSess
 const names=["studentId","type","value","note"],root=form?.closest(".session-workspace"),session=root&&getSessionById(root.dataset.sessionId);if(!form?.isConnected||
 !submitted||liveSessionWorkspace(session)!==root||names.some(name=>form.elements[name].value!==submitted[name]))return false;form.elements.value.value="";form.elements.
 note.value="";if(advance){const select=form.elements.studentId;select.value=select.options[select.selectedIndex+1]?.value||""}refreshSessionActivityInput(form);
-const cleared=names.map(name=>form.elements[name].value),focusAtCompletion=document.activeElement;setTimeout(()=>{const active=document.activeElement;if(form.isConnected&&
-liveSessionWorkspace(session)===root&&root.querySelector('[data-session-tab="activity"]')?.getAttribute("aria-pressed")==="true"&&!form.elements.value.disabled&&
-names.every((name,index)=>form.elements[name].value===cleared[index])&&active===focusAtCompletion&&(active===document.body||active===form.elements.value||active===
-focusOrigin&&root.contains(active)||active?.contains?.(form)||root.contains(active)&&active.closest?.("[hidden]")))form.elements.value.focus({preventScroll:true})},
-0);return true}async function runSessionFormAction(control,action){const host=control.closest(".session-create,.session-date-tools,.session-start-panel,.today-a\
-genda-row");if(!host)return action();host.querySelector(".session-validation-alert")?.remove();try{return await action()}catch(error){return showSessionFormError(
-host,error)}}function showSessionFormError(host,error){if(!host.isConnected)return false;if(host.tagName==="DETAILS")host.open=true;host.querySelector(".session\
--validation-alert")?.remove();const notice=document.createElement("div");notice.className="session-validation-alert";notice.setAttribute("role","alert");notice.
-tabIndex=-1;notice.innerHTML='<span class="session-validation-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M10.3 3.8a2 2 0 0 1 3.4 0\
-l8 13.7a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3l8-13.7Z" fill="currentColor" opacity=".16"/><path d="M12 8v5" stroke="currentColor" stroke-width="2" stroke-linecap="r\
-ound"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor"/></svg></span><div class="session-validation-body"><strong>ثبت جلسه نیاز به بررسی دارد</strong><p><\
-/p><small>اطلاعات فرم حفظ شده است؛ پس از اصلاح، دوباره ثبت کنید.</small></div>';notice.querySelector("p").textContent=
-error.message||String(error);host.append(notice);notice.focus({preventScroll:true});notice.scrollIntoView({block:"nearest",behavior:"instant"});return false}async function runSessionEditorAction(control,action){
-const root=control.closest(".session-workspace");const id=currentSessionId;try{return await action()}catch(error){if(root?.isConnected&&root.dataset.sessionId===
-id&&currentSessionId===id)EduV24.course.error(error);return false}}function showSessionPanel(panel){if(!["attendance","activity","teaching"].includes(panel))return;
-const root=document.querySelector("#modalBody .session-workspace");if(!root)return;for(const section of root.querySelectorAll("[data-session-panel]"))section.hidden=
-section.dataset.sessionPanel!==panel;for(const button of root.querySelectorAll("[data-session-tab]"))button.setAttribute("aria-pressed",String(button.dataset.sessionTab===
-panel))}function filterSessionAttendance(input){const root=input.closest(".session-workspace");if(!root)return;const normalize=value=>String(value).normalize("N\
-FKC").replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200d]/g," ").replace(/\s+/g," ").trim().toLocaleLowerCase("fa");const query=normalize(input.value);
-let visible=0;for(const row of root.querySelectorAll(".att-row")){row.hidden=!normalize(row.dataset.search).includes(query);if(!row.hidden)visible++}const empty=root.
-querySelector(".session-attendance-no-results");if(empty)empty.hidden=!query||visible>0}function sessionAttendanceProgress(session,classroom){const roster=sessionStudents(
-classroom,session);const counts=EduReportAttendance.emptyCounts();for(const student of roster)EduReportAttendance.tally(counts,EduReportAttendance.normalize(session.
-attendance[student.id]));return{total:roster.length,unset:counts.unknown,present:counts.present+counts.late}}function refreshSessionAttendanceProgress(){const root=document.
-querySelector("#modalBody .session-workspace");if(!root||root.dataset.sessionId!==currentSessionId)return;const session=getSessionById(currentSessionId);const classroom=session&&
-getClassObj(session.schoolId,session.classId);if(!session||!classroom)return;const progress=sessionAttendanceProgress(session,classroom);const label=root.querySelector(
-"[data-session-attendance-progress]");if(label){const text=(progress.total-progress.unset).toLocaleString("fa-IR")+" از "+progress.total.toLocaleString("fa-IR")+
-" نفر ثبت شده · تعیین‌نشده: "+progress.unset.toLocaleString("fa-IR");if(label.textContent!==text)label.textContent=text}const presentLabel=root.
-querySelector("[data-session-attendance-present]");if(presentLabel){const text=progress.present.toLocaleString("fa-IR")+" حاضر";if(presentLabel.textContent!==
-text)presentLabel.textContent=text}const fillButtons=root.querySelectorAll('[data-legacy-click="sessions-dialog:6"],[data-legacy-click="sessions-dialog:remainin\
-g-absent"]');const meter=root.querySelector("[data-session-attendance-meter]");if(meter){meter.max=Math.max(progress.total,1);meter.value=progress.total-progress.
-unset}for(const fill of fillButtons)setControlLock(fill,"attendance-complete",progress.unset===0);const reuse=root.querySelector('[data-legacy-click="sessions-d\
-ialog:reuse-previous"]');if(reuse)setControlLock(reuse,"attendance-complete",progress.unset===0)}function refreshSessionActivityInput(form,changedControl=null){
-if(!form?.isConnected)return;const type=form.elements.type.value;const value=form.elements.value;const count=["positive","negative"].includes(type);if(count&&(value.
-value===""||changedControl?.name==="type"))value.value=type==="positive"?"0.25":"0.5";value.placeholder=["classGrade","mostamar","payani"].includes(type)?"۰ تا \
-۲۰":"۰ تا ۱۰۰۰";const students=form.elements.studentId;const next=form.querySelector("[data-session-next]");if(next)setControlLock(next,"student-last",
-students.selectedIndex<1||students.selectedIndex>=students.options.length-1)}function captureSessionActivityForm(){const form=document.querySelector("#modalBody\
- .session-entry-form");if(!form)return null;return Object.fromEntries(["studentId","type","value","note"].map(name=>[name,form.elements[name].value]))}function legacy_openSessionModal(session,{
-activitySaved=null,preserveEditor}={}){const selectedPanel=!document.getElementById("modal").classList.contains("hidden")&&currentSessionId===session.id?document.
-querySelector("#modalBody [data-session-tab][aria-pressed=true]")?.dataset.sessionTab:null;const entry=selectedPanel?captureSessionActivityForm():null;const attendanceQuery=selectedPanel?
-document.querySelector("#modalBody .session-attendance-search input")?.value||"":"";const scroll=selectedPanel?document.getElementById("modalBody").scrollTop:0;
-currentSessionId=session.id;const c=getClassObj(session.schoolId,session.classId);if(!c){closeModal();return}const lesson=getLessonObj(c,session.lessonId);if(!lesson){
-closeModal();return}const dIdx=getDayIdxFromDate(session.date);const previousAttendance=typeof previousSessionAttendance==="function"?previousSessionAttendance(
-session):null;const school=getSchool(session.schoolId);let h=`<div class="session-workspace" data-session-id="${esc(session.id)}"><header class="session-context\
-"><span class="session-context-icon" aria-hidden="true">${EduIcons.html("book")}</span><div class="session-context-copy"><p class="session-context-path">${esc(school?.
-name||"")} / ${esc(c.name)}</p><h4>${esc(lesson.name)}</h4><p class="session-context-meta">${esc(DAYS[dIdx])} · ${esc(faDate(session.date))} · زنگ ${(session.
-period+1).toLocaleString("fa-IR")}</p>${lesson.teacher?`<p class="session-context-teacher">دبیر: ${esc(lesson.teacher)}</p>`:""}</div></header>`;const academicRange=EduAcademicYear.
-range(db.settings.academicYear);if(!EduAcademicYear.contains(db.settings.academicYear,session.date))h+='<aside class="session-year-warning" role="status"><stron\
-g>جلسهٔ قدیمی خارج از سال تحصیلی</strong><p>سوابق این جلسه حفظ شده‌اند. این تاریخ در گزارش سالانهٔ '+
+rememberRecordEditor(form);const cleared=names.map(name=>form.elements[name].value),focusAtCompletion=document.activeElement;setTimeout(()=>{const active=document.
+activeElement;if(form.isConnected&&liveSessionWorkspace(session)===root&&root.querySelector('[data-session-tab="activity"]')?.getAttribute("aria-pressed")==="tr\
+ue"&&!form.elements.value.disabled&&names.every((name,index)=>form.elements[name].value===cleared[index])&&active===focusAtCompletion&&(active===document.body||
+active===form.elements.value||active===focusOrigin&&root.contains(active)||active?.contains?.(form)||root.contains(active)&&active.closest?.("[hidden]")))form.elements.
+value.focus({preventScroll:true})},0);return true}async function runSessionFormAction(control,action){const host=control.closest(".session-create,.session-date-\
+tools,.session-start-panel,.today-agenda-row");if(!host)return action();host.querySelector(".session-validation-alert")?.remove();try{return await action()}catch(error){
+return showSessionFormError(host,error)}}function showSessionFormError(host,error){if(!host.isConnected)return false;if(host.tagName==="DETAILS")host.open=true;
+host.querySelector(".session-validation-alert")?.remove();const notice=document.createElement("div");notice.className="session-validation-alert";notice.setAttribute(
+"role","alert");notice.tabIndex=-1;notice.innerHTML='<span class="session-validation-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M1\
+0.3 3.8a2 2 0 0 1 3.4 0l8 13.7a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3l8-13.7Z" fill="currentColor" opacity=".16"/><path d="M12 8v5" stroke="currentColor" stroke-widt\
+h="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor"/></svg></span><div class="session-validation-body"><strong>ثبت جلسه نیاز به \
+بررسی دارد</strong><p></p><small>اطلاعات فرم حفظ شده است؛ پس از اصلاح، دوباره ثبت کنید.</small></div>';notice.
+querySelector("p").textContent=error.message||String(error);host.append(notice);notice.focus({preventScroll:true});notice.scrollIntoView({block:"nearest",behavior:"\
+instant"});return false}async function runSessionEditorAction(control,action){const root=control.closest(".session-workspace");const id=currentSessionId;try{return await action()}catch(error){
+if(root?.isConnected&&root.dataset.sessionId===id&&currentSessionId===id)EduV24.course.error(error);return false}}function showSessionPanel(panel){if(!["attenda\
+nce","activity","teaching"].includes(panel))return;const root=document.querySelector("#modalBody .session-workspace");if(!root)return;for(const section of root.
+querySelectorAll("[data-session-panel]"))section.hidden=section.dataset.sessionPanel!==panel;for(const button of root.querySelectorAll("[data-session-tab]"))button.
+setAttribute("aria-pressed",String(button.dataset.sessionTab===panel))}function filterSessionAttendance(input){const root=input.closest(".session-workspace");if(!root)
+return;const normalize=value=>String(value).normalize("NFKC").replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200d]/g," ").replace(/\s+/g," ").trim().
+toLocaleLowerCase("fa");const query=normalize(input.value);let visible=0;for(const row of root.querySelectorAll(".att-row")){row.hidden=!normalize(row.dataset.search).
+includes(query);if(!row.hidden)visible++}const empty=root.querySelector(".session-attendance-no-results");if(empty)empty.hidden=!query||visible>0}function sessionAttendanceProgress(session,classroom){
+const roster=sessionStudents(classroom,session);const counts=EduReportAttendance.emptyCounts();for(const student of roster)EduReportAttendance.tally(counts,EduReportAttendance.
+normalize(session.attendance[student.id]));return{total:roster.length,unset:counts.unknown,present:counts.present+counts.late}}function refreshSessionAttendanceProgress(){
+const root=document.querySelector("#modalBody .session-workspace");if(!root||root.dataset.sessionId!==currentSessionId)return;const session=getSessionById(currentSessionId);
+const classroom=session&&getClassObj(session.schoolId,session.classId);if(!session||!classroom)return;const progress=sessionAttendanceProgress(session,classroom);
+const label=root.querySelector("[data-session-attendance-progress]");if(label){const text=(progress.total-progress.unset).toLocaleString("fa-IR")+" از "+progress.
+total.toLocaleString("fa-IR")+" نفر ثبت شده · تعیین‌نشده: "+progress.unset.toLocaleString("fa-IR");if(label.textContent!==text)label.textContent=
+text}const presentLabel=root.querySelector("[data-session-attendance-present]");if(presentLabel){const text=progress.present.toLocaleString("fa-IR")+" حاضر";
+if(presentLabel.textContent!==text)presentLabel.textContent=text}const fillButtons=root.querySelectorAll('[data-legacy-click="sessions-dialog:6"],[data-legacy-c\
+lick="sessions-dialog:remaining-absent"]');const meter=root.querySelector("[data-session-attendance-meter]");if(meter){meter.max=Math.max(progress.total,1);meter.
+value=progress.total-progress.unset}for(const fill of fillButtons)setControlLock(fill,"attendance-complete",progress.unset===0);const reuse=root.querySelector('\
+[data-legacy-click="sessions-dialog:reuse-previous"]');if(reuse)setControlLock(reuse,"attendance-complete",progress.unset===0)}function refreshSessionActivityInput(form,changedControl=null,{
+preserveValue=false}={}){if(!form?.isConnected)return;const type=form.elements.type.value;const value=form.elements.value;const count=["positive","negative"].includes(
+type);if(!preserveValue&&count&&(value.value===""||changedControl?.name==="type"))value.value=type==="positive"?"0.25":"0.5";value.placeholder=["classGrade","mo\
+stamar","payani"].includes(type)?"۰ تا ۲۰":"۰ تا ۱۰۰۰";const students=form.elements.studentId;const next=form.querySelector("[data-session-next]");if(next)
+setControlLock(next,"student-last",students.selectedIndex<1||students.selectedIndex>=students.options.length-1)}function captureSessionActivityForm(){const form=document.
+querySelector("#modalBody .session-entry-form");if(!form)return null;return Object.fromEntries(["studentId","type","value","note"].map(name=>[name,form.elements[name].
+value]))}function legacy_openSessionModal(session,{activitySaved=null,preserveEditor,preserveActivity=()=>true}={}){const selectedPanel=!document.getElementById(
+"modal").classList.contains("hidden")&&currentSessionId===session.id?document.querySelector("#modalBody [data-session-tab][aria-pressed=true]")?.dataset.sessionTab:
+null;const activityForm=selectedPanel&&preserveActivity()?document.querySelector("#modalBody .session-entry-form"):null,entry=activityForm?captureSessionActivityForm():
+null,entrySavedState=activityForm?.dataset.savedState;const attendanceQuery=selectedPanel?document.querySelector("#modalBody .session-attendance-search input")?.
+value||"":"";const scroll=selectedPanel?document.getElementById("modalBody").scrollTop:0;currentSessionId=session.id;const c=getClassObj(session.schoolId,session.
+classId);if(!c){closeModal();return}const lesson=getLessonObj(c,session.lessonId);if(!lesson){closeModal();return}const dIdx=getDayIdxFromDate(session.date);const previousAttendance=typeof previousSessionAttendance===
+"function"?previousSessionAttendance(session):null;const school=getSchool(session.schoolId);let h=`<div class="session-workspace" data-session-id="${esc(session.
+id)}"><header class="session-context"><span class="session-context-icon" aria-hidden="true">${EduIcons.html("book")}</span><div class="session-context-copy"><p \
+class="session-context-path">${esc(school?.name||"")} / ${esc(c.name)}</p><h4>${esc(lesson.name)}</h4><p class="session-context-meta">${esc(DAYS[dIdx])} · ${esc(
+faDate(session.date))} · زنگ ${(session.period+1).toLocaleString("fa-IR")}</p>${lesson.teacher?`<p class="session-context-teacher">دبیر: ${esc(lesson.teacher)}\
+</p>`:""}</div></header>`;const academicRange=EduAcademicYear.range(db.settings.academicYear);if(!EduAcademicYear.contains(db.settings.academicYear,session.date))
+h+='<aside class="session-year-warning" role="status"><strong>جلسهٔ قدیمی خارج از سال تحصیلی</strong><p>سوابق این جلسه حفظ شده‌اند. این تاریخ در گزارش سالانهٔ '+
 esc(db.settings.academicYear)+" قرار نمی‌گیرد؛ تاریخ را بررسی و در صورت نیاز اصلاح کنید.</p></aside>";const sessionSelection=sessionScheduleSelection(
 session,String(session.period+1),[session]);h+=`<details class="session-date-tools"><summary>${EduIcons.html("edit")}<span class="session-tool-copy"><strong>اصل\
 اح تاریخ و زنگ جلسه</strong><small>برای اصلاح جلسه‌ای که اشتباه ثبت شده است</small></span></summary><p class="session-date-help">حضور و فعالیت‌های همین جلسه حفظ\
@@ -1222,11 +1223,12 @@ required></label>
 a-session-next>ثبت و نفر بعد</button><button type="button" class="ghost" data-mutating="1" data-workspace-action="session-activity-cancel" hidden>لغو ویرایش</bu\
 tton></div>
     </form><div class="session-activity-records">${sessionActivityRecordsHtml(session,c)}`;h+=`</div></section></div>`;if(showModal("ثبت اطلاعات جلسه",
-h,{preserveEditor})===false)return false;if(selectedPanel)showSessionPanel(selectedPanel);const form=document.querySelector("#modalBody .session-entry-form");if(entry){
-for(const[name,value]of Object.entries(entry))form.elements[name].value=value}bindSessionActivityRecords(session);if(!entry||!activitySaved||!finishSessionActivitySave(
-form,activitySaved))refreshSessionActivityInput(form);refreshSessionAttendanceProgress();filterSessionAttendance(document.querySelector("#modalBody .session-att\
-endance-search input"));if(selectedPanel)document.getElementById("modalBody").scrollTop=scroll}function getSessionById(id){return db.sessions.find(s=>s.id===id)}
-async function legacy_setAllAttendance(status,{onlyUnset=false}={}){const sess=db.sessions.find(s=>s.id===currentSessionId);if(!sess)return;const c=getClassObj(
+h,{preserveEditor})===false)return false;if(selectedPanel)showSessionPanel(selectedPanel);const form=document.querySelector("#modalBody .session-entry-form");const restoreEntry=!!entry&&
+preserveActivity();if(restoreEntry){for(const[name,value]of Object.entries(entry))form.elements[name].value=value}bindSessionActivityRecords(session);const finished=restoreEntry&&
+activitySaved&&finishSessionActivitySave(form,activitySaved);if(!finished){refreshSessionActivityInput(form,null,{preserveValue:restoreEntry});if(restoreEntry&&
+entrySavedState)form.dataset.savedState=entrySavedState;else rememberRecordEditor(form)}refreshSessionAttendanceProgress();filterSessionAttendance(document.querySelector(
+"#modalBody .session-attendance-search input"));if(selectedPanel)document.getElementById("modalBody").scrollTop=scroll}function getSessionById(id){return db.sessions.
+find(s=>s.id===id)}async function legacy_setAllAttendance(status,{onlyUnset=false}={}){const sess=db.sessions.find(s=>s.id===currentSessionId);if(!sess)return;const c=getClassObj(
 sess.schoolId,sess.classId);if(!c)return;let changed=false;sessionStudents(c,sess).forEach(s=>{if(onlyUnset&&sess.attendance[s.id]||sess.attendance[s.id]===status)
 return;sess.attendance[s.id]=status;changed=true});if(!changed)return false;await saveDB();refreshSessionAttendanceRows(sess)}async function legacy_toggleAtt(btn,status){
 const wrap=btn.parentElement;const was=btn.classList.contains("active");const sess=db.sessions.find(s=>s.id===currentSessionId);if(!sess)return;const sid=wrap.dataset.

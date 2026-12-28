@@ -1,35 +1,87 @@
 // Teaching plans belong to a session, never to student scores or attendance.
 // Rendering an old session must not create even an empty stored teaching log.
+function sessionTeachingTopicHtml(topic) {
+  return (
+    '<li class="session-teaching-topic" data-done="' +
+    topic.done +
+    '" data-teaching-topic-id="' +
+    esc(topic.id) +
+    '"><label><input type="checkbox" data-mutating="1" data-teaching-topic-toggle="' +
+    esc(topic.id) +
+    '"' +
+    (topic.done ? " checked" : "") +
+    '><span dir="auto">' +
+    esc(topic.title) +
+    '</span></label><div class="session-teaching-topic-actions"><button type="button" class="ghost" data-mutating="1" data-teaching-topic-edit="' +
+    esc(topic.id) +
+    '" data-workspace-action="teaching-topic-edit" aria-label="ویرایش سرفصل: ' +
+    esc(topic.title) +
+    '">' +
+    EduIcons.html("edit") +
+    '</button><button type="button" class="danger" data-mutating="1" data-teaching-topic-delete="' +
+    esc(topic.id) +
+    '" data-workspace-action="teaching-topic-delete" aria-label="حذف سرفصل: ' +
+    esc(topic.title) +
+    '">' +
+    EduIcons.html("trash") +
+    "</button></div></li>"
+  );
+}
 function sessionTeachingTopicsHtml(session) {
   const log = EduTeachingLog.read(session);
   if (!log.topics.length)
     return '<li class="session-teaching-empty">هنوز سرفصلی ثبت نشده است.</li>';
-  return log.topics
-    .map(
-      (topic) =>
-        '<li class="session-teaching-topic" data-done="' +
-        topic.done +
-        '"><label><input type="checkbox" data-mutating="1" data-teaching-topic-toggle="' +
-        esc(topic.id) +
-        '"' +
-        (topic.done ? " checked" : "") +
-        '><span dir="auto">' +
-        esc(topic.title) +
-        '</span></label><div class="session-teaching-topic-actions"><button type="button" class="ghost" data-mutating="1" data-teaching-topic-edit="' +
-        esc(topic.id) +
-        '" data-workspace-action="teaching-topic-edit" aria-label="ویرایش سرفصل: ' +
-        esc(topic.title) +
-        '">' +
-        EduIcons.html("edit") +
-        '</button><button type="button" class="danger" data-mutating="1" data-teaching-topic-delete="' +
-        esc(topic.id) +
-        '" data-workspace-action="teaching-topic-delete" aria-label="حذف سرفصل: ' +
-        esc(topic.title) +
-        '">' +
-        EduIcons.html("trash") +
-        "</button></div></li>",
-    )
-    .join("");
+  return log.topics.map(sessionTeachingTopicHtml).join("");
+}
+
+function refreshSessionTeachingTopics(root, session) {
+  const list = root.querySelector(".session-teaching-topics"),
+    topics = EduTeachingLog.read(session).topics,
+    rows = new Map(
+      [...list.querySelectorAll("[data-teaching-topic-id]")].map((row) => [
+        row.dataset.teachingTopicId,
+        row,
+      ]),
+    ),
+    desired = new Set(topics.map((topic) => topic.id));
+  for (const [id, row] of rows) if (!desired.has(id)) row.remove();
+  const empty = list.querySelector(".session-teaching-empty");
+  if (!topics.length) {
+    if (!empty) {
+      const notice = document.createElement("li");
+      notice.className = "session-teaching-empty";
+      notice.textContent = "هنوز سرفصلی ثبت نشده است.";
+      list.append(notice);
+    }
+    return;
+  }
+  empty?.remove();
+  for (const [index, topic] of topics.entries()) {
+    let row = rows.get(topic.id);
+    if (!row) {
+      const template = document.createElement("template");
+      template.innerHTML = sessionTeachingTopicHtml(topic);
+      row = template.content.firstElementChild;
+    } else {
+      const checkbox = row.querySelector("[data-teaching-topic-toggle]"),
+        title = row.querySelector("label span");
+      if (checkbox.checked !== topic.done) checkbox.checked = topic.done;
+      if (row.dataset.done !== String(topic.done))
+        row.dataset.done = String(topic.done);
+      if (title.textContent !== topic.title) title.textContent = topic.title;
+      for (const [selector, prefix] of [
+        ["[data-teaching-topic-edit]", "ویرایش سرفصل: "],
+        ["[data-teaching-topic-delete]", "حذف سرفصل: "],
+      ]) {
+        const button = row.querySelector(selector),
+          label = prefix + topic.title;
+        if (button.getAttribute("aria-label") !== label)
+          button.setAttribute("aria-label", label);
+      }
+    }
+    if (list.children[index] !== row)
+      list.insertBefore(row, list.children[index] || null);
+  }
 }
 
 // Metadata changes can rebuild this same open session. Keep its explicit
@@ -208,8 +260,7 @@ async function commitSessionTeaching(editor, action, form = null) {
     await saveDBV24({ sessionId: id, action: "ثبت برنامه و روند تدریس" });
     if (isCurrent()) {
       const saved = getSessionById(id);
-      root.querySelector(".session-teaching-topics").innerHTML =
-        sessionTeachingTopicsHtml(saved);
+      if (action.type !== "note") refreshSessionTeachingTopics(root, saved);
       if (
         form?.classList.contains("session-teaching-topic-form") &&
         recordEditorState(form) === submittedState
@@ -221,11 +272,7 @@ async function commitSessionTeaching(editor, action, form = null) {
       if (action.type === "remove" && topicForm.dataset.topicId === action.id)
         resetTeachingTopicForm(topicForm);
       syncControlLocks();
-      if (
-        focusWasTopic &&
-        (document.activeElement === focused ||
-          document.activeElement === document.body)
-      ) {
+      if (focusWasTopic && document.activeElement === document.body) {
         const key =
             focused?.dataset?.teachingTopicToggle ||
             focused?.dataset?.teachingTopicEdit ||

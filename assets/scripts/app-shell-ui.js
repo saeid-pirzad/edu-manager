@@ -150,10 +150,11 @@ querySelector('button[data-header-action="settings"]');if(settings){settings.set
 for(const record of records||[]){if(record.target===document.body){const changed=[...record.addedNodes,...record.removedNodes];for(const node of changed){if(node.
 nodeType===1&&designRootIds.includes(node.id))dirtyRoots.add(node.id);else fullDesign=true}}else{const root=record.target.closest?.("#app,#modal,#calPopup,#pwaU\
 pdateFeedback,#pwaWelcome");if(root)dirtyRoots.add(root.id);else fullDesign=true}}if(!records)fullDesign=true;if(!pending){pending=true;requestAnimationFrame(enhance)}}
-let wideLayout;function viewport(){const visualHeight=window.visualViewport?.height||innerHeight;const editing=document.activeElement?.matches('input:not([type=\
-"checkbox"]):not([type="radio"]),textarea,[contenteditable="true"]');document.documentElement.dataset.keyboardOpen=String(!!editing&&innerHeight-visualHeight>120);
-document.documentElement.style.setProperty("--app-viewport",(window.visualViewport?.height||innerHeight)+"px");document.documentElement.style.setProperty("--app\
--viewport-top",(window.visualViewport?.offsetTop||0)+"px");const wide=innerWidth>700&&!matchMedia("(max-width:1000px) and (pointer:coarse)").matches;positionHomeAction();
+let wideLayout;let viewportHeight,viewportTop;function viewport(){const visible=EduViewport.read(globalThis);const editing=document.activeElement?.matches('inpu\
+t:not([type="checkbox"]):not([type="radio"]),textarea,[contenteditable="true"]');const keyboardOpen=String(!!editing&&visible.keyboardReduced);if(document.documentElement.
+dataset.keyboardOpen!==keyboardOpen)document.documentElement.dataset.keyboardOpen=keyboardOpen;if(viewportHeight!==visible.height){viewportHeight=visible.height;
+document.documentElement.style.setProperty("--app-viewport",visible.height+"px")}if(viewportTop!==visible.top){viewportTop=visible.top;document.documentElement.
+style.setProperty("--app-viewport-top",visible.top+"px")}const wide=innerWidth>700&&!matchMedia("(max-width:1000px) and (pointer:coarse)").matches;positionHomeAction();
 if(!headerSizeObserver)syncHeaderHeight();if(wide!==wideLayout){wideLayout=wide;for(const menu of document.querySelectorAll(".navigation-menu"))menu.open=wide}}
 function start(){enhance();viewport();window.visualViewport?.addEventListener("resize",viewport);window.visualViewport?.addEventListener("scroll",viewport);window.
 addEventListener("resize",viewport);document.addEventListener("focusin",viewport);document.addEventListener("focusout",()=>requestAnimationFrame(viewport))}if(document.

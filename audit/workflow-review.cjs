@@ -15,7 +15,6 @@ const {
   asyncTargets,
   singleFile,
   scopedNavigation,
-  largeTable,
 } = require("./flows/index.cjs");
 
 if (process.argv.includes("--help")) {
@@ -72,7 +71,12 @@ if (process.argv.includes("--help")) {
       cases.push(
         ...(await evaluate("(" + scopedNavigation.toString() + ")()")),
       );
-      cases.push(...(await evaluate("(" + largeTable.toString() + ")()")));
+      await require("./large-table-browser.cjs").run({ cdp, evaluate, cases });
+      await require("./grade-visibility-browser.cjs").run({
+        cdp,
+        evaluate,
+        cases,
+      });
       await require("./app-shell-scans-browser.cjs").run({
         cdp,
         evaluate,

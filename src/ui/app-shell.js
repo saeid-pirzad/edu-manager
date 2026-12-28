@@ -901,22 +901,29 @@
     }
   }
   let wideLayout;
+  let viewportHeight, viewportTop;
   function viewport() {
-    const visualHeight = window.visualViewport?.height || innerHeight;
+    const visible = EduViewport.read(globalThis);
     const editing = document.activeElement?.matches(
       'input:not([type="checkbox"]):not([type="radio"]),textarea,[contenteditable="true"]',
     );
-    document.documentElement.dataset.keyboardOpen = String(
-      !!editing && innerHeight - visualHeight > 120,
-    );
-    document.documentElement.style.setProperty(
-      "--app-viewport",
-      (window.visualViewport?.height || innerHeight) + "px",
-    );
-    document.documentElement.style.setProperty(
-      "--app-viewport-top",
-      (window.visualViewport?.offsetTop || 0) + "px",
-    );
+    const keyboardOpen = String(!!editing && visible.keyboardReduced);
+    if (document.documentElement.dataset.keyboardOpen !== keyboardOpen)
+      document.documentElement.dataset.keyboardOpen = keyboardOpen;
+    if (viewportHeight !== visible.height) {
+      viewportHeight = visible.height;
+      document.documentElement.style.setProperty(
+        "--app-viewport",
+        visible.height + "px",
+      );
+    }
+    if (viewportTop !== visible.top) {
+      viewportTop = visible.top;
+      document.documentElement.style.setProperty(
+        "--app-viewport-top",
+        visible.top + "px",
+      );
+    }
     const wide =
       innerWidth > 700 &&
       !matchMedia("(max-width:1000px) and (pointer:coarse)").matches;

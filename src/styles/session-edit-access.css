@@ -465,16 +465,6 @@
     border-color: var(--theme-line) !important;
     color: var(--theme-ink) !important;
   }
-  #modalBody .session-workspace .session-score-table button.danger {
-    --button-fill: var(--status-danger-soft);
-    --button-hover: var(--status-danger-soft);
-    --button-ink: var(--status-danger);
-    --button-soft: var(--status-danger-soft);
-    --button-line: var(--status-danger-line);
-    background: var(--status-danger-soft) !important;
-    color: var(--status-danger) !important;
-    border-color: var(--status-danger-line) !important;
-  }
   #modalBody .session-workspace .session-entry-actions > button:not(.ghost) {
     background: var(--theme-primary-soft) !important;
     color: var(--theme-primary) !important;
@@ -553,6 +543,11 @@
 
 @media screen {
   #modalBody .session-workspace .session-score-table button.danger {
+    --button-fill: var(--status-danger-soft);
+    --button-hover: var(--status-danger-soft);
+    --button-ink: var(--status-danger);
+    --button-soft: var(--status-danger-soft);
+    --button-line: var(--status-danger-line);
     display: inline-flex;
     align-items: center;
     justify-content: center;

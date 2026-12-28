@@ -300,6 +300,23 @@ async function run(env) {
             ";form.elements.note.dispatchEvent(new Event('input',{bubbles:true}))})()",
         );
         await click(".session-teaching-note-submit");
+      },
+      captureTopicNodes = () =>
+        evaluate(
+          `globalThis.__teachingRetainedNodes=[...document.querySelectorAll('.session-teaching-topic')].map(row=>({row,id:row.dataset.teachingTopicId,controls:[...row.querySelectorAll('input,button')]}));true`,
+        ),
+      checkTopicNodes = async (action) => {
+        const observed = await evaluate(`(() => {
+          const before=globalThis.__teachingRetainedNodes,current=[...document.querySelectorAll('.session-teaching-topic')];
+          return {rows:before.length,retainedRows:before.filter((item,index)=>item.row.isConnected&&current[index]===item.row&&item.row.dataset.teachingTopicId===item.id).length,controls:before.reduce((count,item)=>count+item.controls.length,0),retainedControls:before.reduce((count,item)=>count+item.controls.filter((control,index)=>control.isConnected&&item.row.querySelectorAll('input,button')[index]===control).length,0)};
+        })()`);
+        check(
+          action + "_RETAINS_TOPIC_NODES",
+          observed.rows > 0 &&
+            observed.retainedRows === observed.rows &&
+            observed.retainedControls === observed.controls,
+          observed,
+        );
       };
     await cdp("Emulation.setDeviceMetricsOverride", {
       width: 390,
@@ -335,6 +352,7 @@ async function run(env) {
     await wait(
       "EduTeachingLog.read(getSessionById(currentSessionId)).topics.length===2&&!EduV24.test.getState().busy",
     );
+    await captureTopicNodes();
     await click("[data-teaching-topic-edit]");
     check(
       "EDIT_REUSES_TOPIC_FORM",
@@ -348,10 +366,12 @@ async function run(env) {
         JSON.stringify(title) +
         "&&!EduV24.test.getState().busy",
     );
+    await checkTopicNodes("RENAME");
     await click("[data-teaching-topic-toggle]");
     await wait(
       "EduTeachingLog.read(getSessionById(currentSessionId)).topics[0].done===true&&!EduV24.test.getState().busy",
     );
+    await checkTopicNodes("TOGGLE");
     await evaluate(
       "globalThis.__teachingOriginalConfirm=window.confirm;window.confirm=()=>true;document.querySelectorAll('[data-teaching-topic-delete]')[1].click()",
     );
@@ -361,12 +381,15 @@ async function run(env) {
     await evaluate(
       "window.confirm=globalThis.__teachingOriginalConfirm;delete globalThis.__teachingOriginalConfirm",
     );
+    await captureTopicNodes();
     await submitNote(note);
     await wait(
       "EduTeachingLog.read(getSessionById(currentSessionId)).note===" +
         JSON.stringify(note) +
         "&&!EduV24.test.getState().busy",
     );
+    await checkTopicNodes("NOTE_SAVE");
+    await evaluate("delete globalThis.__teachingRetainedNodes");
     const expected = await savedLog(ids.session);
     check(
       "CRUD_DONE_NOTE_AND_ESCAPING",

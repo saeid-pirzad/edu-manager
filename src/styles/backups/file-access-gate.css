@@ -235,6 +235,13 @@
     box-shadow: none;
   }
   #fileAccessDialog
+    :is(.file-access-permission, .file-access-settings):focus-visible {
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    text-decoration-color: currentColor;
+  }
+  #fileAccessDialog
     :is(.file-access-permission, .file-access-settings):disabled {
     opacity: 1;
     border-color: var(--theme-line);
@@ -256,6 +263,13 @@
   }
   #fileAccessDialog [hidden] {
     display: none;
+  }
+}
+@media screen and (forced-colors: active) {
+  #fileAccessDialog
+    :is(.file-access-permission, .file-access-settings):focus-visible {
+    color: ButtonText;
+    text-decoration-color: ButtonText;
   }
 }
 @media screen and (hover: hover) {

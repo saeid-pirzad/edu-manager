@@ -5,6 +5,9 @@
   }
 }
 @media screen and (max-width: 700px) {
+  .gradebook .assessment-student:nth-child(n + 51) {
+    contain-intrinsic-block-size: auto 170px;
+  }
   html:has(#lessonGradesArea .gradebook input[data-grade]:focus),
   #modalBody:has(.gradebook input[data-grade]:focus) {
     overflow-anchor: none;

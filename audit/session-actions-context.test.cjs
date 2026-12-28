@@ -102,6 +102,7 @@ function fixture() {
   const scoreEvent = () => ({
     preventDefault() {},
     target: {
+      dataset: {},
       type: { value: "classGrade" },
       studentId: { value: "historical" },
       value: { value: "18" },

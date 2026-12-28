@@ -384,6 +384,58 @@ test("all four question types and JSON/BOM round trip", () => {
   const b = fixture();
   assert.deepEqual(D.parse("\uFEFF" + D.size(b)), b);
 });
+
+test("new and edited questions reject canonical duplicate choices while historical JSON remains readable", () => {
+  const bank = fixture(),
+    original = bank.questions[0];
+  original.options = ["علی", "علي", "A", "a"];
+  const before = JSON.stringify(bank);
+  assert.deepEqual(D.parse(before), bank);
+  assert.doesNotThrow(() =>
+    D.questionEdit({ ...original, text: "متن تازه" }, original),
+  );
+  assert.throws(
+    () => D.questionEdit(structuredClone(original)),
+    /چهار پاسخ متمایز/,
+  );
+  const edited = structuredClone(original);
+  edited.options[2] = "B";
+  assert.throws(() => D.questionEdit(edited, original), /چهار پاسخ متمایز/);
+  const reviewed = D.selectQuestions(bank, spec());
+  assert.doesNotThrow(() => D.createReviewedExam(bank, spec(), reviewed));
+  reviewed.find((q) => q.type === "mcq").options[2] = "B";
+  assert.throws(
+    () => D.createReviewedExam(bank, spec(), reviewed),
+    /چهار پاسخ متمایز/,
+  );
+  reviewed.find((q) => q.type === "mcq").options[1] = "حسن";
+  assert.doesNotThrow(() => D.createReviewedExam(bank, spec(), reviewed));
+  assert.equal(JSON.stringify(bank), before);
+});
+
+test("reviewed exam domain enforces its target without rewriting technical whitespace or source questions", () => {
+  const bank = fixture(),
+    before = JSON.stringify(bank),
+    reviewed = D.selectQuestions(bank, spec()),
+    essay = reviewed.find((q) => q.type === "essay"),
+    mcq = reviewed.find((q) => q.type === "mcq");
+  essay.text = "    if ready:\n        run()\n\t";
+  essay.answer = "    return value\n";
+  essay.explanation = "\t# preserve indentation\n";
+  mcq.options[0] = "    print('a  b')\n";
+  assert.throws(
+    () => D.createReviewedExam(bank, { ...spec(), totalScore: "20" }, reviewed),
+    /جمع بارم/,
+  );
+  const exam = D.createReviewedExam(
+    bank,
+    { ...spec(), totalScore: "۵" },
+    reviewed,
+  );
+  assert.deepEqual(exam.questions, reviewed);
+  assert.notEqual(exam.questions, reviewed);
+  assert.equal(JSON.stringify(bank), before);
+});
 test("sparse and null choice slots cannot enter live questions or archived snapshots", () => {
   for (let missing = 0; missing < 4; missing++) {
     for (const answer of [missing, (missing + 1) % 4]) {

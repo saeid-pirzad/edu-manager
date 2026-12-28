@@ -46,6 +46,11 @@ function dom() {
       get parentElement() {
         return this.parent;
       },
+      get previousElementSibling() {
+        return (
+          this.parent?.children[this.parent.children.indexOf(this) - 1] || null
+        );
+      },
       append(...items) {
         for (const item of items) {
           item.remove();
@@ -546,6 +551,140 @@ test("builder preserves section selection, capacity validity and generated exam 
   assert.equal(f.previews[0].title, "آزمون نمونه");
   assert.equal(f.previews[0].questions.length, 1);
   assert.equal(f.previews[0].questions[0].text, "پاسخ دهید؟");
+});
+
+function reviewFixture(questions, target) {
+  const f = formFixture();
+  f.state.bank.questions = structuredClone(questions);
+  f.builder.builder(f.content);
+  f.nodes.find((node) => node.textContent === "انتخاب همه").onclick();
+  f.change = (label, value) => {
+    const input = f.input(label);
+    input.value = value;
+    input.oninput?.();
+    return input;
+  };
+  f.change("نمرهٔ کل آزمون", target);
+  f.change("عنوان آزمون", "آزمون بازبینی");
+  f.generate = () =>
+    f.nodes
+      .find((node) => node.className.includes("qb-review-generate"))
+      .onclick();
+  f.issues = () =>
+    f.nodes.find((node) => node.className === "qb-review-issues");
+  return f;
+}
+const reviewQuestion = (type, id = type, score = 100) => ({
+  id,
+  unitId: "unit",
+  type,
+  text: "پرسش نمونه",
+  answer: type === "mcq" ? 0 : type === "boolean" ? true : "پاسخ",
+  explanation: "",
+  score,
+  ...(type === "mcq" ? { options: ["علی", "حسن", "A", "a"] } : {}),
+});
+
+for (const target of [20, 30])
+  test(`builder generates exactly ${target} points with per-type quotas and reuses its preview search`, async () => {
+    const questions = ["mcq", "boolean", "blank", "essay"].flatMap((type) =>
+      [500, 750].map((score) =>
+        reviewQuestion(type, `${type}-${score}`, score),
+      ),
+    );
+    const f = reviewFixture(questions, String(target));
+    let searches = 0;
+    const select = f.deps.D.selectQuestions;
+    f.deps.D.selectQuestions = (...args) => {
+      searches++;
+      return select(...args);
+    };
+    for (const label of ["چهارگزینه‌ای", "صحیح / غلط", "جای‌خالی", "تشریحی"])
+      f.change("تعداد " + label, "1");
+    const sampledSearches = searches;
+    f.generate();
+    assert.equal(searches, sampledSearches);
+    await f.submit();
+    assert.equal(f.errors.length, 0);
+    assert.equal(f.saved.length, 1);
+    const exam = f.previews[0];
+    assert.equal(
+      exam.questions.reduce((sum, q) => sum + q.score, 0),
+      target * 100,
+    );
+    assert.deepEqual(
+      Array.from(exam.questions, (q) => q.type),
+      ["mcq", "boolean", "blank", "essay"],
+    );
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(f.saved[0].questions)),
+      questions,
+    );
+  });
+
+test("builder explains impossible targets and still blocks a later manual score mismatch", async () => {
+  const f = reviewFixture([reviewQuestion("essay")], "20");
+  f.change("تعداد تشریحی", "1");
+  f.generate();
+  assert.equal(f.issues().hidden, false);
+  assert.match(f.issues().textContent, /ترکیبی.*وجود ندارد/);
+  await f.submit();
+  assert.equal(f.saved.length, 0);
+  f.change("نمرهٔ کل آزمون", "1");
+  f.generate();
+  assert.equal(f.issues().hidden, true);
+  f.change("نمرهٔ کل آزمون", "2");
+  await f.submit();
+  assert.equal(f.saved.length, 0);
+  assert.equal(f.document.activeElement.className, "qb-review-total");
+  f.change("بارم این سؤال", "2");
+  await f.submit();
+  assert.equal(f.previews[0].questions[0].score, 200);
+});
+
+test("review inputs preserve indentation and trailing whitespace through submission", async () => {
+  const questions = [reviewQuestion("mcq"), reviewQuestion("essay")];
+  const f = reviewFixture(questions, "2");
+  f.change("تعداد چهارگزینه‌ای", "1");
+  f.change("تعداد تشریحی", "1");
+  f.generate();
+  const values = {
+    text: "    if ready:\n        run()\n\t",
+    answer: "    return value\n",
+    explanation: "\t# comment\n",
+    option: "    print('a  b')\n",
+  };
+  f.change("متن سؤال", values.text);
+  f.change("پاسخ نمونه", values.answer);
+  f.change("توضیح پاسخ (اختیاری)", values.explanation);
+  f.change("متن گزینهٔ ۱", values.option);
+  await f.submit();
+  assert.equal(f.errors.length, 0);
+  const exam = f.previews[0],
+    essay = exam.questions.find((q) => q.type === "essay");
+  assert.equal(essay.text, values.text);
+  assert.equal(essay.answer, values.answer);
+  assert.equal(essay.explanation, values.explanation);
+  assert.equal(
+    exam.questions.find((q) => q.type === "mcq").options[0],
+    values.option,
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(f.saved[0].questions)), questions);
+});
+
+test("review rejects newly introduced canonical duplicate options and accepts a correction", async () => {
+  const f = reviewFixture([reviewQuestion("mcq")], "1");
+  f.change("تعداد چهارگزینه‌ای", "1");
+  f.generate();
+  f.change("متن گزینهٔ ۲", "علي");
+  assert.equal(f.issues().hidden, false);
+  assert.match(f.issues().textContent, /چهار پاسخ متمایز/);
+  await f.submit();
+  assert.equal(f.saved.length, 0);
+  f.change("متن گزینهٔ ۲", "حسن");
+  assert.equal(f.issues().hidden, true);
+  await f.submit();
+  assert.equal(f.saved.length, 1);
 });
 
 function paperFixture({ fontError, stylesheetError } = {}) {

@@ -97,6 +97,7 @@ function installRuntimeAPI() {
   });
   window.EduV24 = {
     releaseSessionEditAccess,
+    hasSuspendedSessionActivityDraft,
     course: courseUI,
     openEntityEditor,
     saveEntityEditor,

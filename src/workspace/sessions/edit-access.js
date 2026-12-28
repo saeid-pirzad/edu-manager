@@ -179,6 +179,7 @@ function renderSessionDialogV24(session, options, created) {
       typeof captureSessionScoreEditing === "function"
         ? captureSessionScoreEditing(previousAccess.root)
         : null,
+    activityForm = previousAccess?.root.querySelector(".session-entry-form"),
     sameSource = () =>
       previousAccess &&
       sessionEditAccess === previousAccess &&
@@ -189,17 +190,21 @@ function renderSessionDialogV24(session, options, created) {
       previousAccess.session === session &&
       currentSessionId === session.id &&
       db.sessions.includes(session);
-  if (activityEdit?.pending) return false;
+  if (
+    activityEdit?.pending ||
+    activityForm?.dataset.sessionActivitySaving === "true"
+  )
+    return false;
   const result = old.openSessionModal(session, {
     ...options,
-    // Exempt only the exact teaching forms that will be restored below. All
+    preserveActivity: sameSource,
+    // Exempt only the exact activity/teaching forms that will be restored. All
     // pending saves and unrelated editor/navigation guards still apply.
     preserveEditor: (form) =>
       sameSource() &&
       currentSessionEditAccess(session.id) === previousAccess &&
       (teachingDrafts.some((draft) => draft.form === form) ||
-        (!!activityEdit &&
-          form === previousAccess.root.querySelector(".session-entry-form"))),
+        (!!activityForm && form === activityForm)),
   });
   if (result === false) {
     currentSessionId = previousId;

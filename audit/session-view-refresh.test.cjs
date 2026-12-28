@@ -119,6 +119,14 @@ function fixture(scores = []) {
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;"),
     refreshSessionAttendanceProgress: () => state.progress++,
+    rememberRecordEditor(form) {
+      form.dataset.savedState = JSON.stringify(
+        Object.entries(form.elements).map(([name, control]) => [
+          name,
+          control.value,
+        ]),
+      );
+    },
     refreshSessionActivityInput: (form) => {
       state.defaults++;
       if (!form.elements.value.value && form.elements.type.value === "positive")
@@ -164,6 +172,7 @@ function fixture(scores = []) {
       ];
       elements.studentId.selectedIndex = 1;
       const form = {
+        dataset: {},
         elements,
         isConnected: true,
         closest: () => root,

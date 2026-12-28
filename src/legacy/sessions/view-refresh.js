@@ -295,6 +295,7 @@ function finishSessionActivitySave(
     select.value = select.options[select.selectedIndex + 1]?.value || "";
   }
   refreshSessionActivityInput(form);
+  rememberRecordEditor(form);
   const cleared = names.map((name) => form.elements[name].value),
     focusAtCompletion = document.activeElement;
   setTimeout(() => {

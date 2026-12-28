@@ -1,0 +1,1349 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-28",
+  "commit": "8171c5cce28d555166da3da0fba476a321d48c47",
+  "runtime": {
+    "localNode": "v24.21.0",
+    "ciNodeMajor": 22,
+    "browser": "Edge/Chromium"
+  },
+  "productionSourcesChanged": false,
+  "realUserDataAccessed": false,
+  "deployed": false,
+  "findings": [
+    {
+      "id": "A01",
+      "priority": "P2",
+      "title": "Unsaved new activity draft discarded without confirmation",
+      "source": "src/ui/dialogs.js:323",
+      "evidence": "Browser close/reopen; dirtyGuard false, no confirmation, reopened note empty"
+    },
+    {
+      "id": "A02",
+      "priority": "P2",
+      "title": "Classroom file deletion omits connection content fingerprint",
+      "source": "src/workspace/data/wipe.js:128",
+      "evidence": "Production control flow with synthetic handle and injected validator; no OS file deleted",
+      "condition": "Different valid content with unchanged size and lastModified"
+    },
+    {
+      "id": "A03",
+      "priority": "P2",
+      "title": "Exam review trims meaningful technical text indentation",
+      "source": "src/features/question-bank/ui-builder.js:676",
+      "evidence": "Four edited fields persisted without initial indentation in IndexedDB"
+    },
+    {
+      "id": "A04",
+      "priority": "P3",
+      "title": "Exam review accepts canonically duplicate Persian options",
+      "source": "src/features/question-bank/ui-builder.js:427",
+      "evidence": "Four options, only three normalized keys, actual saved exam"
+    },
+    {
+      "id": "A05",
+      "priority": "P2",
+      "title": "Pinch zoom misclassified as keyboard opening",
+      "source": "src/features/question-bank/ui.js:541",
+      "evidence": "Chromium page scale 2, no virtual keyboard, keyboard flags true"
+    },
+    {
+      "id": "A06",
+      "priority": "P2",
+      "title": "Teaching save replaces unrelated topic controls",
+      "source": "src/workspace/sessions/teaching.js:211",
+      "evidence": "All three original controls replaced after note save and checkbox toggle; values saved correctly"
+    },
+    {
+      "id": "A07",
+      "priority": "P2",
+      "title": "Backup settings keyboard focus has no visible indicator",
+      "source": "src/styles/backups/file-access-gate.css:228",
+      "evidence": "Real Tab focus-visible true, outline and shadow absent",
+      "context": "Accessibility limitation of requested removal of focus borders/shadows; not an accidental regression"
+    },
+    {
+      "id": "A08",
+      "priority": "P2",
+      "title": "Large table latency and missing performance acceptance budget",
+      "source": "audit/flows/largeTable.cjs:38",
+      "evidence": "Workflow timings; pass checks count/data only",
+      "limits": "One loaded run, synthetic large classes, includes UI callbacks and frame scheduling, not INP or isolated CPU time"
+    },
+    {
+      "id": "A09",
+      "priority": "P2",
+      "title": "Known advisories in development dependency chain",
+      "source": "package-lock.json:741",
+      "evidence": "npm audit registry result and official advisories",
+      "limits": "No browser application exploit path established"
+    },
+    {
+      "id": "A10",
+      "priority": "P2",
+      "title": "Random exam generation does not use requested target score",
+      "source": "src/features/question-bank/ui-builder.js:123",
+      "evidence": "currentSelection omits totalScore; generation passes it to selectQuestions, bypassing exact-target domain selection",
+      "limits": "Mismatch saving is blocked; this is a gap against the user's earlier requirement, not evidence of newly introduced regression or saved wrong totals"
+    }
+  ],
+  "maintenance": [
+    {
+      "id": "M01",
+      "priority": "P3",
+      "source": "src/styles/session-edit-access.css:468",
+      "title": "Conflicting CSS rules and mixed ownership"
+    },
+    {
+      "id": "M02",
+      "priority": "P3",
+      "source": "source-map.json",
+      "title": "Large shared workspace scope"
+    }
+  ],
+  "verification": {
+    "release": {
+      "command": "npm run check:release",
+      "exitCode": 0,
+      "log": ".cache/audit-2026-12-28-release.log",
+      "unit": {
+        "total": 4253,
+        "passed": 4253,
+        "failed": 0
+      },
+      "stages": [
+        {
+          "stage": "4-adversarial-workflow-review",
+          "total": 3152,
+          "passed": 3152,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-VYOaQh\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "calendar-real-browser-lifecycle-and-viewports",
+          "total": 267,
+          "passed": 267,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-inSlFJ\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "question-bank",
+          "total": 538,
+          "passed": 538,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-wsa7ES\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "question-bank-menu-compatibility",
+          "total": 513,
+          "passed": 513,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-oB9STx\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "question-bank-business",
+          "total": 259,
+          "passed": 259,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-SId0Ih\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "unified-backup-hub",
+          "total": 287,
+          "passed": 287,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-9R8B28\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "question-bank-import",
+          "total": 229,
+          "passed": 229,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-UdstS3\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "modular-unit-grading",
+          "total": 219,
+          "passed": 219,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-nmCllx\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "modular-unit-karnameh-layout",
+          "total": 328,
+          "passed": 328,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-KijOcZ\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "period-deletion",
+          "total": 241,
+          "passed": 241,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-LcJIGV\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "entity-cancellation-deletion",
+          "total": 15,
+          "passed": 15,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-VGh2TU\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "gradebook-mobile-layout",
+          "total": 332,
+          "passed": 332,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-kZK7An\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "academic-year-manager",
+          "total": 213,
+          "passed": 213,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-EpbRc4\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "annual-backup-file-scale",
+          "total": 204,
+          "passed": 204,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-JxlnOM\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "theme-reactium-acceptance",
+          "total": 458,
+          "passed": 458,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-t3OPxM\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "theme-dark-acceptance",
+          "total": 217,
+          "passed": 217,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-dfvE5d\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "appearance",
+          "total": 13,
+          "passed": 13,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-hNBHSS\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "logo-ui-pwa",
+          "total": 233,
+          "passed": 233,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-MhYRoP\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "navbar-layout",
+          "total": 699,
+          "passed": 699,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-sY7MgU\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "school-create-ui",
+          "total": 304,
+          "passed": 304,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-BtgrEM\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "record-edit-access",
+          "total": 229,
+          "passed": 229,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-BQ5RQw\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "timetable-edit-access",
+          "total": 200,
+          "passed": 200,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-jmNqBT\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "week-settings",
+          "total": 210,
+          "passed": 210,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-ByhAX7\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "report-review-browser",
+          "total": 208,
+          "passed": 208,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-KsFXiW\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "final-output-audit",
+          "total": 192,
+          "passed": 192,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-zZGUvK\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "report-excel-offline",
+          "total": 217,
+          "passed": 217,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-xiJeA1\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "guarded-report-copy-two-windows",
+          "total": 199,
+          "passed": 199,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-4pCok8\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "academic-karnameh-excel",
+          "total": 227,
+          "passed": 227,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-rAWftn\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "individual-student-grade-sheet",
+          "total": 239,
+          "passed": 239,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-8fcgvR\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "annual-karnameh-pagination",
+          "total": 256,
+          "passed": 256,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-lBXNBO\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "report-class-layout",
+          "total": 220,
+          "passed": 220,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-iqshi0\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "student-report",
+          "total": 245,
+          "passed": 245,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-W6U4f2\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "question-bank-output",
+          "total": 238,
+          "passed": 238,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-JmF2sv\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "session-history-pagination",
+          "total": 208,
+          "passed": 208,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-nwEVWx\\data-integrity-results.json",
+          "failures": []
+        },
+        {
+          "stage": "session-teaching",
+          "total": 287,
+          "passed": 287,
+          "failed": 0,
+          "resultFile": "D:\\Users\\pirzad\\AppData\\Local\\Temp\\edu-integrity-audit-TZby6m\\data-integrity-results.json",
+          "failures": []
+        }
+      ]
+    },
+    "packaging": {
+      "command": "npm run release:package",
+      "exitCode": 0,
+      "bundles": 38,
+      "sourceFiles": 361,
+      "applicationFiles": 85,
+      "log": ".cache/audit-2026-12-28-package.log"
+    },
+    "focused": {
+      "storage": {
+        "passed": 244,
+        "failed": 0
+      },
+      "gradesReports": {
+        "passed": 277,
+        "failed": 0
+      },
+      "note": "These focused checks overlap the unit suite; do not sum them as unique tests."
+    },
+    "independentBrowser": {
+      "ui": [
+        {
+          "id": "activity_add_unsaved_close",
+          "dirtyGuard": false,
+          "note": "Unsaved activity draft audit",
+          "confirms": 0,
+          "closed": true,
+          "reopenedNote": ""
+        },
+        {
+          "id": "teaching_note_recreates_topics",
+          "beforeNodes": 3,
+          "retainedNodes": 0,
+          "beforeRows": 1,
+          "retainedRows": 0,
+          "savedNote": "یادداشت آزمایشی"
+        },
+        {
+          "id": "teaching_toggle_recreates_topics",
+          "beforeNodes": 3,
+          "retainedNodes": 0,
+          "savedDone": true,
+          "focused": "<button type=\"button\" class=\"ghost ui-button ui-button-flat\" data-session-edit-control=\"\" data-mutating=\"1\" data-workspace-action=\"session-toggle-edit\" data-key=\"local_render_session\" aria-pressed=\"true\"><svg class=\"ui-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"m15 4 5 5M4 20l5-1L21 7l-5-5L4 14v6Z\"></path></svg><span data-session-edit-label=\"\">پایان ویرایش</span></button>"
+        },
+        {
+          "id": "backup_keyboard_focus",
+          "open": true,
+          "buttons": [
+            {
+              "label": "تأیید مجوز بانک سؤال",
+              "focused": false,
+              "focusVisible": false,
+              "outline": "rgb(255, 255, 255) none 3px",
+              "shadow": "none",
+              "background": "rgb(195, 68, 67)",
+              "border": "rgb(195, 68, 67)"
+            },
+            {
+              "label": "تنظیم مسیر یا دریافت پشتیبان",
+              "focused": true,
+              "focusVisible": true,
+              "outline": "rgb(255, 245, 222) none 0px",
+              "shadow": "none",
+              "background": "rgb(48, 44, 55)",
+              "border": "rgb(48, 44, 55)"
+            }
+          ]
+        },
+        {
+          "id": "zoom_before",
+          "scale": 1,
+          "vh": 844,
+          "innerHeight": 844,
+          "htmlKeyboard": "false"
+        },
+        {
+          "id": "zoom_after",
+          "scale": 2,
+          "vh": 422,
+          "innerHeight": 844,
+          "keyboard": "true",
+          "htmlKeyboard": "true",
+          "contentHeight": 378,
+          "scrollY": 89
+        }
+      ],
+      "questionReview": {
+        "controlsValid": true,
+        "visibleIssue": "",
+        "bankUnchanged": true,
+        "savedExamCount": 1,
+        "entered": {
+          "text": "    print('value') # corrected",
+          "answer": "    return value # corrected",
+          "explanation": "    source note # corrected",
+          "technicalOption": "    console.log(value) # corrected"
+        },
+        "stored": {
+          "text": "print('value') # corrected",
+          "answer": "return value # corrected",
+          "explanation": "source note # corrected",
+          "technicalOption": "console.log(value) # corrected"
+        },
+        "duplicateOptions": ["علی", "علي"],
+        "normalizedOptionCount": 3,
+        "persistedIndentsLost": true,
+        "errors": []
+      },
+      "note": "Successful reproduction runners demonstrate findings, not fixes."
+    }
+  },
+  "performance": {
+    "browserTableCases": [
+      {
+        "id": "PERF-100",
+        "name": "synthetic modular grade table renders 100 students without changing stored data",
+        "pass": true,
+        "observed": {
+          "students": 100,
+          "gradeInputs": 200,
+          "htmlMs": 5,
+          "mountAndEnhanceMs": 1010
+        }
+      },
+      {
+        "id": "PERF-500",
+        "name": "synthetic modular grade table renders 500 students without changing stored data",
+        "pass": true,
+        "observed": {
+          "students": 500,
+          "gradeInputs": 1000,
+          "htmlMs": 31,
+          "mountAndEnhanceMs": 6221
+        }
+      },
+      {
+        "id": "PERF-1000",
+        "name": "synthetic modular grade table renders 1000 students without changing stored data",
+        "pass": true,
+        "observed": {
+          "students": 1000,
+          "gradeInputs": 2000,
+          "htmlMs": 48,
+          "mountAndEnhanceMs": 9799
+        }
+      }
+    ],
+    "staticMetrics": {
+      "schemaVersion": 1,
+      "entry": "EduManager.html",
+      "method": {
+        "initialScope": "Unique static external script and stylesheet references in the entry HTML; excludes inline code, dynamic imports, workers, maps, images and user data.",
+        "rawBytes": "UTF-8 text with CRLF normalized to LF, matching release asset hashing.",
+        "gzipBytes": "Sum of independent gzip level 9 encodings, not observed HTTP transfer bytes or browser cache usage.",
+        "functions": "AST function declarations, expressions and arrows in built JavaScript, including generated wrappers. Source-layout scopes are build groups, not lexical scopes.",
+        "limitations": "These are code inventory and payload measurements, not device timing, business correctness, maintainability scores or percentages of optimization."
+      },
+      "initial": {
+        "javascript": {
+          "files": 35,
+          "rawBytes": 1589814,
+          "gzipBytes": 443149,
+          "functions": 4765
+        },
+        "stylesheets": {
+          "files": 2,
+          "rawBytes": 837606,
+          "gzipBytes": 203935,
+          "functions": 0
+        },
+        "assets": [
+          {
+            "file": "assets/scripts/appearance.js",
+            "kind": "javascript",
+            "rawBytes": 1537,
+            "gzipBytes": 719,
+            "functions": {
+              "declarations": 2,
+              "expressions": 1,
+              "arrows": 3,
+              "total": 6
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/styles/app.css",
+            "kind": "stylesheet",
+            "rawBytes": 560120,
+            "gzipBytes": 161916,
+            "scope": "css",
+            "sourceFiles": 77
+          },
+          {
+            "file": "assets/styles/daily-workflow.css",
+            "kind": "stylesheet",
+            "rawBytes": 277486,
+            "gzipBytes": 42019,
+            "scope": "css",
+            "sourceFiles": 55
+          },
+          {
+            "file": "assets/scripts/data-store-schema.js",
+            "kind": "javascript",
+            "rawBytes": 689,
+            "gzipBytes": 333,
+            "functions": {
+              "declarations": 0,
+              "expressions": 0,
+              "arrows": 0,
+              "total": 0
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/data-store-runtime.js",
+            "kind": "javascript",
+            "rawBytes": 994,
+            "gzipBytes": 597,
+            "functions": {
+              "declarations": 1,
+              "expressions": 3,
+              "arrows": 7,
+              "total": 11
+            },
+            "scope": "global",
+            "sourceFiles": 2
+          },
+          {
+            "file": "assets/scripts/data-store.js",
+            "kind": "javascript",
+            "rawBytes": 2898,
+            "gzipBytes": 1126,
+            "functions": {
+              "declarations": 1,
+              "expressions": 1,
+              "arrows": 8,
+              "total": 10
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/runtime-api.js",
+            "kind": "javascript",
+            "rawBytes": 2362,
+            "gzipBytes": 1037,
+            "functions": {
+              "declarations": 0,
+              "expressions": 2,
+              "arrows": 9,
+              "total": 11
+            },
+            "scope": "global",
+            "sourceFiles": 2
+          },
+          {
+            "file": "assets/scripts/icons.js",
+            "kind": "javascript",
+            "rawBytes": 2530,
+            "gzipBytes": 1416,
+            "functions": {
+              "declarations": 0,
+              "expressions": 2,
+              "arrows": 0,
+              "total": 2
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/offline-help.js",
+            "kind": "javascript",
+            "rawBytes": 1842,
+            "gzipBytes": 875,
+            "functions": {
+              "declarations": 0,
+              "expressions": 1,
+              "arrows": 0,
+              "total": 1
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/about-content.js",
+            "kind": "javascript",
+            "rawBytes": 2786,
+            "gzipBytes": 1333,
+            "functions": {
+              "declarations": 0,
+              "expressions": 1,
+              "arrows": 0,
+              "total": 1
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/grade-math.js",
+            "kind": "javascript",
+            "rawBytes": 1300,
+            "gzipBytes": 697,
+            "functions": {
+              "declarations": 5,
+              "expressions": 0,
+              "arrows": 0,
+              "total": 5
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/data-boundary.js",
+            "kind": "javascript",
+            "rawBytes": 4364,
+            "gzipBytes": 1833,
+            "functions": {
+              "declarations": 13,
+              "expressions": 1,
+              "arrows": 3,
+              "total": 17
+            },
+            "scope": "global",
+            "sourceFiles": 2
+          },
+          {
+            "file": "assets/scripts/calendar-math.js",
+            "kind": "javascript",
+            "rawBytes": 5933,
+            "gzipBytes": 2441,
+            "functions": {
+              "declarations": 17,
+              "expressions": 1,
+              "arrows": 4,
+              "total": 22
+            },
+            "scope": "global",
+            "sourceFiles": 2
+          },
+          {
+            "file": "assets/scripts/calendar-ui.js",
+            "kind": "javascript",
+            "rawBytes": 15317,
+            "gzipBytes": 4874,
+            "functions": {
+              "declarations": 15,
+              "expressions": 5,
+              "arrows": 15,
+              "total": 35
+            },
+            "scope": "global",
+            "sourceFiles": 2
+          },
+          {
+            "file": "assets/scripts/legacy-ui.js",
+            "kind": "javascript",
+            "rawBytes": 215860,
+            "gzipBytes": 56707,
+            "functions": {
+              "declarations": 252,
+              "expressions": 145,
+              "arrows": 318,
+              "total": 715
+            },
+            "scope": "global",
+            "sourceFiles": 48
+          },
+          {
+            "file": "assets/scripts/csv-parser.js",
+            "kind": "javascript",
+            "rawBytes": 1712,
+            "gzipBytes": 885,
+            "functions": {
+              "declarations": 1,
+              "expressions": 0,
+              "arrows": 2,
+              "total": 3
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/password-service.js",
+            "kind": "javascript",
+            "rawBytes": 1133,
+            "gzipBytes": 729,
+            "functions": {
+              "declarations": 2,
+              "expressions": 0,
+              "arrows": 3,
+              "total": 5
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/dialogs-ui.js",
+            "kind": "javascript",
+            "rawBytes": 26377,
+            "gzipBytes": 8433,
+            "functions": {
+              "declarations": 30,
+              "expressions": 1,
+              "arrows": 54,
+              "total": 85
+            },
+            "scope": "global",
+            "sourceFiles": 5
+          },
+          {
+            "file": "assets/scripts/grade-policy.js",
+            "kind": "javascript",
+            "rawBytes": 73935,
+            "gzipBytes": 20432,
+            "functions": {
+              "declarations": 103,
+              "expressions": 5,
+              "arrows": 153,
+              "total": 261
+            },
+            "scope": "global",
+            "sourceFiles": 5
+          },
+          {
+            "file": "assets/scripts/reporting-core.js",
+            "kind": "javascript",
+            "rawBytes": 35212,
+            "gzipBytes": 10943,
+            "functions": {
+              "declarations": 38,
+              "expressions": 13,
+              "arrows": 40,
+              "total": 91
+            },
+            "scope": "global",
+            "sourceFiles": 7
+          },
+          {
+            "file": "assets/scripts/course-ui.js",
+            "kind": "javascript",
+            "rawBytes": 44852,
+            "gzipBytes": 13185,
+            "functions": {
+              "declarations": 41,
+              "expressions": 2,
+              "arrows": 58,
+              "total": 101
+            },
+            "scope": "course",
+            "sourceFiles": 10
+          },
+          {
+            "file": "assets/scripts/workspace-records.js",
+            "kind": "javascript",
+            "rawBytes": 4713,
+            "gzipBytes": 1774,
+            "functions": {
+              "declarations": 6,
+              "expressions": 1,
+              "arrows": 9,
+              "total": 16
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/history-changes.js",
+            "kind": "javascript",
+            "rawBytes": 1146,
+            "gzipBytes": 610,
+            "functions": {
+              "declarations": 2,
+              "expressions": 0,
+              "arrows": 3,
+              "total": 5
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/record-commit-plan.js",
+            "kind": "javascript",
+            "rawBytes": 967,
+            "gzipBytes": 470,
+            "functions": {
+              "declarations": 0,
+              "expressions": 1,
+              "arrows": 5,
+              "total": 6
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/record-transaction.js",
+            "kind": "javascript",
+            "rawBytes": 44528,
+            "gzipBytes": 12113,
+            "functions": {
+              "declarations": 16,
+              "expressions": 7,
+              "arrows": 126,
+              "total": 149
+            },
+            "scope": "global",
+            "sourceFiles": 4
+          },
+          {
+            "file": "assets/scripts/full-backup-validator.js",
+            "kind": "javascript",
+            "rawBytes": 12346,
+            "gzipBytes": 4039,
+            "functions": {
+              "declarations": 4,
+              "expressions": 1,
+              "arrows": 23,
+              "total": 28
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/frozen-report-validator.js",
+            "kind": "javascript",
+            "rawBytes": 10286,
+            "gzipBytes": 3154,
+            "functions": {
+              "declarations": 0,
+              "expressions": 2,
+              "arrows": 20,
+              "total": 22
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/undo-validator.js",
+            "kind": "javascript",
+            "rawBytes": 2877,
+            "gzipBytes": 1140,
+            "functions": {
+              "declarations": 0,
+              "expressions": 1,
+              "arrows": 5,
+              "total": 6
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/grade-drafts.js",
+            "kind": "javascript",
+            "rawBytes": 4253,
+            "gzipBytes": 1776,
+            "functions": {
+              "declarations": 8,
+              "expressions": 0,
+              "arrows": 8,
+              "total": 16
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/deputy-exchange.js",
+            "kind": "javascript",
+            "rawBytes": 2858,
+            "gzipBytes": 1367,
+            "functions": {
+              "declarations": 7,
+              "expressions": 1,
+              "arrows": 6,
+              "total": 14
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/application-services.js",
+            "kind": "javascript",
+            "rawBytes": 35662,
+            "gzipBytes": 10717,
+            "functions": {
+              "declarations": 25,
+              "expressions": 9,
+              "arrows": 126,
+              "total": 160
+            },
+            "scope": "global",
+            "sourceFiles": 5
+          },
+          {
+            "file": "assets/scripts/workspace-runtime.js",
+            "kind": "javascript",
+            "rawBytes": 647952,
+            "gzipBytes": 166937,
+            "functions": {
+              "declarations": 522,
+              "expressions": 11,
+              "arrows": 1291,
+              "total": 1824
+            },
+            "scope": "workspace",
+            "sourceFiles": 81
+          },
+          {
+            "file": "assets/scripts/pwa-manifest.js",
+            "kind": "javascript",
+            "rawBytes": 284,
+            "gzipBytes": 214,
+            "functions": {
+              "declarations": 0,
+              "expressions": 0,
+              "arrows": 0,
+              "total": 0
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/app-shell-ui.js",
+            "kind": "javascript",
+            "rawBytes": 26518,
+            "gzipBytes": 9210,
+            "functions": {
+              "declarations": 16,
+              "expressions": 1,
+              "arrows": 32,
+              "total": 49
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/pwa-ui.js",
+            "kind": "javascript",
+            "rawBytes": 15752,
+            "gzipBytes": 5423,
+            "functions": {
+              "declarations": 15,
+              "expressions": 2,
+              "arrows": 25,
+              "total": 42
+            },
+            "scope": "global",
+            "sourceFiles": 1
+          },
+          {
+            "file": "assets/scripts/periodic-reports.js",
+            "kind": "javascript",
+            "rawBytes": 146978,
+            "gzipBytes": 41371,
+            "functions": {
+              "declarations": 99,
+              "expressions": 28,
+              "arrows": 237,
+              "total": 364
+            },
+            "scope": "periodic",
+            "sourceFiles": 19
+          },
+          {
+            "file": "assets/scripts/question-bank.js",
+            "kind": "javascript",
+            "rawBytes": 191061,
+            "gzipBytes": 54239,
+            "functions": {
+              "declarations": 160,
+              "expressions": 32,
+              "arrows": 490,
+              "total": 682
+            },
+            "scope": "global",
+            "sourceFiles": 14
+          }
+        ]
+      },
+      "sourceLayout": {
+        "bundles": 38,
+        "sourceFiles": 361,
+        "scopes": [
+          {
+            "scope": "course",
+            "bundles": 1,
+            "sourceFiles": 10,
+            "functions": 101
+          },
+          {
+            "scope": "css",
+            "bundles": 2,
+            "sourceFiles": 132,
+            "functions": 0
+          },
+          {
+            "scope": "global",
+            "bundles": 33,
+            "sourceFiles": 119,
+            "functions": 2573
+          },
+          {
+            "scope": "periodic",
+            "bundles": 1,
+            "sourceFiles": 19,
+            "functions": 364
+          },
+          {
+            "scope": "workspace",
+            "bundles": 1,
+            "sourceFiles": 81,
+            "functions": 1824
+          }
+        ]
+      }
+    },
+    "commitPlan": {
+      "node": "v24.21.0",
+      "scope": "In-memory commit planning only; not device, DOM or IndexedDB performance",
+      "measurements": [
+        {
+          "records": 1000,
+          "operation": "unchanged-save-plan",
+          "medianMs": 4.28
+        },
+        {
+          "records": 1000,
+          "operation": "single-record-save-plan",
+          "medianMs": 2.38
+        },
+        {
+          "records": 10000,
+          "operation": "unchanged-save-plan",
+          "medianMs": 16.17
+        },
+        {
+          "records": 10000,
+          "operation": "single-record-save-plan",
+          "medianMs": 21.9
+        },
+        {
+          "records": 50000,
+          "operation": "unchanged-save-plan",
+          "medianMs": 128.61
+        },
+        {
+          "records": 50000,
+          "operation": "single-record-save-plan",
+          "medianMs": 123.23
+        }
+      ]
+    },
+    "savePath": {
+      "node": "v24.21.0",
+      "scope": "Synthetic in-memory session batches, two warmups and five measured runs. Save benchmark stubs commit planning and the durable transaction; no IndexedDB, DOM, file I/O or device timing is measured.",
+      "current": {
+        "measurements": [
+          {
+            "records": 1000,
+            "operation": "session-directory-detection",
+            "medianMs": 0.316
+          },
+          {
+            "records": 1000,
+            "operation": "session-slot-change-detection",
+            "medianMs": 2.684
+          },
+          {
+            "records": 1000,
+            "operation": "save-date-validation-and-publish",
+            "medianMs": 1.908
+          },
+          {
+            "records": 10000,
+            "operation": "session-directory-detection",
+            "medianMs": 2.914
+          },
+          {
+            "records": 10000,
+            "operation": "session-slot-change-detection",
+            "medianMs": 41.064
+          },
+          {
+            "records": 10000,
+            "operation": "save-date-validation-and-publish",
+            "medianMs": 42.635
+          }
+        ]
+      }
+    },
+    "limits": [
+      "Static gzip estimate is not measured network transfer.",
+      "Node benchmarks do not measure real device file I/O or durable IndexedDB commits.",
+      "Browser table measurements are one run under audit workload; no causal CPU profile or real mobile validation."
+    ]
+  },
+  "dependencies": {
+    "exitCode": 1,
+    "metadata": {
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 3,
+        "high": 0,
+        "critical": 1,
+        "total": 4
+      },
+      "dependencies": {
+        "prod": 1,
+        "dev": 99,
+        "optional": 26,
+        "peer": 0,
+        "peerOptional": 0,
+        "total": 99
+      }
+    },
+    "vulnerabilities": {
+      "@eslint/config-array": {
+        "name": "@eslint/config-array",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": ["minimatch"],
+        "effects": [],
+        "range": "0.23.0 - 0.23.5",
+        "nodes": ["node_modules/@eslint/config-array"],
+        "fixAvailable": true
+      },
+      "cross-spawn": {
+        "name": "cross-spawn",
+        "severity": "critical",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1250823,
+            "name": "cross-spawn",
+            "dependency": "cross-spawn",
+            "title": "cross-spawn: Command injection on Windows when spawning batch files",
+            "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+            "severity": "critical",
+            "cwe": ["CWE-78"],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=7.0.0 <7.1.0"
+          },
+          {
+            "source": 1251546,
+            "name": "cross-spawn",
+            "dependency": "cross-spawn",
+            "title": "cross-spawn: Argument injection on Windows via backslashes before a double quote",
+            "url": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
+            "severity": "high",
+            "cwe": ["CWE-88"],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=7.0.4 <7.1.0"
+          },
+          {
+            "source": 1251581,
+            "name": "cross-spawn",
+            "dependency": "cross-spawn",
+            "title": "cross-spawn: Command injection on Windows when the command is not a plain program name or path",
+            "url": "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
+            "severity": "high",
+            "cwe": ["CWE-78"],
+            "cvss": {
+              "score": 8.1,
+              "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"
+            },
+            "range": ">=7.0.0 <7.1.1"
+          }
+        ],
+        "effects": [],
+        "range": "7.0.0 - 7.1.0",
+        "nodes": ["node_modules/cross-spawn"],
+        "fixAvailable": true
+      },
+      "eslint": {
+        "name": "eslint",
+        "severity": "moderate",
+        "isDirect": true,
+        "via": ["minimatch"],
+        "effects": [],
+        "range": "10.0.0-alpha.0 - 10.14.0",
+        "nodes": ["node_modules/eslint"],
+        "fixAvailable": {
+          "name": "eslint",
+          "version": "10.17.0",
+          "isSemVerMajor": false
+        }
+      },
+      "minimatch": {
+        "name": "minimatch",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1244623,
+            "name": "minimatch",
+            "dependency": "minimatch",
+            "title": "minimatch has potential denial of service via globparts amplification",
+            "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+            "severity": "moderate",
+            "cwe": ["CWE-405"],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=7.0.0 <11.0.1"
+          },
+          {
+            "source": 1251034,
+            "name": "minimatch",
+            "dependency": "minimatch",
+            "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+            "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+            "severity": "moderate",
+            "cwe": ["CWE-116"],
+            "cvss": {
+              "score": 5.4,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N"
+            },
+            "range": ">=7.4.0 <=11.0.7"
+          }
+        ],
+        "effects": ["@eslint/config-array", "eslint"],
+        "range": "7.0.0 - 11.0.7",
+        "nodes": ["node_modules/minimatch"],
+        "fixAvailable": {
+          "name": "eslint",
+          "version": "10.17.0",
+          "isSemVerMajor": false
+        }
+      }
+    },
+    "exposure": "Development tooling; no application exploit path established",
+    "sourceLog": ".cache/audit-2026-12-28-dependencies.json"
+  },
+  "limits": [
+    "No physical Android/iPhone or Safari acceptance.",
+    "No repeat of GitHub-hosted CI; local Node version differs.",
+    "No formal proof of every source branch.",
+    "No real OS deletion reproduction for A02."
+  ],
+  "reproductionScripts": [
+    ".cache/audit-2026-12-28-ui-browser.cjs",
+    ".cache/audit-2026-12-28-question-review-browser.cjs",
+    ".cache/audit-2026-12-28-storage-repro.cjs"
+  ]
+}

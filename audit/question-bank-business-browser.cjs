@@ -473,24 +473,30 @@ main({
       window.__targetBefore=JSON.stringify(await EduQuestionBankRepository.read());
       __qbBusiness.click('انتخاب همه');
       for(const label of ['چهارگزینه‌ای','جای‌خالی','تشریحی','صحیح / غلط'])__qbBusiness.fill('تعداد '+label,'1');
-      __qbBusiness.fill('نمرهٔ کل آزمون','20');__qbBusiness.fill('عنوان آزمون','هدف ناممکن');__qbBusiness.submit();
+      __qbBusiness.fill('نمرهٔ کل آزمون','20');__qbBusiness.fill('عنوان آزمون','هدف ناممکن');document.querySelector('.qb-review-generate').click();__qbBusiness.submit();
     })()`);
     check(
-      "selected random question marks are summed, compared with the target and not saved when they differ",
+      "an impossible target reports that no exact-score combination exists and does not create an exam",
       await evaluate(
         `(async()=>{
           const summary=document.querySelector('.qb-plan-available');
           const target=document.querySelector('.qb-target-score input');
-          const match=summary.textContent.match(/جمع بارم سؤال‌های انتخاب‌شده: (.+?) از /);
-          const actual=match?Number(EduQuestionBank.digits(match[1])):NaN;
-          return Number.isFinite(actual)&&actual>=4.75&&actual<=5
-            &&summary.dataset.matches==='false'&&summary.textContent.includes('نمره کم')
+          return summary.textContent.includes('ترکیبی')&&summary.textContent.includes('وجود ندارد')
+            &&!document.querySelector('.qb-review-question')
             &&target.validity.valid&&target.value==='20'
             &&JSON.stringify(await EduQuestionBankRepository.read())===__targetBefore;
         })()`,
       ),
     );
-    await evaluate(`document.querySelector('.qb-review-generate').click()`);
+    await evaluate(
+      `__qbBusiness.fill('نمرهٔ کل آزمون','5');document.querySelector('.qb-review-generate').click()`,
+    );
+    check(
+      "generated review matches the requested feasible total before any manual mark edits",
+      await evaluate(
+        `document.querySelector('.qb-review-total').dataset.balance==='match'&&document.querySelectorAll('.qb-review-question').length===4`,
+      ),
+    );
     const reviewViewport = await evaluate(
       "({width:innerWidth,height:innerHeight})",
     );
@@ -564,6 +570,7 @@ main({
         const reviewTotals=document.querySelector('.qb-review-total');
         const amounts=()=>[...reviewTotals.querySelectorAll('span > strong')].map(n=>Number(EduQuestionBank.digits(n.textContent)));
         const goal=__qbBusiness.field('نمرهٔ کل آزمون');
+        __qbBusiness.fill('نمرهٔ کل آزمون','20');
         changeMark(cards[0],'۴٫۷۵');
         __qbBusiness.submit();
         const separated=goal.value==='20'&&goal.validity.valid&&amounts()[0]===19.75&&amounts()[1]===20
@@ -636,6 +643,47 @@ main({
           &&exam.questions.length===essays.length&&exam.questions.reduce((sum,q)=>sum+q.score,0)/100===target;
         await repo.save(before,saved.revision);
         const result={titleStartsEmpty,visibleMark,leftFirstPage,reopened,refused,recovered,emptyRefused,savedCorrectly};
+        if(!Object.values(result).every(Boolean))throw Error(JSON.stringify(result));
+        return true;
+      })()`),
+    );
+    check(
+      "review preserves technical whitespace and rejects newly equivalent Persian choices before saving",
+      await evaluate(`(async()=>{
+        const repo=EduQuestionBankRepository,before=await repo.read(),fixture=structuredClone(before);
+        fixture.questions=[
+          {id:'review-space-essay',unitId:'business-unit-a',type:'essay',score:100,text:'    run()',answer:'    return value',explanation:'    note'},
+          {id:'review-space-mcq',unitId:'business-unit-a',type:'mcq',score:100,text:'Choose one',answer:0,options:['علی','حسن','A','a'],explanation:''}
+        ];
+        await repo.save(fixture,before.revision);
+        goSchools();await EduQuestionBankUI.open();__qbBusiness.chooseCourse('business-a');__qbBusiness.click('طراحی آزمون');
+        __qbBusiness.click('انتخاب همه');
+        __qbBusiness.fill('تعداد چهارگزینه‌ای','1');__qbBusiness.fill('تعداد تشریحی','1');
+        __qbBusiness.fill('نمرهٔ کل آزمون','2');__qbBusiness.fill('عنوان آزمون','حفظ متن فنی');
+        document.querySelector('.qb-review-generate').click();
+        const card=type=>document.querySelector('.qb-review-group[data-question-type="'+type+'"] .qb-review-question');
+        const essay=card('essay'),mcq=card('mcq');
+        for(const node of [essay,mcq]){node.open=true;node.querySelector('.qb-review-editor').open=true;}
+        const change=(node,value)=>{node.value=value;node.dispatchEvent(new Event('input',{bubbles:true}));};
+        const options=mcq.querySelectorAll('.qb-review-option textarea');
+        change(options[1],'علي');__qbBusiness.submit();
+        const issue=document.querySelector('.qb-review-issues');
+        const refused=!issue.hidden&&issue.textContent.includes('چهار پاسخ متمایز')
+          &&(await repo.read()).exams.length===before.exams.length;
+        change(options[1],'حسن');
+        const expected={text:'    if ready:\\n        run()\\n\\t',answer:'    return value\\n',explanation:'\\t# comment\\n',option:'    print("a  b")\\n'};
+        change(essay.querySelector('.qb-review-question-text textarea'),expected.text);
+        change(essay.querySelector('.qb-review-answer textarea'),expected.answer);
+        change(essay.querySelector('.qb-review-explanation textarea'),expected.explanation);
+        change(options[2],expected.option);
+        __qbBusiness.submit();
+        for(let i=0;i<100&&!document.querySelector('.qb-sheet');i++)await new Promise(r=>setTimeout(r,20));
+        const saved=await repo.read(),exam=saved.exams.at(-1),q=exam?.questions.find(q=>q.type==='essay'),choice=exam?.questions.find(q=>q.type==='mcq');
+        const preserved=!!q&&q.text===expected.text&&q.answer===expected.answer&&q.explanation===expected.explanation&&choice.options[2]===expected.option;
+        const unchanged=JSON.stringify(saved.questions)===JSON.stringify(fixture.questions);
+        const exact=exam?.questions.reduce((sum,q)=>sum+q.score,0)===200;
+        await repo.save(before,saved.revision);
+        const result={refused,preserved,unchanged,exact};
         if(!Object.values(result).every(Boolean))throw Error(JSON.stringify(result));
         return true;
       })()`),

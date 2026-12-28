@@ -98,25 +98,19 @@ function installUI() {
       return;
     }
     if (event.key === "Tab") {
-      const nodes = modalFocusableElements();
-      if (nodes.length) {
-        const first = nodes[0],
-          last = nodes[nodes.length - 1];
-        if (
-          event.shiftKey &&
-          (document.activeElement === first ||
-            !nodes.includes(document.activeElement))
-        ) {
-          event.preventDefault();
-          last.focus();
-        } else if (
-          !event.shiftKey &&
-          (document.activeElement === last ||
-            !nodes.includes(document.activeElement))
-        ) {
-          event.preventDefault();
-          first.focus();
-        }
+      // Only a boundary can leave the dialog. Measuring every input on every
+      // Tab forces layout of off-screen grade rows in large classes.
+      const active = document.activeElement,
+        edge = modalFocusableElements(event.shiftKey ? "first" : "last")[0];
+      if (
+        edge &&
+        (active === edge || !overlay.contains(active) || active.tabIndex < 0)
+      ) {
+        const destination = modalFocusableElements(
+          event.shiftKey ? "last" : "first",
+        )[0];
+        event.preventDefault();
+        destination?.focus();
       }
     }
   });
@@ -164,9 +158,8 @@ function showModalV24(title, html, options) {
     paintStatus();
     if (!document.getElementById("modal").classList.contains("hidden"))
       (
-        modalFocusableElements().find((element) =>
-          element.closest("#modalBody"),
-        ) || document.querySelector("#modal .modal-dialog")
+        modalFocusableElements(true)[0] ||
+        document.querySelector("#modal .modal-dialog")
       )?.focus({ preventScroll: true });
   }, 0);
   return true;

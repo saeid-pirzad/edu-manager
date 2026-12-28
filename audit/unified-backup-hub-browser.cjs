@@ -333,6 +333,114 @@ async function inspectRetiredAutomaticPicker(scope) {
   }
 }
 
+async function checkFileAccessFocus({ cdp, evaluate, check, waitFor, delay }) {
+  await evaluate(`(()=>{
+    closeModal();goSchools();document.getElementById('pwaWelcomeLater')?.click();
+    const service=EduQuestionBankFileBackup.service;
+    const original={state:service.state,supported:service.supported,theme:document.documentElement.getAttribute('data-theme')};
+    globalThis.__hubFocusCleanup=()=>{
+      service.state=original.state;service.supported=original.supported;
+      if(original.theme===null)document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme',original.theme);
+      dispatchEvent(new Event('edu-question-bank-file-status'));
+      delete globalThis.__hubFocusCleanup;
+    };
+    service.state=()=>({state:'permission',connected:true,name:'Classyar-QuestionBank.json',savedAt:'2026-12-27T09:00:00Z',message:'مجوز فایل نیاز به تأیید دارد.'});
+    service.supported=()=>true;
+    dispatchEvent(new Event('edu-question-bank-file-status'));
+  })()`);
+  const selector =
+    "#fileAccessDialog .file-access-footer .file-access-settings";
+  const inspect = `(()=>{
+    const button=document.querySelector('${selector}'),style=getComputedStyle(button);
+    return {focused:document.activeElement===button,focusVisible:button.matches(':focus-visible'),visible:button.getClientRects().length>0,
+      underline:style.textDecorationLine.includes('underline'),thickness:parseFloat(style.textDecorationThickness),offset:parseFloat(style.textUnderlineOffset),
+      ink:style.textDecorationColor===style.color&&style.color!=='rgba(0, 0, 0, 0)'&&style.color!==style.backgroundColor,
+      noRing:(style.outlineStyle==='none'||parseFloat(style.outlineWidth)===0)&&style.boxShadow==='none',
+      forcedColors:matchMedia('(forced-colors: active)').matches};
+  })()`;
+  try {
+    await waitFor("document.getElementById('fileAccessDialog')?.open");
+    for (const mode of ["light", "dark", "forced-colors"]) {
+      await cdp("Emulation.setEmulatedMedia", {
+        features: [
+          {
+            name: "forced-colors",
+            value: mode === "forced-colors" ? "active" : "none",
+          },
+        ],
+      });
+      await evaluate(
+        `document.documentElement.dataset.theme=${JSON.stringify(mode === "dark" ? "dark" : "light")}`,
+      );
+      await delay(80);
+      const point = await evaluate(`(()=>{
+        const button=document.querySelector('${selector}');
+        // A click on an already keyboard-focused button may retain its visible
+        // focus by browser design; test a fresh pointer focus in every mode.
+        button.blur();
+        // Exercise native pointer focus without executing backup navigation.
+        button.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation()},{capture:true,once:true});
+        const box=button.getBoundingClientRect();return{x:box.left+box.width/2,y:box.top+box.height/2};
+      })()`);
+      for (const type of ["mousePressed", "mouseReleased"])
+        await cdp("Input.dispatchMouseEvent", {
+          type,
+          ...point,
+          button: "left",
+          clickCount: 1,
+        });
+      const pointer = await evaluate(inspect);
+      check(
+        `backup settings pointer focus has no outline or shadow in ${mode}`,
+        pointer.focused &&
+          pointer.visible &&
+          !pointer.focusVisible &&
+          !pointer.underline &&
+          pointer.noRing,
+        pointer,
+      );
+      // Start before the settings action and use browser Tab navigation, not
+      // element.focus(), to establish the keyboard focus-visible modality.
+      await evaluate(
+        "document.querySelector('#fileAccessDialog .file-access-permission:enabled').focus({preventScroll:true})",
+      );
+      for (let attempt = 0; attempt < 8; attempt++) {
+        for (const type of ["keyDown", "keyUp"])
+          await cdp("Input.dispatchKeyEvent", {
+            type,
+            key: "Tab",
+            code: "Tab",
+            windowsVirtualKeyCode: 9,
+          });
+        if (
+          await evaluate(
+            `document.activeElement===document.querySelector('${selector}')`,
+          )
+        )
+          break;
+      }
+      const keyboard = await evaluate(inspect);
+      check(
+        `Tab visibly underlines backup settings without a ring in ${mode}`,
+        keyboard.focused &&
+          keyboard.focusVisible &&
+          keyboard.visible &&
+          keyboard.underline &&
+          keyboard.thickness >= 2 &&
+          keyboard.offset >= 4 &&
+          keyboard.ink &&
+          keyboard.noRing &&
+          keyboard.forcedColors === (mode === "forced-colors"),
+        keyboard,
+      );
+    }
+  } finally {
+    await cdp("Emulation.setEmulatedMedia", { features: [] });
+    await evaluate("globalThis.__hubFocusCleanup?.()");
+  }
+}
+
 main({
   stage: "unified-backup-hub",
   async runExtra({ cdp, evaluate, cases, root, delay }) {
@@ -379,6 +487,7 @@ main({
     await waitFor(
       "!!globalThis.EduQuestionBank && !!globalThis.EduQuestionBankRepository && !!globalThis.EduQuestionBankBackupUI && !!globalThis.EduBackupAutomaticView",
     );
+    await checkFileAccessFocus({ cdp, evaluate, check, waitFor, delay });
     await evaluate(`(async()=>{
       closeModal();goSchools();
       window.__hubTick=()=>new Promise(resolve=>setTimeout(resolve,30));

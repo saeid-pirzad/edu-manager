@@ -323,7 +323,58 @@ async function flow(baseline) {
   // Opening a modal schedules its initial focus/locks on a timer. Finish that
   // lifecycle before treating the focused search field as user-owned state.
   await settle();
+  const defaultConfirm = window.confirm;
+  let defaultPrompts = 0;
+  window.confirm = () => {
+    defaultPrompts++;
+    return false;
+  };
+  try {
+    const clean = !hasRecordEditorChanges();
+    closeModal();
+    add(
+      "ACTIVITY_DEFAULT_CLOSE_WITHOUT_WARNING",
+      clean &&
+        defaultPrompts === 0 &&
+        document.getElementById("modal").classList.contains("hidden"),
+      { clean, prompts: defaultPrompts },
+    );
+  } finally {
+    window.confirm = defaultConfirm;
+  }
+  openSessionModal(getSessionById(id));
+  await globalThis.__unlockRecordedSessionForAudit(id);
+  await settle();
   setEntry();
+  const draftForm = form(),
+    draftBeforeClose = captureSessionActivityForm(),
+    draftBaseline = draftForm.dataset.savedState,
+    draftConfirm = window.confirm;
+  let draftPrompts = 0;
+  window.confirm = () => {
+    draftPrompts++;
+    return false;
+  };
+  try {
+    closeModal();
+    add(
+      "ACTIVITY_ADD_DRAFT_CANCEL_CLOSE",
+      draftPrompts === 1 &&
+        hasRecordEditorChanges() &&
+        form() === draftForm &&
+        !document.getElementById("modal").classList.contains("hidden") &&
+        JSON.stringify(captureSessionActivityForm()) ===
+          JSON.stringify(draftBeforeClose) &&
+        draftForm.dataset.savedState === draftBaseline,
+      {
+        prompts: draftPrompts,
+        dirty: hasRecordEditorChanges(),
+        formRetained: form() === draftForm,
+      },
+    );
+  } finally {
+    window.confirm = draftConfirm;
+  }
   const search = body.querySelector(".session-attendance-search input");
   search.value = "student 250";
   filterSessionAttendance(search);
@@ -454,6 +505,7 @@ async function flow(baseline) {
       getSessionById(id).scores.at(-1).value === 0 &&
       form().elements.value.value === "0.25" &&
       form().elements.note.value === "" &&
+      !hasRecordEditorChanges() &&
       document.activeElement === form().elements.value,
     {
       count: getSessionById(id).scores.length,
@@ -522,6 +574,7 @@ async function flow(baseline) {
     "PENDING_DRAFT_AND_PANEL",
     form().elements.value.value === "0.75" &&
       form().elements.note.value === "Newer draft while save is pending" &&
+      hasRecordEditorChanges() &&
       !body.querySelector('[data-session-panel="attendance"]').hidden &&
       (baseline ||
         document.activeElement ===
@@ -775,6 +828,32 @@ async function flow(baseline) {
       editForm.querySelector("[data-session-next]").hidden,
     { mode: editForm.dataset.activityMode },
   );
+  const suspendedConfirm = window.confirm;
+  let suspendedPrompts = 0;
+  window.confirm = () => {
+    suspendedPrompts++;
+    return false;
+  };
+  try {
+    const editorClean =
+      recordEditorState(editForm) === editForm.dataset.savedState;
+    closeModal();
+    add(
+      "ACTIVITY_SUSPENDED_ADD_DRAFT_CANCEL_CLOSE",
+      editorClean &&
+        hasRecordEditorChanges() &&
+        suspendedPrompts === 1 &&
+        form() === editForm &&
+        !document.getElementById("modal").classList.contains("hidden"),
+      {
+        editorClean,
+        dirty: hasRecordEditorChanges(),
+        prompts: suspendedPrompts,
+      },
+    );
+  } finally {
+    window.confirm = suspendedConfirm;
+  }
   editForm.elements.note.value = "Cancelled edit";
   editForm
     .querySelector('[data-workspace-action="session-activity-cancel"]')
@@ -784,6 +863,7 @@ async function flow(baseline) {
     "ACTIVITY_EDIT_CANCEL",
     JSON.stringify(captureSessionActivityForm()) ===
       JSON.stringify(originalDraft) &&
+      hasRecordEditorChanges() &&
       JSON.stringify(getSessionById(id).scores[scoreIndex]) ===
         JSON.stringify(originalScore),
     { count: getSessionById(id).scores.length },
@@ -826,6 +906,7 @@ async function flow(baseline) {
       edited.recordedAt === originalScore.recordedAt &&
       getSessionById(id).scores.length === scoreCount &&
       editForm.dataset.activityMode === "add" &&
+      hasRecordEditorChanges() &&
       JSON.stringify(captureSessionActivityForm()) ===
         JSON.stringify(originalDraft) &&
       editedRow.isConnected &&

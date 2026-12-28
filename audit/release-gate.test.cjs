@@ -195,7 +195,7 @@ test("failed verification retains only explicitly allowlisted synthetic audit di
 test("Pages deployment requires the successful verification artifact and only runs for trusted master", () => {
   const source = workflow();
   const deploy = job(source, "deploy");
-  assert.match(deploy, /^\s+needs:\s*verify\s*$/m);
+  assert.match(deploy, /^\s+needs:\s*\[verify, dependencies\]\s*$/m);
   trustedMaster(condition(deploy));
   assert.match(deploy, /runs-on:\s*ubuntu-latest/);
   assert.match(
@@ -212,6 +212,14 @@ test("Pages deployment requires the successful verification artifact and only ru
     /^\s+if:/m,
     "the deployment must inherit the successful job dependency",
   );
+});
+
+test("dependency advisories are a separate required gate without deployment permissions", () => {
+  const dependencies = job(workflow(), "dependencies");
+  assert.match(dependencies, /run: npm ci --no-audit --no-fund/);
+  assert.match(dependencies, /run: npm audit --audit-level=moderate/);
+  assert.match(dependencies, /node-version: "22"/);
+  assert.doesNotMatch(dependencies, /continue-on-error|:\s*write\b/);
 });
 
 test("Pages grants write permissions only to deployment and does not cancel a master release midway", () => {

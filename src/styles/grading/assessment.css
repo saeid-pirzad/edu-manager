@@ -284,6 +284,12 @@
     align-items: center;
     min-width: 0;
   }
+  /* Keep the first classroom-sized set eager. Later rows remain searchable
+     and focusable in the DOM while the browser defers off-screen layout. */
+  .gradebook .assessment-student:nth-child(n + 51) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 140px;
+  }
   .gradebook .assessment-student[hidden],
   .gradebook .gradebook-no-results[hidden] {
     display: none !important;

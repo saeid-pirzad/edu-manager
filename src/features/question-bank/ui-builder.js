@@ -26,7 +26,8 @@
         reviewStale = false,
         reviewEdited = false,
         reviewIssue = null,
-        reviewPage = 0;
+        reviewPage = 0,
+        selectionPreview = null;
       const selectionRandom = () => {
         let value = selectionSeed;
         return () => {
@@ -69,6 +70,7 @@
               teacher: teacher.value,
               date: date.value,
               duration: duration.value,
+              totalScore: totalScore.value,
             },
             reviewQuestions,
           );
@@ -131,6 +133,28 @@
         ),
       });
       const currentSignature = () => JSON.stringify(currentSelection());
+      const originals = new Map(state.bank.questions.map((q) => [q.id, q]));
+      const selectReviewQuestions = () => {
+        const spec = {
+          ...currentSelection(),
+          totalScore: D.digits(totalScore.value),
+        };
+        const key = JSON.stringify([state.bank.revision, selectionSeed, spec]);
+        // The summary and the explicit generation share one exact-score search.
+        // Metadata typing does not repeat the potentially expensive solver.
+        if (selectionPreview?.key !== key) {
+          try {
+            selectionPreview = {
+              key,
+              questions: D.selectQuestions(state.bank, spec, selectionRandom()),
+            };
+          } catch (error) {
+            selectionPreview = { key, error };
+          }
+        }
+        if (selectionPreview.error) throw selectionPreview.error;
+        return structuredClone(selectionPreview.questions);
+      };
       const counts = {},
         available = {};
       const plan = el("div", undefined, "qb-plan-summary qb-field-wide");
@@ -207,21 +231,14 @@
           selected.length > 0 &&
           total > 0 &&
           total <= 500 &&
+          target !== null &&
           Object.values(counts).every((input) => input.validity.valid)
         ) {
           try {
-            const questions = D.selectQuestions(
-              state.bank,
-              {
-                courseId: state.courseId,
-                unitIds: selected,
-                counts: requestedCounts,
-              },
-              selectionRandom(),
-            );
+            const questions = selectReviewQuestions();
             actual = questions.reduce((sum, q) => sum + q.score, 0);
-          } catch {
-            scoreMessage = "امکان محاسبهٔ بارم سؤال‌های انتخاب‌شده نیست.";
+          } catch (error) {
+            scoreMessage = error.message;
           }
         } else if (total > 500) {
           scoreMessage = "حداکثر ۵۰۰ سؤال برای هر آزمون قابل انتخاب است.";
@@ -424,7 +441,7 @@
         for (const [index, question] of reviewQuestions.entries()) {
           try {
             if (markDrafts.has(question)) D.score(markDrafts.get(question));
-            D.question(question);
+            D.questionEdit(question, originals.get(question.id));
             if (ids.has(question.id))
               throw Error("یک سؤال نباید دوبار در آزمون تکرار شود.");
             if (!selected.has(question.unitId))
@@ -673,7 +690,7 @@
             text.dir = "auto";
             text.required = true;
             text.oninput = () => {
-              question.text = text.value.trim();
+              question.text = text.value;
               prompt.textContent = question.text;
               summaryText.textContent = question.text;
               reviewChanged();
@@ -720,7 +737,7 @@
                 option.dir = "auto";
                 option.required = true;
                 option.oninput = () => {
-                  question.options[optionIndex] = option.value.trim();
+                  question.options[optionIndex] = option.value;
                   choiceText.textContent = question.options[optionIndex];
                   reviewChanged();
                 };
@@ -770,7 +787,7 @@
               answer.dir = "auto";
               answer.required = true;
               answer.oninput = () => {
-                question.answer = answer.value.trim();
+                question.answer = answer.value;
                 reviewChanged();
               };
             }
@@ -783,7 +800,7 @@
             decorateReviewField(explanation, "qb-review-explanation");
             explanation.dir = "auto";
             explanation.oninput = () => {
-              question.explanation = explanation.value.trim();
+              question.explanation = explanation.value;
               reviewChanged();
             };
             explanation.parentElement.classList.add("qb-field-wide");
@@ -817,6 +834,7 @@
           invalidCount.reportValidity();
           return;
         }
+        if (!totalScore.reportValidity()) return;
         if (!requestedCount) {
           Object.values(counts)[0]?.focus();
           return;
@@ -833,11 +851,7 @@
         if (reviewQuestions)
           selectionSeed = (Math.random() * 0x100000000) >>> 0;
         try {
-          reviewQuestions = D.selectQuestions(
-            state.bank,
-            currentSelection(),
-            selectionRandom(),
-          );
+          reviewQuestions = selectReviewQuestions();
           reviewPage = 0;
           reviewSignature = currentSignature();
           reviewStale = false;

@@ -6,24 +6,35 @@ function setModalBackground(inert) {
     if (element) element.inert = inert;
   }
 }
-function modalFocusableElements() {
-  return [
-    ...document.querySelectorAll(
-      "#modal button,#modal input,#modal select,#modal textarea,#modal a[href],#modal [tabindex]",
-    ),
-  ].filter(
-    (element) =>
+function modalFocusableElements(boundary = false) {
+  const scope = boundary === true ? "#modalBody" : "#modal",
+    result = [],
+    candidates = [
+      ...document.querySelectorAll(
+        ["button", "input", "select", "textarea", "a[href]", "[tabindex]"]
+          .map((selector) => scope + " " + selector)
+          .join(","),
+      ),
+    ];
+  if (boundary === "last") candidates.reverse();
+  for (const element of candidates) {
+    if (
       element.tabIndex >= 0 &&
       !element.matches(":disabled") &&
       element.getClientRects().length &&
       getComputedStyle(element).visibility !== "hidden" &&
-      !element.closest("[inert]"),
-  );
+      !element.closest("[inert]")
+    ) {
+      result.push(element);
+      if (boundary) break;
+    }
+  }
+  return result;
 }
 function legacy_showModal(title, html, { preserveEditor } = {}) {
   if (
     document.querySelector(
-      '#modal:not(.hidden) :is(.record-editor,.session-teaching-draft)[aria-busy="true"]',
+      '#modal:not(.hidden) :is(.record-editor,.session-teaching-draft)[aria-busy="true"], #modal:not(.hidden) [data-session-activity-saving="true"]',
     )
   )
     return false;
@@ -323,19 +334,20 @@ function rememberRecordEditor(
 function hasRecordEditorChanges(preserveEditor) {
   return [
     ...document.querySelectorAll(
-      '#modal:not(.hidden) .record-editor, #modal:not(.hidden) .session-teaching-draft, #modal:not(.hidden) form[data-activity-mode="edit"], #app #courseEditor',
+      "#modal:not(.hidden) .record-editor, #modal:not(.hidden) .session-teaching-draft, #modal:not(.hidden) .session-entry-form, #app #courseEditor",
     ),
   ].some(
     (form) =>
-      !!form.dataset.savedState &&
-      form.dataset.savedState !== recordEditorState(form) &&
+      ((!!form.dataset.savedState &&
+        form.dataset.savedState !== recordEditorState(form)) ||
+        globalThis.EduV24?.hasSuspendedSessionActivityDraft?.(form)) &&
       !(typeof preserveEditor === "function" && preserveEditor(form)),
   );
 }
 function closeModal() {
   if (
     document.querySelector(
-      '#modal:not(.hidden) :is(.record-editor,.session-teaching-draft)[aria-busy="true"]',
+      '#modal:not(.hidden) :is(.record-editor,.session-teaching-draft)[aria-busy="true"], #modal:not(.hidden) [data-session-activity-saving="true"]',
     )
   )
     return;

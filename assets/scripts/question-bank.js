@@ -34,43 +34,47 @@ er","explanation","score","options","unitTitle"]);if(!q||!text(q.id)||!text(q.un
 explanation!=="string"||!Number.isInteger(q.score)||q.score<1||q.score>1e4)fail("سؤال یا بارم نامعتبر است.");if(q.type==="mcq"){if(!Array.isArray(
 q.options)||q.options.length!==4||!Array.from(q.options).every(text)||new Set(q.options.map(x=>x.trim())).size!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>
 3)fail("چهار گزینه متفاوت و پاسخ معتبر لازم است.")}else{if(Object.hasOwn(q,"options"))fail("گزینه اضافی برای این نوع سؤال مجاز ن\
-یست.");if(q.type==="boolean"?typeof q.answer!=="boolean":!text(q.answer))fail("پاسخ سؤال معتبر نیست.")}}function size(bank){const json=JSON.
-stringify(bank);if(new TextEncoder().encode(json).length>LIMIT)fail("سقف حجم بانک ۲۰ مگابایت است.");return json}function validDate(value){
-return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&value.slice(0,4)!=="0000"&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().
-slice(0,10)===value}function validate(bank){if(!bank||bank.format!=="classyar-question-bank"||bank.version!==1||!Number.isSafeInteger(bank.revision)||bank.revision<
-0||Object.keys(bank).sort().join()!==["format","version","revision","courses","units","questions","exams"].sort().join())fail("قالب یا نسخه فایل بانک سؤال معتبر\
- نیست.");const allIds=new Set;for(const key of["courses","units","questions","exams"]){if(!Array.isArray(bank[key]))fail("ساختار بانک نامعتبر است.");
-for(const item of bank[key]){if(!item||!text(item.id)||allIds.has(item.id))fail("شناسه خالی یا تکراری است.");allIds.add(item.id)}}const uniqueTitles=(items,scope)=>{
-const titles=new Set;for(const item of items){const key=JSON.stringify([scope(item),String(item.title).trim()]);if(!text(item.title)||titles.has(key))fail("عنوا\
-ن خالی یا تکراری است.");titles.add(key)}};uniqueTitles(bank.courses,()=>"");uniqueTitles(bank.units,u=>u.courseId);for(const c of bank.courses)fields(
-c,["id","title","structure"]);for(const u of bank.units)fields(u,["id","courseId","title"]);for(const c of bank.courses)if(!["chapter","module"].includes(c.structure))
-fail("ساختار درس نامعتبر است.");const courseIds=new Set(bank.courses.map(c=>c.id));const unitIds=new Set(bank.units.map(u=>u.id));for(const u of bank.
-units)if(!courseIds.has(u.courseId))fail("ارتباط بخش با درس نامعتبر است.");for(const q of bank.questions){question(q);if(!unitIds.has(q.
-unitId))fail("بخش سؤال معتبر نیست.")}for(const e of bank.exams){fields(e,["id","title","courseTitle","school","teacher","date","duration","quest\
-ions"]);if(!text(e.title)||!text(e.courseTitle)||typeof e.school!=="string"||typeof e.teacher!=="string"||!validDate(e.date)||!Number.isInteger(e.duration)||e.duration<
-1||e.duration>600||!Array.isArray(e.questions)||!e.questions.length||e.questions.length>500)fail("آزمون خالی یا نامعتبر است.");const ids=new Set;
-for(const q of e.questions){question(q);if(!text(q.unitTitle)||ids.has(q.id))fail("سؤال تکراری یا بخش نامعتبر در آزمون.");ids.add(q.
-id)}}size(bank);return bank}function parse(json){if(new TextEncoder().encode(json).length>LIMIT)fail("سقف فایل ورودی ۲۰ مگابایت است.");return validate(
-JSON.parse(json.replace(/^\uFEFF/,"")))}function shuffle(list,random=Math.random){const result=[...list];for(let i=result.length-1;i>0;i--){const j=Math.floor(random()*
-(i+1));[result[i],result[j]]=[result[j],result[i]]}return result}function selectQuestions(bank,spec,random=Math.random){if(!spec||typeof spec!=="object"||Array.
-isArray(spec))fail("مشخصات طرح آزمون معتبر نیست.");if(!text(spec.courseId)||!Array.isArray(spec.unitIds)||!spec.unitIds.length||!spec.unitIds.
-every(text)||new Set(spec.unitIds).size!==spec.unitIds.length)fail("درس و بخش‌های معتبر و غیرتکراری انتخاب کنید.");if(!spec.
-counts||typeof spec.counts!=="object"||Array.isArray(spec.counts))fail("تعداد سؤال‌های هر نوع را مشخص کنید.");const course=bank.courses.
-find(c=>c.id===spec.courseId);const units=new Map(bank.units.map(u=>[u.id,u]));const unitIds=new Set(spec.unitIds);if(!course||spec.unitIds.some(id=>units.get(id)?.
-courseId!==spec.courseId))fail("درس و بخش‌های معتبر انتخاب کنید.");const counts=Object.fromEntries(Object.keys(types).map(type=>[type,
-integer(spec.counts[type],0,500)]));const total=Object.values(counts).reduce((sum,count)=>sum+count,0);if(!total||total>500)fail("آزمون باید بین ۱ و ۵۰۰ سؤال دا\
-شته باشد.");const pools=Object.fromEntries(Object.keys(types).map(type=>[type,[]]));for(const q of bank.questions)if(unitIds.has(q.unitId)&&Object.hasOwn(
-pools,q.type))pools[q.type].push(q);let selected=[];for(const type of Object.keys(types)){const count=counts[type],pool=pools[type];if(count>pool.length)fail(`${types[type]}\
-: ${pool.length} سؤال موجود است؛ تعداد درخواستی ${count} است.`);selected.push(...shuffle(pool,random).slice(0,count))}if(spec.totalScore!==
-void 0)selected=selectForScore(pools,counts,examScore(spec.totalScore),random);return examQuestionOrder.flatMap(type=>selected.filter(question2=>question2.type===
-type)).map(q=>({...structuredClone(q),unitTitle:units.get(q.unitId).title}))}function buildExam(bank,spec,getQuestions){if(!spec||typeof spec!=="object"||Array.
-isArray(spec))fail("مشخصات طرح آزمون معتبر نیست.");if(!text(spec.title)||typeof spec.school!=="string"||typeof spec.teacher!=="string"||!validDate(
-spec.date))fail("مشخصات آزمون معتبر نیست.");const duration=integer(spec.duration,1,600);const course=bank.courses.find(item=>item.id===spec.
-courseId);if(!course)fail("درس و بخش‌های معتبر انتخاب کنید.");const exam={id:crypto.randomUUID(),title:spec.title.trim(),courseTitle:course.
-title,school:spec.school.trim(),teacher:spec.teacher.trim(),date:spec.date,duration,questions:getQuestions()};validate({...bank,exams:[...bank.exams,exam]});return exam}
-function generate(bank,spec,random=Math.random){return buildExam(bank,spec,()=>selectQuestions(bank,spec,random))}function createReviewedExam(bank,spec,questions){
-return buildExam(bank,spec,()=>structuredClone(questions))}root.EduQuestionBank={LIMIT,types,digits,searchText,optionKey,score,examScore,integer,empty,validate,
-question,parse,size,selectQuestions,createReviewedExam,generate}})(globalThis);(function(root){"use strict";let connection;function open(){if(connection)return connection;
+یست.");if(q.type==="boolean"?typeof q.answer!=="boolean":!text(q.answer))fail("پاسخ سؤال معتبر نیست.")}}function questionEdit(q,previous){question(
+q);if(q.type==="mcq"&&(previous?.type!=="mcq"||q.options.some((value,index)=>value!==previous.options?.[index]))&&new Set(q.options.map(optionKey)).size!==4)fail(
+"گزینه‌ها نباید فقط در شکل نوشتن ی، ک یا فاصله تفاوت داشته باشند؛ چهار پاسخ متمایز بنویسید.");
+return q}function size(bank){const json=JSON.stringify(bank);if(new TextEncoder().encode(json).length>LIMIT)fail("سقف حجم بانک ۲۰ مگابایت است.");
+return json}function validDate(value){return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&value.slice(0,4)!=="0000"&&Number.isFinite(Date.parse(value))&&
+new Date(value).toISOString().slice(0,10)===value}function validate(bank){if(!bank||bank.format!=="classyar-question-bank"||bank.version!==1||!Number.isSafeInteger(
+bank.revision)||bank.revision<0||Object.keys(bank).sort().join()!==["format","version","revision","courses","units","questions","exams"].sort().join())fail("قال\
+ب یا نسخه فایل بانک سؤال معتبر نیست.");const allIds=new Set;for(const key of["courses","units","questions","exams"]){if(!Array.isArray(
+bank[key]))fail("ساختار بانک نامعتبر است.");for(const item of bank[key]){if(!item||!text(item.id)||allIds.has(item.id))fail("شناسه خالی یا ت\
+کراری است.");allIds.add(item.id)}}const uniqueTitles=(items,scope)=>{const titles=new Set;for(const item of items){const key=JSON.stringify([scope(item),
+String(item.title).trim()]);if(!text(item.title)||titles.has(key))fail("عنوان خالی یا تکراری است.");titles.add(key)}};uniqueTitles(bank.courses,
+()=>"");uniqueTitles(bank.units,u=>u.courseId);for(const c of bank.courses)fields(c,["id","title","structure"]);for(const u of bank.units)fields(u,["id","course\
+Id","title"]);for(const c of bank.courses)if(!["chapter","module"].includes(c.structure))fail("ساختار درس نامعتبر است.");const courseIds=new Set(
+bank.courses.map(c=>c.id));const unitIds=new Set(bank.units.map(u=>u.id));for(const u of bank.units)if(!courseIds.has(u.courseId))fail("ارتباط بخش با درس نامعتب\
+ر است.");for(const q of bank.questions){question(q);if(!unitIds.has(q.unitId))fail("بخش سؤال معتبر نیست.")}for(const e of bank.exams){fields(
+e,["id","title","courseTitle","school","teacher","date","duration","questions"]);if(!text(e.title)||!text(e.courseTitle)||typeof e.school!=="string"||typeof e.teacher!==
+"string"||!validDate(e.date)||!Number.isInteger(e.duration)||e.duration<1||e.duration>600||!Array.isArray(e.questions)||!e.questions.length||e.questions.length>
+500)fail("آزمون خالی یا نامعتبر است.");const ids=new Set;for(const q of e.questions){question(q);if(!text(q.unitTitle)||ids.has(q.id))fail(
+"سؤال تکراری یا بخش نامعتبر در آزمون.");ids.add(q.id)}}size(bank);return bank}function parse(json){if(new TextEncoder().encode(json).
+length>LIMIT)fail("سقف فایل ورودی ۲۰ مگابایت است.");return validate(JSON.parse(json.replace(/^\uFEFF/,"")))}function shuffle(list,random=Math.
+random){const result=[...list];for(let i=result.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[result[i],result[j]]=[result[j],result[i]]}return result}function selectQuestions(bank,spec,random=Math.
+random){if(!spec||typeof spec!=="object"||Array.isArray(spec))fail("مشخصات طرح آزمون معتبر نیست.");if(!text(spec.courseId)||!Array.isArray(
+spec.unitIds)||!spec.unitIds.length||!spec.unitIds.every(text)||new Set(spec.unitIds).size!==spec.unitIds.length)fail("درس و بخش‌های معتبر و غیرتکراری انتخاب کن\
+ید.");if(!spec.counts||typeof spec.counts!=="object"||Array.isArray(spec.counts))fail("تعداد سؤال‌های هر نوع را مشخص کنید.");const course=bank.
+courses.find(c=>c.id===spec.courseId);const units=new Map(bank.units.map(u=>[u.id,u]));const unitIds=new Set(spec.unitIds);if(!course||spec.unitIds.some(id=>units.
+get(id)?.courseId!==spec.courseId))fail("درس و بخش‌های معتبر انتخاب کنید.");const counts=Object.fromEntries(Object.keys(types).map(type=>[
+type,integer(spec.counts[type],0,500)]));const total=Object.values(counts).reduce((sum,count)=>sum+count,0);if(!total||total>500)fail("آزمون باید بین ۱ و ۵۰۰ سؤ\
+ال داشته باشد.");const pools=Object.fromEntries(Object.keys(types).map(type=>[type,[]]));for(const q of bank.questions)if(unitIds.has(q.unitId)&&Object.
+hasOwn(pools,q.type))pools[q.type].push(q);let selected=[];for(const type of Object.keys(types)){const count=counts[type],pool=pools[type];if(count>pool.length)
+fail(`${types[type]}: ${pool.length} سؤال موجود است؛ تعداد درخواستی ${count} است.`);selected.push(...shuffle(pool,random).slice(0,count))}
+if(spec.totalScore!==void 0)selected=selectForScore(pools,counts,examScore(spec.totalScore),random);return examQuestionOrder.flatMap(type=>selected.filter(question2=>question2.
+type===type)).map(q=>({...structuredClone(q),unitTitle:units.get(q.unitId).title}))}function buildExam(bank,spec,getQuestions){if(!spec||typeof spec!=="object"||
+Array.isArray(spec))fail("مشخصات طرح آزمون معتبر نیست.");if(!text(spec.title)||typeof spec.school!=="string"||typeof spec.teacher!=="stri\
+ng"||!validDate(spec.date))fail("مشخصات آزمون معتبر نیست.");const duration=integer(spec.duration,1,600);const course=bank.courses.find(item=>item.
+id===spec.courseId);if(!course)fail("درس و بخش‌های معتبر انتخاب کنید.");const exam={id:crypto.randomUUID(),title:spec.title.trim(),courseTitle:course.
+title,school:spec.school.trim(),teacher:spec.teacher.trim(),date:spec.date,duration,questions:getQuestions()};validate({...bank,exams:[...bank.exams,exam]});if(spec.
+totalScore!==void 0&&exam.questions.reduce((sum,q)=>sum+q.score,0)!==examScore(spec.totalScore))fail("جمع بارم سؤال‌های آزمون با نمرهٔ کل برابر نیست.");
+return exam}function generate(bank,spec,random=Math.random){return buildExam(bank,spec,()=>selectQuestions(bank,spec,random))}function createReviewedExam(bank,spec,questions){
+return buildExam(bank,spec,()=>{const reviewed=structuredClone(questions),originals=new Map(bank.questions.map(q=>[q.id,q]));if(Array.isArray(reviewed))for(const q of reviewed)
+questionEdit(q,originals.get(q?.id));return reviewed})}root.EduQuestionBank={LIMIT,types,digits,searchText,optionKey,score,examScore,integer,empty,validate,question,
+questionEdit,parse,size,selectQuestions,createReviewedExam,generate}})(globalThis);(function(root){"use strict";let connection;function open(){if(connection)return connection;
 connection=new Promise((resolve,reject)=>{const request=indexedDB.open("ClassyarQuestionBank",1);request.onupgradeneeded=()=>request.result.createObjectStore("b\
 ank");request.onerror=()=>{connection=null;reject(request.error)};request.onblocked=()=>{connection=null;reject(Error("برای به‌روزرسانی بانک پنجره‌های دیگر را ب\
 بندید."))};request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>{db.close();connection=null};resolve(db)}});return connection}async function read(){
@@ -731,79 +735,79 @@ existing?.title||"");name.parentElement.classList.add("qb-field-wide");name.plac
 ()=>removeUnit(existing),f);remove.classList.add("qb-field-wide","qb-delete-entity")}saveButton(f);name.focus()})}function editQuestion(existing){discard(()=>{clearTransientMessage();
 closeOwnedCalendar();content.replaceChildren();const f=form(content,async()=>{const q={id:existing?.id||crypto.randomUUID(),unitId:unit.value,type:type.value,text:body.
 value,answer:type.value==="mcq"?answer.value===""?null:Number(answer.value):type.value==="boolean"?answer.value==="true"?true:answer.value==="false"?false:null:
-answer.value,explanation:explanation.value,score:D.score(mark.value)};if(q.type==="mcq")q.options=options.map(n=>n.value);D.question(q);if(q.type==="mcq"&&(existing?.
-type!=="mcq"||q.options.some((value,index)=>value!==existing.options[index]))&&new Set(q.options.map(D.optionKey)).size!==4)throw Error("گزینه‌ها نباید فقط در ش\
-کل نوشتن ی، ک یا فاصله تفاوت داشته باشند؛ چهار پاسخ متمایز بنویسید.");await mutate(next=>{const index=next.
-questions.findIndex(x=>x.id===q.id);if(index<0)next.questions.push(q);else next.questions[index]=q})},{title:existing?"ویرایش سؤال":"افزودن سؤال",
-subtitle:"صورت سؤال، پاسخ صحیح و بارم",kind:"question"});const context=el("div",void 0,"course-grid qb-field-wide qb-question-context");f.
-classList.add("qb-question-form");f.append(context);const unit=select(context,unitLabel(),[["","انتخاب بخش"],...state.bank.units.filter(u=>u.courseId===
-state.courseId).map(u=>[u.id,u.title])],existing?.unitId||state.unitId);const type=select(context,"نوع سؤال",Object.entries(D.types),existing?.type||"mcq");
-const body=field(f,"متن سؤال",existing?.text||"","textarea"),area=el("fieldset",void 0,"course-grid qb-field-wide qb-answer-editor");f.append(area);let answer,
-options=[],activeType;const drafts=new Map;if(existing)drafts.set(existing.type,{answer:String(existing.answer),options:existing.options||[]});function answers(){
-if(activeType)drafts.set(activeType,{answer:answer.value,options:options.map(n=>n.value)});activeType=type.value;const draft=drafts.get(activeType);area.replaceChildren();
-area.append(el("legend",type.value==="mcq"?"گزینه‌ها و پاسخ":"پاسخ سؤال"));options=[];if(type.value==="mcq"){for(let i=0;i<4;i++)options.push(
-field(area,`گزینه ${i+1}`,draft?.options[i]||"",/[\r\n]/.test(draft?.options[i]||"")?"textarea":"input"));answer=select(area,"پاسخ صحیح",[["","انتخ\
-اب پاسخ"],...[0,1,2,3].map(i=>[String(i),`گزینه ${i+1}`])],draft?.answer??"")}else if(type.value==="boolean")answer=select(area,"پاسخ صحیح",[
-["","انتخاب پاسخ"],["true","صحیح"],["false","غلط"]],draft?.answer??"");else answer=field(area,"پاسخ صحیح",draft?.answer??"","textarea");
-answer.parentElement.classList.add("qb-field-wide")}type.onchange=answers;answers();const mark=field(f,"بارم",existing?String(existing.score/100):"1");mark.
-parentElement.classList.add("qb-field-wide");mark.inputMode="decimal";const optional=el("details",void 0,"qb-optional qb-field-wide");optional.append(el("summar\
-y","توضیح پاسخ (اختیاری)"));optional.open=Boolean(existing?.explanation);f.append(optional);const explanation=field(optional,"توضیح پاسخ (اختیار\
-ی)",existing?.explanation||"","textarea");saveButton(f);body.focus()})}function importQuestions(){discard(()=>{if(!state.unitId)return;clearTransientMessage();
-closeOwnedCalendar();content.replaceChildren();const destinationCourse=state.courseId,destinationUnit=state.unitId;root.EduQuestionBankImportUI.mount({parent:content,
-bank:state.bank,unitId:state.unitId,courseTitle:state.bank.courses.find(c=>c.id===state.courseId).title,unitTitle:state.bank.units.find(u=>u.id===state.unitId).
-title,el,button,isCurrent:()=>state.alive&&state.courseId===destinationCourse&&state.unitId===destinationUnit,onPending:value=>{state.dirty=value},onSave:async(next,isCurrent)=>{
-if(await commit(next,{isCurrent})){render();const note=el("p","سؤال‌ها با موفقیت به بخش انتخاب‌شده افزوده شدند.","qb-i\
-mport-success");note.setAttribute("role","status");content.prepend(note)}},onClose:()=>discard(()=>{state.dirty=false;render()})})})}return{form,saveButton,entityMenu,
-removeCourse,removeUnit,manageCourse,manageUnit,editQuestion,importQuestions}}root.EduQuestionBankFormsUI={create}})(globalThis);(function(root){"use strict";function create({
-state,D,el,button,field,number,form,saveButton,questionCountsByUnit,unitLabel,tabScopes,commit,preview,content,render}){function builder(parent){const reviewPageSize=10;
-const markDrafts=new WeakMap;let selectionSeed=Math.random()*4294967296>>>0,reviewQuestions=null,reviewSignature="",reviewStale=false,reviewEdited=false,reviewIssue=null,
-reviewPage=0;const selectionRandom=()=>{let value=selectionSeed;return()=>{value=value+1831565813>>>0;let next=value;next=Math.imul(next^next>>>15,next|1);next^=
-next+Math.imul(next^next>>>7,next|61);return((next^next>>>14)>>>0)/4294967296}};const f=form(parent,async()=>{f.dataset.submitted="true";name.setCustomValidity(
-name.value.trim()?"":"عنوان آزمون را وارد کنید.");if(reviewQuestions)reviewIssue=validateReviewedQuestions();const difference=update();if(!reviewQuestions||
-reviewStale){reviewGenerate.focus();return}if(reviewIssue){revealReviewIssue();return}if(!totalScore.reportValidity())return;if(difference!==0){reviewScore.focus();
-return}if(!f.reportValidity())return;const exam=D.createReviewedExam(state.bank,{courseId:state.courseId,title:name.value,school:school.value,teacher:teacher.value,
-date:date.value,duration:duration.value},reviewQuestions);const next={...state.bank,exams:[...state.bank.exams,exam]};if(await commit(next))preview(exam)},{title:"\
-طراحی آزمون",subtitle:"انتخاب بخش‌ها، ترکیب سؤال‌ها و مشخصات آزمون",kind:"exam"});f.classList.add("qb-builder");
-const units=state.bank.units.filter(u=>u.courseId===state.courseId);const questionTypes=Object.keys(D.types);const questionCounts=questionCountsByUnit(state.bank.
-questions,units);const scope=el("fieldset",void 0,"qb-unit-selection");scope.append(el("legend",`۱ · درس و ${unitLabel()}‌های آزمون`));f.append(
-scope);const coursePicker=parent.querySelector(".qb-toolbar");if(coursePicker){coursePicker.classList.add("qb-builder-course");scope.append(coursePicker)}const unitList=el(
-"div",void 0,"qb-builder-units");scope.append(unitList);if(!units.length)scope.append(el("p",`ابتدا در تب بانک سؤال، ${unitLabel()} و سؤال‌های\
- آن را ثبت کنید.`,"qb-help"));const checks=units.map(u=>{const n=field(unitList,u.title);n.type="checkbox";n.parentElement.prepend(n);n.value=u.id;n.
-checked=tabScopes.builder.unitIds?.includes(u.id)||false;n.parentElement.append(el("small",`${number(questionCounts.get(u.id).total)} سؤال`,"qb-unit-count"));
-return n});const currentSelection=()=>({courseId:state.courseId,unitIds:checks.filter(c=>c.checked).map(c=>c.value),counts:Object.fromEntries(Object.entries(counts).
-map(([type,input])=>[type,D.digits(input.value)]))});const currentSignature=()=>JSON.stringify(currentSelection());const counts={},available={};const plan=el("d\
-iv",void 0,"qb-plan-summary qb-field-wide");plan.setAttribute("role","status");plan.setAttribute("aria-live","polite");const update=({sample=true}={})=>{const{unitIds:selected,
-counts:requestedCounts}=currentSelection();reviewStale=Boolean(reviewQuestions&&currentSignature()!==reviewSignature);tabScopes.builder.unitIds=selected;const capacities=Object.
-fromEntries(questionTypes.map(type=>[type,0]));for(const id of selected)for(const type of questionTypes)capacities[type]+=questionCounts.get(id).types[type];let total=0;
-selectAll.disabled=checks.length===0||selected.length===checks.length;clearAll.disabled=selected.length===0;for(const type of questionTypes){const capacity=capacities[type];
-const requested=Number(requestedCounts[type]);if(Number.isInteger(requested)&&requested>0)total+=requested;available[type].replaceChildren(el("span",number(capacity)),
-el("span"," سؤال موجود","qb-capacity-caption"));available[type].setAttribute("aria-label",`${number(capacity)} سؤال موجود`);available[type].title=
-`${number(capacity)} سؤال موجود`;counts[type].setCustomValidity(!/^\d+$/.test(requestedCounts[type])||!Number.isInteger(requested)||requested<0||requested>
-500?"تعداد را با عدد صحیح از صفر تا ۵۰۰ وارد کنید.":requested>capacity?`فقط ${number(capacity)} سؤال از این نوع در بخش‌های \
-انتخاب‌شده موجود است.`:"");counts[type].setAttribute("aria-invalid",String(!counts[type].validity.valid));counts[type].parentElement.dataset.
-shortage=String(Number.isFinite(requested)&&requested>capacity)}scope.dataset.empty=String(selected.length===0);checks[0]?.setCustomValidity(selected.length?"":
-`حداقل یک ${unitLabel()} انتخاب کنید.`);let target=null;let targetError="";try{target=D.examScore(totalScore.value)}catch(e){targetError=e.message}
-let actual=null;let scoreMessage="";if(reviewStale){scoreMessage="ترکیب سؤال‌ها تغییر کرده؛ دوباره سؤال‌ها را بسازید."}else if(reviewQuestions){
+answer.value,explanation:explanation.value,score:D.score(mark.value)};if(q.type==="mcq")q.options=options.map(n=>n.value);D.questionEdit(q,existing);await mutate(
+next=>{const index=next.questions.findIndex(x=>x.id===q.id);if(index<0)next.questions.push(q);else next.questions[index]=q})},{title:existing?"ویرایش سؤال":
+"افزودن سؤال",subtitle:"صورت سؤال، پاسخ صحیح و بارم",kind:"question"});const context=el("div",void 0,"course-grid qb-field-wide \
+qb-question-context");f.classList.add("qb-question-form");f.append(context);const unit=select(context,unitLabel(),[["","انتخاب بخش"],...state.bank.units.
+filter(u=>u.courseId===state.courseId).map(u=>[u.id,u.title])],existing?.unitId||state.unitId);const type=select(context,"نوع سؤال",Object.entries(D.types),
+existing?.type||"mcq");const body=field(f,"متن سؤال",existing?.text||"","textarea"),area=el("fieldset",void 0,"course-grid qb-field-wide qb-answer-editor");
+f.append(area);let answer,options=[],activeType;const drafts=new Map;if(existing)drafts.set(existing.type,{answer:String(existing.answer),options:existing.options||
+[]});function answers(){if(activeType)drafts.set(activeType,{answer:answer.value,options:options.map(n=>n.value)});activeType=type.value;const draft=drafts.get(
+activeType);area.replaceChildren();area.append(el("legend",type.value==="mcq"?"گزینه‌ها و پاسخ":"پاسخ سؤال"));options=[];if(type.value==="\
+mcq"){for(let i=0;i<4;i++)options.push(field(area,`گزینه ${i+1}`,draft?.options[i]||"",/[\r\n]/.test(draft?.options[i]||"")?"textarea":"input"));answer=select(
+area,"پاسخ صحیح",[["","انتخاب پاسخ"],...[0,1,2,3].map(i=>[String(i),`گزینه ${i+1}`])],draft?.answer??"")}else if(type.value==="boolean")answer=
+select(area,"پاسخ صحیح",[["","انتخاب پاسخ"],["true","صحیح"],["false","غلط"]],draft?.answer??"");else answer=field(area,"پاسخ صحیح",
+draft?.answer??"","textarea");answer.parentElement.classList.add("qb-field-wide")}type.onchange=answers;answers();const mark=field(f,"بارم",existing?String(
+existing.score/100):"1");mark.parentElement.classList.add("qb-field-wide");mark.inputMode="decimal";const optional=el("details",void 0,"qb-optional qb-field-wid\
+e");optional.append(el("summary","توضیح پاسخ (اختیاری)"));optional.open=Boolean(existing?.explanation);f.append(optional);const explanation=field(
+optional,"توضیح پاسخ (اختیاری)",existing?.explanation||"","textarea");saveButton(f);body.focus()})}function importQuestions(){discard(()=>{if(!state.
+unitId)return;clearTransientMessage();closeOwnedCalendar();content.replaceChildren();const destinationCourse=state.courseId,destinationUnit=state.unitId;root.EduQuestionBankImportUI.
+mount({parent:content,bank:state.bank,unitId:state.unitId,courseTitle:state.bank.courses.find(c=>c.id===state.courseId).title,unitTitle:state.bank.units.find(u=>u.
+id===state.unitId).title,el,button,isCurrent:()=>state.alive&&state.courseId===destinationCourse&&state.unitId===destinationUnit,onPending:value=>{state.dirty=value},
+onSave:async(next,isCurrent)=>{if(await commit(next,{isCurrent})){render();const note=el("p","سؤال‌ها با موفقیت به بخش انتخاب‌شده افزوده شدند.",
+"qb-import-success");note.setAttribute("role","status");content.prepend(note)}},onClose:()=>discard(()=>{state.dirty=false;render()})})})}return{form,saveButton,
+entityMenu,removeCourse,removeUnit,manageCourse,manageUnit,editQuestion,importQuestions}}root.EduQuestionBankFormsUI={create}})(globalThis);(function(root){"use\
+ strict";function create({state,D,el,button,field,number,form,saveButton,questionCountsByUnit,unitLabel,tabScopes,commit,preview,content,render}){function builder(parent){
+const reviewPageSize=10;const markDrafts=new WeakMap;let selectionSeed=Math.random()*4294967296>>>0,reviewQuestions=null,reviewSignature="",reviewStale=false,reviewEdited=false,
+reviewIssue=null,reviewPage=0,selectionPreview=null;const selectionRandom=()=>{let value=selectionSeed;return()=>{value=value+1831565813>>>0;let next=value;next=
+Math.imul(next^next>>>15,next|1);next^=next+Math.imul(next^next>>>7,next|61);return((next^next>>>14)>>>0)/4294967296}};const f=form(parent,async()=>{f.dataset.submitted=
+"true";name.setCustomValidity(name.value.trim()?"":"عنوان آزمون را وارد کنید.");if(reviewQuestions)reviewIssue=validateReviewedQuestions();const difference=update();
+if(!reviewQuestions||reviewStale){reviewGenerate.focus();return}if(reviewIssue){revealReviewIssue();return}if(!totalScore.reportValidity())return;if(difference!==
+0){reviewScore.focus();return}if(!f.reportValidity())return;const exam=D.createReviewedExam(state.bank,{courseId:state.courseId,title:name.value,school:school.value,
+teacher:teacher.value,date:date.value,duration:duration.value,totalScore:totalScore.value},reviewQuestions);const next={...state.bank,exams:[...state.bank.exams,
+exam]};if(await commit(next))preview(exam)},{title:"طراحی آزمون",subtitle:"انتخاب بخش‌ها، ترکیب سؤال‌ها و مشخصات آزمون",
+kind:"exam"});f.classList.add("qb-builder");const units=state.bank.units.filter(u=>u.courseId===state.courseId);const questionTypes=Object.keys(D.types);const questionCounts=questionCountsByUnit(
+state.bank.questions,units);const scope=el("fieldset",void 0,"qb-unit-selection");scope.append(el("legend",`۱ · درس و ${unitLabel()}‌های آزمون`));
+f.append(scope);const coursePicker=parent.querySelector(".qb-toolbar");if(coursePicker){coursePicker.classList.add("qb-builder-course");scope.append(coursePicker)}
+const unitList=el("div",void 0,"qb-builder-units");scope.append(unitList);if(!units.length)scope.append(el("p",`ابتدا در تب بانک سؤال، ${unitLabel()}\
+ و سؤال‌های آن را ثبت کنید.`,"qb-help"));const checks=units.map(u=>{const n=field(unitList,u.title);n.type="checkbox";n.parentElement.prepend(
+n);n.value=u.id;n.checked=tabScopes.builder.unitIds?.includes(u.id)||false;n.parentElement.append(el("small",`${number(questionCounts.get(u.id).total)} سؤال`,
+"qb-unit-count"));return n});const currentSelection=()=>({courseId:state.courseId,unitIds:checks.filter(c=>c.checked).map(c=>c.value),counts:Object.fromEntries(
+Object.entries(counts).map(([type,input])=>[type,D.digits(input.value)]))});const currentSignature=()=>JSON.stringify(currentSelection());const originals=new Map(
+state.bank.questions.map(q=>[q.id,q]));const selectReviewQuestions=()=>{const spec={...currentSelection(),totalScore:D.digits(totalScore.value)};const key=JSON.
+stringify([state.bank.revision,selectionSeed,spec]);if(selectionPreview?.key!==key){try{selectionPreview={key,questions:D.selectQuestions(state.bank,spec,selectionRandom())}}catch(error){
+selectionPreview={key,error}}}if(selectionPreview.error)throw selectionPreview.error;return structuredClone(selectionPreview.questions)};const counts={},available={};
+const plan=el("div",void 0,"qb-plan-summary qb-field-wide");plan.setAttribute("role","status");plan.setAttribute("aria-live","polite");const update=({sample=true}={})=>{
+const{unitIds:selected,counts:requestedCounts}=currentSelection();reviewStale=Boolean(reviewQuestions&&currentSignature()!==reviewSignature);tabScopes.builder.unitIds=
+selected;const capacities=Object.fromEntries(questionTypes.map(type=>[type,0]));for(const id of selected)for(const type of questionTypes)capacities[type]+=questionCounts.
+get(id).types[type];let total=0;selectAll.disabled=checks.length===0||selected.length===checks.length;clearAll.disabled=selected.length===0;for(const type of questionTypes){
+const capacity=capacities[type];const requested=Number(requestedCounts[type]);if(Number.isInteger(requested)&&requested>0)total+=requested;available[type].replaceChildren(
+el("span",number(capacity)),el("span"," سؤال موجود","qb-capacity-caption"));available[type].setAttribute("aria-label",`${number(capacity)} سؤال موجود`);
+available[type].title=`${number(capacity)} سؤال موجود`;counts[type].setCustomValidity(!/^\d+$/.test(requestedCounts[type])||!Number.isInteger(requested)||
+requested<0||requested>500?"تعداد را با عدد صحیح از صفر تا ۵۰۰ وارد کنید.":requested>capacity?`فقط ${number(capacity)} سؤال\
+ از این نوع در بخش‌های انتخاب‌شده موجود است.`:"");counts[type].setAttribute("aria-invalid",String(!counts[type].validity.valid));
+counts[type].parentElement.dataset.shortage=String(Number.isFinite(requested)&&requested>capacity)}scope.dataset.empty=String(selected.length===0);checks[0]?.setCustomValidity(
+selected.length?"":`حداقل یک ${unitLabel()} انتخاب کنید.`);let target=null;let targetError="";try{target=D.examScore(totalScore.value)}catch(e){
+targetError=e.message}let actual=null;let scoreMessage="";if(reviewStale){scoreMessage="ترکیب سؤال‌ها تغییر کرده؛ دوباره سؤال‌ها را بسازید."}else if(reviewQuestions){
 if(reviewQuestions.every(q=>Number.isInteger(q.score)))actual=reviewQuestions.reduce((sum,q)=>sum+q.score,0)}else if(sample&&selected.length>0&&total>0&&total<=
-500&&Object.values(counts).every(input=>input.validity.valid)){try{const questions=D.selectQuestions(state.bank,{courseId:state.courseId,unitIds:selected,counts:requestedCounts},
-selectionRandom());actual=questions.reduce((sum,q)=>sum+q.score,0)}catch{scoreMessage="امکان محاسبهٔ بارم سؤال‌های انتخاب‌شده نیست."}}else if(total>
-500){scoreMessage="حداکثر ۵۰۰ سؤال برای هر آزمون قابل انتخاب است."}const difference=actual===null||target===null?null:actual-
-target;const actualText=actual===null?"—":number(actual/100);const targetText=target===null?"—":number(target/100);const balanceText=actual===null?"بارم را \
-اصلاح کنید":target===null?"هدف را وارد کنید":difference===0?"برابر است":`${number(Math.abs(difference)/100)} نمره ${difference<
-0?"کم":"بیشتر"}`;const scoreLabel=reviewQuestions?"جمع بارم سؤال‌های آزمون":"جمع بارم سؤال‌های انتخاب‌شده";
-const scoreSummary=scoreMessage||`${scoreLabel}: ${actualText}${difference===null?"":` از ${targetText} · ${balanceText}`}`;totalScore.setCustomValidity(targetError);
-totalScore.setAttribute("aria-invalid",String(Boolean(targetError)&&(totalScore.dataset.touched==="true"||f.dataset.submitted==="true")));for(const input of Object.
-values(counts))input.setAttribute("aria-invalid",String(!input.validity.valid));plan.replaceChildren(el("span",`${number(selected.length)} بخش انتخاب‌شده`),
-(()=>{const summary=el("span",scoreSummary,"qb-plan-available");if(difference!==null)summary.dataset.matches=String(difference===0);return summary})(),el("stron\
-g",`${number(reviewQuestions&&!reviewStale?reviewQuestions.length:total)} سؤال در آزمون`));if(reviewSurface){reviewSurface.dataset.stale=String(reviewStale);
-reviewSurface.hidden=false;reviewList.hidden=!reviewQuestions;reviewPager.hidden=!reviewQuestions;reviewList.inert=reviewStale;reviewScore.hidden=!reviewQuestions||
-reviewStale;if(!reviewScore.hidden){reviewScore.dataset.balance=difference===0?"match":difference===null?"pending":"mismatch";if(reviewActual.textContent!==actualText)
-reviewActual.textContent=actualText;if(reviewTarget.textContent!==targetText)reviewTarget.textContent=targetText;if(reviewBalance.textContent!==balanceText)reviewBalance.
-textContent=balanceText}const issue=reviewStale?null:reviewIssue;reviewIssues.hidden=!issue;reviewIssues.textContent=issue?.message||"";reviewGenerate.textContent=
-reviewQuestions?"بازچینی تصادفی سؤال‌ها":"ساخت و بازبینی سؤال‌ها";reviewHint.textContent=reviewStale?"تعداد یا بخش‌های \
-انتخاب‌شده تغییر کرده‌اند؛ بازبینی فعلی ذخیره نمی‌شود. سؤال‌ها را دوباره بسازید.":reviewQuestions?
-"این نسخه فقط برای همین آزمون است؛ ویرایش‌ها در بانک سؤال تغییر ایجاد نمی‌کنند.":"پس از تعیین \
-تعداد سؤال‌ها، آن‌ها را بسازید تا پیش از ذخیره ویرایششان کنید."}return difference};const selectionActions=el(
+500&&target!==null&&Object.values(counts).every(input=>input.validity.valid)){try{const questions=selectReviewQuestions();actual=questions.reduce((sum,q)=>sum+q.
+score,0)}catch(error){scoreMessage=error.message}}else if(total>500){scoreMessage="حداکثر ۵۰۰ سؤال برای هر آزمون قابل انتخاب است."}
+const difference=actual===null||target===null?null:actual-target;const actualText=actual===null?"—":number(actual/100);const targetText=target===null?"—":number(
+target/100);const balanceText=actual===null?"بارم را اصلاح کنید":target===null?"هدف را وارد کنید":difference===0?"برابر است":
+`${number(Math.abs(difference)/100)} نمره ${difference<0?"کم":"بیشتر"}`;const scoreLabel=reviewQuestions?"جمع بارم سؤال‌های آزمون":
+"جمع بارم سؤال‌های انتخاب‌شده";const scoreSummary=scoreMessage||`${scoreLabel}: ${actualText}${difference===null?"":` از ${targetText}\
+ · ${balanceText}`}`;totalScore.setCustomValidity(targetError);totalScore.setAttribute("aria-invalid",String(Boolean(targetError)&&(totalScore.dataset.touched===
+"true"||f.dataset.submitted==="true")));for(const input of Object.values(counts))input.setAttribute("aria-invalid",String(!input.validity.valid));plan.replaceChildren(
+el("span",`${number(selected.length)} بخش انتخاب‌شده`),(()=>{const summary=el("span",scoreSummary,"qb-plan-available");if(difference!==null)summary.
+dataset.matches=String(difference===0);return summary})(),el("strong",`${number(reviewQuestions&&!reviewStale?reviewQuestions.length:total)} سؤال در آزمون`));
+if(reviewSurface){reviewSurface.dataset.stale=String(reviewStale);reviewSurface.hidden=false;reviewList.hidden=!reviewQuestions;reviewPager.hidden=!reviewQuestions;
+reviewList.inert=reviewStale;reviewScore.hidden=!reviewQuestions||reviewStale;if(!reviewScore.hidden){reviewScore.dataset.balance=difference===0?"match":difference===
+null?"pending":"mismatch";if(reviewActual.textContent!==actualText)reviewActual.textContent=actualText;if(reviewTarget.textContent!==targetText)reviewTarget.textContent=
+targetText;if(reviewBalance.textContent!==balanceText)reviewBalance.textContent=balanceText}const issue=reviewStale?null:reviewIssue;reviewIssues.hidden=!issue;
+reviewIssues.textContent=issue?.message||"";reviewGenerate.textContent=reviewQuestions?"بازچینی تصادفی سؤال‌ها":"ساخت و بازبینی سؤال‌ها";
+reviewHint.textContent=reviewStale?"تعداد یا بخش‌های انتخاب‌شده تغییر کرده‌اند؛ بازبینی فعلی ذخیره نمی‌شود. سؤال‌ها را دوباره بسازید.":
+reviewQuestions?"این نسخه فقط برای همین آزمون است؛ ویرایش‌ها در بانک سؤال تغییر ایجاد نمی‌کنند.":
+"پس از تعیین تعداد سؤال‌ها، آن‌ها را بسازید تا پیش از ذخیره ویرایششان کنید."}return difference};const selectionActions=el(
 "div",void 0,"qb-selection-actions");selectionActions.setAttribute("role","group");selectionActions.setAttribute("aria-label","انتخاب بخش‌های آزمون");
 scope.append(selectionActions);const selectAll=button("انتخاب همه",()=>{checks.forEach(c=>c.checked=true);state.dirty=true;update()},selectionActions);
 const clearAll=button("لغو انتخاب",()=>{checks.forEach(c=>c.checked=false);state.dirty=true;update()},selectionActions);selectAll.insertAdjacentHTML("a\
@@ -828,16 +832,16 @@ append(reviewActual);targetLabel.append(reviewTarget);reviewScore.append(actualL
 سؤال‌ها",generateReview,reviewToolbar);reviewGenerate.classList.add("qb-review-generate");reviewSurface.append(reviewToolbar,reviewScore,reviewList,reviewPager);
 reviewList.hidden=true;f.append(reviewSurface);function validateReviewedQuestions(){if(!reviewQuestions?.length)return{message:"آزمون باید دست‌کم یک سؤال داشته \
 باشد."};const ids=new Set,selected=new Set(checks.filter(check=>check.checked).map(check=>check.value));for(const[index,question]of reviewQuestions.entries()){
-try{if(markDrafts.has(question))D.score(markDrafts.get(question));D.question(question);if(ids.has(question.id))throw Error("یک سؤال نباید دوبار در آزمون تکرار ش\
-ود.");if(!selected.has(question.unitId))throw Error("بخش یکی از سؤال‌ها از انتخاب آزمون خارج شده است.");ids.add(question.
-id)}catch(error){return{index,message:`سؤال ${number(index+1)}: ${error.message}`}}}return null}function revealReviewIssue(){const index=reviewIssue.index;if(index===
-void 0){reviewGenerate.focus();return}const page=Math.floor(index/reviewPageSize);if(page!==reviewPage){reviewPage=page;renderReview()}const card=reviewList.querySelector(
-`.qb-review-question[data-index="${index}"]`);if(!card)return;card.open=true;const editor=card.querySelector(".qb-review-editor");editor.open=true;const control=editor.
-querySelector(":invalid");if(control)control.reportValidity();else editor.querySelector("summary").focus()}function reviewChanged(){reviewEdited=true;state.dirty=
-true;reviewIssue=validateReviewedQuestions();update({sample:false})}function syncReviewCounts(){for(const type of questionTypes)counts[type].value=String(reviewQuestions.
-filter(question=>question.type===type).length);reviewSignature=currentSignature();reviewStale=false}function reviewSelect(parent2,label,options,value){const wrapper=el(
-"label",void 0,"course-field qb-review-field"),select=el("select");wrapper.append(el("span",label));for(const[optionValue,text]of options){const option=el("opti\
-on",text);option.value=optionValue;select.append(option)}select.value=String(value);select.required=true;wrapper.append(select);parent2.append(wrapper);return select}
+try{if(markDrafts.has(question))D.score(markDrafts.get(question));D.questionEdit(question,originals.get(question.id));if(ids.has(question.id))throw Error("یک سؤ\
+ال نباید دوبار در آزمون تکرار شود.");if(!selected.has(question.unitId))throw Error("بخش یکی از سؤال‌ها از انتخاب آزمون خارج شده است.");
+ids.add(question.id)}catch(error){return{index,message:`سؤال ${number(index+1)}: ${error.message}`}}}return null}function revealReviewIssue(){const index=reviewIssue.
+index;if(index===void 0){reviewGenerate.focus();return}const page=Math.floor(index/reviewPageSize);if(page!==reviewPage){reviewPage=page;renderReview()}const card=reviewList.
+querySelector(`.qb-review-question[data-index="${index}"]`);if(!card)return;card.open=true;const editor=card.querySelector(".qb-review-editor");editor.open=true;
+const control=editor.querySelector(":invalid");if(control)control.reportValidity();else editor.querySelector("summary").focus()}function reviewChanged(){reviewEdited=
+true;state.dirty=true;reviewIssue=validateReviewedQuestions();update({sample:false})}function syncReviewCounts(){for(const type of questionTypes)counts[type].value=
+String(reviewQuestions.filter(question=>question.type===type).length);reviewSignature=currentSignature();reviewStale=false}function reviewSelect(parent2,label,options,value){
+const wrapper=el("label",void 0,"course-field qb-review-field"),select=el("select");wrapper.append(el("span",label));for(const[optionValue,text]of options){const option=el(
+"option",text);option.value=optionValue;select.append(option)}select.value=String(value);select.required=true;wrapper.append(select);parent2.append(wrapper);return select}
 function decorateReviewField(control,fieldClass){const wrapper=control.parentElement;wrapper.classList.add(fieldClass);const titleNode=wrapper.firstChild;if(titleNode?.
 nodeType===Node.TEXT_NODE){wrapper.replaceChild(el("span",titleNode.textContent.trim(),"qb-review-field-title"),titleNode)}}function renderReview(){reviewList.replaceChildren();
 reviewPager.replaceChildren();if(!reviewQuestions)return;const pageCount=Math.max(1,Math.ceil(reviewQuestions.length/reviewPageSize));reviewPage=Math.max(0,Math.
@@ -865,78 +869,77 @@ id===source.unitId)?.title||"";reviewQuestions[index]=source;renderReview();revi
 disabled=!groupPool.length;const editor=el("details",void 0,"qb-review-editor");editor.append(el("summary","ویرایش متن، پاسخ و بارم"));const editorFields=el(
 "div",void 0,"course-grid qb-review-editor-fields");body.append(prompt);const scoreRow=el("div",void 0,"qb-review-scoring-row");editorFields.append(scoreRow);const text=field(
 editorFields,"متن سؤال",question.text,"textarea");decorateReviewField(text,"qb-review-question-text");text.dir="auto";text.required=true;text.oninput=()=>{
-question.text=text.value.trim();prompt.textContent=question.text;summaryText.textContent=question.text;reviewChanged()};const mark=field(scoreRow,"بارم این سؤال",
+question.text=text.value;prompt.textContent=question.text;summaryText.textContent=question.text;reviewChanged()};const mark=field(scoreRow,"بارم این سؤال",
 markDrafts.get(question)??String(question.score/100));decorateReviewField(mark,"qb-review-mark");mark.inputMode="decimal";mark.required=true;const validateMark=()=>{
 try{question.score=D.score(mark.value);mark.setCustomValidity("")}catch(error){question.score=null;mark.setCustomValidity(error.message)}refreshScoreBadge()};if(markDrafts.
 has(question))validateMark();mark.oninput=()=>{markDrafts.set(question,mark.value);validateMark();reviewChanged()};if(type==="mcq"){const choices=el("ol",void 0,
 "qb-review-choices");body.append(choices);question.options.forEach((value,optionIndex)=>{const choice=el("li");const choiceText=el("bdi",value);choice.append(choiceText);
 choices.append(choice);const option=field(editorFields,`متن گزینهٔ ${number(optionIndex+1)}`,value,"textarea");decorateReviewField(option,"qb-review-op\
-tion");option.dir="auto";option.required=true;option.oninput=()=>{question.options[optionIndex]=option.value.trim();choiceText.textContent=question.options[optionIndex];
+tion");option.dir="auto";option.required=true;option.oninput=()=>{question.options[optionIndex]=option.value;choiceText.textContent=question.options[optionIndex];
 reviewChanged()}});const correct=reviewSelect(scoreRow,"پاسخ درست",[0,1,2,3].map(n=>[String(n),`گزینهٔ ${number(n+1)}`]),question.answer);correct.
 parentElement.classList.add("qb-review-correct");correct.previousElementSibling.classList.add("qb-review-field-title");correct.onchange=()=>{question.answer=correct.
 value===""?null:Number(correct.value);reviewChanged()}}else if(type==="boolean"){const correct=reviewSelect(scoreRow,"پاسخ درست",[["true","صحیح"],["\
 false","غلط"]],String(question.answer));correct.parentElement.classList.add("qb-review-correct");correct.previousElementSibling.classList.add("qb-review-fiel\
 d-title");correct.onchange=()=>{question.answer=correct.value===""?null:correct.value==="true";reviewChanged()}}else{const answer=field(editorFields,"پاسخ نمونه",
-question.answer,"textarea");decorateReviewField(answer,"qb-review-answer");answer.dir="auto";answer.required=true;answer.oninput=()=>{question.answer=answer.value.
-trim();reviewChanged()}}const explanation=field(editorFields,"توضیح پاسخ (اختیاری)",question.explanation,"textarea");decorateReviewField(explanation,
-"qb-review-explanation");explanation.dir="auto";explanation.oninput=()=>{question.explanation=explanation.value.trim();reviewChanged()};explanation.parentElement.
-classList.add("qb-field-wide");editor.append(editorFields);body.append(actions,editor);card.append(top,body);list.append(card)}reviewList.append(group)}}function generateReview(){
+question.answer,"textarea");decorateReviewField(answer,"qb-review-answer");answer.dir="auto";answer.required=true;answer.oninput=()=>{question.answer=answer.value;
+reviewChanged()}}const explanation=field(editorFields,"توضیح پاسخ (اختیاری)",question.explanation,"textarea");decorateReviewField(explanation,"q\
+b-review-explanation");explanation.dir="auto";explanation.oninput=()=>{question.explanation=explanation.value;reviewChanged()};explanation.parentElement.classList.
+add("qb-field-wide");editor.append(editorFields);body.append(actions,editor);card.append(top,body);list.append(card)}reviewList.append(group)}}function generateReview(){
 update();const selected=checks.filter(check=>check.checked).map(check=>check.value),invalidCount=Object.values(counts).find(input=>!input.validity.valid),requestedCount=Object.
 values(counts).reduce((sum,input)=>sum+Number(D.digits(input.value)||0),0);if(!selected.length){checks[0]?.focus();return}if(invalidCount){invalidCount.focus();
-invalidCount.reportValidity();return}if(!requestedCount){Object.values(counts)[0]?.focus();return}if(reviewQuestions&&reviewEdited&&typeof root.confirm==="funct\
-ion"&&!root.confirm("سؤال‌های ویرایش‌شده و تغییرات این آزمون با ترکیب تصادفی تازه جایگزین شوند؟"))
-return;if(reviewQuestions)selectionSeed=Math.random()*4294967296>>>0;try{reviewQuestions=D.selectQuestions(state.bank,currentSelection(),selectionRandom());reviewPage=
-0;reviewSignature=currentSignature();reviewStale=false;reviewEdited=false;reviewIssue=validateReviewedQuestions();state.dirty=true;renderReview();reviewSurface.
-hidden=false;update({sample:false});reviewSurface.scrollIntoView({block:"start",behavior:"smooth"})}catch(error){reviewIssues.textContent=error.message;reviewIssues.
-hidden=false}}const details=el("fieldset",void 0,"course-grid qb-exam-details qb-field-wide");details.append(el("legend","۴ · مشخصات آزمون"));f.append(
-details);update();const name=field(details,"عنوان آزمون");name.required=true;name.autocomplete="off";name.oninput=()=>name.setCustomValidity("");name.
-parentElement.classList.add("qb-field-wide");const school=field(details,"نام مدرسه (اختیاری)"),teacher=field(details,"نام دبیر (اختیاری)");
-school.autocomplete="organization";teacher.autocomplete="name";const today=new Date;const localDate=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"\
-0"),String(today.getDate()).padStart(2,"0")].join("-");const date=field(details,"تاریخ آزمون",localDate);date.type="date";date.required=true;date.id="\
-qb-exam-date";date.setAttribute("aria-label","تاریخ آزمون");root.initShamsiPickers();const duration=field(details,"مدت آزمون (دقیقه)","60");
-duration.inputMode="numeric";duration.required=true;duration.oninput=()=>{const minutes=Number(D.digits(duration.value));duration.setCustomValidity(/^\d+$/.test(
-D.digits(duration.value))&&Number.isInteger(minutes)&&minutes>=1&&minutes<=600?"":"مدت آزمون را از ۱ تا ۶۰۰ دقیقه وارد کنید.")};saveButton(
-f,"ساخت آزمون",()=>{state.courseId="";state.unitId="";Object.assign(tabScopes.builder,{courseId:"",unitId:"",unitIds:[]});render()});requestAnimationFrame(
-()=>{if(!f.isConnected)return;const fields=f.querySelector(".qb-form-fields");content.style.setProperty("--qb-builder-scrollbar",`${fields.offsetWidth-fields.clientWidth}\
-px`)})}return{builder}}root.EduQuestionBankBuilderUI={create}})(globalThis);(function(root){"use strict";const D=root.EduQuestionBank,R=root.EduQuestionBankRepository,
-F=root.EduQuestionBankFileBackup.service;let pendingChanges=()=>false,activePage=null,savedView=null;const el=(tag,value,className)=>{const n=document.createElement(
-tag);if(value!==void 0)n.textContent=value;if(className)n.className=className;return n};const button=(label,action,parent)=>{const b=el("button");b.append(el("s\
-pan",label,"ui-button-label"));b.className="ghost ui-button ui-button-flat";const[tone,icon]=label.startsWith("حذف")?["danger","trash"]:/افزودن|جدید/.
-test(label)?["create","add"]:/ویرایش/.test(label)?["edit","edit"]:/چاپ/.test(label)?["print","print"]:/دریافت/.test(label)?["download","download"]:
-/بستن/.test(label)?["neutral","close"]:/بازگشت|قبلی/.test(label)?["navigate","chevron-right"]:/بعدی/.test(label)?["navigate","chevron-left"]:[
-"neutral",""];b.dataset.uiTone=tone;if(icon)b.insertAdjacentHTML("afterbegin",root.EduIcons.html(icon));b.type="button";b.onclick=action;parent.append(b);return b};
-function renderPager(pager,page,pageCount,goToPage){pager.replaceChildren();pager.classList.add("qb-numbered-pager");button("قبلی",()=>goToPage(page-1),pager).
-disabled=page===0;const pages=el("div",void 0,"qb-page-numbers");pager.append(pages);const startPage=Math.max(0,Math.min(page-1,pageCount-3));for(let target=startPage;target<
-Math.min(pageCount,startPage+3);target++){const item=button(number(target+1),()=>goToPage(target),pages);item.dataset.uiTone="navigate";item.setAttribute("aria-\
-label",`صفحه ${number(target+1)}`);if(target===page){item.setAttribute("aria-current","page");item.dataset.uiVariant="solid"}}button("بعدی",()=>goToPage(
-page+1),pager).disabled=page===pageCount-1;const status=el("span",`صفحه ${number(page+1)} از ${number(pageCount)}`,"qb-page-status");status.setAttribute("\
-role","status");pager.append(status);pager.hidden=pageCount<=1}const field=(parent,label,value="",tag="input")=>{const l=el("label",label,"course-field"),n=el(tag);
-if(tag==="textarea")l.classList.add("qb-field-wide");n.value=value;l.append(n);parent.append(l);return n};const contextAction=(label,action,parent)=>{const b=button(
-label,action,parent);b.classList.add("qb-context-action");b.setAttribute("aria-label",label);b.title=label;return b};function select(parent,label,entries,value=""){
-const n=field(parent,label,"","select");for(const[id,title]of entries){const o=el("option",title);o.value=id;n.append(o)}n.value=value;return n}let numberFormatter,
-dateFormatter;const number=value=>(numberFormatter||=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:2})).format(value);const letters=["الف","ب","ج","\
-د"];const dateLabel=date=>(dateFormatter||=new Intl.DateTimeFormat("fa-IR",{dateStyle:"long",timeZone:"UTC"})).format(new Date(date));function questionSearch(questions,unitMap){
-const scoped=questions.filter(q=>unitMap.has(q.unitId));const normalized=new Map;let previous;return(unitId,type,value)=>{const query=D.searchText(value);if(previous&&
-previous.unitId===unitId&&previous.type===type&&previous.query===query)return previous.list;const list=scoped.filter(q=>{if(unitId&&q.unitId!==unitId||type&&q.type!==
-type)return false;if(!query)return true;if(!normalized.has(q))normalized.set(q,D.searchText(q.text));return normalized.get(q).includes(query)});previous={unitId,
-type,query,list};return list}}function questionCountsByUnit(questions,units){const types=Object.keys(D.types);const counts=new Map(units.map(unit=>[unit.id,{total:0,
-types:Object.fromEntries(types.map(type=>[type,0]))}]));for(const question of questions){const unit=counts.get(question.unitId);if(!unit)continue;unit.total++;unit.
-types[question.type]++}return counts}function fitOptions(container){const doc=container.ownerDocument;const context=doc.createElement("canvas").getContext("2d");
-if(!context)return;for(const list of container.querySelectorAll(".qb-options,.qb-sheet-options,.qb-import-options")){if(!list.clientWidth)continue;const style=doc.
-defaultView.getComputedStyle(list);const required=Math.max(...[...list.children].map(item=>{const css=doc.defaultView.getComputedStyle(item);const widths=[...item.
-children].map(span=>{const font=doc.defaultView.getComputedStyle(span);context.font=`${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;return Math.max(...span.
-textContent.split("\n").map(line=>context.measureText(line).width),parseFloat(font.flexBasis)||0)});return widths.reduce((a,b)=>a+b,0)+(parseFloat(css.columnGap)||
-0)+parseFloat(css.paddingLeft)+parseFloat(css.paddingRight)+parseFloat(css.borderLeftWidth)+parseFloat(css.borderRightWidth)}));const gap=parseFloat(style.columnGap)||
-0;list.dataset.columns=list.dataset.multiline==="true"||[...list.children].some(item=>/[\r\n]/.test(item.textContent)||item.querySelectorAll(".qb-sheet-line,.qb\
--import-line").length>1)||required>(list.clientWidth-gap)/2?"1":required<=(list.clientWidth-3*gap)/4?"4":"2"}}const{sheet,print,previewText}=root.EduQuestionBankPaperUI.
-create({el,number,dateLabel,letters,fitOptions});let libraryPaper;function openBank(){root.goQuestionBank();return activePage?.ready}function mountBank(host){if(!host)
-return Promise.resolve();if(activePage){activePage.mount(host);return activePage.ready}const pageRoot=el("section",void 0,"qb-page");const header=el("header",void 0,
-"workspace-page-heading qb-page-header no-print"),title=el("h2","بانک سؤال و طراحی آزمون"),message=el("p","در حال خواندن…","qb-m\
-essage"),content=el("div",void 0,"qb-body");title.id="qb-title";title.insertAdjacentHTML("afterbegin",root.EduIcons.html("book"));pageRoot.setAttribute("aria-la\
-belledby",title.id);message.setAttribute("role","status");let persistentMessage="",persistentMessageOrigin="",transientMessage="";const tabScopes=savedView?.tabScopes||
-{questions:{courseId:"",unitId:""},builder:{courseId:null,unitId:""}};let bank,courseId=savedView?.courseId||"",unitId=savedView?.unitId||"",tab=["questions","b\
-uilder","exams"].includes(savedView?.tab)?savedView.tab:"questions",page=savedView?.page||0,search=savedView?.search||"",archiveQuery=savedView?.archiveQuery||"",
-archiveCourse=savedView?.archiveCourse||"",archivePage=savedView?.archivePage||0,questionType=savedView?.questionType||"",dirty=false,busy=false,alive=true,leaving=false,
+invalidCount.reportValidity();return}if(!totalScore.reportValidity())return;if(!requestedCount){Object.values(counts)[0]?.focus();return}if(reviewQuestions&&reviewEdited&&
+typeof root.confirm==="function"&&!root.confirm("سؤال‌های ویرایش‌شده و تغییرات این آزمون با ترکیب تصادفی تازه جایگزین شوند؟"))
+return;if(reviewQuestions)selectionSeed=Math.random()*4294967296>>>0;try{reviewQuestions=selectReviewQuestions();reviewPage=0;reviewSignature=currentSignature();
+reviewStale=false;reviewEdited=false;reviewIssue=validateReviewedQuestions();state.dirty=true;renderReview();reviewSurface.hidden=false;update({sample:false});reviewSurface.
+scrollIntoView({block:"start",behavior:"smooth"})}catch(error){reviewIssues.textContent=error.message;reviewIssues.hidden=false}}const details=el("fieldset",void 0,
+"course-grid qb-exam-details qb-field-wide");details.append(el("legend","۴ · مشخصات آزمون"));f.append(details);update();const name=field(details,"ع\
+نوان آزمون");name.required=true;name.autocomplete="off";name.oninput=()=>name.setCustomValidity("");name.parentElement.classList.add("qb-field-wide");const school=field(
+details,"نام مدرسه (اختیاری)"),teacher=field(details,"نام دبیر (اختیاری)");school.autocomplete="organization";teacher.autocomplete=
+"name";const today=new Date;const localDate=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");const date=field(
+details,"تاریخ آزمون",localDate);date.type="date";date.required=true;date.id="qb-exam-date";date.setAttribute("aria-label","تاریخ آزمون");root.
+initShamsiPickers();const duration=field(details,"مدت آزمون (دقیقه)","60");duration.inputMode="numeric";duration.required=true;duration.oninput=()=>{
+const minutes=Number(D.digits(duration.value));duration.setCustomValidity(/^\d+$/.test(D.digits(duration.value))&&Number.isInteger(minutes)&&minutes>=1&&minutes<=
+600?"":"مدت آزمون را از ۱ تا ۶۰۰ دقیقه وارد کنید.")};saveButton(f,"ساخت آزمون",()=>{state.courseId="";state.unitId="";Object.
+assign(tabScopes.builder,{courseId:"",unitId:"",unitIds:[]});render()});requestAnimationFrame(()=>{if(!f.isConnected)return;const fields=f.querySelector(".qb-fo\
+rm-fields");content.style.setProperty("--qb-builder-scrollbar",`${fields.offsetWidth-fields.clientWidth}px`)})}return{builder}}root.EduQuestionBankBuilderUI={create}})(
+globalThis);(function(root){"use strict";const D=root.EduQuestionBank,R=root.EduQuestionBankRepository,F=root.EduQuestionBankFileBackup.service;let pendingChanges=()=>false,
+activePage=null,savedView=null;const el=(tag,value,className)=>{const n=document.createElement(tag);if(value!==void 0)n.textContent=value;if(className)n.className=
+className;return n};const button=(label,action,parent)=>{const b=el("button");b.append(el("span",label,"ui-button-label"));b.className="ghost ui-button ui-butto\
+n-flat";const[tone,icon]=label.startsWith("حذف")?["danger","trash"]:/افزودن|جدید/.test(label)?["create","add"]:/ویرایش/.test(label)?["edit","\
+edit"]:/چاپ/.test(label)?["print","print"]:/دریافت/.test(label)?["download","download"]:/بستن/.test(label)?["neutral","close"]:/بازگشت|قبلی/.
+test(label)?["navigate","chevron-right"]:/بعدی/.test(label)?["navigate","chevron-left"]:["neutral",""];b.dataset.uiTone=tone;if(icon)b.insertAdjacentHTML("a\
+fterbegin",root.EduIcons.html(icon));b.type="button";b.onclick=action;parent.append(b);return b};function renderPager(pager,page,pageCount,goToPage){pager.replaceChildren();
+pager.classList.add("qb-numbered-pager");button("قبلی",()=>goToPage(page-1),pager).disabled=page===0;const pages=el("div",void 0,"qb-page-numbers");pager.append(
+pages);const startPage=Math.max(0,Math.min(page-1,pageCount-3));for(let target=startPage;target<Math.min(pageCount,startPage+3);target++){const item=button(number(
+target+1),()=>goToPage(target),pages);item.dataset.uiTone="navigate";item.setAttribute("aria-label",`صفحه ${number(target+1)}`);if(target===page){item.setAttribute(
+"aria-current","page");item.dataset.uiVariant="solid"}}button("بعدی",()=>goToPage(page+1),pager).disabled=page===pageCount-1;const status=el("span",`صفحه ${number(
+page+1)} از ${number(pageCount)}`,"qb-page-status");status.setAttribute("role","status");pager.append(status);pager.hidden=pageCount<=1}const field=(parent,label,value="",tag="\
+input")=>{const l=el("label",label,"course-field"),n=el(tag);if(tag==="textarea")l.classList.add("qb-field-wide");n.value=value;l.append(n);parent.append(l);return n};
+const contextAction=(label,action,parent)=>{const b=button(label,action,parent);b.classList.add("qb-context-action");b.setAttribute("aria-label",label);b.title=
+label;return b};function select(parent,label,entries,value=""){const n=field(parent,label,"","select");for(const[id,title]of entries){const o=el("option",title);
+o.value=id;n.append(o)}n.value=value;return n}let numberFormatter,dateFormatter;const number=value=>(numberFormatter||=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:2})).
+format(value);const letters=["الف","ب","ج","د"];const dateLabel=date=>(dateFormatter||=new Intl.DateTimeFormat("fa-IR",{dateStyle:"long",timeZone:"UTC"})).
+format(new Date(date));function questionSearch(questions,unitMap){const scoped=questions.filter(q=>unitMap.has(q.unitId));const normalized=new Map;let previous;
+return(unitId,type,value)=>{const query=D.searchText(value);if(previous&&previous.unitId===unitId&&previous.type===type&&previous.query===query)return previous.
+list;const list=scoped.filter(q=>{if(unitId&&q.unitId!==unitId||type&&q.type!==type)return false;if(!query)return true;if(!normalized.has(q))normalized.set(q,D.
+searchText(q.text));return normalized.get(q).includes(query)});previous={unitId,type,query,list};return list}}function questionCountsByUnit(questions,units){const types=Object.
+keys(D.types);const counts=new Map(units.map(unit=>[unit.id,{total:0,types:Object.fromEntries(types.map(type=>[type,0]))}]));for(const question of questions){const unit=counts.
+get(question.unitId);if(!unit)continue;unit.total++;unit.types[question.type]++}return counts}function fitOptions(container){const doc=container.ownerDocument;const context=doc.
+createElement("canvas").getContext("2d");if(!context)return;for(const list of container.querySelectorAll(".qb-options,.qb-sheet-options,.qb-import-options")){if(!list.
+clientWidth)continue;const style=doc.defaultView.getComputedStyle(list);const required=Math.max(...[...list.children].map(item=>{const css=doc.defaultView.getComputedStyle(
+item);const widths=[...item.children].map(span=>{const font=doc.defaultView.getComputedStyle(span);context.font=`${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;
+return Math.max(...span.textContent.split("\n").map(line=>context.measureText(line).width),parseFloat(font.flexBasis)||0)});return widths.reduce((a,b)=>a+b,0)+(parseFloat(
+css.columnGap)||0)+parseFloat(css.paddingLeft)+parseFloat(css.paddingRight)+parseFloat(css.borderLeftWidth)+parseFloat(css.borderRightWidth)}));const gap=parseFloat(
+style.columnGap)||0;list.dataset.columns=list.dataset.multiline==="true"||[...list.children].some(item=>/[\r\n]/.test(item.textContent)||item.querySelectorAll("\
+.qb-sheet-line,.qb-import-line").length>1)||required>(list.clientWidth-gap)/2?"1":required<=(list.clientWidth-3*gap)/4?"4":"2"}}const{sheet,print,previewText}=root.
+EduQuestionBankPaperUI.create({el,number,dateLabel,letters,fitOptions});let libraryPaper;function openBank(){root.goQuestionBank();return activePage?.ready}function mountBank(host){
+if(!host)return Promise.resolve();if(activePage){activePage.mount(host);return activePage.ready}const pageRoot=el("section",void 0,"qb-page");const header=el("h\
+eader",void 0,"workspace-page-heading qb-page-header no-print"),title=el("h2","بانک سؤال و طراحی آزمون"),message=el("p","در حال خواندن…",
+"qb-message"),content=el("div",void 0,"qb-body");title.id="qb-title";title.insertAdjacentHTML("afterbegin",root.EduIcons.html("book"));pageRoot.setAttribute("ar\
+ia-labelledby",title.id);message.setAttribute("role","status");let persistentMessage="",persistentMessageOrigin="",transientMessage="";const tabScopes=savedView?.
+tabScopes||{questions:{courseId:"",unitId:""},builder:{courseId:null,unitId:""}};let bank,courseId=savedView?.courseId||"",unitId=savedView?.unitId||"",tab=["qu\
+estions","builder","exams"].includes(savedView?.tab)?savedView.tab:"questions",page=savedView?.page||0,search=savedView?.search||"",archiveQuery=savedView?.archiveQuery||
+"",archiveCourse=savedView?.archiveCourse||"",archivePage=savedView?.archivePage||0,questionType=savedView?.questionType||"",dirty=false,busy=false,alive=true,leaving=false,
 renderSnapshot=null,mountedSnapshot=null,restoreRenderFrame=null,confirmation=null,cancelConfirmation=()=>{},refreshSequence=0;pendingChanges=()=>dirty||busy;const error=(e,persistent=false)=>{
 if(!alive)return;const detail=e.message||String(e);if(persistent){persistentMessage=detail;persistentMessageOrigin="data";transientMessage=""}else transientMessage=
 detail;showMessage()};const unsubscribeStorage=F.subscribe(state=>{if(!alive)return;if(persistentMessageOrigin==="file"&&["active","inactive"].includes(state.state)){
@@ -973,32 +976,32 @@ cacheView();dispose();action()};if(dirty){if(typeof confirmDiscard==="function")
 "تغییرات فرم ذخیره نشده‌اند؛ کنار گذاشته شوند؟",leave,()=>{leaving=false});return false}leave();return true}header.append(
 title);pageRoot.append(header,message,content);host.append(pageRoot);let editingFrame,keyboardScroll=null;function restoreKeyboardScroll(){if(!keyboardScroll)return;
 const previous=keyboardScroll;keyboardScroll=null;delete pageRoot.dataset.keyboardViewport;pageRoot.style.removeProperty("--qb-keyboard-scroll-space");root.scrollTo(
-{left:previous.x,top:previous.y,behavior:"instant"})}function updateLayout(){if(!alive||!pageRoot.isConnected)return;const viewport=root.visualViewport;const top=viewport?.
-offsetTop||0;const form2=content.querySelector(".qb-form");const mobile=root.matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)").matches;
-const reduced=viewport&&root.innerHeight-viewport.height>120;if(mobile&&form2&&reduced&&(keyboardScroll||form2.contains(document.activeElement))){if(!keyboardScroll)
+{left:previous.x,top:previous.y,behavior:"instant"})}function updateLayout(){if(!alive||!pageRoot.isConnected)return;const viewport=root.EduViewport.read(root);
+const top=viewport.top;const form2=content.querySelector(".qb-form");const mobile=root.matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)").
+matches;const reduced=viewport.keyboardReduced&&!viewport.zoomed;if(mobile&&form2&&reduced&&(keyboardScroll||form2.contains(document.activeElement))){if(!keyboardScroll)
 keyboardScroll={x:root.scrollX,y:root.scrollY};pageRoot.dataset.keyboardViewport="true";pageRoot.style.setProperty("--qb-keyboard-scroll-space",root.innerHeight+
 "px");const distance=pageRoot.getBoundingClientRect().top-top-4;if(Math.abs(distance)>1)root.scrollBy({top:distance,left:0,behavior:"instant"})}else restoreKeyboardScroll();
-let bottom=top+(viewport?.height||root.innerHeight);const navigation=document.getElementById("uiBottomNav");if(navigation?.getClientRects().length&&root.getComputedStyle(
-navigation).visibility!=="hidden"){const bounds=navigation.getBoundingClientRect();if(bounds.top<bottom&&bounds.bottom>top)bottom=Math.min(bottom,bounds.top)}if(confirmation){
+let bottom=top+viewport.height;const navigation=document.getElementById("uiBottomNav");if(navigation?.getClientRects().length&&root.getComputedStyle(navigation).
+visibility!=="hidden"){const bounds=navigation.getBoundingClientRect();if(bounds.top<bottom&&bounds.bottom>top)bottom=Math.min(bottom,bounds.top)}if(confirmation){
 const bounds=confirmation.getBoundingClientRect();if(bounds.top<top+12||bounds.bottom>bottom-12)confirmation.scrollIntoView({block:"center",behavior:"instant"})}
 pageRoot.style.setProperty("--qb-page-available-height",Math.max(0,bottom-Math.max(top,pageRoot.getBoundingClientRect().top)-(keyboardScroll?4:12))+"px")}function keepEditingVisible(){
 if(!alive||!pageRoot.isConnected)return;cancelAnimationFrame(editingFrame);editingFrame=requestAnimationFrame(()=>{if(!alive||!pageRoot.isConnected)return;updateLayout();
-if(!root.matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)").matches)return;const form2=content.querySelector(".qb-form");if(!form2)return;
-const bounds=content.getBoundingClientRect();const actions=form2.querySelector(".record-editor-actions");content.style.setProperty("--qb-textarea-max-height",Math.
-max(44,content.clientHeight-(actions?.offsetHeight||0)-24)+"px");const active=document.activeElement;if(!form2.contains(active))return;for(let attempt=0;attempt<
-3;attempt++){const field2=active.getBoundingClientRect();const footer=actions?.getBoundingClientRect();const visibleBottom=Math.min(bounds.bottom,footer&&!actions.
-contains(active)?footer.top:bounds.bottom);const padding=Math.max(0,Math.min(12,(visibleBottom-bounds.top-field2.height)/2));const top=bounds.top+padding;const bottom=visibleBottom-
-padding;let distance=0;if(field2.height>bottom-top){if(field2.top>=bottom-40||field2.bottom<=top+40)distance=field2.top-top}else if(field2.bottom>bottom)distance=
-field2.bottom-bottom;else if(field2.top<top)distance=field2.top-top;if(Math.abs(distance)<.5)break;const previous=content.scrollTop;content.scrollTop+=distance;
-if(Math.abs(content.scrollTop-previous)<.5)break}})}root.visualViewport?.addEventListener("resize",keepEditingVisible);root.visualViewport?.addEventListener("sc\
-roll",keepEditingVisible);content.addEventListener("focusin",keepEditingVisible);content.addEventListener("input",keepEditingVisible);content.addEventListener("\
-keyup",event=>{if(/^(Arrow|Home$|End$|Page)/.test(event.key))keepEditingVisible()});root.addEventListener("resize",keepEditingVisible);const updateOptions=()=>{
-if(alive&&pageRoot.isConnected)fitOptions(content)};const optionResize=new ResizeObserver(updateOptions);const optionChanges=new MutationObserver(updateOptions);
-optionResize.observe(content);optionChanges.observe(content,{childList:true,subtree:true});content.addEventListener("toggle",updateOptions,true);document.fonts.
-ready.then(()=>{if(alive&&pageRoot.isConnected)updateOptions()});pageRoot.addEventListener("input",e=>{if(e.target.closest("form")&&!e.target.closest(".qb-toolb\
-ar"))dirty=true});async function commit(next,{isCurrent=()=>true}={}){if(!alive||busy||confirmation)return false;try{D.validate(next)}catch(e){error(e);return false}
-busy=true;pageRoot.setAttribute("aria-busy","true");content.inert=true;try{if(!alive)return false;bank=await R.save(next,bank.revision,{isCurrent:()=>alive&&pageRoot.
-isConnected&&isCurrent()});if(!alive)return false;dirty=false;const fileState=F.state();if(["error","paused","permission"].includes(fileState.state)){persistentMessage=
+if(root.EduViewport.read(root).zoomed)return;if(!root.matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)").matches)return;const form2=content.
+querySelector(".qb-form");if(!form2)return;const bounds=content.getBoundingClientRect();const actions=form2.querySelector(".record-editor-actions");content.style.
+setProperty("--qb-textarea-max-height",Math.max(44,content.clientHeight-(actions?.offsetHeight||0)-24)+"px");const active=document.activeElement;if(!form2.contains(
+active))return;for(let attempt=0;attempt<3;attempt++){const field2=active.getBoundingClientRect();const footer=actions?.getBoundingClientRect();const visibleBottom=Math.
+min(bounds.bottom,footer&&!actions.contains(active)?footer.top:bounds.bottom);const padding=Math.max(0,Math.min(12,(visibleBottom-bounds.top-field2.height)/2));
+const top=bounds.top+padding;const bottom=visibleBottom-padding;let distance=0;if(field2.height>bottom-top){if(field2.top>=bottom-40||field2.bottom<=top+40)distance=
+field2.top-top}else if(field2.bottom>bottom)distance=field2.bottom-bottom;else if(field2.top<top)distance=field2.top-top;if(Math.abs(distance)<.5)break;const previous=content.
+scrollTop;content.scrollTop+=distance;if(Math.abs(content.scrollTop-previous)<.5)break}})}root.visualViewport?.addEventListener("resize",keepEditingVisible);root.
+visualViewport?.addEventListener("scroll",keepEditingVisible);content.addEventListener("focusin",keepEditingVisible);content.addEventListener("input",keepEditingVisible);
+content.addEventListener("keyup",event=>{if(/^(Arrow|Home$|End$|Page)/.test(event.key))keepEditingVisible()});root.addEventListener("resize",keepEditingVisible);
+const updateOptions=()=>{if(alive&&pageRoot.isConnected)fitOptions(content)};const optionResize=new ResizeObserver(updateOptions);const optionChanges=new MutationObserver(
+updateOptions);optionResize.observe(content);optionChanges.observe(content,{childList:true,subtree:true});content.addEventListener("toggle",updateOptions,true);
+document.fonts.ready.then(()=>{if(alive&&pageRoot.isConnected)updateOptions()});pageRoot.addEventListener("input",e=>{if(e.target.closest("form")&&!e.target.closest(
+".qb-toolbar"))dirty=true});async function commit(next,{isCurrent=()=>true}={}){if(!alive||busy||confirmation)return false;try{D.validate(next)}catch(e){error(e);
+return false}busy=true;pageRoot.setAttribute("aria-busy","true");content.inert=true;try{if(!alive)return false;bank=await R.save(next,bank.revision,{isCurrent:()=>alive&&
+pageRoot.isConnected&&isCurrent()});if(!alive)return false;dirty=false;const fileState=F.state();if(["error","paused","permission"].includes(fileState.state)){persistentMessage=
 `در مرورگر ذخیره شد. ${fileState.message}`;persistentMessageOrigin="file";transientMessage="";showMessage();return true}persistentMessage="";persistentMessageOrigin=
 "";transientMessage="";showMessage();return true}catch(e){error(e,true);return false}finally{busy=false;if(alive){content.inert=false;pageRoot.removeAttribute("\
 aria-busy")}}}const mutate=async action=>{const next=structuredClone(bank);action(next);if(await commit(next))render()};const viewState={get bank(){return bank},

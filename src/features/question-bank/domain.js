@@ -247,6 +247,23 @@
         fail("پاسخ سؤال معتبر نیست.");
     }
   }
+  function questionEdit(q, previous) {
+    question(q);
+    // Historical JSON may contain visually similar choices. Preserve an
+    // unchanged old choice set, but apply the same rule to every edited form.
+    if (
+      q.type === "mcq" &&
+      (previous?.type !== "mcq" ||
+        q.options.some(
+          (value, index) => value !== previous.options?.[index],
+        )) &&
+      new Set(q.options.map(optionKey)).size !== 4
+    )
+      fail(
+        "گزینه‌ها نباید فقط در شکل نوشتن ی، ک یا فاصله تفاوت داشته باشند؛ چهار پاسخ متمایز بنویسید.",
+      );
+    return q;
+  }
   function size(bank) {
     const json = JSON.stringify(bank);
     if (new TextEncoder().encode(json).length > LIMIT)
@@ -452,13 +469,25 @@
       questions: getQuestions(),
     };
     validate({ ...bank, exams: [...bank.exams, exam] });
+    if (
+      spec.totalScore !== undefined &&
+      exam.questions.reduce((sum, q) => sum + q.score, 0) !==
+        examScore(spec.totalScore)
+    )
+      fail("جمع بارم سؤال‌های آزمون با نمرهٔ کل برابر نیست.");
     return exam;
   }
   function generate(bank, spec, random = Math.random) {
     return buildExam(bank, spec, () => selectQuestions(bank, spec, random));
   }
   function createReviewedExam(bank, spec, questions) {
-    return buildExam(bank, spec, () => structuredClone(questions));
+    return buildExam(bank, spec, () => {
+      const reviewed = structuredClone(questions),
+        originals = new Map(bank.questions.map((q) => [q.id, q]));
+      if (Array.isArray(reviewed))
+        for (const q of reviewed) questionEdit(q, originals.get(q?.id));
+      return reviewed;
+    });
   }
   root.EduQuestionBank = {
     LIMIT,
@@ -472,6 +501,7 @@
     empty,
     validate,
     question,
+    questionEdit,
     parse,
     size,
     selectQuestions,

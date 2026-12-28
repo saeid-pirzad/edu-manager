@@ -7,6 +7,19 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm audit --audit-level=moderate
   verify:
     runs-on: windows-latest
     # The complete browser gate is sequential; allow slower hosted runners to
@@ -54,7 +67,7 @@ jobs:
           path: dist
           retention-days: 1
   deploy:
-    needs: verify
+    needs: [verify, dependencies]
     if: github.repository == 'saeid-pirzad/edu-manager' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -532,13 +532,13 @@
     }
     function updateLayout() {
       if (!alive || !pageRoot.isConnected) return;
-      const viewport = root.visualViewport;
-      const top = viewport?.offsetTop || 0;
+      const viewport = root.EduViewport.read(root);
+      const top = viewport.top;
       const form = content.querySelector(".qb-form");
       const mobile = root.matchMedia(
         "(max-width: 700px), (max-height: 500px) and (pointer: coarse)",
       ).matches;
-      const reduced = viewport && root.innerHeight - viewport.height > 120;
+      const reduced = viewport.keyboardReduced && !viewport.zoomed;
       if (
         mobile &&
         form &&
@@ -559,7 +559,7 @@
         if (Math.abs(distance) > 1)
           root.scrollBy({ top: distance, left: 0, behavior: "instant" });
       } else restoreKeyboardScroll();
-      let bottom = top + (viewport?.height || root.innerHeight);
+      let bottom = top + viewport.height;
       const navigation = document.getElementById("uiBottomNav");
       if (
         navigation?.getClientRects().length &&
@@ -590,6 +590,9 @@
       editingFrame = requestAnimationFrame(() => {
         if (!alive || !pageRoot.isConnected) return;
         updateLayout();
+        // Pinch zoom and panning are controlled by the browser, including when
+        // a keyboard is also open. Do not recenter the user's chosen view.
+        if (root.EduViewport.read(root).zoomed) return;
         if (
           !root.matchMedia(
             "(max-width: 700px), (max-height: 500px) and (pointer: coarse)",

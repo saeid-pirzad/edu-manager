@@ -24,13 +24,80 @@ function fixture() {
         .replaceAll('"', "&quot;"),
     lastExternalBackupLabel: () => "<script>unsafe</script>",
   });
-  for (const file of ["src/core/icons.js", "src/workspace/ui/locks-render.js"])
+  for (const file of [
+    "src/core/icons.js",
+    "src/ui/workspace-tools-view.js",
+    "src/workspace/ui/locks-render.js",
+  ])
     vm.runInContext(
       fs.readFileSync(path.join(__dirname, "..", file), "utf8"),
       context,
     );
   return context;
 }
+
+test("workspace tools view uses explicit escape and icon dependencies without workspace state", () => {
+  const context = vm.createContext({});
+  vm.runInContext(
+    fs.readFileSync(
+      path.join(__dirname, "../src/ui/workspace-tools-view.js"),
+      "utf8",
+    ),
+    context,
+  );
+  const labels = [],
+    icons = [],
+    escaped = "&lt;span title=&quot;label&quot;&gt;&amp;&lt;/span&gt;";
+  const html = context.EduWorkspaceToolsView.html({
+    escapeHtml: (label) => {
+      labels.push(label);
+      return escaped;
+    },
+    iconHtml: (icon) => {
+      icons.push(icon);
+      return '<svg data-test-icon="' + icon + '"></svg>';
+    },
+  });
+  assert.deepEqual(labels, [
+    "سال تحصیلی",
+    "سال فعال، چهار مرحلهٔ ارزشیابی و کارنامه‌های نهایی",
+    "برگرداندن آخرین تغییر",
+    "فقط آخرین تغییر ثبت‌شده در همین سال تحصیلی",
+  ]);
+  assert.deepEqual(icons, ["settings", "calendar", "undo", "settings"]);
+  assert.equal(html.split(escaped).length - 1, 4);
+  assert.doesNotMatch(html, /<span title="label">|&amp;lt;/);
+  assert.equal((html.match(/<svg data-test-icon=/g) || []).length, 4);
+  assert.equal(Object.isFrozen(context.EduWorkspaceToolsView), true);
+});
+
+test("workspace adapter preserves the view output and binds the shared icon provider", () => {
+  const context = fixture();
+  let calls = 0;
+  context.EduWorkspaceToolsView = {
+    html(dependencies) {
+      calls += 1;
+      assert.equal(dependencies.escapeHtml, context.esc);
+      assert.equal(
+        dependencies.escapeHtml('<label title="&">'),
+        "&lt;label title=&quot;&amp;&quot;&gt;",
+      );
+      assert.equal(
+        dependencies.iconHtml("calendar"),
+        '<svg data-test-icon="calendar"></svg>',
+      );
+      return "<details>view output</details>";
+    },
+  };
+  context.EduIcons = {
+    html(icon) {
+      assert.equal(this, context.EduIcons);
+      return '<svg data-test-icon="' + icon + '"></svg>';
+    },
+  };
+  assert.equal(context.workspaceToolsHtml(), "<details>view output</details>");
+  assert.equal(calls, 1);
+});
 
 test("workspace tools retain periods, undo and settings without a duplicate backup entry", () => {
   const html = fixture().workspaceToolsHtml();

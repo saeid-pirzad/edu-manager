@@ -635,7 +635,11 @@ for (const [name, invoke] of [
   ["activity removal", (c) => c.removeSessionScoreV24("session", 0)],
   [
     "activity addition",
-    (c) => c.addSessionScoreV24({ preventDefault() {}, target: {} }, "session"),
+    (c) =>
+      c.addSessionScoreV24(
+        { preventDefault() {}, target: { dataset: {} } },
+        "session",
+      ),
   ],
 ])
   test(

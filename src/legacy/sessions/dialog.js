@@ -130,12 +130,20 @@ function refreshSessionAttendanceProgress() {
   );
   if (reuse) setControlLock(reuse, "attendance-complete", progress.unset === 0);
 }
-function refreshSessionActivityInput(form, changedControl = null) {
+function refreshSessionActivityInput(
+  form,
+  changedControl = null,
+  { preserveValue = false } = {},
+) {
   if (!form?.isConnected) return;
   const type = form.elements.type.value;
   const value = form.elements.value;
   const count = ["positive", "negative"].includes(type);
-  if (count && (value.value === "" || changedControl?.name === "type"))
+  if (
+    !preserveValue &&
+    count &&
+    (value.value === "" || changedControl?.name === "type")
+  )
     value.value = type === "positive" ? "0.25" : "0.5";
   value.placeholder = ["classGrade", "mostamar", "payani"].includes(type)
     ? "۰ تا ۲۰"
@@ -162,7 +170,7 @@ function captureSessionActivityForm() {
 }
 function legacy_openSessionModal(
   session,
-  { activitySaved = null, preserveEditor } = {},
+  { activitySaved = null, preserveEditor, preserveActivity = () => true } = {},
 ) {
   const selectedPanel =
     !document.getElementById("modal").classList.contains("hidden") &&
@@ -171,7 +179,12 @@ function legacy_openSessionModal(
           "#modalBody [data-session-tab][aria-pressed=true]",
         )?.dataset.sessionTab
       : null;
-  const entry = selectedPanel ? captureSessionActivityForm() : null;
+  const activityForm =
+      selectedPanel && preserveActivity()
+        ? document.querySelector("#modalBody .session-entry-form")
+        : null,
+    entry = activityForm ? captureSessionActivityForm() : null,
+    entrySavedState = activityForm?.dataset.savedState;
   const attendanceQuery = selectedPanel
     ? document.querySelector("#modalBody .session-attendance-search input")
         ?.value || ""
@@ -281,17 +294,22 @@ function legacy_openSessionModal(
     return false;
   if (selectedPanel) showSessionPanel(selectedPanel);
   const form = document.querySelector("#modalBody .session-entry-form");
-  if (entry) {
+  const restoreEntry = !!entry && preserveActivity();
+  if (restoreEntry) {
     for (const [name, value] of Object.entries(entry))
       form.elements[name].value = value;
   }
   bindSessionActivityRecords(session);
-  if (
-    !entry ||
-    !activitySaved ||
-    !finishSessionActivitySave(form, activitySaved)
-  )
-    refreshSessionActivityInput(form);
+  const finished =
+    restoreEntry &&
+    activitySaved &&
+    finishSessionActivitySave(form, activitySaved);
+  if (!finished) {
+    refreshSessionActivityInput(form, null, { preserveValue: restoreEntry });
+    if (restoreEntry && entrySavedState)
+      form.dataset.savedState = entrySavedState;
+    else rememberRecordEditor(form);
+  }
   refreshSessionAttendanceProgress();
   filterSessionAttendance(
     document.querySelector("#modalBody .session-attendance-search input"),

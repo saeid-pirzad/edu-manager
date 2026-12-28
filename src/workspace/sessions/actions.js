@@ -559,6 +559,12 @@ function updateSessionUnitsV24() {
 
 const sessionScoreForms = new WeakSet();
 const sessionScoreEdits = new WeakMap();
+function hasSuspendedSessionActivityDraft(form) {
+  const editing = sessionScoreEdits.get(form);
+  return (
+    !!editing?.draftSavedState && editing.draftState !== editing.draftSavedState
+  );
+}
 function paintSessionScoreEditing(form, editing) {
   form.dataset.activityMode = editing ? "edit" : "add";
   const label = form.querySelector("[data-session-submit-label]");
@@ -578,9 +584,11 @@ function cancelSessionScoreEditV24(form) {
   for (const [name, value] of Object.entries(editing.draft))
     form.elements[name].value = value;
   sessionScoreEdits.delete(form);
-  delete form.dataset.savedState;
+  if (editing.draftSavedState)
+    form.dataset.savedState = editing.draftSavedState;
+  else delete form.dataset.savedState;
   paintSessionScoreEditing(form, false);
-  refreshSessionActivityInput(form);
+  refreshSessionActivityInput(form, null, { preserveValue: true });
   return true;
 }
 function editSessionScoreV24(control) {
@@ -614,6 +622,8 @@ function editSessionScoreV24(control) {
     workspaceId: workspace.id,
     connection,
     installation: installationToken,
+    draftSavedState: form.dataset.savedState,
+    draftState: recordEditorState(form),
     draft: Object.fromEntries(
       ["studentId", "type", "value", "note"].map((name) => [
         name,
@@ -684,6 +694,7 @@ async function addSessionScoreV24(e, id) {
   const f = e.target;
   if (sessionScoreForms.has(f)) return false;
   sessionScoreForms.add(f);
+  f.dataset.sessionActivitySaving = "true";
   const focusOrigin = document.activeElement;
   let restoreFocus = () => {},
     activityFinished = false;
@@ -700,6 +711,7 @@ async function addSessionScoreV24(e, id) {
         "فرم فعالیت مربوط به جلسهٔ فعلی نیست؛ جلسه را دوباره باز کنید.",
       );
     const edit = resolveSessionScoreEdit(f, x);
+    const submittedState = edit ? recordEditorState(f) : null;
     const submitted = Object.fromEntries(
       ["studentId", "type", "value", "note"].map((name) => [
         name,
@@ -772,6 +784,8 @@ async function addSessionScoreV24(e, id) {
       syncControlLocks();
       if (edit) {
         edit.editing.signature = JSON.stringify(x.scores[edit.index]);
+        edit.editing.savedState = submittedState;
+        f.dataset.savedState = submittedState;
         if (
           Object.entries(submitted).every(
             ([name, value]) => f.elements[name].value === value,
@@ -795,6 +809,7 @@ async function addSessionScoreV24(e, id) {
     return true;
   } finally {
     sessionScoreForms.delete(f);
+    delete f.dataset.sessionActivitySaving;
     if (!activityFinished) restoreFocus();
   }
 }
