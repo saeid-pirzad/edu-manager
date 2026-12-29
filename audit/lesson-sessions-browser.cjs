@@ -264,7 +264,8 @@ async function run({ cdp, evaluate, cases, delay }) {
     );
     const before = await signature();
     for (const width of [
-      320, 360, 361, 390, 700, 701, 768, 999, 1000, 1024, 1100, 1101, 1440,
+      320, 360, 361, 375, 376, 390, 700, 701, 768, 999, 1000, 1024, 1100, 1101,
+      1440,
     ]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
         width,
@@ -332,6 +333,7 @@ async function run({ cdp, evaluate, cases, delay }) {
           needed:Math.max(...['زنگی تعریف نشده','زنگ ۱۲ · ثبت‌شده'].map(text=>context.measureText(text).width)),
           heights:[date,period,submit].map(element=>element.offsetHeight),
           stacked:period.getBoundingClientRect().top>=date.getBoundingClientRect().bottom,
+          equalWidths:Math.abs(period.getBoundingClientRect().width-date.getBoundingClientRect().width)<=1,
           overflow:form.scrollWidth>form.clientWidth+1};
       })()`);
       check(
@@ -340,7 +342,8 @@ async function run({ cdp, evaluate, cases, delay }) {
           controls.heights.every(
             (height) => height >= 44 && height === controls.heights[0],
           ) &&
-          controls.stacked === width <= 360 &&
+          controls.stacked === width <= 375 &&
+          controls.equalWidths &&
           !controls.overflow,
         controls,
       );

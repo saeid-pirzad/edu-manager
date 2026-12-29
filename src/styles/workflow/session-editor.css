@@ -727,7 +727,7 @@
     line-height: 1.7;
   }
   #app .session-create .session-create-form {
-    grid-template-columns: minmax(0, 1fr) minmax(11rem, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin: 0;
   }
@@ -742,6 +742,12 @@
     padding: 7px 10px;
     border-radius: 9px;
     line-height: 1.4;
+  }
+  @media (forced-colors: none) {
+    #app .session-create .session-create-form select[name="period"] {
+      padding-inline: 8px 30px !important;
+      background-position: left 8px center !important;
+    }
   }
   #app .card.session-create .session-create-form > button {
     grid-column: 1 / -1;
@@ -845,10 +851,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media screen and (max-width: 360px) {
+@media screen and (max-width: 375px) {
   #app .session-create .session-create-form {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+@media screen and (max-width: 360px) {
   .session-date-calendar {
     display: none;
   }

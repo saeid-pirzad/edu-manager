@@ -809,10 +809,15 @@ async function run(env) {
                 control.getBoundingClientRect().height >= 44,
             ),
           select: picker.tagName === "SELECT",
-          alignedFields:
+          equalFieldSize:
             Math.abs(date.width - bell.width) <= 1 &&
-            Math.abs(date.height - bell.height) <= 1 &&
-            Math.abs(date.top - bell.top) <= 1,
+            Math.abs(date.height - bell.height) <= 1,
+          fieldLayout:
+            bell.top >= date.bottom && Math.abs(date.right - bell.right) <= 1
+              ? "stacked"
+              : Math.abs(date.top - bell.top) <= 1 && bell.right <= date.left
+                ? "side-by-side"
+                : "misaligned",
           fieldWidths: [date.width, bell.width],
           offered: [...picker.options].map((option) => option.value),
         };
@@ -877,7 +882,9 @@ async function run(env) {
           formMetrics.formFits &&
           formMetrics.controlsFit &&
           formMetrics.select &&
-          formMetrics.alignedFields &&
+          formMetrics.equalFieldSize &&
+          formMetrics.fieldLayout ===
+            (width <= 375 ? "stacked" : "side-by-side") &&
           JSON.stringify(formMetrics.offered) === '["1"]' &&
           editorMetrics.dialogFits &&
           editorMetrics.editorFits &&
