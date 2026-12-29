@@ -34,6 +34,18 @@ function handleError(error) {
   }
 }
 
+const SUPPLEMENTAL_SESSION_BACKUP_LABEL =
+  "پیش از انتقال جلسهٔ قدیمی به درس اصلی";
+function isProtectedMigrationBackup(row) {
+  // Session reassignment is a repeatable operation, not a schema migration.
+  // Recognize its existing label too, so older unbounded checkpoints join the
+  // normal eight-snapshot retention without touching original migration archives.
+  return (
+    String(row.label ?? "").includes("انتقال") &&
+    row.label !== SUPPLEMENTAL_SESSION_BACKUP_LABEL
+  );
+}
+
 async function putBackup(data, label, workspaceId = workspace?.id) {
   const sourceConnection = connection,
     sourceInstallation =
@@ -86,11 +98,11 @@ async function putBackup(data, label, workspaceId = workspace?.id) {
             row.id !== backup.id &&
             !row.full &&
             row.workspace === workspaceId &&
-            !String(row.label ?? "").includes("انتقال"),
+            !isProtectedMigrationBackup(row),
         )
         .sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
       store.put(backup);
-      const retained = String(label ?? "").includes("انتقال") ? 8 : 7;
+      const retained = isProtectedMigrationBackup(backup) ? 8 : 7;
       for (const row of all.slice(retained)) store.delete(row.id);
     } catch (error) {
       failure = error;

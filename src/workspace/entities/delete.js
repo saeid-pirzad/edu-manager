@@ -22,7 +22,7 @@ function deletionTarget(kind, id, schoolId, classId) {
         lessonIds.has(x.lessonId)
       : kind === "class"
         ? x.classId === cls.id || lessonIds.has(x.lessonId)
-        : x.lessonId === id;
+        : x.lessonId === id || x.scheduledLessonId === id;
   return { school, cls, item, matches, classes, lessons };
 }
 async function readDeletionCatalog(sourceConnection, expectedInstallation) {
@@ -80,10 +80,12 @@ function openDeletion(kind, id) {
       esc(target.item.name) +
       '</bdi></strong></div><p id="deleteEntityWarning" class="deletion-warning">' +
       (kind === "lesson"
-        ? "این درس از همین سال تحصیلی حذف می‌شود. اگر نمره یا جلسه داشته باشد، برای حفظ سوابق حذف انجام نمی‌شود. هنرجویان کلاس حفظ می‌شوند."
+        ? target.item.usage === "supplemental"
+          ? "زنگ مکمل دارای سابقه حذف نمی‌شود؛ برای توقف استفاده، آن را از برنامهٔ هفتگی بردارید. جلسات درس‌های مقصد حفظ می‌شوند."
+          : "این درس از همین سال تحصیلی حذف می‌شود. اگر نمره، جلسه یا علت لغو ثبت‌شده داشته باشد، برای حفظ سوابق حذف انجام نمی‌شود. هنرجویان کلاس حفظ می‌شوند."
         : "این " +
           label +
-          " از فهرست همین سال تحصیلی حذف می‌شود. اگر نمره یا جلسه داشته باشد، حذف انجام نمی‌شود.") +
+          " از فهرست همین سال تحصیلی حذف می‌شود. اگر نمره، جلسه یا علت لغو ثبت‌شده داشته باشد، حذف انجام نمی‌شود.") +
       '</p><ul class="deletion-impact" aria-label="سوابق مرتبط">' +
       (kind === "school" ? count(target.classes.length, "کلاس") : "") +
       (kind !== "lesson"
@@ -169,6 +171,23 @@ async function confirmDeletion() {
       .map(({ id, year, revision }) => ({ id, year, revision }));
     target = check();
     const name = target.item.name;
+    if (context.kind === "lesson" && target.item.usage === "supplemental") {
+      const history = await academicCourseHistory(
+        target.cls.id,
+        target.item.id,
+      );
+      target = check();
+      if (
+        history.hasSessions ||
+        history.hasCancellations ||
+        history.hasGrades ||
+        db.sessions.some(target.matches) ||
+        (db.notHeldSessions || []).some(target.matches)
+      )
+        throw Error(
+          "این زنگ مکمل سابقه دارد و حذف نمی‌شود؛ برای توقف استفاده، آن را از برنامهٔ هفتگی بردارید. سوابق درس‌های مقصد حفظ می‌شوند.",
+        );
+    }
     if (context.kind === "school")
       db.schools = db.schools.filter((x) => x.id !== context.id);
     else if (context.kind === "class")

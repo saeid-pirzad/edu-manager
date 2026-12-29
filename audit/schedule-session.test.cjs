@@ -87,8 +87,14 @@ for (const missing of ["class", "lesson"]) {
     const f = fixture();
     if (missing === "class") f.c.findClassById = () => null;
     else f.controls.sessNewLesson.value = "foreign";
-    await assert.rejects(f.c.startSessionFromMasterV24(0, 0), /معتبر نیستند/);
+    await assert.rejects(
+      f.c.startSessionFromMasterV24(0, 0),
+      missing === "class"
+        ? /کلاس انتخاب‌شده دیگر وجود ندارد/
+        : /درس انتخاب‌شده دیگر در این کلاس وجود ندارد/,
+    );
     assert.equal(f.c.db.sessions.length + f.effects.length, 0);
+    assert.equal(f.modals.length, 0);
   });
 }
 test("weekday mismatch is blocked even when confirmation would be accepted", async () => {

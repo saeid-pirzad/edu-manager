@@ -24,6 +24,12 @@
   :is(#modalBody, #app) #courseEditor .course-basic-fields {
     order: 1;
   }
+  :is(#modalBody, #app) #courseEditor #courseSupplementalHelp {
+    order: 1;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.9;
+  }
   :is(#modalBody, #app) #courseEditor #courseDual {
     margin-top: 14px;
   }
@@ -258,7 +264,7 @@
   #app
     #courseEditor.course-simple-editor
     .course-basic-fields
-    > label:first-child {
+    > label:has(:is(#course_usage, #course_name)) {
     grid-column: 1 / -1;
   }
   #app
@@ -276,19 +282,19 @@
 }
 @container course-form (min-width: 600px) {
   #app #courseEditor.course-simple-editor .course-basic-fields {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(96px, 140px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #app
     #courseEditor.course-simple-editor
     .course-basic-fields
-    > label:first-child {
+    > label:has(:is(#course_usage, #course_name)) {
     grid-column: auto;
   }
   #app
     #courseEditor.course-simple-editor
     .course-basic-fields
     > label:has(#course_periods) {
-    max-width: none;
+    max-width: 140px;
   }
   #app #courseEditor.course-simple-editor #coursePolicy > .course-method-fields,
   #app #courseEditor.course-simple-editor .course-pod-editor > .course-grid {
@@ -311,6 +317,17 @@
   }
 }
 @container course-form (min-width: 920px) {
+  #app #courseEditor.course-simple-editor .course-basic-fields {
+    grid-template-columns:
+      minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1.5fr)
+      minmax(96px, 120px);
+  }
+  #app
+    #courseEditor.course-simple-editor
+    .course-basic-fields
+    > label:has(#course_periods) {
+    max-width: none;
+  }
   #app
     #courseEditor.course-simple-editor
     .course-modular-fields

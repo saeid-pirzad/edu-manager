@@ -167,6 +167,35 @@ function annualFixture({ closed = false, assessmentRounding } = {}) {
   };
   return source;
 }
+test("deputy annual projection omits supplemental definitions while preserving actual lesson sessions and scores", () => {
+  const source = annualFixture(),
+    data = source.parts[0].data;
+  data.schools[0].classes[0].lessons.push({
+    id: "supplemental",
+    name: "زمان تکمیلی",
+    usage: "supplemental",
+    gradeMode: "standard",
+    poudmans: [],
+  });
+  Object.assign(data.sessions[0], {
+    scheduledLessonId: "supplemental",
+    scheduledLessonName: "زمان تکمیلی",
+  });
+  const before = JSON.stringify(source),
+    output = exchange.build(source);
+  assert.deepEqual(
+    json(
+      output.periods[0].school.classes[0].lessons.map((lesson) => lesson.id),
+    ),
+    ["lesson"],
+  );
+  assert.equal(output.periods[0].sessions.length, 1);
+  assert.equal(output.periods[0].sessions[0].lessonId, "lesson");
+  assert.equal(output.periods[0].sessions[0].scores[0].value, 0);
+  assert.equal(output.periods[0].sessions[0].attendance.student, "late:0");
+  assert.doesNotThrow(() => exchange.validate(output));
+  assert.equal(JSON.stringify(source), before);
+});
 function unitFixture(two = true) {
   const source = fixture({ two, modular: true });
   for (const part of source.parts) {

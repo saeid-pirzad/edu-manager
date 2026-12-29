@@ -21,6 +21,11 @@ function toggleBranch() {
   toggleMethod();
 }
 function toggleMethod() {
+  const supplemental = val("usage") === "supplemental";
+  const policy = document.getElementById("coursePolicy");
+  policy.hidden = supplemental;
+  setControlDisabled(policy, supplemental || !!editing?.locked);
+  document.getElementById("courseSupplementalHelp").hidden = !supplemental;
   const method = document.getElementById("course_method");
   const general = val("subjectType") === "general";
   if (general) method.value = "dual";
@@ -40,7 +45,9 @@ function toggleMethod() {
   document.getElementById("courseAdvanced").hidden =
     val("method") !== "modular";
   const names = document.getElementById("courseNames");
-  if (names) names.hidden = !["modular", "legacy-unit"].includes(method.value);
+  if (names)
+    names.hidden =
+      supplemental || !["modular", "legacy-unit"].includes(method.value);
   const legacy = document.getElementById("courseLegacyUnit");
   if (legacy) legacy.hidden = method.value !== "legacy-unit";
   const minimums = document.getElementById("courseComponentMinimums");

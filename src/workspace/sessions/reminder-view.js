@@ -267,13 +267,19 @@ function attendanceReminderDialogHtml(item) {
         (canMarkNotHeld ? "جلسه برگزار شده" : "تکمیل اطلاعات جلسه") +
         "</h5><p>" +
         (missing
-          ? "حضور‌وغیاب این زنگ را ثبت کنید."
+          ? item.supplemental
+            ? "ابتدا درس تدریس‌شده در این زنگ مکمل را انتخاب کنید؛ حضور و فعالیت برای همان درس ثبت می‌شود."
+            : "حضور‌وغیاب این زنگ را ثبت کنید."
           : "جلسه ابتدا در حالت مشاهده باز می‌شود؛ برای تغییر، ویرایش را فعال کنید.") +
         '</p><div class="attendance-reminder-primary-action"><button type="button" data-ui-icon="none" data-workspace-action="attendance-reminder-record"' +
         recordAttributes +
         (missing ? ' data-mutating="1"' : "") +
         ">" +
-        (missing ? "ثبت حضور‌وغیاب این زنگ" : "تکمیل حضور‌وغیاب جلسه") +
+        (missing
+          ? item.supplemental
+            ? "انتخاب درس و ثبت جلسه"
+            : "ثبت حضور‌وغیاب این زنگ"
+          : "تکمیل حضور‌وغیاب جلسه") +
         "</button></div></section>") +
     (canMarkNotHeld
       ? '<section class="attendance-reminder-choice attendance-reminder-not-held"><h5>جلسه برگزار نشده</h5><p>' +

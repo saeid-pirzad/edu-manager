@@ -23,6 +23,7 @@ function karnamehExcelFilename({
   const teachers = [
     ...new Set(
       classroom.lessons
+        .filter((lesson) => lesson.usage !== "supplemental")
         .map((lesson) => String(lesson.teacher || "").trim())
         .filter(Boolean),
     ),
@@ -35,7 +36,9 @@ function karnamehExcelFilename({
   if (studentId && !student)
     throw Error("هنرجوی انتخاب‌شده در کلاس موجود نیست.");
   const lesson = lessonId
-    ? classroom.lessons.find((item) => item.id === lessonId)
+    ? classroom.lessons.find(
+        (item) => item.id === lessonId && item.usage !== "supplemental",
+      )
     : null;
   if (lessonId && !lesson) throw Error("درس انتخاب‌شده در کلاس موجود نیست.");
   const parts = Object.fromEntries(

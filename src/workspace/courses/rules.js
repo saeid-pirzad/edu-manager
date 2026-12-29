@@ -16,6 +16,11 @@ function fileModeBanner(app) {
 function parseDraft(item) {
   const l = getLessonObj(findClass(item.classId), item.lid);
   if (!l) return { ok: false, message: "درس پیش‌نویس موجود نیست." };
+  if (l.usage === "supplemental")
+    return {
+      ok: false,
+      message: "زنگ مکمل دفتر نمرهٔ مستقل ندارد؛ درس مقصد را انتخاب کنید.",
+    };
   if (item.kind === "pod" || item.kind === "unit") {
     const pod = l.poudmans.find((p) => p.id === item.pid);
     if (

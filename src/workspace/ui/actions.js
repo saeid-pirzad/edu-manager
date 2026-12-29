@@ -15,6 +15,32 @@ function installWorkspaceActions() {
   );
   const commands = new Map([
     [
+      "supplemental-plan-save",
+      (button) =>
+        runSessionEditorAction(button, () =>
+          saveSupplementalSessionPlan(button),
+        ),
+    ],
+    [
+      "supplemental-plan-next",
+      (button) =>
+        runSessionEditorAction(button, () =>
+          nextSupplementalSessionPlan(button),
+        ),
+    ],
+    [
+      "supplemental-plan-apply",
+      (button) =>
+        runSessionEditorAction(button, () =>
+          applySupplementalSessionPlan(button),
+        ),
+    ],
+    [
+      "supplemental-session-start",
+      (button) =>
+        runSessionFormAction(button, () => startSupplementalSessionV24(button)),
+    ],
+    [
       "session-activity-edit",
       (button) =>
         runSessionEditorAction(button, () => editSessionScoreV24(button)),

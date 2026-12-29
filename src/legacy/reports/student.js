@@ -41,7 +41,9 @@ function renderKarnamehTabHtml({ classReport = false } = {}) {
       if (!people.has(student.id)) people.set(student.id, student);
   }
   const students = getSortedStudents({ students: [...people.values()] });
-  const lessons = selected?.class.lessons || [];
+  const lessons = (selected?.class.lessons || []).filter(
+    (lesson) => lesson.usage !== "supplemental",
+  );
   const selectedLesson = lessons.find(
     (lesson) => lesson.id === karnamehFilter.lessonId,
   );
@@ -131,7 +133,9 @@ function renderKarnamehTabReports() {
 }
 
 function legacy_buildOverviewKarnamehHtml(c) {
-  const lessons = c.lessons || [];
+  const lessons = (c.lessons || []).filter(
+    (lesson) => lesson.usage !== "supplemental",
+  );
   let h = `<div class="card"><h3>📋 نمای کلی کارنامه کلاس ${esc(c.name)}</h3>
     <div class="row no-print" style="justify-content:flex-end;margin-bottom:14px">
       <button data-legacy-click="reports-student:3">🖨️ چاپ / PDF</button>
@@ -170,7 +174,9 @@ function legacy_buildDetailedKarnamehHtml(c, stId) {
   const student = getStudentObj(c, stId);
   if (!student)
     return `<div class="card"><div class="empty">دانش‌آموز یافت نشد</div></div>`;
-  const lessons = c.lessons || [];
+  const lessons = (c.lessons || []).filter(
+    (lesson) => lesson.usage !== "supplemental",
+  );
   let h = `<div class="card"><h3>📋 کارنامه تفصیلی — ${esc(student.name)}</h3>
     <div class="row no-print" style="justify-content:flex-end;margin-bottom:14px">
       <button data-legacy-click="reports-student:4">🖨️ چاپ / PDF</button>
@@ -290,25 +296,27 @@ function legacy_generateParentReportText(student, c) {
   let text = `📋 گزارش وضعیت دانش‌آموز\n👤 نام: ${student.name} | کلاس: ${c.name}\n`;
   text += `📅 تاریخ گزارش: ${faDate(todayISO())}\n================================\n\n`;
   let hasData = false;
-  (c.lessons || []).forEach((lesson) => {
-    const stats = calcStudentLesson(c, lesson, student.id);
-    if (
-      stats.att.present +
-        stats.att.absent +
-        stats.att.late +
-        (stats.att.leave || 0) >
-        0 ||
-      stats.posCount + stats.negCount > 0 ||
-      stats.final !== null
-    ) {
-      hasData = true;
-      text += `📚 درس: ${lesson.name} (دبیر: ${lesson.teacher || "---"})\n`;
-      text += `- حضور: حاضر ${(stats.att.present || 0) + (stats.att.late || 0)} | غایب ${stats.att.absent} | مرخصی ${stats.att.leave || 0} | تأخیر ${stats.att.late}\n`;
-      text += `- امتیازات: ➕ ${stats.posCount} | ➖ ${stats.negCount} | 📝 ${stats.hwCount}\n`;
-      text += `- نمرات: ${lesson.gradeMode === "kardanesh" ? "تئوری" : "مستمر"} ${stats.avgM !== null ? gradeNumberText(stats.avgM) : "---"} | ${lesson.gradeMode === "kardanesh" ? "عملی" : "پایانی"} ${stats.avgP !== null ? gradeNumberText(stats.avgP) : "---"}\n`;
-      text += `- نمره نهایی: ${stats.final !== null ? gradeNumberText(stats.final) : "---"}${lesson.gradeMode === "kardanesh" ? " | " + gradeStatus(stats) : ""}\n--------------------------------\n`;
-    }
-  });
+  (c.lessons || [])
+    .filter((lesson) => lesson.usage !== "supplemental")
+    .forEach((lesson) => {
+      const stats = calcStudentLesson(c, lesson, student.id);
+      if (
+        stats.att.present +
+          stats.att.absent +
+          stats.att.late +
+          (stats.att.leave || 0) >
+          0 ||
+        stats.posCount + stats.negCount > 0 ||
+        stats.final !== null
+      ) {
+        hasData = true;
+        text += `📚 درس: ${lesson.name} (دبیر: ${lesson.teacher || "---"})\n`;
+        text += `- حضور: حاضر ${(stats.att.present || 0) + (stats.att.late || 0)} | غایب ${stats.att.absent} | مرخصی ${stats.att.leave || 0} | تأخیر ${stats.att.late}\n`;
+        text += `- امتیازات: ➕ ${stats.posCount} | ➖ ${stats.negCount} | 📝 ${stats.hwCount}\n`;
+        text += `- نمرات: ${lesson.gradeMode === "kardanesh" ? "تئوری" : "مستمر"} ${stats.avgM !== null ? gradeNumberText(stats.avgM) : "---"} | ${lesson.gradeMode === "kardanesh" ? "عملی" : "پایانی"} ${stats.avgP !== null ? gradeNumberText(stats.avgP) : "---"}\n`;
+        text += `- نمره نهایی: ${stats.final !== null ? gradeNumberText(stats.final) : "---"}${lesson.gradeMode === "kardanesh" ? " | " + gradeStatus(stats) : ""}\n--------------------------------\n`;
+      }
+    });
   if (!hasData) text += `هنوز هیچ اطلاعاتی برای این دانش‌آموز ثبت نشده است.\n`;
   text += `\n✅ تولید شده توسط کلاس‌یار`;
   return text;

@@ -125,7 +125,8 @@ function validateScheduleSlot(day, period) {
 
 let scheduleSessionBusy = false;
 async function openScheduledSessionV24(selection, isCurrent) {
-  const { day, period, classId, lessonId, schoolId } = selection;
+  const { day, period, classId, lessonId, schoolId, scheduledLessonId } =
+    selection;
   validateScheduleSlot(day, period);
   const date = validateAcademicSessionDate(selection.date);
   await flushDrafts({ strict: true });
@@ -133,13 +134,49 @@ async function openScheduledSessionV24(selection, isCurrent) {
   assertEntityWritable();
   if (!isCurrent())
     throw Error("صفحه یا انتخاب جلسه تغییر کرده است؛ دوباره تلاش کنید.");
-  const target = classId && findClassById(classId);
-  if (
-    !target ||
-    (schoolId && target.school.id !== schoolId) ||
-    !target.classObj.lessons.some((lesson) => lesson.id === lessonId)
-  )
-    throw Error("کلاس و درس مقصد معتبر نیستند.");
+  if (!classId) throw Error("کلاس جلسه را انتخاب کنید.");
+  const target = findClassById(classId);
+  if (!target)
+    throw Error(
+      "کلاس انتخاب‌شده دیگر وجود ندارد؛ فرم جلسه را دوباره باز کنید.",
+    );
+  if (schoolId && target.school.id !== schoolId)
+    throw Error(
+      "کلاس انتخاب‌شده متعلق به این مدرسه نیست؛ فرم جلسه را دوباره باز کنید.",
+    );
+  if (!lessonId)
+    throw Error(
+      scheduledLessonId
+        ? "درس مقصد همین جلسهٔ مکمل را انتخاب کنید."
+        : "درس جلسه را انتخاب کنید.",
+    );
+  const destination = target.classObj.lessons.find(
+    (lesson) => lesson.id === lessonId,
+  );
+  if (!destination)
+    throw Error(
+      "درس انتخاب‌شده دیگر در این کلاس وجود ندارد؛ فرم جلسه را دوباره باز کنید و درس را انتخاب کنید.",
+    );
+  if (destination.usage === "supplemental")
+    throw Error(
+      "زنگ مکمل نمی‌تواند درس مقصد باشد؛ یک درس مستقل از همین کلاس انتخاب کنید.",
+    );
+  const scheduledLesson = scheduledLessonId
+    ? target.classObj.lessons.find(
+        (lesson) =>
+          lesson.id === scheduledLessonId && lesson.usage === "supplemental",
+      )
+    : null;
+  if (scheduledLessonId && !scheduledLesson)
+    throw Error(
+      "زنگ مکملِ همین کلاس دیگر معتبر نیست؛ برنامه را دوباره بررسی کنید.",
+    );
+  const source = scheduledLesson
+    ? {
+        scheduledLessonId: scheduledLesson.id,
+        scheduledLessonName: scheduledLesson.name,
+      }
+    : {};
   const actualDay = getDayIdxFromDate(date);
   if (actualDay !== day)
     throw Error(
@@ -149,9 +186,7 @@ async function openScheduledSessionV24(selection, isCurrent) {
     (row) => row.date === date && row.period === period,
   );
   if (session && session.classId !== classId)
-    throw Error(
-      "تداخل جلسه: در این تاریخ و زنگ، جلسهٔ کلاس دیگری ثبت شده است. ابتدا تاریخ یا شمارهٔ زنگ را اصلاح کنید.",
-    );
+    throw sessionSlotConflictError(session);
   const created = !session;
   if (!session) {
     validateSessionSchedule({
@@ -160,6 +195,7 @@ async function openScheduledSessionV24(selection, isCurrent) {
       lessonId,
       date,
       period,
+      ...source,
     });
     if (!target.classObj.students?.length)
       throw Error(
@@ -170,6 +206,7 @@ async function openScheduledSessionV24(selection, isCurrent) {
       schoolId: target.school.id,
       classId,
       lessonId,
+      ...source,
       date,
       period,
       poudmanId: null,
@@ -180,10 +217,11 @@ async function openScheduledSessionV24(selection, isCurrent) {
     };
     db.sessions.push(session);
     await saveDBV24({ sessionId: session.id, action: "ایجاد جلسه از برنامه" });
-  } else if (session.lessonId !== lessonId)
-    throw Error(
-      "تداخل جلسه: این تاریخ و زنگ برای درس دیگری ثبت شده است؛ درس یا زنگ درست را انتخاب کنید.",
-    );
+  } else if (
+    session.lessonId !== lessonId ||
+    (scheduledLessonId && session.scheduledLessonId !== scheduledLessonId)
+  )
+    throw sessionSlotConflictError(session);
   if (isCurrent()) {
     if (created) openNewSessionDialogV24(getSessionById(session.id));
     else openSessionModal(getSessionById(session.id));
@@ -198,13 +236,30 @@ async function startSessionFromMasterV24(day, period) {
       dateInput = document.getElementById("sessNewDate"),
       classInput = document.getElementById("sessNewClass"),
       lessonInput = document.getElementById("sessNewLesson"),
+      panel = dateInput?.closest?.(".session-start-panel"),
+      sourceId = panel?.dataset.sessionScheduledLesson || "",
       selection = {
-        day,
-        period,
+        day: panel ? Number(panel.dataset.sessionDay) : day,
+        period: panel ? Number(panel.dataset.sessionPeriod) : period,
         date: dateInput?.value || "",
         classId: classInput?.value || "",
         lessonId: lessonInput?.value || "",
+        ...(sourceId
+          ? {
+              scheduledLessonId: sourceId,
+              schoolId: panel.dataset.sessionSourceSchool,
+            }
+          : {}),
       };
+    if (!dateInput || !classInput || !lessonInput)
+      throw Error("فرم شروع جلسه دیگر باز نیست؛ آن را دوباره باز کنید.");
+    if (
+      sourceId &&
+      (!selection.schoolId ||
+        selection.classId !== panel.dataset.sessionSourceClass)
+    )
+      throw Error("کلاس زنگ مکمل تغییر کرده است؛ برنامه را دوباره باز کنید.");
+    const sourceSignature = panel ? JSON.stringify(panel.dataset) : "";
     return await openScheduledSessionV24(
       selection,
       () =>
@@ -214,7 +269,16 @@ async function startSessionFromMasterV24(day, period) {
         document.getElementById("sessNewLesson") === lessonInput &&
         dateInput.value === selection.date &&
         classInput.value === selection.classId &&
-        lessonInput.value === selection.lessonId,
+        lessonInput.value === selection.lessonId &&
+        (!panel ||
+          (panel.isConnected &&
+            !document.getElementById("modal")?.classList.contains("hidden") &&
+            panel.parentElement === document.getElementById("modalBody") &&
+            document
+              .getElementById("modalBody")
+              ?.querySelector(".session-start-panel") === panel &&
+            dateInput.closest(".session-start-panel") === panel &&
+            JSON.stringify(panel.dataset) === sourceSignature)),
     );
   } finally {
     scheduleSessionBusy = false;
@@ -231,12 +295,157 @@ async function startTodaySessionV24(selection) {
         (id) => typeof id === "string" && id.length > 0,
       )
     )
-      throw Error("کلاس و درس مقصد معتبر نیستند.");
+      throw Error(
+        "اطلاعات کلاس یا درس این زنگ ناقص است؛ برنامهٔ امروز را دوباره باز کنید.",
+      );
     if (request.date !== todayISO())
       throw Error("تاریخ روز تغییر کرده است؛ برنامه امروز را دوباره باز کنید.");
+    const lesson = findClassById(request.classId)?.classObj.lessons.find(
+      (item) => item.id === request.lessonId,
+    );
+    if (lesson?.usage === "supplemental")
+      return await openSupplementalSessionV24(request, {
+        isCurrent,
+        todayOnly: true,
+      });
     return await openScheduledSessionV24(
       request,
       () => isCurrent() && request.date === todayISO(),
+    );
+  } finally {
+    scheduleSessionBusy = false;
+  }
+}
+
+let supplementalSessionPicker = null;
+async function openSupplementalSessionV24(
+  selection,
+  { isCurrent = () => true, todayOnly = false, beforeCreate = null } = {},
+) {
+  const originCurrent = preserveScheduleAction(),
+    request = { ...selection },
+    sourceId = request.scheduledLessonId || request.lessonId;
+  validateScheduleSlot(request.day, request.period);
+  validateAcademicSessionDate(request.date);
+  await flushDrafts({ strict: true });
+  await writer.catch(() => {});
+  assertEntityWritable();
+  if (!originCurrent() || !isCurrent())
+    throw Error("صفحه یا انتخاب زنگ تغییر کرده است؛ دوباره تلاش کنید.");
+  const target = findClassById(request.classId),
+    source = target?.classObj.lessons.find(
+      (lesson) => lesson.id === sourceId && lesson.usage === "supplemental",
+    );
+  if (
+    !source ||
+    (request.schoolId && request.schoolId !== target.school.id) ||
+    request.day !== getDayIdxFromDate(request.date) ||
+    (todayOnly && request.date !== todayISO())
+  )
+    throw Error(
+      "زنگ مکمل یا تاریخ انتخاب‌شده معتبر نیست؛ برنامه را دوباره باز کنید.",
+    );
+  const fixed = {
+    day: request.day,
+    period: request.period,
+    date: request.date,
+    schoolId: target.school.id,
+    classId: target.classObj.id,
+    scheduledLessonId: source.id,
+  };
+  const existing = db.sessions.find(
+    (session) => session.date === fixed.date && session.period === fixed.period,
+  );
+  if (existing) {
+    if (
+      existing.schoolId !== fixed.schoolId ||
+      existing.classId !== fixed.classId ||
+      existing.scheduledLessonId !== source.id
+    )
+      throw sessionSlotConflictError(existing);
+    openSessionModal(existing);
+    return true;
+  }
+  if (
+    !EduSessionSlots.matchingPeriods(db, {
+      ...fixed,
+      lessonId: source.id,
+    }).includes(fixed.period)
+  )
+    throw Error("این زنگ مکمل در تاریخ انتخاب‌شده برنامه ندارد.");
+  const lessons = target.classObj.lessons.filter(
+    (lesson) => lesson.usage !== "supplemental",
+  );
+  if (!lessons.length)
+    throw Error("ابتدا یک درس آموزشی برای همین کلاس تعریف کنید.");
+  if (
+    showModal(
+      "انتخاب درس این جلسه",
+      '<div class="session-start-panel supplemental-session-picker"><header class="session-setup-heading"><span class="session-setup-symbol" aria-hidden="true">' +
+        EduIcons.html("calendar") +
+        "</span><div><h4>" +
+        esc(source.name) +
+        "</h4><p>" +
+        esc(
+          faDate(fixed.date) +
+            " · زنگ " +
+            (fixed.period + 1).toLocaleString("fa-IR"),
+        ) +
+        '</p></div></header><div class="session-setup-grid"><label class="session-field session-field-wide" for="supplementalSessionLesson"><span>درس مقصد این جلسه</span><select id="supplementalSessionLesson"><option value="">درس همین کلاس را انتخاب کنید</option>' +
+        lessons
+          .map(
+            (lesson) =>
+              '<option value="' +
+              esc(lesson.id) +
+              '">' +
+              esc(lesson.name) +
+              "</option>",
+          )
+          .join("") +
+        '</select></label></div><p class="session-setup-help">حضور، نمره و فعالیت‌های این جلسه برای درس انتخاب‌شده ثبت می‌شوند.</p><div class="session-setup-actions"><button type="button" data-mutating="1" data-workspace-action="supplemental-session-start">شروع جلسه</button></div></div>',
+    ) === false
+  )
+    return false;
+  supplementalSessionPicker = {
+    root: document
+      .getElementById("modalBody")
+      .querySelector(".supplemental-session-picker"),
+    fixed,
+    originCurrent,
+    todayOnly,
+    beforeCreate,
+  };
+  return true;
+}
+
+async function startSupplementalSessionV24(button) {
+  if (scheduleSessionBusy) return false;
+  scheduleSessionBusy = true;
+  try {
+    const picker = supplementalSessionPicker,
+      select = document.getElementById("supplementalSessionLesson"),
+      lessonId = select?.value || "",
+      current = () =>
+        supplementalSessionPicker === picker &&
+        picker?.root?.isConnected &&
+        !document.getElementById("modal").classList.contains("hidden") &&
+        picker.root.contains(button) &&
+        picker.root.parentElement === document.getElementById("modalBody") &&
+        document
+          .getElementById("modalBody")
+          .querySelector(".supplemental-session-picker") === picker.root &&
+        document.getElementById("supplementalSessionLesson") === select &&
+        select.value === lessonId &&
+        picker.originCurrent() &&
+        (!picker.todayOnly || picker.fixed.date === todayISO());
+    if (!current())
+      throw Error("فرم زنگ مکمل تغییر کرده است؛ دوباره آن را باز کنید.");
+    if (!lessonId) throw Error("درس مقصد همین جلسهٔ مکمل را انتخاب کنید.");
+    if (picker.beforeCreate) await picker.beforeCreate();
+    if (!current()) throw Error("انتخاب درس تغییر کرده است؛ دوباره تلاش کنید.");
+    return await openScheduledSessionV24(
+      { ...picker.fixed, lessonId },
+      current,
     );
   } finally {
     scheduleSessionBusy = false;

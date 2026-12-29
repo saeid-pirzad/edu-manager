@@ -463,8 +463,26 @@ async function run({ cdp, evaluate, cases, delay }) {
   const emptyBackup = await evaluate("EduV24.snapshotInstallation()");
   try {
     await evaluate(`(async()=>{
-      const settings=structuredClone(db.settings);db=defaultDB();db.settings=settings;
-      await saveDB({action:'Synthetic empty-school UI fixture'});goSchools();
+      // Replacing a populated installation is a restore, never an ordinary
+      // directory edit. In particular, cancellation history must keep blocking
+      // deletion through saveDB. Use the same validated restore as cleanup.
+      const fixture=await EduV24.snapshotInstallation();
+      const meta=fixture.stores.records.find(row=>
+        row.workspace===fixture.activeWorkspace&&row.logical==='meta');
+      const data=EduV24.normalizeDB({...defaultDB(),schemaVersion:27,
+        settings:structuredClone(db.settings)});
+      delete data.schools;delete data.sessions;data.layout=[];
+      const now=new Date().toISOString();
+      for(const name of Object.keys(fixture.stores))fixture.stores[name]=[];
+      fixture.gradeDrafts=[];fixture.reportDrafts={};fixture.snapshotNotes=[];
+      delete fixture.requiredFeatures;
+      fixture.stores.catalog=[{id:fixture.activeWorkspace,scope:'academic-year',
+        year:data.settings.academicYear,closed:false,revision:1,
+        createdAt:now,updatedAt:now}];
+      fixture.stores.records=[{...meta,value:data}];
+      closeModal();EduV24.previewFullBackup(fixture);
+      document.getElementById('fullRestoreConfirmed').checked=true;
+      await EduV24.restoreFullBackup();closeModal();goSchools();
     })()`);
     await require("./browser-ready.cjs")({ cdp, evaluate, delay });
     await call(prepareSchools);

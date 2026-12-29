@@ -87,23 +87,55 @@
     margin-top: 12px;
   }
   .today-agenda-period {
+    --period-ink: var(--icon-school-ink);
+    --period-soft: var(--icon-school-soft);
+    --period-line: var(--icon-school-line);
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 2px;
     min-width: 0;
-    min-height: 44px;
+    min-height: 52px;
     padding: 5px;
     box-sizing: border-box;
-    border: 1px solid var(--status-info-line);
-    border-radius: 9px;
-    background: var(--status-info-soft);
-    color: var(--status-info);
+    border: 1px solid var(--period-line);
+    border-radius: 10px;
+    background: linear-gradient(
+      155deg,
+      var(--theme-surface),
+      var(--period-soft) 75%
+    );
+    color: var(--period-ink);
+    box-shadow: var(--theme-shadow-sm);
     font-size: 11px;
     font-weight: 500;
     line-height: 1.6;
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: center;
+  }
+  .today-agenda-period[data-period-tone="1"] {
+    --period-ink: var(--icon-lesson-ink);
+    --period-soft: var(--icon-lesson-soft);
+    --period-line: var(--icon-lesson-line);
+  }
+  .today-agenda-period[data-period-tone="2"] {
+    --period-ink: var(--theme-primary);
+    --period-soft: var(--theme-primary-soft);
+    --period-line: var(--theme-primary-line);
+  }
+  #app .today-agenda-period-label {
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  #app .today-agenda-period-number {
+    color: inherit;
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
   }
   .today-agenda-copy {
     min-width: 0;
@@ -147,8 +179,18 @@
     background: var(--status-warning-soft);
     color: var(--status-warning);
   }
+  .today-agenda-plan-mobile {
+    display: none;
+  }
   #app .card.today-agenda .today-agenda-row > button.today-agenda-action {
+    --button-soft-hover: color-mix(
+      in srgb,
+      var(--button-soft) 92%,
+      var(--button-ink)
+    );
+    --button-soft-hover-ink: var(--button-ink);
     box-sizing: border-box;
+    width: 96px;
     min-width: 84px;
     min-height: 44px;
     height: 44px;
@@ -160,14 +202,31 @@
     line-height: 1.6;
     white-space: nowrap;
   }
+  #app .today-agenda-action[data-agenda-state="start"] {
+    --button-ink: var(--status-success);
+    --button-soft: var(--status-success-soft);
+    --button-line: var(--status-success-line);
+  }
+  #app .today-agenda-action[data-agenda-state="continue"] {
+    --button-ink: var(--status-warning);
+    --button-soft: var(--status-warning-soft);
+    --button-line: var(--status-warning-line);
+  }
+  #app .today-agenda-action[data-agenda-state="previous"] {
+    --button-ink: var(--icon-lesson-ink);
+    --button-soft: var(--icon-lesson-soft);
+    --button-line: var(--icon-lesson-line);
+  }
+  #app .today-agenda-action[data-agenda-state="closed"] {
+    --button-ink: var(--theme-muted);
+    --button-soft: var(--theme-surface-muted);
+    --button-line: var(--theme-line);
+  }
   #app .card.today-agenda .today-agenda-action > svg {
     width: 16px;
     height: 16px;
     flex-basis: 16px;
-    color: var(--theme-nav-accent);
-  }
-  #app .card.today-agenda .today-agenda-action.ghost > svg {
-    color: var(--theme-secondary);
+    color: currentColor;
   }
   .today-agenda-empty {
     margin: 14px 0 0;
@@ -179,7 +238,82 @@
     grid-column: 1 / -1;
   }
 }
+@media screen and (hover: hover) {
+  #app
+    .card.today-agenda
+    .today-agenda-row
+    > button.today-agenda-action.ui-button-flat.ghost[data-agenda-state]:not(
+      :disabled
+    ):hover {
+    border-color: color-mix(
+      in srgb,
+      var(--button-line) 75%,
+      var(--button-ink)
+    ) !important;
+  }
+}
 @media screen and (max-width: 700px) {
+  #app .today-agenda-plan-desktop {
+    display: none;
+  }
+  #app .today-agenda-plan-mobile {
+    display: block;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: min(100%, 160px);
+    min-width: 0;
+    margin: 3px 0 0;
+    padding: 0;
+    border: 1px solid var(--status-warning-line);
+    border-radius: 5px;
+    background: var(--status-warning-soft);
+    color: var(--status-warning);
+    font-size: 10px;
+    line-height: 1.6;
+    box-shadow: none;
+  }
+  #app .today-agenda-plan-mobile[open] {
+    max-width: 100%;
+  }
+  #app .today-agenda-plan-mobile > summary {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-height: 24px;
+    gap: 4px;
+    margin: 0;
+    padding: 2px 5px;
+    list-style: none;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+  }
+  #app .today-agenda-plan-mobile > summary::-webkit-details-marker {
+    display: none;
+  }
+  #app .today-agenda-plan-mobile > summary > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #app .today-agenda-plan-mobile > summary::after {
+    content: "";
+    flex: 0 0 5px;
+    height: 5px;
+    border-inline-end: 1px solid currentColor;
+    border-block-end: 1px solid currentColor;
+    transform: rotate(45deg);
+  }
+  #app .today-agenda-plan-mobile[open] > summary::after {
+    transform: rotate(225deg);
+  }
+  #app .today-agenda-plan-mobile > div {
+    padding: 4px 6px 6px;
+    border-top: 1px solid var(--status-warning-line);
+    overflow-wrap: anywhere;
+  }
   #app .card.today-agenda {
     --agenda-inset: 12px;
   }
@@ -214,7 +348,7 @@
   }
   .today-agenda-period {
     min-width: 0;
-    min-height: 44px;
+    min-height: 48px;
     padding: 4px 3px;
     border-radius: 8px;
     font-size: 10px;
@@ -222,6 +356,9 @@
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: center;
+  }
+  #app .today-agenda-period-number {
+    font-size: 20px;
   }
   #app .card.today-agenda .today-agenda-row > button.today-agenda-action {
     min-width: 0;

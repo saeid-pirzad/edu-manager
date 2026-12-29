@@ -451,6 +451,8 @@ function assertEmptyAttendanceReminderTarget(dialog) {
     session.schoolId !== item.schoolId ||
     session.classId !== item.classId ||
     session.lessonId !== item.lessonId ||
+    session.scheduledLessonId !== item.scheduledLessonId ||
+    session.scheduledLessonName !== item.scheduledLessonName ||
     item.date >= todayISO()
   )
     throw Error(
@@ -556,7 +558,7 @@ async function markAttendanceReminderNotHeld() {
       marker.period === item.period &&
       marker.schoolId === item.schoolId &&
       marker.classId === item.classId &&
-      marker.lessonId === item.lessonId;
+      marker.lessonId === (item.scheduledLessonId || item.lessonId);
     const alreadyMarked = dialog.snapshot.parts.some((part) =>
       (
         (part.period.id === workspace.id ? db : part.data).notHeldSessions || []
@@ -591,7 +593,7 @@ async function markAttendanceReminderNotHeld() {
           id: uid(),
           schoolId: item.schoolId,
           classId: item.classId,
-          lessonId: item.lessonId,
+          lessonId: item.scheduledLessonId || item.lessonId,
           date: item.date,
           period: item.period,
           recordedAt: new Date().toISOString(),
@@ -757,6 +759,27 @@ async function recordAttendanceReminder(button) {
       return await openYearSession(target.sourcePeriodId, target.sessionId);
     }
     assertEntityWritable();
+    const source = db.schools
+      .find((school) => school.id === item.schoolId)
+      ?.classes.find((classroom) => classroom.id === item.classId)
+      ?.lessons.find(
+        (lesson) =>
+          lesson.id === item.lessonId && lesson.usage === "supplemental",
+      );
+    if (source)
+      return await openSupplementalSessionV24(item, {
+        isCurrent: () => {
+          try {
+            return (
+              currentAttendanceReminderDialog() === dialog &&
+              item.date < todayISO()
+            );
+          } catch {
+            return false;
+          }
+        },
+        beforeCreate: () => assertAttendanceReminderSnapshot(dialog.snapshot),
+      });
     return await openScheduledSessionV24(item, () => {
       try {
         return (

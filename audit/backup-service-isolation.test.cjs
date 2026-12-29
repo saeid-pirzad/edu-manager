@@ -133,6 +133,53 @@ test("full-backup services run without application globals and keep concurrent i
   assert.equal(b.gradeDrafts[0].entries[0].value, "second");
 });
 
+test("backup declares supplemental lessons found in current data or historical snapshots", async () => {
+  for (const [store, row] of [
+    [
+      "records",
+      {
+        logical: "class:class",
+        value: { lessons: [{ usage: "supplemental" }] },
+      },
+    ],
+    [
+      "records",
+      {
+        logical: "session:meeting",
+        value: { scheduledLessonId: "source", scheduledLessonName: "مکمل" },
+      },
+    ],
+    [
+      "backups",
+      {
+        id: "history",
+        db: {
+          schools: [{ classes: [{ lessons: [{ usage: "supplemental" }] }] }],
+        },
+      },
+    ],
+    [
+      "undo",
+      {
+        id: "undo",
+        before: [
+          {
+            key: "session:meeting",
+            value: { scheduledLessonId: "source", scheduledLessonName: "مکمل" },
+          },
+        ],
+      },
+    ],
+  ]) {
+    const f = backupFixture("annual");
+    f.rows[store].push(row);
+    const before = JSON.stringify(f.rows),
+      output = await f.service.snapshot();
+    assert.deepEqual([...output.requiredFeatures], ["supplemental-lessons-v1"]);
+    assert.equal(JSON.stringify(f.rows), before);
+  }
+});
+
 test("backup delivery declares required frozen grade rules without modifying archived results or the database version", async () => {
   const f = backupFixture("annual");
   f.rows.catalog[0].scope = "academic-year";

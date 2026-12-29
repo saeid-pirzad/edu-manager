@@ -95,6 +95,32 @@ async function save() {
           ));
     if (locked !== editing.locked)
       throw Error("سوابق این درس تغییر کرده است؛ فرم را دوباره باز کنید.");
+    const usage = val("usage") || "ordinary",
+      supplemental = usage === "supplemental",
+      previousSupplemental = original?.usage === "supplemental";
+    if (!["ordinary", "supplemental"].includes(usage))
+      throw recordFieldError("کاربرد درس را انتخاب کنید.", "course_usage");
+    if (
+      original &&
+      supplemental !== previousSupplemental &&
+      courseUsageLocked(original, c, history)
+    )
+      throw recordFieldError(
+        "درس دارای سوابق جلسه، لغو جلسه یا نمره است؛ برای کاربرد جدید، تعریف جداگانه بسازید.",
+        "course_usage",
+      );
+    if (supplemental) {
+      next.usage = "supplemental";
+      next.gradeMode = "standard";
+      next.poudmans = [];
+      for (const key of [
+        "gradingPolicy",
+        "assessmentScores",
+        "kardaneshScores",
+        "excludedAssessmentScores",
+      ])
+        delete next[key];
+    } else delete next.usage;
     const selectedMethod = val("method"),
       legacyUnit = selectedMethod === "legacy-unit";
     if (
@@ -104,7 +130,9 @@ async function save() {
         original.gradeMode === "kardanesh")
     )
       throw Error("روش واحدی قدیمی فقط برای درس موجود قابل حفظ است.");
-    if (!locked && !legacyUnit) {
+    if (supplemental) {
+      // Supplemental time owns a schedule slot, never a separate grade book.
+    } else if (!locked && !legacyUnit) {
       const p = P.defaults(selectedMethod, api.year());
       p.subjectType = val("subjectType") || "vocational";
       if (p.subjectType === "general") p.method = "dual";
@@ -322,7 +350,8 @@ async function save() {
       if (info.branch !== branch)
         throw Error("شاخه و روش درس دارای نمره قابل تغییر نیست.");
     }
-    if (next.gradeMode !== "kardanesh") applyStructureNames(next);
+    if (!supplemental && next.gradeMode !== "kardanesh")
+      applyStructureNames(next);
     next.courseInfo = info;
     next.name = name;
     next.teacher = val("teacher").trim();
@@ -331,7 +360,7 @@ async function save() {
     next.weightPayani = next.weightPayani ?? 60;
     if (api.getDB().schemaVersion === 27)
       EduAcademicYearModel.initializeLesson(next);
-    else next.kardaneshScores = next.kardaneshScores || {};
+    else if (!supplemental) next.kardaneshScores = next.kardaneshScores || {};
     assertRecordEditAccess(document.getElementById("courseEditor"));
     if (original) c.lessons[c.lessons.indexOf(original)] = next;
     else c.lessons.push(next);

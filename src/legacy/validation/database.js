@@ -49,6 +49,11 @@ function legacy_prepareDB(input) {
 }
 
 function legacy_validateDB(d) {
+  if (d.supplementalPlans !== undefined) {
+    if (!globalThis.EduSupplementalMigration)
+      throw Error("اعتبارسنجی انتقال جلسات آماده نیست.");
+    EduSupplementalMigration.validatePlans(d.supplementalPlans);
+  }
   const fail = (m) => {
       throw Error("ساختار نامعتبر: " + m);
     },
@@ -108,6 +113,30 @@ function legacy_validateDB(d) {
       (c.lessons || []).forEach((l) => {
         uid(l.id);
         text(l.name);
+        if (Object.hasOwn(l, "usage") && l.usage !== "supplemental")
+          fail("کاربرد درس");
+        if (l.usage === "supplemental") {
+          if (
+            l.gradeMode !== "standard" ||
+            !Array.isArray(l.poudmans) ||
+            l.poudmans.length ||
+            Object.hasOwn(l, "gradingPolicy") ||
+            (l.kardaneshScores !== undefined &&
+              (!obj(l.kardaneshScores) ||
+                Object.keys(l.kardaneshScores).length)) ||
+            (l.assessmentScores !== undefined &&
+              (!obj(l.assessmentScores) ||
+                Object.values(l.assessmentScores).some(
+                  (bank) => !obj(bank) || Object.keys(bank).length,
+                ))) ||
+            (l.excludedAssessmentScores !== undefined &&
+              (!Array.isArray(l.excludedAssessmentScores) ||
+                l.excludedAssessmentScores.length))
+          )
+            fail(
+              "زنگ مکمل نباید پودمان، قواعد ارزشیابی یا نمرهٔ مستقل داشته باشد",
+            );
+        }
         if (l.teacher !== undefined) text(l.teacher);
         if (l.gradeMode && !["standard", "kardanesh"].includes(l.gradeMode))
           fail("نوع درس");
@@ -179,7 +208,7 @@ function legacy_validateDB(d) {
               if (g[k] != null) score(g[k]);
           }
         }
-        lessons.set(l.id, { classId: c.id, units, pids });
+        lessons.set(l.id, { classId: c.id, units, pids, lesson: l });
       });
     });
   });
@@ -196,6 +225,28 @@ function legacy_validateDB(d) {
       l = lessons.get(x.lessonId);
     if (!c || c.schoolId !== x.schoolId || !l || l.classId !== x.classId)
       fail("ارتباط جلسه");
+    const hasSource = Object.hasOwn(x, "scheduledLessonId"),
+      hasSourceName = Object.hasOwn(x, "scheduledLessonName"),
+      source = hasSource ? lessons.get(x.scheduledLessonId) : null;
+    if (
+      l.lesson.usage === "supplemental" ||
+      hasSource !== hasSourceName ||
+      (hasSource &&
+        (!isSafeRecordId(x.scheduledLessonId) ||
+          source?.classId !== x.classId ||
+          (source.lesson.usage !== "supplemental" &&
+            !globalThis.EduSupplementalMigration?.isPendingSource(
+              d.supplementalPlans,
+              x.classId,
+              x.scheduledLessonId,
+              d.sessions,
+            )) ||
+          x.scheduledLessonId === x.lessonId ||
+          typeof x.scheduledLessonName !== "string" ||
+          !x.scheduledLessonName.trim() ||
+          x.scheduledLessonName.length > 10000))
+    )
+      fail("ارتباط درس مبدأ و مقصد جلسهٔ مکمل");
     date(x.date);
     if (!Number.isInteger(x.period) || x.period < 0 || x.period > 11)
       fail("زنگ");

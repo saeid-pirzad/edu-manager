@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"),
   path = require("node:path"),
   vm = require("node:vm");
-function fixture() {
+function fixture(supplemental = false) {
   const writes = [],
     modals = [];
   const cls = {
@@ -15,7 +15,13 @@ function fixture() {
   const c = vm.createContext({
     workspace: { id: "first", year: "1405-1406" },
     connection: {},
-    state: { schoolId: "school", classId: "class", lessonId: "lesson" },
+    installationToken: "installation-one",
+    state: {
+      view: "lesson",
+      schoolId: "school",
+      classId: "class",
+      lessonId: "lesson",
+    },
     currentSessionId: null,
     periodLoading: false,
     resetBusy: false,
@@ -68,9 +74,34 @@ function fixture() {
   );
   const event = (period = "1", date = "2026-10-27") => ({
     preventDefault() {},
-    target: { period: { value: period }, date: { value: date } },
+    target: {
+      period: { value: period },
+      date: { value: date },
+      ...(supplemental
+        ? {
+            dataset: {
+              sessionSchool: "school",
+              sessionClass: "class",
+              sessionLesson: "source",
+              sessionScheduledLesson: "source",
+            },
+            elements: { destinationLessonId: { value: "lesson" } },
+          }
+        : {}),
+    },
   });
-  return { c, cls, writes, modals, event };
+  if (supplemental) {
+    cls.lessons.push({
+      id: "source",
+      name: "Supplemental",
+      usage: "supplemental",
+    });
+    c.getLessonObj = (classroom, id) =>
+      classroom.lessons.find((lesson) => lesson.id === id);
+    c.state.lessonId = "source";
+    c.db.masterSchedule["3-0-all"].lessonId = "source";
+  }
+  return { c, cls, writes, modals, event, lessonId: c.state.lessonId };
 }
 for (const period of ["1.5", "1x", "0", "13", ""]) {
   test(`manual session rejects invalid period before mutation: ${period}`, async () => {
@@ -178,6 +209,45 @@ for (const kind of ["connection", "view"]) {
     assert.equal(f.modals.length, 0);
   });
 }
+
+for (const supplemental of [false, true])
+  for (const kind of ["database", "installation", "route"])
+    test(`manual session refuses changed ${kind} while awaiting draft writes (supplemental: ${supplemental})`, async () => {
+      const f = fixture(supplemental);
+      const original = f.c.db;
+      f.c.flushDrafts = async () => {
+        if (kind === "database") f.c.db = structuredClone(original);
+        else if (kind === "installation")
+          f.c.installationToken = "installation-two";
+        else f.c.state.view = "reports";
+      };
+      await assert.rejects(
+        f.c.addManualSessionV24(f.event(), f.lessonId),
+        /صفحه یا سال تحصیلی تغییر کرده/,
+      );
+      assert.equal(original.sessions.length, 0);
+      assert.equal(f.c.db.sessions.length, 0);
+      assert.equal(f.writes.length, 0);
+      assert.equal(f.modals.length, 0);
+    });
+
+for (const supplemental of [false, true])
+  for (const kind of ["database", "installation", "route"])
+    test(`manual session never opens a late modal after ${kind} changes during save (supplemental: ${supplemental})`, async () => {
+      const f = fixture(supplemental);
+      const original = f.c.db;
+      f.c.saveDBV24 = async (scope) => {
+        f.writes.push(scope);
+        if (kind === "database") f.c.db = structuredClone(original);
+        else if (kind === "installation")
+          f.c.installationToken = "installation-two";
+        else f.c.state.view = "reports";
+      };
+      assert.equal(await f.c.addManualSessionV24(f.event(), f.lessonId), true);
+      assert.equal(original.sessions.length, 1);
+      assert.equal(f.writes.length, 1);
+      assert.equal(f.modals.length, 0);
+    });
 test("manual session serializes duplicate submissions", async () => {
   const f = fixture();
   let release;

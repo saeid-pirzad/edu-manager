@@ -69,6 +69,7 @@ async function open(
     id: original?.id || null,
     seed: structuredClone(l),
     locked,
+    usageLocked: courseUsageLocked(original, c, history),
   };
   const h = courseFormHtml(l, original, locked);
   const summary = panel.querySelector("summary");
@@ -93,13 +94,28 @@ function courseFormHtml(l, original, locked) {
   const p =
     l.gradingPolicy ||
     P.defaults(l.gradeMode === "kardanesh" ? "dual" : "modular", api.year());
-  const newModular = !original && !l.gradingPolicy,
-    legacyUnit = !!original && !l.gradingPolicy && l.gradeMode !== "kardanesh",
+  const newModular =
+      (!original || l.usage === "supplemental") && !l.gradingPolicy,
+    legacyUnit =
+      !!original &&
+      l.usage !== "supplemental" &&
+      !l.gradingPolicy &&
+      l.gradeMode !== "kardanesh",
     variedUnits = usesVariedUnitCounts(original);
   const info = P.identity(l, api.year(), currentClass());
   let h =
     '<form id="courseEditor" class="record-editor course-simple-editor" novalidate><div id="courseError" role="alert"></div><div class="course-grid course-basic-fields">';
   h +=
+    select(
+      "usage",
+      "کاربرد در برنامه",
+      [
+        ["ordinary", "درس مستقل"],
+        ["supplemental", "زنگ مکمل درس‌های دیگر"],
+      ],
+      l.usage === "supplemental" ? "supplemental" : "ordinary",
+      original && editing?.usageLocked ? "disabled" : "",
+    ) +
     input("name", "نام درس", l.name) +
     input("teacher", "نام دبیر (اختیاری)", l.teacher) +
     input(
@@ -109,7 +125,13 @@ function courseFormHtml(l, original, locked) {
       "text",
       'inputmode="numeric"',
     );
-  h += "</div>";
+  h +=
+    '</div><p id="courseSupplementalHelp" class="muted"' +
+    (l.usage === "supplemental" ? "" : " hidden") +
+    ">این زنگ در برنامهٔ هفتگی قرار می‌گیرد؛ هنگام تشکیل هر جلسه، درس مقصد همین کلاس را انتخاب می‌کنید. نمرات و گزارش‌ها برای درس مقصد ثبت می‌شوند.</p>";
+  if (original && editing?.usageLocked)
+    h +=
+      '<p class="course-lock-note">کاربرد درس به‌دلیل سوابق جلسه، لغو جلسه یا نمره قابل تغییر نیست.</p>';
   const retainedMetadata = {
     year: info.year || api.year(),
     branch: info.branch || p.branch,
@@ -293,7 +315,7 @@ function courseFormHtml(l, original, locked) {
     h +=
       '<p class="muted">این درس نمره‌هایی از روش قبلی دارد. آن سوابق در فایل پشتیبان حفظ می‌شوند و محاسبهٔ دفتر نمره با روش فعلی انجام می‌شود.</p>';
   h +=
-    '<div class="record-editor-context course-editor-status"><p class="muted">تعریف درس و قواعد آن در همهٔ نوبت‌های این سال تحصیلی مشترک است.</p></div><div class="record-editor-actions create-panel-footer"><button type="submit" data-mutating="1">' +
+    '<div class="record-editor-context course-editor-status"><p class="muted">این تعریف در سال تحصیلی جاری استفاده می‌شود.</p></div><div class="record-editor-actions create-panel-footer"><button type="submit" data-mutating="1">' +
     (original ? "ذخیره تغییرات" : "ثبت درس") +
     '</button><button type="button" class="ghost" data-course-cancel>انصراف</button></div></form>';
   return h;

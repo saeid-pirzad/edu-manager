@@ -308,3 +308,45 @@ test("a successful normal catalog replacement still opens the created Today sess
   assert.notEqual(f.c.workspace, original);
   assert.deepEqual(f.effects, ["save", ["open", "new-session"]]);
 });
+
+for (const missing of ["schoolId", "classId", "lessonId"])
+  test(
+    "an incomplete Today " + missing + " requests refreshing the agenda",
+    async () => {
+      const f = fixture();
+      delete f.request[missing];
+      await assert.rejects(
+        f.c.startTodaySessionV24(f.request),
+        /اطلاعات کلاس یا درس.*برنامهٔ امروز را دوباره باز کنید/,
+      );
+      assert.equal(f.c.db.sessions.length, 0);
+      assert.deepEqual(f.effects, []);
+    },
+  );
+
+test("a Today request never switches to a same-name recreated lesson during draft flush", async () => {
+  const f = fixture();
+  f.c.flushDrafts = async () => {
+    f.classroom.lessons = [{ id: "recreated", name: "Lesson" }];
+    f.c.db.masterSchedule["0-0-all"].lessonId = "recreated";
+  };
+  await assert.rejects(
+    f.c.startTodaySessionV24(f.request),
+    /درس انتخاب‌شده دیگر در این کلاس وجود ندارد.*دوباره/,
+  );
+  assert.equal(f.c.db.sessions.length, 0);
+  assert.deepEqual(f.effects, []);
+});
+
+test("a Today lesson changed to supplemental during flush cannot become the actual session lesson", async () => {
+  const f = fixture();
+  f.c.flushDrafts = async () => {
+    f.classroom.lessons[0].usage = "supplemental";
+  };
+  await assert.rejects(
+    f.c.startTodaySessionV24(f.request),
+    /زنگ مکمل نمی‌تواند درس مقصد باشد.*درس مستقل/,
+  );
+  assert.equal(f.c.db.sessions.length, 0);
+  assert.deepEqual(f.effects, []);
+});

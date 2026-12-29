@@ -385,7 +385,9 @@ function karnamehLessons(parts, schoolId, classroom) {
       .find((school) => school.id === schoolId)
       ?.classes.find((item) => item.id === classroom.id)?.lessons || [])
       if (!lessons.has(lesson.id)) lessons.set(lesson.id, lesson);
-  return [...lessons.values()];
+  return [...lessons.values()].filter(
+    (lesson) => lesson.usage !== "supplemental",
+  );
 }
 
 // Both live and immutable reports use the same module rows. Older frozen
@@ -577,7 +579,9 @@ function modularOverviewCell(
 }
 
 function overviewV24(c, options = {}) {
-  const lessons = c.lessons || [];
+  const lessons = (c.lessons || []).filter(
+    (lesson) => lesson.usage !== "supplemental",
+  );
   const students = getSortedStudents(
     options.student ? { students: [options.student] } : c,
   );
@@ -1117,11 +1121,14 @@ function annualDetailedReport(c, sid) {
     schoolName: school.name,
     student,
   });
-  if (!classroom.lessons.length) return sheet;
+  const reportLessons = classroom.lessons.filter(
+    (lesson) => lesson.usage !== "supplemental",
+  );
+  if (!reportLessons.length) return sheet;
   return (
     sheet +
     '<section class="card grade-report-section"><h3>حضور و غیاب سال تحصیلی</h3><div class="table-scroll"><table class="grade-report-table"><thead><tr><th scope="col">درس</th><th scope="col">حاضر (شامل تأخیر)</th><th scope="col">غایب</th><th scope="col">تأخیر</th><th scope="col">مرخصی</th><th scope="col">تعیین‌نشده</th></tr></thead><tbody>' +
-    classroom.lessons
+    reportLessons
       .map((lesson) => {
         const attendance = annualReportAttendance(classroom, lesson, sid);
         return (
@@ -1149,7 +1156,9 @@ function detailedV24(c, sid) {
   if (workspace.scope === "academic-year") return annualDetailedReport(c, sid);
   const st = getStudentObj(c, sid);
   if (!st) return '<div class="card">دانش‌آموز یافت نشد.</div>';
-  const lessons = c.lessons || [],
+  const lessons = (c.lessons || []).filter(
+      (lesson) => lesson.usage !== "supplemental",
+    ),
     stats = lessons.map((l) => calcV24(c, l, sid)),
     mean = averageLabel(stats);
   if (!lessons.length)
@@ -1316,6 +1325,7 @@ function parentReportV24(st, c, source = db) {
     c.name +
     "\n";
   for (const l of c.lessons) {
+    if (l.usage === "supplemental") continue;
     const r = calcV24(c, l, st.id, source),
       attendance = annual ? annualReportAttendance(c, l, st.id, source) : r.att,
       modular = l.gradingPolicy?.method === "modular",
@@ -1390,7 +1400,11 @@ function parentReportV24(st, c, source = db) {
       "\n";
   }
   if (annual) return text;
-  const mean = averageLabel(c.lessons.map((l) => calcV24(c, l, st.id, source)));
+  const mean = averageLabel(
+    c.lessons
+      .filter((l) => l.usage !== "supplemental")
+      .map((l) => calcV24(c, l, st.id, source)),
+  );
   return mean.applicable
     ? text +
         "\n" +

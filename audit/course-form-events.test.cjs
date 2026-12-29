@@ -39,6 +39,7 @@ test("course form binds branch, method, cancellation and submission without inli
   });
   f.listeners.get("#course_branch:change")();
   f.listeners.get("#course_method:change")();
+  f.listeners.get("#course_usage:change")();
   f.listeners.get("#course_subjectType:change")();
   f.listeners.get("#course_modularScope:change")();
   f.listeners.get("#course_practicalWeight:input")();
@@ -49,11 +50,12 @@ test("course form binds branch, method, cancellation and submission without inli
     },
   });
   await Promise.resolve();
-  assert.equal(f.listeners.size, 7);
+  assert.equal(f.listeners.size, 8);
   assert.equal(saved, 1);
   assert.equal(prevented, true);
   assert.deepEqual(f.calls, [
     "branch",
+    "method",
     "method",
     "method",
     "scope",

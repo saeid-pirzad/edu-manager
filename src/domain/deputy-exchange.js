@@ -726,74 +726,76 @@
         archivedStudents: (classroom.archivedStudents || []).map((item) =>
           pick(item, ["id", "name", "code", "recovered"]),
         ),
-        lessons: (classroom.lessons || []).map((lesson) => ({
-          ...pick(lesson, ["id", "name", "teacher"]),
-          gradeMode: lesson.gradeMode || "standard",
-          weightMostamar: lesson.weightMostamar ?? 40,
-          weightPayani: lesson.weightPayani ?? 60,
-          ...(lesson.gradingPolicy
-            ? { gradingPolicy: pick(lesson.gradingPolicy, policyKeys) }
-            : {}),
-          ...(lesson.courseInfo
-            ? {
-                courseInfo: pick(lesson.courseInfo, [
-                  "year",
-                  "grade",
-                  "field",
-                  "code",
-                  "authority",
-                  "branch",
-                ]),
-              }
-            : {}),
-          ...(lesson.assessmentScores
-            ? {
-                assessmentScores: Object.fromEntries(
-                  [1, 2, 3, 4].map((n) => [
-                    "assessment-" + n,
-                    sanitizeScores(lesson.assessmentScores["assessment-" + n], [
-                      "practical",
-                      "theory",
-                    ]),
+        lessons: (classroom.lessons || [])
+          .filter((lesson) => lesson.usage !== "supplemental")
+          .map((lesson) => ({
+            ...pick(lesson, ["id", "name", "teacher"]),
+            gradeMode: lesson.gradeMode || "standard",
+            weightMostamar: lesson.weightMostamar ?? 40,
+            weightPayani: lesson.weightPayani ?? 60,
+            ...(lesson.gradingPolicy
+              ? { gradingPolicy: pick(lesson.gradingPolicy, policyKeys) }
+              : {}),
+            ...(lesson.courseInfo
+              ? {
+                  courseInfo: pick(lesson.courseInfo, [
+                    "year",
+                    "grade",
+                    "field",
+                    "code",
+                    "authority",
+                    "branch",
                   ]),
-                ),
-              }
-            : {
-                kardaneshScores: sanitizeScores(lesson.kardaneshScores, [
-                  "practical",
-                  "theory",
-                  "midtermPractical",
-                  "midtermTheory",
-                ]),
-              }),
-          poudmans: (lesson.poudmans || []).map((pod) => ({
-            ...pick(pod, ["id", "name"]),
-            podScores: sanitizeScores(pod.podScores, ["m", "c", "gate"]),
-            units: (pod.units || []).map((unit) => ({
-              ...pick(unit, ["id", "name"]),
-              unitScores: sanitizeScores(unit.unitScores, ["m", "p"]),
-              ...(unit.competencyScores !== undefined
-                ? {
-                    competencyScores: sanitizeScores(unit.competencyScores, [
-                      "m",
-                      "c",
+                }
+              : {}),
+            ...(lesson.assessmentScores
+              ? {
+                  assessmentScores: Object.fromEntries(
+                    [1, 2, 3, 4].map((n) => [
+                      "assessment-" + n,
+                      sanitizeScores(
+                        lesson.assessmentScores["assessment-" + n],
+                        ["practical", "theory"],
+                      ),
                     ]),
-                  }
-                : {}),
-              ...(unit.applyOptions
-                ? {
-                    applyOptions: pick(unit.applyOptions, [
-                      "pos",
-                      "neg",
-                      "hw",
-                      "present",
-                      "late",
-                    ]),
-                  }
-                : {}),
+                  ),
+                }
+              : {
+                  kardaneshScores: sanitizeScores(lesson.kardaneshScores, [
+                    "practical",
+                    "theory",
+                    "midtermPractical",
+                    "midtermTheory",
+                  ]),
+                }),
+            poudmans: (lesson.poudmans || []).map((pod) => ({
+              ...pick(pod, ["id", "name"]),
+              podScores: sanitizeScores(pod.podScores, ["m", "c", "gate"]),
+              units: (pod.units || []).map((unit) => ({
+                ...pick(unit, ["id", "name"]),
+                unitScores: sanitizeScores(unit.unitScores, ["m", "p"]),
+                ...(unit.competencyScores !== undefined
+                  ? {
+                      competencyScores: sanitizeScores(unit.competencyScores, [
+                        "m",
+                        "c",
+                      ]),
+                    }
+                  : {}),
+                ...(unit.applyOptions
+                  ? {
+                      applyOptions: pick(unit.applyOptions, [
+                        "pos",
+                        "neg",
+                        "hw",
+                        "present",
+                        "late",
+                      ]),
+                    }
+                  : {}),
+              })),
             })),
           })),
-        })),
       })),
     };
   }

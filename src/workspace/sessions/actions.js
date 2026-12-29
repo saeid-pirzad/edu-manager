@@ -227,10 +227,17 @@ async function deleteSessionsV24({ id, classId, lessonId }) {
     assertEntityWritable();
     if (!isCurrent())
       throw Error("صفحه یا سال تحصیلی تغییر کرده است؛ حذف انجام نشد.");
+    const sourceLesson =
+      !id &&
+      findClass(classId)?.lessons.find(
+        (lesson) => lesson.id === lessonId && lesson.usage === "supplemental",
+      );
     const matches = id
       ? (session) => session.id === id
       : (session) =>
-          session.classId === classId && session.lessonId === lessonId;
+          session.classId === classId &&
+          (sourceLesson ? session.scheduledLessonId : session.lessonId) ===
+            lessonId;
     const targets = db.sessions.filter(matches);
     if (!targets.length) return false;
     if (
@@ -263,26 +270,56 @@ function deleteAllSessionsV24(classId, lessonId) {
 }
 
 let manualSessionBusy = false;
+function sessionSlotConflictError(session) {
+  const school = db.schools.find((item) => item.id === session.schoolId),
+    classroom = school?.classes.find((item) => item.id === session.classId),
+    lesson = classroom?.lessons.find((item) => item.id === session.lessonId),
+    error = Error(
+      "تداخل جلسه: این زنگ قبلاً ثبت شده: " +
+        (lesson?.name || "درس ثبت‌شده") +
+        " · " +
+        (classroom?.name || "کلاس ثبت‌شده") +
+        ". ثبت قبلی را باز کنید.",
+    );
+  error.sessionConflictId = session.id;
+  return error;
+}
+
 async function addManualSessionV24(event, lessonId) {
   event.preventDefault();
   if (manualSessionBusy) return false;
   manualSessionBusy = true;
   try {
     assertEntityWritable();
-    const date = validateAcademicSessionDate(event.target.date.value),
-      text = asciiDigits(event.target.period.value);
+    const form = event.target,
+      sourceId = form.dataset?.sessionScheduledLesson || "",
+      destinationInput = form.elements?.destinationLessonId,
+      destinationId = sourceId ? destinationInput?.value || "" : lessonId,
+      sourceSignature = form.dataset ? JSON.stringify(form.dataset) : "",
+      date = validateAcademicSessionDate(form.date.value),
+      text = asciiDigits(form.period.value);
+    if (sourceId && (sourceId !== lessonId || !destinationId))
+      throw Error("درس مقصد همین جلسهٔ مکمل را انتخاب کنید.");
     if (!/^\d{1,2}$/.test(text) || Number(text) < 1 || Number(text) > 12)
       throw Error("شماره زنگ باید عدد صحیح یک تا دوازده باشد.");
     const period = Number(text) - 1,
       origin = workspace.id,
+      sourceData = db,
+      sourceInstallation =
+        typeof installationToken === "undefined" ? "" : installationToken,
       sourceConnection = connection,
+      selectedView = state.view,
       schoolId = state.schoolId,
       classId = state.classId,
       selectedLesson = state.lessonId,
       selectedSession = currentSessionId;
     const isCurrent = () =>
       workspace.id === origin &&
+      db === sourceData &&
+      (typeof installationToken === "undefined" ? "" : installationToken) ===
+        sourceInstallation &&
       connection === sourceConnection &&
+      state.view === selectedView &&
       state.schoolId === schoolId &&
       state.classId === classId &&
       state.lessonId === selectedLesson &&
@@ -298,31 +335,57 @@ async function addManualSessionV24(event, lessonId) {
     if (
       event.target.isConnected === false ||
       event.target.date.value !== date ||
-      asciiDigits(event.target.period.value) !== text
+      asciiDigits(event.target.period.value) !== text ||
+      (sourceId &&
+        (form.elements?.destinationLessonId !== destinationInput ||
+          destinationInput.value !== destinationId ||
+          JSON.stringify(form.dataset) !== sourceSignature))
     )
       throw Error(
         "انتخاب تاریخ یا زنگ هنگام ثبت تغییر کرده است؛ انتخاب جدید را بررسی و دوباره تلاش کنید.",
       );
     const cls = getClassObj(schoolId, classId);
-    if (!cls || !getLessonObj(cls, lessonId))
+    const destination = cls && getLessonObj(cls, destinationId),
+      sourceLesson = sourceId && cls && getLessonObj(cls, sourceId);
+    if (!destination || destination.usage === "supplemental")
       throw Error("کلاس یا درس مقصد دیگر وجود ندارد.");
+    if (
+      sourceId &&
+      (sourceLesson?.usage !== "supplemental" ||
+        selectedLesson !== sourceId ||
+        form.dataset.sessionSchool !== schoolId ||
+        form.dataset.sessionClass !== classId)
+    )
+      throw Error("زنگ مکملِ همین کلاس معتبر نیست؛ دوباره وارد درس شوید.");
+    const source = sourceLesson
+      ? {
+          scheduledLessonId: sourceLesson.id,
+          scheduledLessonName: sourceLesson.name,
+        }
+      : {};
     const existing = db.sessions.find(
       (session) => session.date === date && session.period === period,
     );
     if (existing) {
       if (existing.classId !== classId)
-        throw Error(
-          "تداخل جلسه: در این تاریخ و زنگ، جلسهٔ کلاس دیگری ثبت شده است. ابتدا تاریخ یا شمارهٔ زنگ را اصلاح کنید.",
-        );
-      if (existing.lessonId !== lessonId)
-        throw Error(
-          "تداخل جلسه: این تاریخ و زنگ قبلاً برای درس دیگری ثبت شده است؛ درس یا زنگ درست را انتخاب کنید.",
-        );
+        throw sessionSlotConflictError(existing);
+      if (
+        existing.lessonId !== destinationId ||
+        (sourceId && existing.scheduledLessonId !== sourceId)
+      )
+        throw sessionSlotConflictError(existing);
       // Start / continue is already an explicit request to reopen this lesson.
       if (isCurrent()) openSessionModal(existing);
       return false;
     }
-    validateSessionSchedule({ schoolId, classId, lessonId, date, period });
+    validateSessionSchedule({
+      schoolId,
+      classId,
+      lessonId: destinationId,
+      date,
+      period,
+      ...source,
+    });
     if (!cls.students.length)
       throw Error("برای ایجاد جلسه، ابتدا هنرجویان این کلاس را ثبت کنید.");
     const session = {
@@ -331,7 +394,8 @@ async function addManualSessionV24(event, lessonId) {
       classId,
       date,
       period,
-      lessonId,
+      lessonId: destinationId,
+      ...source,
       poudmanId: null,
       unitId: null,
       attendance: {},

@@ -1,9 +1,307 @@
 @media screen {
+  #modalBody .session-supplemental-plan {
+    --transfer-ink: var(--icon-lesson-ink);
+    --transfer-soft: var(--icon-lesson-soft);
+    margin-block: 10px;
+    border: 1px solid var(--theme-line);
+    border-radius: 10px;
+    background: var(--theme-surface);
+    color: var(--theme-ink);
+  }
+  #modalBody .session-supplemental-plan[data-transfer-state="complete"] {
+    --transfer-ink: var(--status-success);
+    --transfer-soft: var(--status-success-soft);
+  }
+  #modalBody .session-supplemental-plan[data-transfer-state="review"] {
+    --transfer-ink: var(--status-warning);
+    --transfer-soft: var(--status-warning-soft);
+  }
+  #modalBody .session-supplemental-plan > summary {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 12px;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--theme-ink);
+    background: var(--theme-surface-muted);
+    border-radius: 9px;
+    list-style: none;
+  }
+  #modalBody .session-supplemental-plan > summary::-webkit-details-marker {
+    display: none;
+  }
+  #modalBody .session-transfer-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--transfer-soft);
+    color: var(--transfer-ink);
+  }
+  #modalBody .session-transfer-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  #modalBody .session-transfer-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 10px;
+    min-width: 0;
+    text-align: start;
+  }
+  #modalBody .session-transfer-heading strong {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.7;
+  }
+  #modalBody .session-transfer-heading small {
+    padding: 1px 6px;
+    border-radius: 5px;
+    color: var(--transfer-ink);
+    background: var(--transfer-soft);
+    font-size: 10px;
+    line-height: 1.7;
+  }
+  #modalBody .session-transfer-chevron {
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid var(--theme-muted);
+    border-bottom: 1.5px solid var(--theme-muted);
+    transform: rotate(45deg);
+  }
+  #modalBody .session-supplemental-plan[open] .session-transfer-chevron {
+    transform: rotate(225deg);
+  }
+  #modalBody .session-supplemental-plan > summary:focus-visible {
+    outline: 2px solid var(--transfer-ink);
+    outline-offset: 2px;
+  }
+  #modalBody .session-supplemental-plan-body {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    text-align: start;
+  }
+  #modalBody .session-supplemental-plan-body p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  #modalBody .session-supplemental-plan-body .session-field {
+    min-width: 0;
+    display: grid;
+    gap: 5px;
+  }
+  #modalBody .session-supplemental-plan-body select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  #modalBody .session-supplemental-plan-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #modalBody .session-supplemental-plan-actions.is-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #modalBody .session-supplemental-plan-actions > button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 42px;
+    margin: 0;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  #modalBody .session-supplemental-plan-actions > button svg {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    color: currentColor;
+  }
+  #modalBody .session-supplemental-plan-body .session-transfer-hint {
+    color: var(--theme-muted);
+    font-size: 11px;
+  }
+  #modalBody .session-transfer-destination {
+    display: grid;
+    gap: 4px;
+    color: var(--theme-muted);
+  }
+  #modalBody .session-transfer-destination strong {
+    color: var(--transfer-ink);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  #modalBody .session-supplemental-plan-progress {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding-block-start: 9px;
+    border-block-start: 1px solid var(--theme-line-soft);
+    color: var(--theme-muted);
+  }
+  #modalBody .session-transfer-count {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--theme-surface-muted);
+    color: var(--theme-ink);
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  #modalBody
+    .session-supplemental-plan-actions
+    > [data-workspace-action="supplemental-plan-save"] {
+    --button-ink: var(--icon-lesson-ink);
+    --button-soft: var(--icon-lesson-soft);
+    --button-line: var(--icon-lesson-line);
+  }
+  #modalBody
+    .session-supplemental-plan-actions
+    > [data-workspace-action="supplemental-plan-apply"] {
+    --button-ink: var(--status-success);
+    --button-soft: var(--status-success-soft);
+    --button-line: var(--status-success-line);
+  }
+}
+@media screen and (max-width: 700px) {
+  #modalBody .session-supplemental-plan > summary {
+    font-size: 11px;
+    padding: 10px;
+    gap: 8px;
+    grid-template-columns: 30px minmax(0, 1fr) 10px;
+  }
+  #modalBody .session-transfer-heading strong {
+    font-size: 12px;
+  }
+  #modalBody .session-transfer-icon {
+    width: 30px;
+    height: 30px;
+  }
+  #modalBody .session-supplemental-plan-body {
+    padding: 9px;
+    gap: 8px;
+  }
+  #modalBody .session-supplemental-plan-body p,
+  #modalBody .session-supplemental-plan-body .session-field,
+  #modalBody .session-supplemental-plan-body select,
+  #modalBody .session-supplemental-plan-actions button.ui-button {
+    font-size: 11px;
+  }
+  #modalBody .session-supplemental-plan-actions > button {
+    min-height: 44px;
+    padding: 7px 5px;
+    gap: 5px;
+  }
+}
+@media screen {
+  :is(#app, #modalBody) [data-session-start][hidden],
+  :is(#app, #modalBody) .session-destination-field[hidden],
+  :is(#app, #modalBody) [data-session-slot-preview][hidden] {
+    display: none !important;
+  }
+  [data-session-slot-preview] {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .session-slot-existing {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--status-info-line);
+    border-radius: 9px;
+    background: var(--status-info-soft);
+    text-align: start;
+  }
+  .session-slot-existing > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .session-slot-existing strong {
+    display: block;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--theme-ink);
+  }
+  .session-slot-existing small {
+    display: block;
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--theme-muted);
+  }
+  :is(#app, #modalBody) .session-slot-existing > button {
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 10px;
+    border: 1px solid var(--status-info-line);
+    border-radius: 7px;
+    background: var(--theme-surface);
+    color: var(--status-info);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  #app .session-create .session-create-form .session-slot-existing > button {
+    height: auto;
+    min-height: 44px;
+  }
+  .session-validation-alert.is-slot-conflict {
+    display: block;
+    padding: 0;
+    margin-block: 8px 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
   #app .session-create-form select {
     min-width: 0;
     width: 100%;
     min-height: 46px;
     font-size: 14px;
+  }
+  #app .session-create-form .session-destination-field {
+    grid-column: 1 / -1;
+  }
+  .session-origin-label,
+  .session-context-source {
+    color: var(--theme-secondary-ink, var(--theme-primary-hover));
+    font-size: 11px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+  .session-context-source {
+    margin: 3px 0 0;
+  }
+  .lesson-symbol.supplemental,
+  .lesson-mode.supplemental {
+    background: var(--theme-secondary-soft);
+    color: var(--theme-secondary-ink, var(--theme-primary-hover));
+  }
+  .week-source-label {
+    display: inline-block;
+    margin-inline-start: 4px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--theme-secondary-soft);
+    color: var(--theme-secondary-ink, var(--theme-primary-hover));
+    font-size: 10px;
+    font-weight: 500;
+    vertical-align: middle;
   }
   #app .session-create .session-schedule-hint,
   :is(#modalBody, .qb-body) .session-date-tools .session-schedule-hint {
@@ -15,6 +313,51 @@
   }
 }
 @media screen and (max-width: 700px) {
+  .session-slot-existing {
+    gap: 8px;
+    padding: 8px;
+  }
+  .session-slot-existing strong {
+    font-size: 12px;
+  }
+  .session-slot-existing small {
+    font-size: 10px;
+  }
+  :is(#app, #modalBody) .session-slot-existing > button {
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 11px;
+    max-width: 84px;
+    white-space: normal;
+  }
+  .session-validation-alert:not(.is-slot-conflict) {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
+    margin-block: 8px 0;
+    border-radius: 9px;
+  }
+  .session-validation-alert:not(.is-slot-conflict) .session-validation-symbol {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+  }
+  .session-validation-alert:not(.is-slot-conflict)
+    .session-validation-symbol
+    svg {
+    width: 20px;
+    height: 20px;
+  }
+  .session-validation-alert:not(.is-slot-conflict) .session-validation-body p {
+    font-size: 12px;
+    line-height: 1.7;
+    margin: 3px 0 0;
+  }
+  .session-validation-alert:not(.is-slot-conflict)
+    .session-validation-body
+    small {
+    display: none;
+  }
   #app .session-create-form select {
     font-size: 16px;
   }

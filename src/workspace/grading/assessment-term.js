@@ -60,6 +60,7 @@ async function ensureAcademicAssessmentTerm(kind) {
     for (const school of data.schools)
       for (const classroom of school.classes)
         for (const lesson of classroom.lessons) {
+          if (lesson.usage === "supplemental") continue;
           lesson.kardaneshScores = {};
           delete lesson.excludedAssessmentScores;
           for (const pod of lesson.poudmans || []) {

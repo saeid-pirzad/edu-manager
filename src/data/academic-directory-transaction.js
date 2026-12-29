@@ -24,7 +24,10 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
         ? model.layoutHasChanges(
             previous?.layout || [],
             current.layout || [],
-          ) || !!model.scheduleHasChanges?.(previous, current)
+          ) ||
+            !!model.scheduleHasChanges?.(previous, current) ||
+            JSON.stringify(previous?.supplementalPlans) !==
+              JSON.stringify(current.supplementalPlans)
         : key.startsWith("class:") &&
             (model.hasChanges(previous, current) ||
               globalThis.EduAcademicYearCourses?.hasChanges(previous, current));
@@ -371,6 +374,15 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
         );
       for (const [key, json] of changed) sourceNext.set(key, JSON.parse(json));
       for (const key of removed) sourceNext.delete(key);
+      const supplementalMigration =
+        globalThis.EduSupplementalMigration?.transition(sourceOld, sourceNext);
+      if (
+        supplementalMigration &&
+        (live.scope !== "academic-year" || family.length !== 1 || keepUndo)
+      )
+        throw Error(
+          "انتقال جلسات قدیمی فقط در سال تحصیلی یکپارچه و با پشتیبان پیش از انتقال انجام می‌شود.",
+        );
       const previousLayout = sourceOld.get("meta").layout,
         currentLayout = sourceNext.get("meta").layout,
         layoutChanged = model.layoutHasChanges(previousLayout, currentLayout),
@@ -460,10 +472,17 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
           )
         );
       });
-      const sessionsFrom = (map) =>
-        [...map]
+      const sessionsFrom = (map) => [
+        ...[...map]
           .filter(([key]) => key.startsWith("session:"))
-          .map(([, value]) => value);
+          .map(([, value]) => value),
+        ...(map.get("meta").notHeldSessions || []),
+      ];
+      for (const key of deletedClasses) {
+        const classroom = sourceOld.get(key);
+        if (classroom)
+          model.assertClassRemovable(classroom, sessionsFrom(sourceOld));
+      }
       const pruneLessonSchedule = (map, classId, previous, current) => {
         const currentIds = new Set(
             (current?.lessons || []).map((lesson) => lesson.id),
@@ -482,9 +501,10 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
       for (const plan of coursePlans) {
         // Validate the source against its persisted history as well as every
         // companion; the returned target scores are deliberately ignored here.
-        courses.mirrorClass(plan.previous, plan.current, plan.previous, {
-          sessions: sessionsFrom(sourceOld),
-        });
+        if (plan.current.id !== supplementalMigration?.classId)
+          courses.mirrorClass(plan.previous, plan.current, plan.previous, {
+            sessions: sessionsFrom(sourceOld),
+          });
         pruneLessonSchedule(
           sourceNext,
           plan.current.id,
@@ -595,12 +615,7 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
               throw error;
             }
           }
-          model.assertClassRemovable(
-            classroom,
-            [...old]
-              .filter(([logical]) => logical.startsWith("session:"))
-              .map(([, value]) => value),
-          );
+          model.assertClassRemovable(classroom, sessionsFrom(old));
           next.delete(key);
           for (const [slot, value] of Object.entries(
             peerMeta.masterSchedule || {},
@@ -768,6 +783,7 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
           before: options.before,
           removed,
           restoredRecords: options.restoredSessionRecords,
+          migratedRecords: supplementalMigration?.sessions,
         });
       if (sessionChanges?.guarded.length) {
         sessionSlots.assertScheduled(sessionChanges, sourceNext.get("meta"));

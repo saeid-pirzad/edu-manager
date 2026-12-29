@@ -33,7 +33,7 @@ function fixture() {
     },
     c = vm.createContext({
       db: { schools: [school], sessions: [session] },
-      document: {},
+      document: { getElementById: () => null },
       getClassObj: () => cls,
       getLessonObj: () => lesson,
       findClassById: () => ({ school, classObj: cls }),

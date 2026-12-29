@@ -11,6 +11,22 @@ const checked = (id) => !!document.getElementById("course_" + id)?.checked;
 function currentClass() {
   return api.findClass(api.state().classId);
 }
+function courseUsageLocked(lesson, classroom, history) {
+  if (!lesson) return false;
+  const owns = (record) =>
+    record.classId === classroom.id &&
+    (record.lessonId === lesson.id || record.scheduledLessonId === lesson.id);
+  return !!(
+    history?.hasSessions ||
+    history?.hasCancellations ||
+    history?.hasGrades ||
+    P.hasGrades(lesson) ||
+    P.inactiveAssessments(lesson).length ||
+    lesson.excludedAssessmentScores?.length ||
+    api.getDB().sessions.some(owns) ||
+    (api.getDB().notHeldSessions || []).some(owns)
+  );
+}
 function writable() {
   api.assertWritable();
 }

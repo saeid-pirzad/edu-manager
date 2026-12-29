@@ -218,15 +218,23 @@
       if (!existing.has(lid)) {
         const next = copy(lesson);
         delete next.kardaneshScores;
-        next.assessmentScores = Object.fromEntries(
-          slots.map((slot) => [slot, {}]),
-        );
+        if (lesson.usage !== "supplemental")
+          next.assessmentScores = Object.fromEntries(
+            slots.map((slot) => [slot, {}]),
+          );
         next.poudmans = [];
         target.push(next);
         existing.set(lid, next);
       }
       const next = existing.get(lid),
         lessonPath = path + "." + lid;
+      if (next.usage !== lesson.usage)
+        fail(lessonPath, "کاربرد عادی یا مکمل درس در سوابق یکسان نیست");
+      if (lesson.usage === "supplemental") {
+        validateSupplementalLesson(lesson, lessonPath);
+        mergeFields(next, lesson, [], lessonPath);
+        continue;
+      }
       mergeFields(
         next,
         lesson,
@@ -346,6 +354,33 @@
         }
     return output;
   }
+  function validateSupplementalLesson(lesson, path) {
+    if (Object.hasOwn(lesson, "usage") && lesson.usage !== "supplemental")
+      fail(path, "کاربرد درس معتبر نیست");
+    if (lesson.usage !== "supplemental") return false;
+    if (
+      lesson.gradeMode !== "standard" ||
+      !Array.isArray(lesson.poudmans) ||
+      lesson.poudmans.length ||
+      Object.hasOwn(lesson, "gradingPolicy") ||
+      (Object.hasOwn(lesson, "kardaneshScores") &&
+        (!object(lesson.kardaneshScores) ||
+          Object.keys(lesson.kardaneshScores).length)) ||
+      (Object.hasOwn(lesson, "assessmentScores") &&
+        (!object(lesson.assessmentScores) ||
+          Object.values(lesson.assessmentScores).some(
+            (bank) => !object(bank) || Object.keys(bank).length,
+          ))) ||
+      (Object.hasOwn(lesson, "excludedAssessmentScores") &&
+        (!Array.isArray(lesson.excludedAssessmentScores) ||
+          lesson.excludedAssessmentScores.length))
+    )
+      fail(
+        path,
+        "زنگ مکمل نباید پودمان، قواعد ارزشیابی یا نمرهٔ مستقل داشته باشد",
+      );
+    return true;
+  }
   function validate(data, catalog) {
     safeTree({ data, catalog });
     if (
@@ -382,6 +417,7 @@
         classes.set(cid, { schoolId: sid, lessons });
         for (const [lid, lesson] of lessons) {
           const path = cid + "." + lid;
+          if (validateSupplementalLesson(lesson, path)) continue;
           if (Object.hasOwn(lesson, "excludedAssessmentScores")) {
             const excluded = lesson.excludedAssessmentScores;
             if (
@@ -460,6 +496,29 @@
           !classroom.lessons.has(record.lessonId)
         )
           fail(field + "." + rid, "تاریخ، زنگ یا مالک جلسه معتبر نیست");
+        const hasSource = Object.hasOwn(record, "scheduledLessonId"),
+          hasSourceName = Object.hasOwn(record, "scheduledLessonName"),
+          actual = classroom.lessons.get(record.lessonId),
+          source = classroom.lessons.get(record.scheduledLessonId);
+        if (
+          hasSource !== hasSourceName ||
+          (field === "sessions" && actual.usage === "supplemental") ||
+          (hasSource &&
+            (field !== "sessions" ||
+              !source ||
+              (source.usage !== "supplemental" &&
+                !root.EduSupplementalMigration?.isPendingSource(
+                  data.supplementalPlans,
+                  record.classId,
+                  record.scheduledLessonId,
+                  data.sessions,
+                )) ||
+              record.scheduledLessonId === record.lessonId ||
+              typeof record.scheduledLessonName !== "string" ||
+              !record.scheduledLessonName.trim() ||
+              record.scheduledLessonName.length > 10000))
+        )
+          fail(field + "." + rid, "درس مبدأ و مقصد جلسهٔ مکمل معتبر نیستند");
         if (occupied.has(slot)) fail(slot, "روز و زنگ جلسه تکراری است");
         occupied.add(slot);
         if (Object.hasOwn(record, "academicTerm"))
@@ -487,6 +546,7 @@
       : null;
   }
   function initializeLesson(lesson) {
+    if (validateSupplementalLesson(lesson, lesson.id)) return lesson;
     if (lesson.kardaneshScores && Object.keys(lesson.kardaneshScores).length)
       fail(lesson.id, "نمرهٔ قدیمی باید پیش از ثبت سالانه تبدیل شود");
     delete lesson.kardaneshScores;

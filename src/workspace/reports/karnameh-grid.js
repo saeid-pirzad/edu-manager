@@ -180,7 +180,9 @@ function individualKarnameh(c, options = {}) {
         : "هنوز هنرجوی فعالی در این کلاس ثبت نشده است.") +
       "</p></div>"
     );
-  const lessons = c.lessons || [],
+  const lessons = (c.lessons || []).filter(
+      (lesson) => lesson.usage !== "supplemental",
+    ),
     parts = options.parts || [],
     schoolId = options.schoolId;
   const assessmentLessons = lessons.filter(
@@ -665,7 +667,8 @@ let karnamehStageSelection = {
 function classKarnamehLessons(c, options = {}) {
   const { parts = [], schoolId, lessonId = "" } = options;
   const lessons = (c.lessons || []).filter(
-    (lesson) => !lessonId || lesson.id === lessonId,
+    (lesson) =>
+      lesson.usage !== "supplemental" && (!lessonId || lesson.id === lessonId),
   );
   if (lessonId && !lessons.length)
     throw Error("درس انتخاب‌شده در این کلاس موجود نیست.");

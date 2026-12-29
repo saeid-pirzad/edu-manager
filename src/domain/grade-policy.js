@@ -563,6 +563,14 @@
       delete next.kardaneshScores;
     }
     next.courseInfo = identity(l, newYear);
+    if (next.usage === "supplemental") {
+      delete next.kardaneshScores;
+      delete next.assessmentScores;
+      delete next.gradingPolicy;
+      next.gradeMode = "standard";
+      next.poudmans = [];
+      return next;
+    }
     for (const p of next.poudmans) {
       p.id = newId();
       p.podScores = {};
@@ -584,6 +592,8 @@
     return next;
   }
   function describe(l) {
+    if (l.usage === "supplemental")
+      return "زنگ مکمل؛ ثبت جلسه برای درس مقصد، بدون کارنامهٔ مستقل";
     if (l.gradingPolicy?.subjectType === "general")
       return "درس عمومی؛ هر مرحله یک نمره از صفر تا بیست";
     const p =

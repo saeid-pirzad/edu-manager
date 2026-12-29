@@ -1060,7 +1060,9 @@ async function inspectMobileUx(settlePaint) {
         deletionForm.querySelector('[data-workspace-action="close"]') &&
       deletionForm.textContent.includes("هنرجویان کلاس حفظ می‌شوند") &&
       deletionForm.textContent.includes("همین سال تحصیلی") &&
-      deletionForm.textContent.includes("نمره یا جلسه") &&
+      ["نمره", "جلسه", "علت لغو ثبت‌شده"].every((label) =>
+        deletionForm.textContent.includes(label),
+      ) &&
       deletionForm.querySelector(".deletion-target bdi").textContent ===
         deletionLesson.name,
   );

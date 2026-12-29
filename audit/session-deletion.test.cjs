@@ -16,6 +16,21 @@ function fixture() {
     resetBusy: false,
     connectionRetired: false,
     db: {
+      schools: [
+        {
+          id: "school",
+          classes: [
+            {
+              id: "class",
+              lessons: [
+                { id: "lesson" },
+                { id: "other" },
+                { id: "support", usage: "supplemental" },
+              ],
+            },
+          ],
+        },
+      ],
       sessions: [
         { id: "one", classId: "class", lessonId: "lesson" },
         { id: "two", classId: "class", lessonId: "lesson" },
@@ -24,6 +39,10 @@ function fixture() {
       ],
     },
     assertEntityWritable() {},
+    findClass: (id) =>
+      c.db.schools
+        .flatMap((school) => school.classes)
+        .find((classroom) => classroom.id === id),
     flushDrafts: async () => {},
     writer: Promise.resolve(),
     confirm: () => true,
@@ -56,6 +75,35 @@ test("bulk deletion is limited to the specified class and lesson", async () => {
   assert.deepEqual(
     Array.from(f.c.db.sessions, (row) => row.id),
     ["other-lesson", "other-class"],
+  );
+});
+
+test("source bulk deletion matches only that source and preserves ordinary sessions and other supplements", async () => {
+  const f = fixture();
+  f.c.db.sessions.push(
+    {
+      id: "source-one",
+      classId: "class",
+      lessonId: "lesson",
+      scheduledLessonId: "support",
+    },
+    {
+      id: "source-two",
+      classId: "class",
+      lessonId: "other",
+      scheduledLessonId: "support",
+    },
+    {
+      id: "other-source",
+      classId: "class",
+      lessonId: "lesson",
+      scheduledLessonId: "other-support",
+    },
+  );
+  await f.c.deleteAllSessionsV24("class", "support");
+  assert.deepEqual(
+    Array.from(f.c.db.sessions, (row) => row.id),
+    ["one", "two", "other-lesson", "other-class", "other-source"],
   );
 });
 test("declined deletion does not mutate or save", async () => {

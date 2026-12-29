@@ -117,6 +117,7 @@ function gradeEditNoticeHtml() {
 }
 
 function buildAssessmentEditor(c, l) {
+  if (l.usage === "supplemental") return "";
   const context = assessmentContext.resolve(c, l, { refreshClean: true });
   if (context) {
     c = context.classroom;
@@ -472,6 +473,10 @@ async function openBulkV24(lid) {
   const c = getClassObj(state.schoolId, state.classId),
     l = getLessonObj(c, lid);
   if (!l) return;
+  if (l.usage === "supplemental")
+    throw Error(
+      "زنگ مکمل دفتر نمرهٔ مستقل ندارد؛ نمرات را از درس مقصد ثبت کنید.",
+    );
   if (l.gradeMode === "kardanesh") {
     showModal("نمرات ارزشیابی درس", buildKardaneshEditor(c, l));
     return;
@@ -484,6 +489,7 @@ async function openBulkV24(lid) {
 }
 
 function buildLegacyUnitEditor(c, l) {
+  if (l.usage === "supplemental") return "";
   const students = getSortedStudents(c);
   let html =
     '<div data-grade-edit-surface="' +

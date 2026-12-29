@@ -434,6 +434,44 @@ test("assessment context displays, persists and commits the same two retained de
   );
 });
 
+for (const annual of [false, true])
+  test(
+    "saving actual lesson grades keeps a sibling supplemental definition free of grade fields: " +
+      (annual ? "annual" : "legacy"),
+    async () => {
+      const f = recoveryFixture(annual),
+        source = {
+          id: "supplemental",
+          name: "زمان تکمیلی",
+          usage: "supplemental",
+          gradeMode: "standard",
+          poudmans: [],
+        };
+      f.data.get("first").schools[0].classes[0].lessons.push(clone(source));
+      f.c.db.schools[0].classes[0].lessons.push(clone(source));
+      const context = await f.select(),
+        field = annual ? "assessment1Theory" : "theory";
+      for (const value of ["18.25", "19.50"]) {
+        f.context.input(f.input(context, field, value));
+        await f.context.flush({ strict: true });
+        const live = f.c.db.schools[0].classes[0].lessons.find(
+            (lesson) => lesson.id === source.id,
+          ),
+          stored = f.data
+            .get("first")
+            .schools[0].classes[0].lessons.find(
+              (lesson) => lesson.id === source.id,
+            );
+        assert.deepEqual(plain(live), source);
+        assert.deepEqual(plain(stored), source);
+        assert.equal(Object.hasOwn(live, "assessmentScores"), false);
+        assert.equal(Object.hasOwn(live, "kardaneshScores"), false);
+        assert.doesNotThrow(() => f.c.assertSafeDataTree(f.c.db));
+      }
+      assert.equal(f.effects.writes.length, 2);
+    },
+  );
+
 function mountedInputs(f, context, fields) {
   const rows = new Map(),
     notes = [],

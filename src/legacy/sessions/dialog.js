@@ -23,6 +23,14 @@ function showSessionFormError(host, error) {
   notice.innerHTML =
     '<span class="session-validation-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M10.3 3.8a2 2 0 0 1 3.4 0l8 13.7a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3l8-13.7Z" fill="currentColor" opacity=".16"/><path d="M12 8v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor"/></svg></span><div class="session-validation-body"><strong>ثبت جلسه نیاز به بررسی دارد</strong><p></p><small>اطلاعات فرم حفظ شده است؛ پس از اصلاح، دوباره ثبت کنید.</small></div>';
   notice.querySelector("p").textContent = error.message || String(error);
+  if (error.sessionConflictId) {
+    const selected = sessionSlotSelection(host),
+      session = getSessionById(error.sessionConflictId);
+    if (session?.date === selected.date && session.period === selected.period) {
+      notice.classList.add("is-slot-conflict");
+      notice.innerHTML = sessionSlotPreviewHtml(selected.date, selected.period);
+    }
+  }
   host.append(notice);
   notice.focus({ preventScroll: true });
   notice.scrollIntoView({ block: "nearest", behavior: "instant" });
@@ -209,7 +217,7 @@ function legacy_openSessionModal(
       ? previousSessionAttendance(session)
       : null;
   const school = getSchool(session.schoolId);
-  let h = `<div class="session-workspace" data-session-id="${esc(session.id)}"><header class="session-context"><span class="session-context-icon" aria-hidden="true">${EduIcons.html("book")}</span><div class="session-context-copy"><p class="session-context-path">${esc(school?.name || "")} / ${esc(c.name)}</p><h4>${esc(lesson.name)}</h4><p class="session-context-meta">${esc(DAYS[dIdx])} · ${esc(faDate(session.date))} · زنگ ${(session.period + 1).toLocaleString("fa-IR")}</p>${lesson.teacher ? `<p class="session-context-teacher">دبیر: ${esc(lesson.teacher)}</p>` : ""}</div></header>`;
+  let h = `<div class="session-workspace" data-session-id="${esc(session.id)}"><header class="session-context"><span class="session-context-icon" aria-hidden="true">${EduIcons.html("book")}</span><div class="session-context-copy"><p class="session-context-path">${esc(school?.name || "")} / ${esc(c.name)}</p><h4>${esc(lesson.name)}</h4><p class="session-context-meta">${esc(DAYS[dIdx])} · ${esc(faDate(session.date))} · زنگ ${(session.period + 1).toLocaleString("fa-IR")}</p>${session.scheduledLessonId ? `<p class="session-context-source">در زنگ مکمل: ${esc(session.scheduledLessonName)}</p>` : ""}${lesson.teacher ? `<p class="session-context-teacher">دبیر: ${esc(lesson.teacher)}</p>` : ""}</div></header>`;
   const academicRange = EduAcademicYear.range(db.settings.academicYear);
   if (!EduAcademicYear.contains(db.settings.academicYear, session.date))
     h +=

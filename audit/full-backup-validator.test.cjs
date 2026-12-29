@@ -102,6 +102,52 @@ test("old full backups remain valid without a sender-identity module or field", 
   assert.equal(validate(fixture()).length, 1);
 });
 
+test("supplemental lesson payloads require an exact compatibility declaration, including historical snapshots", () => {
+  for (const add of [
+    (value) =>
+      value.stores.records.push({
+        key: "first|class:class",
+        workspace: "first",
+        logical: "class:class",
+        value: {
+          id: "class",
+          lessons: [{ id: "source", usage: "supplemental" }],
+        },
+      }),
+    (value) =>
+      value.stores.records.push({
+        key: "first|session:meeting",
+        workspace: "first",
+        logical: "session:meeting",
+        value: {
+          id: "meeting",
+          scheduledLessonId: "source",
+          scheduledLessonName: "مکمل",
+        },
+      }),
+  ]) {
+    const value = annualFixture();
+    add(value);
+    assert.throws(() => validate(value), /زنگ‌های مکمل/);
+    value.requiredFeatures = ["supplemental-lessons-v1"];
+    assert.equal(validate(value).length, 1);
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(validate.normalize(value))).requiredFeatures,
+      value.requiredFeatures,
+    );
+  }
+  const empty = annualFixture();
+  empty.requiredFeatures = ["supplemental-lessons-v1"];
+  assert.throws(() => validate(empty), /زنگ‌های مکمل/);
+  const archived = annualFixture();
+  archived.stores.backups.push({
+    id: "history",
+    workspace: "first",
+    db: { schools: [{ classes: [{ lessons: [{ usage: "supplemental" }] }] }] },
+  });
+  assert.throws(() => validate(archived), /زنگ‌های مکمل/);
+});
+
 test("full backup checks declared report compatibility and still restores deliveries without a declaration", () => {
   const value = annualFixture(),
     [period] = value.stores.catalog;

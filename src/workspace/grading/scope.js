@@ -11,6 +11,7 @@ function deriveDualGrades(lesson) {
 }
 function deriveClass(c) {
   for (const lesson of c.lessons) {
+    if (lesson.usage === "supplemental") continue;
     if (db.schemaVersion === 27) EduAcademicYearModel.initializeLesson(lesson);
     deriveDualGrades(lesson);
   }
@@ -36,14 +37,22 @@ function checkScope(scope) {
   }
   if (!selected) throw Error("رکورد مقصد وجود ندارد.");
   deriveClass(selected);
+  // During per-session transfer the source remains ordinary until the last
+  // session moves. Validation needs both moved and remaining sessions; the
+  // write scope below still contains only the edited record.
+  const reviewingTransfers = Object.values(db.supplementalPlans || {}).some(
+    (plan) => plan.classId === classId,
+  );
   const tiny = {
     ...db,
     schools: [{ id: school.id, name: school.name, classes: [selected] }],
     masterSchedule: {},
     notHeldSessions: [],
-    sessions: scope.sessionId
-      ? db.sessions.filter((x) => x.id === scope.sessionId)
-      : [],
+    sessions: reviewingTransfers
+      ? db.sessions.filter((x) => x.classId === classId)
+      : scope.sessionId
+        ? db.sessions.filter((x) => x.id === scope.sessionId)
+        : [],
   };
   validateV24(tiny);
 }

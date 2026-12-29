@@ -40,7 +40,7 @@ function renderMaster() {
     s += '<div class="week-slot-content">';
     if (filled) {
       s +=
-        `<div class="week-class-label"><span class="week-class-name"><span class="week-color" style="background:${getClassColor(entry.classId)}"></span>${esc(cls.classObj.name)}</span><span class="week-school">${esc(cls.school.name)}</span></div><h4>${esc(lesson.name)}</h4><p>${esc(lesson.teacher || "دبیر تعیین نشده")}</p><div class="week-slot-actions no-print"><button data-legacy-click="schedule-timetable:0" data-legacy-click-arg5="${esc(day)}" data-legacy-click-arg6="${esc(p)}">بازکردن جلسه</button><button class="ghost" data-legacy-click="schedule-timetable:17" data-legacy-click-arg7="${esc(day)}" data-legacy-click-arg8="${esc(p)}" aria-label="تنظیم ` +
+        `<div class="week-class-label"><span class="week-class-name"><span class="week-color" style="background:${getClassColor(entry.classId)}"></span>${esc(cls.classObj.name)}</span><span class="week-school">${esc(cls.school.name)}</span></div><h4>${esc(lesson.name)}${lesson.usage === "supplemental" ? ' <span class="week-source-label">مکمل</span>' : ""}</h4><p>${esc(lesson.teacher || "دبیر تعیین نشده")}</p><div class="week-slot-actions no-print"><button data-legacy-click="schedule-timetable:0" data-legacy-click-arg5="${esc(day)}" data-legacy-click-arg6="${esc(p)}">بازکردن جلسه</button><button class="ghost" data-legacy-click="schedule-timetable:17" data-legacy-click-arg7="${esc(day)}" data-legacy-click-arg8="${esc(p)}" aria-label="تنظیم ` +
         esc(DAYS[day]) +
         " زنگ " +
         (p + 1) +
@@ -256,7 +256,7 @@ function openMasterConfig(day, period) {
       return `<select id="${id}" style="flex:1"><option value="">— خطا —</option></select>`;
     return `<select id="${id}" style="flex:1">
       <option value="">— درس —</option>
-      ${(cls.classObj.lessons || []).map((l) => `<option value="${l.id}" ${l.id === lessonId ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
+      ${(cls.classObj.lessons || []).map((l) => `<option value="${l.id}" ${l.id === lessonId ? "selected" : ""}>${esc(l.name)}${l.usage === "supplemental" ? " · مکمل" : ""}</option>`).join("")}
     </select>`;
   }
 
@@ -314,7 +314,10 @@ function updateLessonOptions(classSelectId) {
   sel.innerHTML =
     '<option value="">— درس —</option>' +
     (cls.classObj.lessons || [])
-      .map((l) => `<option value="${l.id}">${esc(l.name)}</option>`)
+      .map(
+        (l) =>
+          `<option value="${l.id}">${esc(l.name)}${l.usage === "supplemental" ? " · مکمل" : ""}</option>`,
+      )
       .join("");
 }
 
@@ -368,6 +371,17 @@ function legacy_clickMasterCell(day, period) {
     openMasterConfig(day, period);
     return;
   }
+  const sourceLesson = cls.classObj.lessons.find(
+    (item) => item.id === entry.lessonId,
+  );
+  if (!sourceLesson) {
+    openMasterConfig(day, period);
+    return;
+  }
+  const supplemental = sourceLesson.usage === "supplemental",
+    destinations = cls.classObj.lessons.filter(
+      (item) => item.usage !== "supplemental",
+    );
 
   const allClasses = [];
   db.schools.forEach((s) =>
@@ -383,17 +397,18 @@ function legacy_clickMasterCell(day, period) {
 
   let h = `<header class="session-setup-heading">
     <span class="session-setup-symbol" aria-hidden="true">${EduIcons.html("calendar")}</span>
-    <div><span class="session-setup-eyebrow">برنامه هفتگی</span><h4>${esc(DAYS[day])} · زنگ ${(period + 1).toLocaleString("fa-IR")}</h4><p>کلاس، درس و تاریخ جلسه را بررسی کنید.</p></div>
+    <div><span class="session-setup-eyebrow">برنامه هفتگی</span><h4>${esc(DAYS[day])} · زنگ ${(period + 1).toLocaleString("fa-IR")}</h4><p>${supplemental ? "مکمل: " + esc(sourceLesson.name) : "کلاس، درس و تاریخ جلسه را بررسی کنید."}</p></div>
   </header>
   <div class="session-setup-grid">
     <label class="session-field session-field-wide" for="sessNewClass"><span>کلاس</span>
-      <select id="sessNewClass" data-legacy-change="schedule-timetable:13">
+      <select id="sessNewClass" data-legacy-change="schedule-timetable:13"${supplemental ? " disabled" : ""}>
         ${allClasses.map((x) => `<option value="${x.class.id}" ${x.class.id === entry.classId ? "selected" : ""}>${esc(x.school.name)} / ${esc(x.class.name)}</option>`).join("")}
       </select>
     </label>
-    <label class="session-field session-field-wide" for="sessNewLesson"><span>درس</span>
-      <select id="sessNewLesson">
-        ${(cls.classObj.lessons || []).map((l) => `<option value="${l.id}" ${l.id === entry.lessonId ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
+    <label class="session-field session-field-wide${supplemental ? " session-destination-field" : ""}" for="sessNewLesson"><span>${supplemental ? "این جلسه برای کدام درس است؟" : "درس"}</span>
+      <select id="sessNewLesson" data-legacy-change="session-destination-change" required>
+        ${supplemental ? '<option value="">درس همین کلاس را انتخاب کنید</option>' : ""}
+        ${destinations.map((l) => `<option value="${esc(l.id)}" ${l.id === entry.lessonId ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
       </select>
     </label>
     <label class="session-field" for="sessNewDate"><span>تاریخ جلسه</span>
@@ -401,10 +416,10 @@ function legacy_clickMasterCell(day, period) {
       <span class="shamsi-display" id="shamsiSessNew">${toShamsi(todayISO())}</span>
     </label>
   </div>
-  <p class="session-setup-help">در همین تاریخ و زنگ، جلسهٔ ثبت‌شدهٔ همین درس ادامه پیدا می‌کند؛ تداخل با جلسهٔ دیگر اجازهٔ ثبت نمی‌دهد.</p>
+  <p class="session-setup-help">برای زنگ ثبت‌شده، همان جلسه را باز کنید.</p>
   <div class="session-setup-actions">
-    <button type="button" data-legacy-click="schedule-timetable:15" data-legacy-click-arg6="${esc(day)}" data-legacy-click-arg7="${esc(period)}">${EduIcons.html("arrow")}<span>شروع / ادامه جلسه</span></button>
-  </div>`;
+    <button type="button" data-session-start data-legacy-click="schedule-timetable:15" data-legacy-click-arg6="${esc(day)}" data-legacy-click-arg7="${esc(period)}"${supplemental && !destinations.length ? " disabled" : ""}>${EduIcons.html("arrow")}<span>شروع / ادامه جلسه</span></button>
+  </div><div data-session-slot-preview hidden></div>`;
 
   if (existing.length) {
     h += `<section class="session-setup-history" data-history-class="${esc(entry.classId)}"><header><h4>جلسات قبلی این زنگ</h4><span>${existing.length.toLocaleString("fa-IR")} جلسه</span></header><div class="session-setup-recent"></div></section>`;
@@ -412,13 +427,34 @@ function legacy_clickMasterCell(day, period) {
   if (
     showModal(
       "ثبت جلسه",
-      `<div class="session-start-panel" data-session-day="${esc(day)}" data-session-period="${esc(period)}">` +
+      `<div class="session-start-panel" data-session-day="${esc(day)}" data-session-period="${esc(period)}"${supplemental ? ` data-session-scheduled-lesson="${esc(sourceLesson.id)}" data-session-source-class="${esc(entry.classId)}" data-session-source-school="${esc(cls.school.id)}"` : ""}>` +
         h +
+        (supplemental && !destinations.length
+          ? '<p class="session-schedule-hint">ابتدا یک درس عادی در همین کلاس تعریف کنید.</p>'
+          : "") +
         "</div>",
     ) === false
   )
     return;
+  refreshMasterSessionDate();
   renderSessionSetupHistory();
+}
+
+function refreshMasterSessionDate() {
+  const input = document.getElementById("sessNewDate");
+  if (!input) return;
+  if (input.value && !sessionCalendarDateAllowed(input, input.value)) {
+    input.value = "";
+    if (typeof syncShamsiInput === "function") syncShamsiInput(input);
+  }
+  const display = document.getElementById("shamsiSessNew");
+  if (display) display.textContent = input.value ? toShamsi(input.value) : "";
+  const panel = input.closest(".session-start-panel");
+  refreshSessionSlotPreview(
+    panel,
+    input.value,
+    Number(panel?.dataset.sessionPeriod),
+  );
 }
 
 function renderSessionSetupHistory(requestedPage = 0, focusPager = false) {
@@ -498,8 +534,10 @@ function updateSessionLessonOptions() {
     return;
   }
   sel.innerHTML = (cls.classObj.lessons || [])
+    .filter((lesson) => lesson.usage !== "supplemental")
     .map((l) => `<option value="${l.id}">${esc(l.name)}</option>`)
     .join("");
+  refreshMasterSessionDate();
 }
 
 async function legacy_startSessionFromMaster(day, period) {

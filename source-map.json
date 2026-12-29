@@ -103,6 +103,7 @@
         "src/workspace/ui/locks-render.js",
         "src/workspace/sessions/edit-access.js",
         "src/workspace/sessions/actions.js",
+        "src/workspace/sessions/supplemental-migration.js",
         "src/workspace/sessions/teaching.js",
         "src/workspace/sessions/year-view.js",
         "src/workspace/schedule/actions.js",
@@ -326,6 +327,7 @@
       "scope": "global",
       "sources": [
         "src/domain/session-slots.js",
+        "src/domain/supplemental-migration.js",
         "src/domain/attendance-reminders.js",
         "src/data/academic-directory-transaction.js",
         "src/data/record-transaction.js"

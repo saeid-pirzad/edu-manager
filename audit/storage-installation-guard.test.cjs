@@ -268,6 +268,65 @@ for (const token of ["", "same"]) {
     },
   );
 }
+test("per-session transfers retain only eight operational snapshots and preserve the original migration archive", async () => {
+  const f = fixture({ expected: "same", actual: "same" });
+  f.load("backups/local.js");
+  const label = "پیش از انتقال جلسهٔ قدیمی به درس اصلی";
+  const original = {
+    id: "migration",
+    workspace: "year",
+    label: "انتقال نسخه قبلی",
+    db: { original: true },
+  };
+  f.stores.backups.set(original.id, structuredClone(original));
+  const live = structuredClone([...f.stores.records]);
+  for (let step = 0; step < 24; step++) {
+    const data = { schools: [], sessions: [{ id: "session", step }] };
+    const saved = await f.c.putBackup(data, label);
+    const operational = [...f.stores.backups.values()].filter(
+      (row) => row.label === label,
+    );
+    assert.equal(operational.length, Math.min(step + 1, 8));
+    assert.deepEqual(f.stores.backups.get(saved.id).db, data);
+    assert.deepEqual(f.stores.backups.get(original.id), original);
+  }
+  assert.deepEqual([...f.stores.records], live);
+});
+
+test("existing transfer checkpoints are bounded on the next save even after a backward clock change", async () => {
+  const f = fixture({ expected: "same", actual: "same" });
+  f.load("backups/local.js");
+  const label = "پیش از انتقال جلسهٔ قدیمی به درس اصلی";
+  for (let i = 0; i < 24; i++)
+    f.stores.backups.set("step-" + i, {
+      id: "step-" + i,
+      workspace: "year",
+      at: "2099-01-" + String(i + 1).padStart(2, "0") + "T00:00:00Z",
+      label,
+      db: { step: i },
+    });
+  const protectedRows = [
+    { id: "other-year", workspace: "other", label, db: { keep: true } },
+    { id: "full", workspace: "year", full: { keep: true }, label },
+    {
+      id: "original-year-archive",
+      workspace: "year",
+      label: "انتقال به ساختار سالانه؛ اصل پشتیبان پیش از تبدیل",
+      migrationArchive: { keep: true },
+    },
+  ];
+  for (const row of protectedRows)
+    f.stores.backups.set(row.id, structuredClone(row));
+  const saved = await f.c.putBackup({ schools: [] }, "before close");
+  assert.equal(f.stores.backups.has(saved.id), true);
+  assert.deepEqual(
+    [...f.stores.backups.keys()].filter((id) => id.startsWith("step-")),
+    Array.from({ length: 7 }, (_, index) => "step-" + (index + 17)),
+  );
+  for (const row of protectedRows)
+    assert.deepEqual(f.stores.backups.get(row.id), row);
+});
+
 test("legacy migration may keep an installation-wide backup before the first catalog exists", async () => {
   const f = fixture({ expected: "", actual: "" });
   f.stores.records.clear();

@@ -160,6 +160,7 @@ function dashboardWorkModel(date = todayISO()) {
   };
   for (const { c } of classes.values())
     for (const lesson of c.lessons || []) {
+      if (lesson.usage === "supplemental") continue;
       if (!lesson.gradingPolicy?.confirmed) grading.unconfirmed++;
       for (const student of c.students) {
         try {
@@ -195,7 +196,7 @@ function dashboardWorkModel(date = todayISO()) {
           todaySessions.find(
             (s) =>
               s.classId === entry.classId &&
-              s.lessonId === entry.lessonId &&
+              (s.scheduledLessonId || s.lessonId) === entry.lessonId &&
               s.period === period,
           ) || null,
       });
@@ -374,11 +375,16 @@ function renderTodayAgenda() {
         (item) =>
           item.schoolId === school.id &&
           item.classId === classroom.id &&
-          item.lessonId === lesson.id &&
+          (item.scheduledLessonId || item.lessonId) === lesson.id &&
           item.date === date &&
           item.period === period,
       );
-      planned.push({ period, school, classroom, lesson, session });
+      const occupied = !session
+        ? db.sessions.find(
+            (item) => item.date === date && item.period === period,
+          )
+        : null;
+      planned.push({ period, school, classroom, lesson, session, occupied });
     }
   let html =
     '<section class="card today-agenda no-print" aria-labelledby="todayAgendaTitle">' +
@@ -397,7 +403,28 @@ function renderTodayAgenda() {
       "</p></section>"
     );
   html += '<div class="today-agenda-list">';
-  for (const { period, school, classroom, lesson, session } of planned) {
+  for (const {
+    period,
+    school,
+    classroom,
+    lesson,
+    session,
+    occupied,
+  } of planned) {
+    // A changed timetable must not make an occupied physical bell look empty.
+    // Show its recorded owner explicitly; never relink it to today's plan.
+    const recordedSchool =
+        occupied && db.schools.find((item) => item.id === occupied.schoolId),
+      recordedClass = recordedSchool?.classes.find(
+        (item) => item.id === occupied.classId,
+      ),
+      recordedLesson = recordedClass?.lessons.find(
+        (item) => item.id === occupied.lessonId,
+      ),
+      recorded = session || occupied;
+    const destination = session?.scheduledLessonId
+      ? classroom.lessons.find((item) => item.id === session.lessonId)
+      : null;
     const roster = session ? session.roster || classroom.students : [];
     const unknown = session
       ? roster.filter(
@@ -407,36 +434,67 @@ function renderTodayAgenda() {
             ),
         ).length
       : 0;
-    const label = session
-      ? "ادامه جلسه"
-      : closed
-        ? "سال تحصیلی بسته است"
-        : "شروع جلسه";
+    const label = occupied
+      ? "مشاهدهٔ ثبت قبلی"
+      : session
+        ? "ادامه جلسه"
+        : closed
+          ? "سال تحصیلی بسته است"
+          : "شروع جلسه";
     html +=
-      '<article class="today-agenda-row"><span class="today-agenda-period">' +
-      esc(getPeriodName(period)) +
-      '</span><div class="today-agenda-copy"><h3>' +
-      esc(lesson.name) +
+      '<article class="today-agenda-row"><span class="today-agenda-period" data-period-tone="' +
+      (period % 3) +
+      '"><span class="today-agenda-period-label">زنگ</span><strong class="today-agenda-period-number">' +
+      (period + 1).toLocaleString("fa-IR") +
+      '</strong></span><div class="today-agenda-copy"><h3>' +
+      esc(
+        occupied
+          ? recordedLesson?.name || "درس ثبت‌شده"
+          : destination
+            ? destination.name + " · " + lesson.name
+            : lesson.name,
+      ) +
       '</h3><p><span class="today-agenda-school">' +
-      esc(school.name) +
+      esc(occupied ? recordedSchool?.name || "مدرسهٔ ثبت‌شده" : school.name) +
       '</span> - <span class="today-agenda-class">' +
-      esc(classroom.name) +
+      esc(occupied ? recordedClass?.name || "کلاس ثبت‌شده" : classroom.name) +
       "</span></p>" +
-      (session
-        ? '<span class="today-agenda-status' +
-          (unknown || !roster.length ? " is-pending" : "") +
-          '">' +
-          (!roster.length
-            ? "فهرست حضور خالی؛ نیازمند بررسی"
-            : unknown
-              ? unknown.toLocaleString("fa-IR") + " حضور تعیین‌نشده"
-              : "حضوروغیاب کامل") +
-          "</span>"
-        : "") +
-      '</div><button type="button" class="today-agenda-action' +
-      (session ? " ghost" : "") +
+      (occupied
+        ? '<span class="today-agenda-status is-pending today-agenda-plan-desktop">' +
+          esc(
+            "برنامهٔ فعلی: " +
+              lesson.name +
+              (occupied.classId !== classroom.id ||
+              occupied.schoolId !== school.id
+                ? " · " + school.name + " · " + classroom.name
+                : ""),
+          ) +
+          '</span><details class="today-agenda-plan-mobile"><summary><span>' +
+          esc("برنامه: " + lesson.name) +
+          "</span></summary><div>" +
+          esc(lesson.name + " · " + school.name + " · " + classroom.name) +
+          "</div></details>"
+        : session
+          ? '<span class="today-agenda-status' +
+            (unknown || !roster.length ? " is-pending" : "") +
+            '">' +
+            (!roster.length
+              ? "فهرست حضور خالی؛ نیازمند بررسی"
+              : unknown
+                ? unknown.toLocaleString("fa-IR") + " حضور تعیین‌نشده"
+                : "حضوروغیاب کامل") +
+            "</span>"
+          : "") +
+      '</div><button type="button" class="today-agenda-action ghost" data-agenda-state="' +
+      (occupied
+        ? "previous"
+        : session
+          ? "continue"
+          : closed
+            ? "closed"
+            : "start") +
       '" data-legacy-click="today-agenda" data-session="' +
-      esc(session?.id || "") +
+      esc(recorded?.id || "") +
       '" data-school="' +
       esc(school.id) +
       '" data-class="' +
@@ -450,20 +508,20 @@ function renderTodayAgenda() {
       '" data-period="' +
       period +
       '"' +
-      (!session ? ' data-mutating="1"' : "") +
-      (closed && !session ? " disabled" : "") +
+      (!recorded ? ' data-mutating="1"' : "") +
+      (closed && !recorded ? " disabled" : "") +
       ' aria-label="' +
       esc(
         label +
           " " +
-          lesson.name +
+          (occupied ? recordedLesson?.name || "درس ثبت‌شده" : lesson.name) +
           " · " +
-          classroom.name +
+          (occupied ? recordedClass?.name || "کلاس ثبت‌شده" : classroom.name) +
           " · " +
           getPeriodName(period),
       ) +
       '"><span>' +
-      (session ? "ادامه" : closed ? "بسته" : "شروع") +
+      (occupied ? "ثبت قبلی" : session ? "ادامه" : closed ? "بسته" : "شروع") +
       "</span>" +
       EduIcons.html("arrow") +
       "</button></article>";

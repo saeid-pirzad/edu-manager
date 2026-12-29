@@ -96,7 +96,7 @@
       if (
         scheduled?.schoolId === identity.schoolId &&
         scheduled.classId === identity.classId &&
-        scheduled.lessonId === identity.lessonId
+        scheduled.lessonId === (identity.scheduledLessonId || identity.lessonId)
       )
         result.push(period);
     }
@@ -105,6 +105,48 @@
   function assertScheduled(changes, source, referenceDate) {
     const today = referenceDate || localToday();
     for (const { value } of changes.guarded) {
+      const hasSource = Object.hasOwn(value, "scheduledLessonId"),
+        hasName = Object.hasOwn(value, "scheduledLessonName");
+      if (
+        hasSource !== hasName ||
+        (hasSource &&
+          (typeof value.scheduledLessonId !== "string" ||
+            !/^[A-Za-z0-9_-]{1,120}$/.test(value.scheduledLessonId) ||
+            value.scheduledLessonId === value.lessonId ||
+            typeof value.scheduledLessonName !== "string" ||
+            !value.scheduledLessonName.trim() ||
+            value.scheduledLessonName.length > 10000))
+      )
+        throw outsideSchedule("درس مبدأ و مقصد جلسهٔ مکمل معتبر نیستند.");
+      if (Array.isArray(source?.schools)) {
+        const classroom = source.schools
+            .find((school) => school.id === value.schoolId)
+            ?.classes.find((cls) => cls.id === value.classId),
+          destination = classroom?.lessons.find(
+            (lesson) => lesson.id === value.lessonId,
+          ),
+          origin = hasSource
+            ? classroom?.lessons.find(
+                (lesson) => lesson.id === value.scheduledLessonId,
+              )
+            : null;
+        if (
+          !destination ||
+          destination.usage === "supplemental" ||
+          (hasSource &&
+            (!origin ||
+              (origin.usage !== "supplemental" &&
+                !root.EduSupplementalMigration?.isPendingSource(
+                  source.supplementalPlans,
+                  value.classId,
+                  value.scheduledLessonId,
+                  source.sessions,
+                ))))
+        )
+          throw outsideSchedule(
+            "درس مقصد و زنگ مکمل باید متعلق به همین کلاس باشند.",
+          );
+      }
       const date = dateValue(value.date),
         day = (date.getUTCDay() + 1) % 7,
         days = source?.activeDays ?? defaultDays,
@@ -144,7 +186,13 @@
     entry,
     matchingPeriods,
     assertScheduled,
-    changes({ changed, before, removed, restoredRecords = null }) {
+    changes({
+      changed,
+      before,
+      removed,
+      restoredRecords = null,
+      migratedRecords = null,
+    }) {
       const updates = changed
         .filter(([logical]) => logical.startsWith("session:"))
         .map(([logical, json]) => ({
@@ -159,6 +207,25 @@
             previousByKey.set(row.key, row.value);
       const guarded = updates.filter(({ logical, value, json }) => {
         const previous = previousByKey.get(logical);
+        // Supplied only by the transaction after comparing the complete
+        // persisted draft and exact before/after record projections.
+        if (previous && JSON.stringify(migratedRecords?.get(logical)) === json)
+          return false;
+        if (
+          previous &&
+          (Object.hasOwn(previous, "scheduledLessonId") ||
+            Object.hasOwn(value, "scheduledLessonId")) &&
+          [
+            "schoolId",
+            "classId",
+            "lessonId",
+            "scheduledLessonId",
+            "scheduledLessonName",
+          ].some((key) => previous[key] !== value[key])
+        )
+          throw outsideSchedule(
+            "درس مبدأ و مقصد جلسهٔ ثبت‌شده قابل تغییر نیستند.",
+          );
         if (
           previous &&
           previous.schoolId === value.schoolId &&

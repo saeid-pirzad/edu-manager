@@ -1028,6 +1028,7 @@ const assessmentContext = (() => {
     if (active) {
       const liveClass = getClass(db, context.schoolId, classroom.id);
       for (const updated of classroom.lessons) {
+        if (updated.usage === "supplemental") continue;
         const liveLesson = liveClass?.lessons.find(
           (item) => item.id === updated.id,
         );

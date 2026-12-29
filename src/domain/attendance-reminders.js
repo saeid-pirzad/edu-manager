@@ -26,6 +26,8 @@
       "schoolId",
       "classId",
       "lessonId",
+      "scheduledLessonId",
+      "scheduledLessonName",
       "poudmanId",
       "unitId",
       "attendance",
@@ -56,6 +58,13 @@
       ![session.id, session.schoolId, session.classId, session.lessonId].every(
         isSafeRecordId,
       ) ||
+      ((Object.hasOwn(session, "scheduledLessonId") ||
+        Object.hasOwn(session, "scheduledLessonName")) &&
+        (!isSafeRecordId(session.scheduledLessonId) ||
+          session.scheduledLessonId === session.lessonId ||
+          typeof session.scheduledLessonName !== "string" ||
+          !session.scheduledLessonName.trim() ||
+          session.scheduledLessonName.length > 10000)) ||
       !root.EduAcademicYear.validDate(session.date) ||
       !Number.isInteger(session.period) ||
       session.period < 0 ||
@@ -220,6 +229,12 @@
             schoolId: session.schoolId,
             classId: session.classId,
             lessonId: session.lessonId,
+            ...(session.scheduledLessonId
+              ? {
+                  scheduledLessonId: session.scheduledLessonId,
+                  scheduledLessonName: session.scheduledLessonName,
+                }
+              : {}),
             schoolName: found?.school.name || "مدرسه نامشخص",
             className: found?.classroom.name || "کلاس نامشخص",
             lessonName: lesson?.name || "درس نامشخص",
@@ -295,6 +310,7 @@
           schoolName: found.school.name,
           className: found.classroom.name,
           lessonName: lesson.name,
+          supplemental: lesson.usage === "supplemental",
           sourcePeriodId: workspaceId,
           sessionId: "",
           unknown: found.classroom.students.length,

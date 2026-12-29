@@ -21,11 +21,13 @@ function teachingReportDirectory(source, scope = {}) {
       ({ classroom }) => !scope.classId || classroom.id === scope.classId,
     ),
     lessons = selected.flatMap(({ school, classroom }) =>
-      (classroom.lessons || []).map((lesson) => ({
-        school,
-        classroom,
-        lesson,
-      })),
+      (classroom.lessons || [])
+        .filter((lesson) => lesson.usage !== "supplemental")
+        .map((lesson) => ({
+          school,
+          classroom,
+          lesson,
+        })),
     ),
     matched = lessons.filter(
       ({ lesson }) => !scope.lessonId || lesson.id === scope.lessonId,

@@ -1947,46 +1947,48 @@ white-space:normal}#modalBody .deletion-editor button.danger{color:var(--theme-o
 @media screen{#app .lesson-create:has(#courseEditor){scroll-margin-top:16px}#app #courseEditor .course-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #app #courseEditor .record-editor-actions{position:static;box-shadow:none}:is(#modalBody,#app) #courseEditor.course-simple-editor{display:flex;flex-direction:column;
 align-items:stretch;gap:18px;color:var(--theme-ink)}:is(#modalBody,#app) #courseEditor .course-grid{margin:0;gap:14px}:is(#modalBody,#app) #courseEditor .course-basic-fields{
-order:1}:is(#modalBody,#app) #courseEditor #courseDual{margin-top:14px}#app #courseEditor .course-modular-fields>.course-grid{margin-top:14px}#app #courseEditor
-.course-structure-fields{display:contents}#app #courseEditor .course-pod-editor{min-width:0;padding:0 12px;border:1px solid var(--theme-line);border-radius:12px;
-background:var(--theme-surface-subtle)}#app #courseEditor .course-pod-editor>summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
-gap:8px;min-height:48px;font-size:13px;cursor:pointer;list-style:none}#app #courseEditor .course-pod-editor>summary::-webkit-details-marker{display:none}#app #courseEditor
-.course-pod-editor>summary::before{content:"+";color:var(--theme-primary)}#app #courseEditor .course-pod-editor[open]>summary::before{content:"−"}#app #courseEditor
-.course-pod-editor>.course-grid{padding-bottom:12px}#app #courseEditor .course-pod-editor>.course-grid>label:first-child{grid-column:1 / -1}:is(#modalBody,#app)
-#courseEditor .course-dual-fields>label:last-of-type{grid-column:1 / -1}:is(#modalBody,#app) #courseEditor input[readonly]{background:var(--theme-surface-muted);
-color:var(--theme-muted)}:is(#modalBody,#app) #courseEditor .course-basic-fields>label:first-child{grid-column:1 / -1}:is(#modalBody,#app) #courseEditor #courseError{
-order:0}:is(#modalBody,#app) #courseEditor #courseError:empty{display:none}:is(#modalBody,#app) #courseEditor #coursePolicy{order:2;margin:0;padding:14px;border-color:var(--theme-line);
-background:var(--theme-surface-subtle);border-radius:14px}:is(#modalBody,#app) #courseEditor .course-field{display:flex;flex-direction:column;min-width:0;gap:8px;
-font-size:13px;font-weight:600;line-height:1.8;justify-content:flex-end;overflow-wrap:anywhere}:is(#modalBody,#app) #courseEditor :is(input:not([type=hidden]),select){
-min-height:48px;padding:10px 12px;border:1px solid var(--theme-field-line);border-radius:10px;background:var(--theme-field);color:var(--theme-ink);font-size:16px;
-font-weight:400}:is(#modalBody,#app) #courseEditor :is(input,select):disabled{background:var(--theme-surface-muted);color:var(--theme-muted);opacity:1}:is(#modalBody,
-#app) #courseEditor :is(input,select):focus-visible{outline:2px solid var(--theme-primary);outline-offset:2px;border-color:var(--theme-primary)}:is(#modalBody,#app)
-#courseEditor [aria-invalid=true]{border:2px solid var(--status-danger-fill);background:var(--status-danger-soft)}:is(#modalBody,#app) #courseEditor .course-policy-hint{
-margin:12px 0 0;padding:0;background:none;color:var(--theme-muted);font-size:12px;line-height:1.9}:is(#modalBody,#app) #courseEditor .course-policy-section{padding:0
-12px;border-color:var(--theme-line);border-radius:12px;background:var(--theme-surface)}:is(#modalBody,#app) #courseEditor .course-policy-section[open]{padding-bottom:14px}
-:is(#modalBody,#app) #courseEditor .course-policy-section>summary{min-height:50px;font-size:13px;color:var(--theme-muted);flex-wrap:wrap}:is(#modalBody,#app) #courseEditor
-#courseNames{order:4}:is(#modalBody,#app) #courseEditor .course-editor-status.record-editor-context{order:5;padding:0;border:0;background:none}:is(#modalBody,#app)
-#courseEditor .course-editor-status p{margin:0}:is(#modalBody,#app) #courseEditor .course-lock-note{margin:12px 0 0;padding-inline-start:10px;border-inline-start:3px
-solid var(--status-warning-fill);color:var(--theme-muted);font-size:12px;line-height:1.9}:is(#modalBody,#app) #courseEditor .record-editor-review{order:6}:is(#modalBody,
-#app) #courseEditor .record-editor-actions{order:7;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:0;padding-top:12px;border-color:var(--theme-line)}
-:is(#modalBody,#app) #courseEditor .record-editor-actions button{min-height:48px;border-radius:12px;font-size:14px}}@media screen{#app .lesson-create:has(#courseEditor){
-container:course-form / inline-size}#app:has(>.class-lessons):has(>.lesson-create){display:flex;flex-direction:column}#app:has(>.class-lessons):has(>.lesson-create)>
-*{min-width:0}#app:has(>.class-lessons):has(>.lesson-create)>.topbar{order:0}#app:has(>.class-lessons):has(>.lesson-create)>.workspace-bar{order:1}#app:has(>.class-lessons):has(>
-.lesson-create)>.breadcrumb{order:2}#app:has(>.class-lessons):has(>.lesson-create)>.view-heading{order:3}#app:has(>.class-lessons):has(>.lesson-create)>.tabs{order:4}
-#app:has(>.class-lessons):has(>.lesson-create)>.lesson-create{order:6}#app:has(>.class-lessons):has(>.lesson-create)>.class-lessons{order:5}#app #courseEditor.course-simple-editor
-.course-grid{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}#app #courseEditor.course-simple-editor .course-basic-fields,#app #courseEditor.course-simple-editor
-#coursePolicy>.course-method-fields,#app #courseEditor.course-simple-editor .course-pod-editor>.course-grid{grid-template-columns:minmax(0,1fr)}#app #courseEditor.course-simple-editor
-.course-basic-fields>label:first-child,#app #courseEditor.course-simple-editor .course-dual-fields>label:last-of-type{grid-column:auto}#app #courseEditor.course-simple-editor
-.course-basic-fields>label:has(#course_periods){max-width:112px}#app #courseEditor :is(input[type=number],#course_theoryWeight){text-align:center;font-variant-numeric:tabular-nums}}
-@container course-form (min-width: 340px){#app #courseEditor.course-simple-editor .course-basic-fields{grid-template-columns:minmax(0,1fr) minmax(96px,112px)}#app
-#courseEditor.course-simple-editor .course-basic-fields>label:first-child{grid-column:1 / -1}#app #courseEditor.course-simple-editor #coursePolicy>.course-method-fields{
-grid-template-columns:repeat(2,minmax(0,1fr))}#app #courseEditor.course-simple-editor .course-method-fields>label:has(#course_modularScope){grid-column:1 / -1}}
-@container course-form (min-width: 600px){#app #courseEditor.course-simple-editor .course-basic-fields{grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) minmax(96px,140px)}
-#app #courseEditor.course-simple-editor .course-basic-fields>label:first-child{grid-column:auto}#app #courseEditor.course-simple-editor .course-basic-fields>label:has(#course_periods){
-max-width:none}#app #courseEditor.course-simple-editor #coursePolicy>.course-method-fields,#app #courseEditor.course-simple-editor .course-pod-editor>.course-grid{
-grid-template-columns:repeat(2,minmax(0,1fr))}#app #courseEditor.course-simple-editor #courseDual{grid-template-columns:repeat(3,minmax(0,1fr))}#app #courseEditor.course-simple-editor
-#coursePolicy>.course-method-fields:has(>label:not([hidden])>#course_modularScope){grid-template-columns:repeat(3,minmax(0,1fr))}#app #courseEditor.course-simple-editor
-.course-method-fields>label:has(#course_modularScope){grid-column:auto}}@container course-form (min-width: 920px){#app #courseEditor.course-simple-editor .course-modular-fields>
+order:1}:is(#modalBody,#app) #courseEditor #courseSupplementalHelp{order:1;margin:0;font-size:12px;line-height:1.9}:is(#modalBody,#app) #courseEditor #courseDual{
+margin-top:14px}#app #courseEditor .course-modular-fields>.course-grid{margin-top:14px}#app #courseEditor .course-structure-fields{display:contents}#app #courseEditor
+.course-pod-editor{min-width:0;padding:0 12px;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-surface-subtle)}#app #courseEditor .course-pod-editor>
+summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:48px;font-size:13px;cursor:pointer;list-style:none}#app #courseEditor
+.course-pod-editor>summary::-webkit-details-marker{display:none}#app #courseEditor .course-pod-editor>summary::before{content:"+";color:var(--theme-primary)}#app
+#courseEditor .course-pod-editor[open]>summary::before{content:"−"}#app #courseEditor .course-pod-editor>.course-grid{padding-bottom:12px}#app #courseEditor .course-pod-editor>
+.course-grid>label:first-child{grid-column:1 / -1}:is(#modalBody,#app) #courseEditor .course-dual-fields>label:last-of-type{grid-column:1 / -1}:is(#modalBody,#app)
+#courseEditor input[readonly]{background:var(--theme-surface-muted);color:var(--theme-muted)}:is(#modalBody,#app) #courseEditor .course-basic-fields>label:first-child{
+grid-column:1 / -1}:is(#modalBody,#app) #courseEditor #courseError{order:0}:is(#modalBody,#app) #courseEditor #courseError:empty{display:none}:is(#modalBody,#app)
+#courseEditor #coursePolicy{order:2;margin:0;padding:14px;border-color:var(--theme-line);background:var(--theme-surface-subtle);border-radius:14px}:is(#modalBody,
+#app) #courseEditor .course-field{display:flex;flex-direction:column;min-width:0;gap:8px;font-size:13px;font-weight:600;line-height:1.8;justify-content:flex-end;
+overflow-wrap:anywhere}:is(#modalBody,#app) #courseEditor :is(input:not([type=hidden]),select){min-height:48px;padding:10px 12px;border:1px solid var(--theme-field-line);
+border-radius:10px;background:var(--theme-field);color:var(--theme-ink);font-size:16px;font-weight:400}:is(#modalBody,#app) #courseEditor :is(input,select):disabled{
+background:var(--theme-surface-muted);color:var(--theme-muted);opacity:1}:is(#modalBody,#app) #courseEditor :is(input,select):focus-visible{outline:2px solid var(--theme-primary);
+outline-offset:2px;border-color:var(--theme-primary)}:is(#modalBody,#app) #courseEditor [aria-invalid=true]{border:2px solid var(--status-danger-fill);background:var(--status-danger-soft)}
+:is(#modalBody,#app) #courseEditor .course-policy-hint{margin:12px 0 0;padding:0;background:none;color:var(--theme-muted);font-size:12px;line-height:1.9}:is(#modalBody,
+#app) #courseEditor .course-policy-section{padding:0 12px;border-color:var(--theme-line);border-radius:12px;background:var(--theme-surface)}:is(#modalBody,#app)
+#courseEditor .course-policy-section[open]{padding-bottom:14px}:is(#modalBody,#app) #courseEditor .course-policy-section>summary{min-height:50px;font-size:13px;
+color:var(--theme-muted);flex-wrap:wrap}:is(#modalBody,#app) #courseEditor #courseNames{order:4}:is(#modalBody,#app) #courseEditor .course-editor-status.record-editor-context{
+order:5;padding:0;border:0;background:none}:is(#modalBody,#app) #courseEditor .course-editor-status p{margin:0}:is(#modalBody,#app) #courseEditor .course-lock-note{
+margin:12px 0 0;padding-inline-start:10px;border-inline-start:3px solid var(--status-warning-fill);color:var(--theme-muted);font-size:12px;line-height:1.9}:is(#modalBody,
+#app) #courseEditor .record-editor-review{order:6}:is(#modalBody,#app) #courseEditor .record-editor-actions{order:7;display:grid;grid-template-columns:minmax(0,1fr)
+auto;gap:10px;margin:0;padding-top:12px;border-color:var(--theme-line)}:is(#modalBody,#app) #courseEditor .record-editor-actions button{min-height:48px;border-radius:12px;
+font-size:14px}}@media screen{#app .lesson-create:has(#courseEditor){container:course-form / inline-size}#app:has(>.class-lessons):has(>.lesson-create){display:flex;
+flex-direction:column}#app:has(>.class-lessons):has(>.lesson-create)>*{min-width:0}#app:has(>.class-lessons):has(>.lesson-create)>.topbar{order:0}#app:has(>.class-lessons):has(>
+.lesson-create)>.workspace-bar{order:1}#app:has(>.class-lessons):has(>.lesson-create)>.breadcrumb{order:2}#app:has(>.class-lessons):has(>.lesson-create)>.view-heading{
+order:3}#app:has(>.class-lessons):has(>.lesson-create)>.tabs{order:4}#app:has(>.class-lessons):has(>.lesson-create)>.lesson-create{order:6}#app:has(>.class-lessons):has(>
+.lesson-create)>.class-lessons{order:5}#app #courseEditor.course-simple-editor .course-grid{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}#app #courseEditor.course-simple-editor
+.course-basic-fields,#app #courseEditor.course-simple-editor #coursePolicy>.course-method-fields,#app #courseEditor.course-simple-editor .course-pod-editor>.course-grid{
+grid-template-columns:minmax(0,1fr)}#app #courseEditor.course-simple-editor .course-basic-fields>label:first-child,#app #courseEditor.course-simple-editor .course-dual-fields>
+label:last-of-type{grid-column:auto}#app #courseEditor.course-simple-editor .course-basic-fields>label:has(#course_periods){max-width:112px}#app #courseEditor :is(input[type=number],
+#course_theoryWeight){text-align:center;font-variant-numeric:tabular-nums}}@container course-form (min-width: 340px){#app #courseEditor.course-simple-editor .course-basic-fields{
+grid-template-columns:minmax(0,1fr) minmax(96px,112px)}#app #courseEditor.course-simple-editor .course-basic-fields>label:has(:is(#course_usage,#course_name)){grid-column:1
+/ -1}#app #courseEditor.course-simple-editor #coursePolicy>.course-method-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#app #courseEditor.course-simple-editor
+.course-method-fields>label:has(#course_modularScope){grid-column:1 / -1}}@container course-form (min-width: 600px){#app #courseEditor.course-simple-editor .course-basic-fields{
+grid-template-columns:repeat(2,minmax(0,1fr))}#app #courseEditor.course-simple-editor .course-basic-fields>label:has(:is(#course_usage,#course_name)){grid-column:auto}
+#app #courseEditor.course-simple-editor .course-basic-fields>label:has(#course_periods){max-width:140px}#app #courseEditor.course-simple-editor #coursePolicy>.course-method-fields,
+#app #courseEditor.course-simple-editor .course-pod-editor>.course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#app #courseEditor.course-simple-editor #courseDual{
+grid-template-columns:repeat(3,minmax(0,1fr))}#app #courseEditor.course-simple-editor #coursePolicy>.course-method-fields:has(>label:not([hidden])>#course_modularScope){
+grid-template-columns:repeat(3,minmax(0,1fr))}#app #courseEditor.course-simple-editor .course-method-fields>label:has(#course_modularScope){grid-column:auto}}@container course-form
+(min-width: 920px){#app #courseEditor.course-simple-editor .course-basic-fields{grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1.5fr) minmax(96px,120px)}
+#app #courseEditor.course-simple-editor .course-basic-fields>label:has(#course_periods){max-width:none}#app #courseEditor.course-simple-editor .course-modular-fields>
 .course-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media screen and (max-width:1100px){#app .lesson-create:has(#courseEditor){scroll-margin-top:88px}}
 .course-simple-editor .course-editor-status{padding:0;margin:0;border:0;background:none}.course-simple-editor .record-editor-context p{margin:6px 0;line-height:1.8}
 .course-simple-editor .course-policy-section>summary::before{color:var(--workflow-accent, var(--theme-primary))}.course-main-policy>legend{padding:0 8px;font-weight:700}
@@ -2007,47 +2009,64 @@ width:20px;height:20px}.today-agenda-heading>div{display:flex;flex-wrap:wrap;ali
 align-items:center;margin:0;padding:3px 8px;border:1px solid var(--theme-secondary-line);border-radius:6px;background:var(--theme-secondary-soft);font-size:11px;
 line-height:1.6;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--theme-secondary)}.today-agenda-row{box-sizing:border-box;display:grid;grid-template-columns:52px
 minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0;min-height:88px;padding:12px;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-surface-subtle)}
-.today-agenda-list{display:grid;gap:8px;margin-top:12px}.today-agenda-period{display:inline-flex;align-items:center;justify-content:center;min-width:0;min-height:44px;
-padding:5px;box-sizing:border-box;border:1px solid var(--status-info-line);border-radius:9px;background:var(--status-info-soft);color:var(--status-info);font-size:11px;
-font-weight:500;line-height:1.6;white-space:normal;overflow-wrap:anywhere;text-align:center}.today-agenda-copy{min-width:0;overflow-wrap:anywhere}#app .today-agenda-copy
-h3{margin:0;color:var(--theme-ink);font-size:14px;font-weight:600;line-height:1.7}#app .today-agenda-copy p{display:block;margin:3px 0 0;color:var(--theme-muted);
-font-size:11px;line-height:1.7}.today-agenda-class{color:var(--status-info);font-weight:500}.today-agenda-status{display:inline-block;max-width:100%;box-sizing:border-box;
-margin-top:5px;padding:2px 6px;border:1px solid var(--status-success-line);border-radius:6px;background:var(--status-success-soft);color:var(--status-success);font-size:10px;
-font-weight:500;line-height:1.7;overflow-wrap:anywhere}.today-agenda-status.is-pending{border-color:var(--status-warning-line);background:var(--status-warning-soft);
-color:var(--status-warning)}#app .card.today-agenda .today-agenda-row>button.today-agenda-action{box-sizing:border-box;min-width:84px;min-height:44px;height:44px;
-margin:0;gap:6px;padding:6px 10px;border-radius:8px;font-size:12px;line-height:1.6;white-space:nowrap}#app .card.today-agenda .today-agenda-action>svg{width:16px;
-height:16px;flex-basis:16px;color:var(--theme-nav-accent)}#app .card.today-agenda .today-agenda-action.ghost>svg{color:var(--theme-secondary)}.today-agenda-empty{
-margin:14px 0 0;color:var(--workflow-muted, var(--theme-muted));font-size:12px;line-height:1.9}.today-agenda-row>.session-validation-alert{grid-column:1 / -1}}@media screen and (max-width:700px){
+.today-agenda-list{display:grid;gap:8px;margin-top:12px}.today-agenda-period{--period-ink: var(--icon-school-ink);--period-soft: var(--icon-school-soft);--period-line:
+var(--icon-school-line);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:5px;box-sizing:border-box;
+border:1px solid var(--period-line);border-radius:10px;background:linear-gradient(155deg,var(--theme-surface),var(--period-soft) 75%);color:var(--period-ink);box-shadow:var(--theme-shadow-sm);
+font-size:11px;font-weight:500;line-height:1.6;white-space:normal;overflow-wrap:anywhere;text-align:center}.today-agenda-period[data-period-tone="1"]{--period-ink:
+var(--icon-lesson-ink);--period-soft: var(--icon-lesson-soft);--period-line: var(--icon-lesson-line)}.today-agenda-period[data-period-tone="2"]{--period-ink: var(--theme-primary);
+--period-soft: var(--theme-primary-soft);--period-line: var(--theme-primary-line)}#app .today-agenda-period-label{font-size:10px;font-weight:500;line-height:1.4}
+#app .today-agenda-period-number{color:inherit;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}.today-agenda-copy{min-width:0;overflow-wrap:anywhere}
+#app .today-agenda-copy h3{margin:0;color:var(--theme-ink);font-size:14px;font-weight:600;line-height:1.7}#app .today-agenda-copy p{display:block;margin:3px 0 0;
+color:var(--theme-muted);font-size:11px;line-height:1.7}.today-agenda-class{color:var(--status-info);font-weight:500}.today-agenda-status{display:inline-block;max-width:100%;
+box-sizing:border-box;margin-top:5px;padding:2px 6px;border:1px solid var(--status-success-line);border-radius:6px;background:var(--status-success-soft);color:var(--status-success);
+font-size:10px;font-weight:500;line-height:1.7;overflow-wrap:anywhere}.today-agenda-status.is-pending{border-color:var(--status-warning-line);background:var(--status-warning-soft);
+color:var(--status-warning)}.today-agenda-plan-mobile{display:none}#app .card.today-agenda .today-agenda-row>button.today-agenda-action{--button-soft-hover: color-mix(
+in srgb, var(--button-soft) 92%, var(--button-ink) );--button-soft-hover-ink: var(--button-ink);box-sizing:border-box;width:96px;min-width:84px;min-height:44px;
+height:44px;margin:0;gap:6px;padding:6px 10px;border-radius:8px;font-size:12px;line-height:1.6;white-space:nowrap}#app .today-agenda-action[data-agenda-state=start]{
+--button-ink: var(--status-success);--button-soft: var(--status-success-soft);--button-line: var(--status-success-line)}#app .today-agenda-action[data-agenda-state=continue]{
+--button-ink: var(--status-warning);--button-soft: var(--status-warning-soft);--button-line: var(--status-warning-line)}#app .today-agenda-action[data-agenda-state=previous]{
+--button-ink: var(--icon-lesson-ink);--button-soft: var(--icon-lesson-soft);--button-line: var(--icon-lesson-line)}#app .today-agenda-action[data-agenda-state=closed]{
+--button-ink: var(--theme-muted);--button-soft: var(--theme-surface-muted);--button-line: var(--theme-line)}#app .card.today-agenda .today-agenda-action>svg{width:16px;
+height:16px;flex-basis:16px;color:currentColor}.today-agenda-empty{margin:14px 0 0;color:var(--workflow-muted, var(--theme-muted));font-size:12px;line-height:1.9}
+.today-agenda-row>.session-validation-alert{grid-column:1 / -1}}@media screen and (hover:hover){#app .card.today-agenda .today-agenda-row>button.today-agenda-action.ui-button-flat.ghost[data-agenda-state]:not(:disabled):hover{
+border-color:color-mix(in srgb,var(--button-line) 75%,var(--button-ink))!important}}@media screen and (max-width:700px){#app .today-agenda-plan-desktop{display:none}
+#app .today-agenda-plan-mobile{display:block;box-sizing:border-box;width:fit-content;max-width:min(100%,160px);min-width:0;margin:3px 0 0;padding:0;border:1px solid
+var(--status-warning-line);border-radius:5px;background:var(--status-warning-soft);color:var(--status-warning);font-size:10px;line-height:1.6;box-shadow:none}#app
+.today-agenda-plan-mobile[open]{max-width:100%}#app .today-agenda-plan-mobile>summary{box-sizing:border-box;display:flex;align-items:center;min-height:24px;gap:4px;
+margin:0;padding:2px 5px;list-style:none;cursor:pointer;font:inherit;color:inherit}#app .today-agenda-plan-mobile>summary::-webkit-details-marker{display:none}#app
+.today-agenda-plan-mobile>summary>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app .today-agenda-plan-mobile>summary::after{
+content:"";flex:0 0 5px;height:5px;border-inline-end:1px solid currentColor;border-block-end:1px solid currentColor;transform:rotate(45deg)}#app .today-agenda-plan-mobile[open]>
+summary::after{transform:rotate(225deg)}#app .today-agenda-plan-mobile>div{padding:4px 6px 6px;border-top:1px solid var(--status-warning-line);overflow-wrap:anywhere}
 #app .card.today-agenda{--agenda-inset: 12px}.today-agenda-icon{flex-basis:28px;height:28px;border-radius:8px}.today-agenda-heading{gap:8px;padding-block:10px}.today-agenda-heading>
 div{gap:3px 8px}#app .today-agenda-heading h2{font-size:13px}#app .today-agenda-heading p{padding:2px 5px;font-size:10px}.today-agenda-list{margin-top:10px}.today-agenda-row{
-grid-template-columns:44px minmax(0,1fr) 64px;gap:8px;min-height:80px;padding:10px;border-radius:10px}.today-agenda-period{min-width:0;min-height:44px;padding:4px
-3px;border-radius:8px;font-size:10px;line-height:1.6;white-space:normal;overflow-wrap:anywhere;text-align:center}#app .card.today-agenda .today-agenda-row>button.today-agenda-action{
-min-width:0;width:100%;min-height:44px;padding:6px 8px;border-radius:8px;font-size:11px;line-height:1.6;white-space:nowrap}#app .card.today-agenda .today-agenda-action>
-svg{display:none}#app .today-agenda-copy h3{font-size:13px;line-height:1.65}#app .today-agenda-copy p{font-size:10px;line-height:1.65}.today-agenda-status{margin-top:4px;
-font-size:10px;line-height:1.6}}#app>#attendanceReminderRegion{order:3;min-width:0}#attendanceReminderRegion:empty{display:none}.attendance-reminder-notice{display:flex;
-align-items:center;flex-wrap:wrap;gap:10px;margin-block:16px;padding:12px 16px;border:1px solid var(--status-warning-line);border-radius:14px;background:var(--status-warning-soft);
-color:var(--status-warning);font-size:12px;line-height:1.9}.attendance-reminder-notice>span{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}.attendance-reminder-notice>
-button{min-height:44px;margin:0}.attendance-reminders{margin-block:16px;overflow:hidden;border:1px solid var(--theme-line);border-radius:16px;background:var(--theme-surface,
-#fff);color:var(--theme-ink, #302c37)}.attendance-reminders-heading{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px;padding:10px 12px;
-background:var(--status-warning-soft)}.attendance-reminders-heading h3{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 2px;font-size:14px;line-height:1.7}
-.attendance-reminders-count{display:inline-grid;place-items:center;min-width:26px;padding-inline:6px;border-radius:8px;background:var(--status-danger);color:#fff;
-font-size:12px;font-weight:600}.attendance-reminders-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 18px;color:var(--status-warning)}
-.attendance-reminders-icon>svg{width:18px;height:18px}.attendance-reminder-range{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:0;color:var(--theme-muted,
-#6b6675);font-size:11px;line-height:1.9;overflow-wrap:anywhere}.attendance-reminder-range-dates{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;
-color:var(--theme-ink);font-size:10px}.attendance-reminder-range-dates>span{color:var(--theme-muted);font-weight:400}.attendance-reminder-range-dates bdi{font-weight:600;
-font-variant-numeric:tabular-nums;white-space:nowrap}.attendance-reminder-range-note{color:var(--theme-muted);font-size:9px}.attendance-reminder-items{display:grid;
-gap:0;margin:0;padding:0;list-style:none}.attendance-reminder-item+.attendance-reminder-item{border-block-start:1px solid var(--theme-line, #dedce5)}:is(#app,#modal)
-.attendance-reminder-item button.attendance-reminder-open:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;width:100%;
-min-width:0;min-height:44px;margin:0;padding:8px 12px;border:0;border-radius:0;background:transparent!important;color:inherit!important;text-align:start;box-shadow:none}
-:is(#app,#modal) .attendance-reminder-item button.attendance-reminder-open:not([hidden]):hover{background:var(--theme-primary-soft)!important}.attendance-reminder-meta{
-display:flex;flex-wrap:wrap;align-items:baseline;grid-column:1 / -1;gap:0 10px;min-width:0;overflow-wrap:anywhere}.attendance-reminder-school{color:var(--theme-muted);
-font-size:10px;font-weight:400;line-height:1.7}.attendance-reminder-date{color:var(--theme-muted, #6b6675);font-size:11px;line-height:1.7}.attendance-reminder-identity{
-display:grid;align-items:baseline;gap:1px;min-width:0;line-height:1.7;overflow-wrap:anywhere}.attendance-reminder-identity strong{color:var(--theme-primary-hover);
-font-size:12px;font-weight:700}.attendance-reminder-lesson{color:var(--theme-muted);font-size:11px;font-weight:400}.attendance-reminder-open .attendance-reminder-lesson{
-color:var(--theme-teal);font-weight:500}.attendance-reminder-open .attendance-reminder-date{display:inline-flex;width:fit-content;padding:1px 5px;border-radius:4px;
-background:var(--status-info-soft);color:var(--status-info);font-size:10px;font-weight:500;font-variant-numeric:tabular-nums}.attendance-reminder-status{max-width:110px;
-padding:2px 6px;border:1px solid var(--status-warning-line);border-radius:8px;background:var(--status-warning-soft);color:var(--status-warning);font-size:10px;font-weight:600;
-line-height:1.7;overflow-wrap:anywhere}.is-incomplete .attendance-reminder-status{border-color:var(--status-warning-line);background:var(--status-warning-soft);
+grid-template-columns:44px minmax(0,1fr) 64px;gap:8px;min-height:80px;padding:10px;border-radius:10px}.today-agenda-period{min-width:0;min-height:48px;padding:4px
+3px;border-radius:8px;font-size:10px;line-height:1.6;white-space:normal;overflow-wrap:anywhere;text-align:center}#app .today-agenda-period-number{font-size:20px}
+#app .card.today-agenda .today-agenda-row>button.today-agenda-action{min-width:0;width:100%;min-height:44px;padding:6px 8px;border-radius:8px;font-size:11px;line-height:1.6;
+white-space:nowrap}#app .card.today-agenda .today-agenda-action>svg{display:none}#app .today-agenda-copy h3{font-size:13px;line-height:1.65}#app .today-agenda-copy
+p{font-size:10px;line-height:1.65}.today-agenda-status{margin-top:4px;font-size:10px;line-height:1.6}}#app>#attendanceReminderRegion{order:3;min-width:0}#attendanceReminderRegion:empty{
+display:none}.attendance-reminder-notice{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-block:16px;padding:12px 16px;border:1px solid var(--status-warning-line);
+border-radius:14px;background:var(--status-warning-soft);color:var(--status-warning);font-size:12px;line-height:1.9}.attendance-reminder-notice>span{flex:1 1 200px;
+min-width:0;overflow-wrap:anywhere}.attendance-reminder-notice>button{min-height:44px;margin:0}.attendance-reminders{margin-block:16px;overflow:hidden;border:1px
+solid var(--theme-line);border-radius:16px;background:var(--theme-surface, #fff);color:var(--theme-ink, #302c37)}.attendance-reminders-heading{display:grid;grid-template-columns:minmax(0,1fr);
+align-items:center;gap:8px;padding:10px 12px;background:var(--status-warning-soft)}.attendance-reminders-heading h3{display:flex;align-items:center;flex-wrap:wrap;
+gap:8px;margin:0 0 2px;font-size:14px;line-height:1.7}.attendance-reminders-count{display:inline-grid;place-items:center;min-width:26px;padding-inline:6px;border-radius:8px;
+background:var(--status-danger);color:#fff;font-size:12px;font-weight:600}.attendance-reminders-icon{display:inline-flex;align-items:center;justify-content:center;
+flex:0 0 18px;color:var(--status-warning)}.attendance-reminders-icon>svg{width:18px;height:18px}.attendance-reminder-range{display:flex;flex-wrap:wrap;align-items:center;
+gap:2px 12px;margin:0;color:var(--theme-muted, #6b6675);font-size:11px;line-height:1.9;overflow-wrap:anywhere}.attendance-reminder-range-dates{display:inline-flex;
+flex-wrap:wrap;align-items:baseline;gap:0 5px;color:var(--theme-ink);font-size:10px}.attendance-reminder-range-dates>span{color:var(--theme-muted);font-weight:400}
+.attendance-reminder-range-dates bdi{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.attendance-reminder-range-note{color:var(--theme-muted);
+font-size:9px}.attendance-reminder-items{display:grid;gap:0;margin:0;padding:0;list-style:none}.attendance-reminder-item+.attendance-reminder-item{border-block-start:1px
+solid var(--theme-line, #dedce5)}:is(#app,#modal) .attendance-reminder-item button.attendance-reminder-open:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr)
+auto;align-items:center;gap:3px 8px;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 12px;border:0;border-radius:0;background:transparent!important;color:inherit!important;
+text-align:start;box-shadow:none}:is(#app,#modal) .attendance-reminder-item button.attendance-reminder-open:not([hidden]):hover{background:var(--theme-primary-soft)!important}
+.attendance-reminder-meta{display:flex;flex-wrap:wrap;align-items:baseline;grid-column:1 / -1;gap:0 10px;min-width:0;overflow-wrap:anywhere}.attendance-reminder-school{
+color:var(--theme-muted);font-size:10px;font-weight:400;line-height:1.7}.attendance-reminder-date{color:var(--theme-muted, #6b6675);font-size:11px;line-height:1.7}
+.attendance-reminder-identity{display:grid;align-items:baseline;gap:1px;min-width:0;line-height:1.7;overflow-wrap:anywhere}.attendance-reminder-identity strong{
+color:var(--theme-primary-hover);font-size:12px;font-weight:700}.attendance-reminder-lesson{color:var(--theme-muted);font-size:11px;font-weight:400}.attendance-reminder-open
+.attendance-reminder-lesson{color:var(--theme-teal);font-weight:500}.attendance-reminder-open .attendance-reminder-date{display:inline-flex;width:fit-content;padding:1px
+5px;border-radius:4px;background:var(--status-info-soft);color:var(--status-info);font-size:10px;font-weight:500;font-variant-numeric:tabular-nums}.attendance-reminder-status{
+max-width:110px;padding:2px 6px;border:1px solid var(--status-warning-line);border-radius:8px;background:var(--status-warning-soft);color:var(--status-warning);
+font-size:10px;font-weight:600;line-height:1.7;overflow-wrap:anywhere}.is-incomplete .attendance-reminder-status{border-color:var(--status-warning-line);background:var(--status-warning-soft);
 color:var(--status-warning)}.is-conflict .attendance-reminder-status{border-color:var(--status-danger-line);background:var(--status-danger-soft);color:var(--status-danger)}
 .attendance-reminders-footer{display:grid;align-items:center;gap:8px;padding:10px 12px;border-block-start:1px solid var(--theme-line, #dedce5);background:var(--theme-surface-subtle,
 #fafafd)}.attendance-reminders-footer-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}#app .attendance-reminders-footer button.attendance-reminders-footer-action{

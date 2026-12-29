@@ -195,6 +195,7 @@
         )?.classes || []) {
           if (classId && classroom.id !== classId) continue;
           for (const lesson of classroom.lessons) {
+            if (lesson.usage === "supplemental") continue;
             const key = classroom.id + "|" + lesson.id;
             assertCompatibleTermLessons(lessons.get(key), lesson);
             lessons.set(key, lesson);
@@ -441,7 +442,7 @@
           for (const st of knownStudents(c)) {
             if (studentId && st.id !== studentId) continue;
             for (const lesson of c.lessons.filter(
-              (l) => l.gradeMode !== "kardanesh",
+              (l) => l.usage !== "supplemental" && l.gradeMode !== "kardanesh",
             )) {
               const formal = lesson.gradingPolicy?.method === "modular";
               const key = JSON.stringify([c.id, st.id, lesson.id]);

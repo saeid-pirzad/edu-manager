@@ -729,6 +729,70 @@ function prepareClassDeletion(f, { school = false } = {}) {
     .map(({ id, revision, year }) => ({ id, revision, year }));
 }
 
+for (const school of [false, true])
+  for (const history of ["grades", "session", "cancellation"])
+    test(`deleting a ${school ? "school" : "class"} cannot bypass its source ${history} history guard`, async () => {
+      const f = fixture({ emptyGrades: true }),
+        record = {
+          id: "source-history",
+          schoolId: "school",
+          classId: "class",
+          lessonId: "lesson",
+          date: "2026-10-03",
+          period: 0,
+          attendance: {},
+          scores: [],
+          roster: [],
+        };
+      if (history === "grades")
+        f.value("first").lessons[0].poudmans[0].podScores.a = { m: 4, c: 2 };
+      else if (history === "cancellation")
+        f.value("first", "meta").notHeldSessions = [
+          { ...record, reason: "exam", reasonDetail: "" },
+        ];
+      else
+        f.stores.records.set("first|session:source-history", {
+          key: "first|session:source-history",
+          workspace: "first",
+          logical: "session:source-history",
+          value: record,
+        });
+      prepareClassDeletion(f, { school });
+      if (history === "session") {
+        f.args.removed.push("session:source-history");
+        f.args.before.push({
+          key: "session:source-history",
+          value: clone(record),
+        });
+      }
+      const before = clone(f.stores);
+      await assert.rejects(f.commit(), { code: "ACADEMIC_DIRECTORY_CONFLICT" });
+      assert.deepEqual(clone(f.stores), before);
+      assert.deepEqual(f.writes, []);
+    });
+
+for (const school of [false, true])
+  test(`deleting a ${school ? "school" : "class"} preserves cancellation-only history in a companion`, async () => {
+    const f = fixture({ emptyGrades: true });
+    f.value("second", "meta").notHeldSessions = [
+      {
+        id: "cancelled",
+        schoolId: "school",
+        classId: "class",
+        lessonId: "lesson",
+        date: "2026-10-03",
+        period: 0,
+        reason: "exam",
+        reasonDetail: "",
+      },
+    ];
+    prepareClassDeletion(f, { school });
+    const before = clone(f.stores);
+    await assert.rejects(f.commit(), { code: "ACADEMIC_DIRECTORY_CONFLICT" });
+    assert.deepEqual(clone(f.stores), before);
+    assert.deepEqual(f.writes, []);
+  });
+
 test("shared class and school deletion disables partial undo of independent peer definitions", async () => {
   for (const school of [false, true]) {
     const f = fixture({ emptyGrades: true });
@@ -964,6 +1028,15 @@ test("private term settings do not accidentally become a shared schedule edit", 
   f.args.records.get("meta").settings.password = "updated";
   f.args.changed = [["meta", JSON.stringify(f.args.records.get("meta"))]];
   assert.equal(f.c.EduAcademicDirectoryTransaction.hasChanges(f.args), false);
+});
+
+test("supplemental draft changes route per-session transfers through the verified transaction even without course edits", () => {
+  const f = annualScheduleFixture();
+  f.args.records.get("meta").supplementalPlans = {
+    lesson: { classId: "class", destinations: { session: "target" } },
+  };
+  f.args.changed = [["meta", JSON.stringify(f.args.records.get("meta"))]];
+  assert.equal(f.c.EduAcademicDirectoryTransaction.hasChanges(f.args), true);
 });
 
 for (const field of ["same-field", "unrelated-field"])

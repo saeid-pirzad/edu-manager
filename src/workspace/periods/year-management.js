@@ -137,9 +137,11 @@ async function createAcademicYear() {
         for (const lesson of classroom.lessons) {
           delete lesson.kardaneshScores;
           delete lesson.excludedAssessmentScores;
-          lesson.assessmentScores = Object.fromEntries(
-            EduAcademicYearModel.slots.map((slot) => [slot, {}]),
-          );
+          if (lesson.usage === "supplemental") delete lesson.assessmentScores;
+          else
+            lesson.assessmentScores = Object.fromEntries(
+              EduAcademicYearModel.slots.map((slot) => [slot, {}]),
+            );
           for (const pod of lesson.poudmans) {
             pod.podScores = {};
             for (const unit of pod.units) {

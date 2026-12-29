@@ -1,4 +1,39 @@
 // Opt-in date policy for session fields only; reports and week origins stay free.
+function masterSessionCalendarTarget(input, date) {
+  const root = input.closest(".session-start-panel");
+  if (!root) return null;
+  const classId = root.querySelector("#sessNewClass")?.value,
+    lessonId = root.querySelector("#sessNewLesson")?.value,
+    scheduledLessonId = root.dataset.sessionScheduledLesson,
+    school = db.schools.find((item) =>
+      item.classes.some((cls) => cls.id === classId),
+    );
+  if (!school || (!lessonId && !scheduledLessonId)) return null;
+  if (
+    scheduledLessonId &&
+    (root.dataset.sessionSourceClass !== classId ||
+      root.dataset.sessionSourceSchool !== school.id)
+  )
+    return null;
+  return {
+    schoolId: school.id,
+    classId,
+    lessonId: lessonId || scheduledLessonId,
+    date,
+    ...(scheduledLessonId ? { scheduledLessonId } : {}),
+  };
+}
+
+function sessionMatchesCalendarOrigin(session, target) {
+  return (
+    session.schoolId === target.schoolId &&
+    session.classId === target.classId &&
+    (target.scheduledLessonId
+      ? session.scheduledLessonId === target.scheduledLessonId
+      : !session.scheduledLessonId && session.lessonId === target.lessonId)
+  );
+}
+
 function sessionCalendarDateAllowed(input, date) {
   if (!EduAcademicYear.contains(db.settings.academicYear, date)) return false;
   let target,
@@ -12,6 +47,9 @@ function sessionCalendarDateAllowed(input, date) {
       classId: form.dataset.sessionClass,
       lessonId: form.dataset.sessionLesson,
       date,
+      ...(form.dataset.sessionScheduledLesson
+        ? { scheduledLessonId: form.dataset.sessionScheduledLesson }
+        : {}),
     };
   } else if (mode === "edit") {
     const session = getSessionById(input.dataset.sessionId);
@@ -21,13 +59,8 @@ function sessionCalendarDateAllowed(input, date) {
   } else if (mode === "master") {
     const root = input.closest(".session-start-panel");
     if (!root) return false;
-    const classId = root.querySelector("#sessNewClass")?.value,
-      lessonId = root.querySelector("#sessNewLesson")?.value,
-      school = db.schools.find((item) =>
-        item.classes.some((cls) => cls.id === classId),
-      );
-    if (!school || !lessonId) return false;
-    target = { schoolId: school.id, classId, lessonId, date };
+    target = masterSessionCalendarTarget(input, date);
+    if (!target) return false;
     period = Number(root.dataset.sessionPeriod);
     const day = Number(root.dataset.sessionDay);
     if (getDayIdxFromDate(date) !== day) return false;
@@ -40,13 +73,98 @@ function sessionCalendarDateAllowed(input, date) {
     mode !== "edit" &&
     db.sessions.some(
       (session) =>
-        session.schoolId === target.schoolId &&
-        session.classId === target.classId &&
-        session.lessonId === target.lessonId &&
+        sessionMatchesCalendarOrigin(session, target) &&
         session.date === date &&
         (period === null || session.period === period),
     )
   );
+}
+
+function sessionSlotPreviewHtml(date, period) {
+  if (!date || !Number.isInteger(period) || period < 0 || period > 11)
+    return "";
+  const session = db.sessions.find(
+    (item) => item.date === date && item.period === period,
+  );
+  if (!session) return "";
+  const school = db.schools.find((item) => item.id === session.schoolId),
+    classroom = school?.classes.find((item) => item.id === session.classId),
+    lesson = classroom?.lessons.find((item) => item.id === session.lessonId);
+  return (
+    '<div class="session-slot-existing"><div><strong>' +
+    esc(lesson?.name || "درس ثبت‌شده") +
+    "</strong><small>" +
+    esc(
+      (classroom?.name || "کلاس ثبت‌شده") +
+        " · " +
+        (school?.name || "مدرسهٔ ثبت‌شده"),
+    ) +
+    '</small></div><button type="button" class="ghost" data-legacy-click="session-slot-open" data-session="' +
+    esc(session.id) +
+    '" data-date="' +
+    esc(date) +
+    '" data-period="' +
+    period +
+    '" aria-label="بازکردن ثبت قبلی">بازکردن ثبت قبلی</button></div>'
+  );
+}
+
+function sessionSlotSelection(host) {
+  const form = host.matches?.(".session-create-form")
+    ? host
+    : host.querySelector(".session-create-form");
+  if (form)
+    return {
+      date: form.elements.date.value,
+      period: Number(form.elements.period.value) - 1,
+    };
+  const panel = host.matches?.(".session-start-panel")
+    ? host
+    : host.querySelector(".session-start-panel");
+  if (panel)
+    return {
+      date: panel.querySelector("#sessNewDate")?.value || "",
+      period: Number(panel.dataset.sessionPeriod),
+    };
+  const today = host.querySelector(".today-agenda-action");
+  return {
+    date: today?.dataset.date || "",
+    period: Number(today?.dataset.period),
+  };
+}
+
+function refreshSessionSlotPreview(root, date, period) {
+  const holder = root?.querySelector("[data-session-slot-preview]");
+  if (!holder) return;
+  holder.innerHTML = sessionSlotPreviewHtml(date, period);
+  holder.hidden = !holder.innerHTML;
+  const start = root.querySelector("[data-session-start]");
+  if (start) start.hidden = !!holder.innerHTML;
+  const destination = root.querySelector(".session-destination-field");
+  if (destination) destination.hidden = !!holder.innerHTML;
+  root
+    .closest(".session-create,.session-start-panel")
+    ?.querySelector(".session-validation-alert")
+    ?.remove();
+}
+
+function openSessionSlotRecord(button) {
+  const host = button.closest(
+      ".session-create,.session-start-panel,.today-agenda-row",
+    ),
+    selected = host && sessionSlotSelection(host),
+    session = getSessionById(button.dataset.session);
+  if (
+    !button.isConnected ||
+    !session ||
+    !selected ||
+    session.date !== selected.date ||
+    session.period !== selected.period ||
+    session.date !== button.dataset.date ||
+    session.period !== Number(button.dataset.period)
+  )
+    throw Error("تاریخ، زنگ یا ثبت قبلی تغییر کرده است؛ دوباره انتخاب کنید.");
+  return openExistingSession(session.id);
 }
 
 function sessionScheduleSelection(target, selected = "", existing = []) {
@@ -54,9 +172,7 @@ function sessionScheduleSelection(target, selected = "", existing = []) {
   const periods = new Set(allowed);
   for (const session of existing)
     if (
-      session.schoolId === target.schoolId &&
-      session.classId === target.classId &&
-      session.lessonId === target.lessonId &&
+      sessionMatchesCalendarOrigin(session, target) &&
       session.date === target.date
     )
       periods.add(session.period);
@@ -79,12 +195,17 @@ function sessionScheduleSelection(target, selected = "", existing = []) {
     ? "تاریخ جلسه را انتخاب کنید."
     : allowed.length
       ? DAYS[day] +
-        " · زنگ‌های این درس: " +
+        (target.scheduledLessonId
+          ? " · زنگ‌های مکمل: "
+          : " · زنگ‌های این درس: ") +
         allowed.map((p) => (p + 1).toLocaleString("fa-IR")).join("، ")
       : DAYS[day] + " · این درس در این روز و هفته، زنگی در برنامه ندارد.";
   return {
     options: options || '<option value="">زنگی تعریف نشده</option>',
     summary,
+    period: periods.has(Number(selected) - 1)
+      ? Number(selected) - 1
+      : [...periods].sort((a, b) => a - b)[0],
   };
 }
 
@@ -95,6 +216,9 @@ function refreshLessonSessionSchedule(form) {
     classId: form.dataset.sessionClass,
     lessonId: form.dataset.sessionLesson,
     date: form.elements.date.value,
+    ...(form.dataset.sessionScheduledLesson
+      ? { scheduledLessonId: form.dataset.sessionScheduledLesson }
+      : {}),
   };
   const selection = sessionScheduleSelection(
     target,
@@ -106,6 +230,11 @@ function refreshLessonSessionSchedule(form) {
     .closest(".session-create")
     .querySelector("[data-session-schedule-status]").textContent =
     selection.summary;
+  refreshSessionSlotPreview(
+    form,
+    target.date,
+    Number(form.elements.period.value) - 1,
+  );
 }
 
 function refreshSessionDateSchedule() {
@@ -132,7 +261,11 @@ function renderLesson() {
     state.view = "class";
     return renderClass();
   }
-  if (!["sessions", "grades"].includes(state.tab)) state.tab = "sessions";
+  if (
+    lesson.usage === "supplemental" ||
+    !["sessions", "grades"].includes(state.tab)
+  )
+    state.tab = "sessions";
   const school = getSchool(state.schoolId);
   let h = headerHtml();
   h += breadcrumbHtml([
@@ -151,7 +284,16 @@ function renderLesson() {
         title: "جلسات",
         detail: "و حضور و غیاب",
       },
-      { tab: "grades", action: "ui-lesson:5", icon: "grades", title: "نمرات" },
+      ...(lesson.usage === "supplemental"
+        ? []
+        : [
+            {
+              tab: "grades",
+              action: "ui-lesson:5",
+              icon: "grades",
+              title: "نمرات",
+            },
+          ]),
     ],
     true,
   );
@@ -206,31 +348,64 @@ function legacy_renderLessonStudents(c, lesson) {
 
 function lessonSessionsFor(c, lesson, sourceSessions) {
   return sourceSessions
-    .filter((s) => s.classId === c.id && s.lessonId === lesson.id)
+    .filter(
+      (s) =>
+        s.classId === c.id &&
+        (lesson.usage === "supplemental"
+          ? s.scheduledLessonId === lesson.id
+          : s.lessonId === lesson.id),
+    )
     .sort((a, b) => b.date.localeCompare(a.date) || b.period - a.period);
 }
 
 function renderLessonSessions(c, lesson, { page = 0 } = {}) {
-  const lessonId = esc(lesson.id),
+  const supplemental = lesson.usage === "supplemental",
+    destinations = (c.lessons || [lesson]).filter(
+      (item) => item.usage !== "supplemental",
+    ),
+    lessonId = esc(lesson.id),
     classId = esc(c.id),
     schoolId =
       db.schools.find((school) => school.classes.some((cls) => cls.id === c.id))
         ?.id || "",
     date = todayISO(),
     selection = sessionScheduleSelection(
-      { schoolId, classId: c.id, lessonId: lesson.id, date },
+      {
+        schoolId,
+        classId: c.id,
+        lessonId: lesson.id,
+        date,
+        ...(supplemental ? { scheduledLessonId: lesson.id } : {}),
+      },
       "",
       db.sessions,
     );
+  const preview = sessionSlotPreviewHtml(date, selection.period);
   const form =
-    `<section class="card session-create"><header class="session-setup-heading"><span class="session-setup-symbol" aria-hidden="true">${EduIcons.html("calendar")}</span><div><h3>شروع جلسه</h3><p>ثبت جلسه فقط در روز و زنگِ برنامهٔ این درس.</p></div></header><form class="session-create-form" novalidate data-session-school="${esc(schoolId)}" data-session-class="${classId}" data-session-lesson="${lessonId}" data-legacy-submit="ui-lesson:6" data-legacy-submit-arg0="${lessonId}">` +
+    `<section class="card session-create"><header class="session-setup-heading"><span class="session-setup-symbol" aria-hidden="true">${EduIcons.html("calendar")}</span><div><h3>${supplemental ? "شروع جلسهٔ مکمل" : "شروع جلسه"}</h3><p>${supplemental ? "زمان جلسه از برنامهٔ مکمل است." : "ثبت جلسه فقط در روز و زنگِ برنامهٔ این درس."}</p></div></header><form class="session-create-form" novalidate data-session-school="${esc(schoolId)}" data-session-class="${classId}" data-session-lesson="${lessonId}"${supplemental ? ` data-session-scheduled-lesson="${lessonId}"` : ""} data-legacy-submit="ui-lesson:6" data-legacy-submit-arg0="${lessonId}">` +
+    (supplemental
+      ? '<label class="session-destination-field"' +
+        (preview ? " hidden" : "") +
+        '>این جلسه برای کدام درس است؟<select name="destinationLessonId" required><option value="">درس همین کلاس را انتخاب کنید</option>' +
+        destinations
+          .map(
+            (item) =>
+              `<option value="${esc(item.id)}">${esc(item.name)}</option>`,
+          )
+          .join("") +
+        "</select></label>"
+      : "") +
     '<label>تاریخ جلسه<input type="date" name="date" required data-session-calendar="lesson" data-legacy-change="ui-lesson:session-date" value="' +
     date +
     '"></label>' +
-    '<label>زنگ طبق برنامه<select name="period" required>' +
+    '<label>زنگ طبق برنامه<select name="period" required data-legacy-change="ui-lesson:session-date">' +
     selection.options +
     "</select></label>" +
-    '<button type="submit">شروع یا ادامه جلسه</button></form><p class="session-schedule-hint" data-session-schedule-status role="status">' +
+    `<button type="submit" data-session-start${preview ? " hidden" : ""}${supplemental && !destinations.length ? " disabled" : ""}>شروع یا ادامه جلسه</button><div data-session-slot-preview${preview ? "" : " hidden"}>${preview}</div></form>` +
+    (supplemental && !destinations.length
+      ? '<p class="session-schedule-hint">ابتدا یک درس عادی در همین کلاس تعریف کنید.</p>'
+      : "") +
+    '<p class="session-schedule-hint" data-session-schedule-status role="status">' +
     esc(selection.summary) +
     "</p></section>";
   return (
@@ -253,12 +428,14 @@ function renderLessonSessionDirectory(
   let h =
     '<section class="card session-directory"><header class="session-list-heading directory-heading directory-overview-heading"><span class="session-directory-symbol directory-symbol" aria-hidden="true">' +
     EduIcons.html("calendar") +
-    '</span><div class="dashboard-directory-copy"><h3>جلسات درس</h3><p>' +
+    '</span><div class="dashboard-directory-copy"><h3>' +
+    (lesson.usage === "supplemental" ? "جلسات این مکمل" : "جلسات درس") +
+    "</h3><p>" +
     (annual ? "جلسات سال، از جدید به قدیم" : "حضور و فعالیت هر جلسه") +
     '</p></div><div class="directory-overview-meta"><span class="lesson-count"><strong>' +
     sessions.length.toLocaleString("fa-IR") +
     "</strong> <span>جلسه</span></span>";
-  if (sessions.length && !annual)
+  if (sessions.length && !annual && lesson.usage !== "supplemental")
     h += `<details class="session-list-actions"><summary aria-label="گزینه‌های جلسات" title="گزینه‌های جلسات"><span aria-hidden="true">${EduIcons.html("more")}</span></summary><div><button class="danger" data-legacy-click="ui-lesson:7" data-legacy-click-arg0="${esc(c.id)}" data-legacy-click-arg1="${esc(lesson.id)}">حذف همه جلسات</button></div></details>`;
   return (
     h +
@@ -284,7 +461,9 @@ function renderLessonSessionList(c, lesson, sessions, requestedPage = 0) {
         counts,
         EduReportAttendance.normalize(session.attendance[student.id]),
       );
-    const pod = lesson.poudmans.find((p) => p.id === session.poudmanId);
+    const actualLesson =
+      c.lessons?.find((item) => item.id === session.lessonId) || lesson;
+    const pod = actualLesson.poudmans.find((p) => p.id === session.poudmanId);
     const unit = pod?.units.find((u) => u.id === session.unitId);
     const foreign =
       !!session.sourcePeriodId &&
@@ -307,7 +486,35 @@ function renderLessonSessionList(c, lesson, sessions, requestedPage = 0) {
       (session.date === todayISO()
         ? '<span class="session-today">امروز</span>'
         : "") +
-      "</span></span></span>";
+      "</span>" +
+      (session.scheduledLessonId
+        ? '<span class="session-origin-label">' +
+          esc(
+            lesson.usage === "supplemental"
+              ? actualLesson.name
+              : "مکمل: " + session.scheduledLessonName,
+          ) +
+          "</span>"
+        : "") +
+      (!foreign && db.supplementalPlans?.[lesson.id]
+        ? '<span class="session-origin-label">' +
+          esc(
+            c.lessons.find(
+              (item) =>
+                item.id ===
+                db.supplementalPlans[lesson.id].destinations[session.id],
+            )?.name
+              ? "انتخاب مقصد: " +
+                  c.lessons.find(
+                    (item) =>
+                      item.id ===
+                      db.supplementalPlans[lesson.id].destinations[session.id],
+                  ).name
+              : "درس اصلی تعیین نشده",
+          ) +
+          "</span>"
+        : "") +
+      "</span></span>";
     if (pod || unit)
       h +=
         '<span class="session-unit">' +

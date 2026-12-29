@@ -58,12 +58,13 @@ async function copy(lid) {
   if (!l) return;
   const next = P.freshCopy(l, api.uid(), api.year(), api.uid);
   next.name = l.name + " (کپی)";
-  if (!next.gradingPolicy)
+  if (next.usage !== "supplemental" && !next.gradingPolicy)
     next.gradingPolicy = P.defaults(
       l.gradeMode === "kardanesh" ? "dual" : "modular",
       api.year(),
     );
-  Object.assign(next.gradingPolicy, P.identity(next, api.year()));
+  if (next.gradingPolicy)
+    Object.assign(next.gradingPolicy, P.identity(next, api.year()));
   await open("", next, { assertCurrent });
 }
 async function gate(lid, pid, sid, value) {

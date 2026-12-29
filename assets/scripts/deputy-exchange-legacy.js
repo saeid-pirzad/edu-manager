@@ -107,34 +107,35 @@ size!==periods.length)fail("ترم اول یا دوم تکراری است.");con
 name!==latest.school.name)fail("نام مدرسهٔ فایل با اطلاعات آخرین ترم یکسان نیست.");assertAnnual(input);return structuredClone(
 input)}function sanitizeSchool(source){return{...pick(source,["id","name"]),classes:(source.classes||[]).map(classroom=>({...pick(classroom,["id","name","grade",
 "field"]),students:(classroom.students||[]).map(item=>pick(item,["id","name","code","recovered"])),archivedStudents:(classroom.archivedStudents||[]).map(item=>pick(
-item,["id","name","code","recovered"])),lessons:(classroom.lessons||[]).map(lesson=>({...pick(lesson,["id","name","teacher"]),gradeMode:lesson.gradeMode||"stand\
-ard",weightMostamar:lesson.weightMostamar??40,weightPayani:lesson.weightPayani??60,...lesson.gradingPolicy?{gradingPolicy:pick(lesson.gradingPolicy,policyKeys)}:
-{},...lesson.courseInfo?{courseInfo:pick(lesson.courseInfo,["year","grade","field","code","authority","branch"])}:{},...lesson.assessmentScores?{assessmentScores:Object.
-fromEntries([1,2,3,4].map(n=>["assessment-"+n,sanitizeScores(lesson.assessmentScores["assessment-"+n],["practical","theory"])]))}:{kardaneshScores:sanitizeScores(
-lesson.kardaneshScores,["practical","theory","midtermPractical","midtermTheory"])},poudmans:(lesson.poudmans||[]).map(pod=>({...pick(pod,["id","name"]),podScores:sanitizeScores(
-pod.podScores,["m","c","gate"]),units:(pod.units||[]).map(unit=>({...pick(unit,["id","name"]),unitScores:sanitizeScores(unit.unitScores,["m","p"]),...unit.competencyScores!==
-void 0?{competencyScores:sanitizeScores(unit.competencyScores,["m","c"])}:{},...unit.applyOptions?{applyOptions:pick(unit.applyOptions,["pos","neg","hw","presen\
-t","late"])}:{}}))}))}))}))}}function sanitizeScores(source,fields){return Object.fromEntries(Object.entries(source||{}).map(([sid,value])=>[sid,pick(value,fields)]))}
-function build({sender,schoolId,schoolCode,parts,packetId,exportedAt}={}){id(schoolId);if(!Array.isArray(parts)||!parts.length||parts.length>2)fail("ترم‌های همی\
-ن سال را انتخاب کنید.");const periods=parts.map(part=>{const metadata=part.period||part.workspace,data=part.data||part;if(!metadata)fail("مشخصات\
- ترم موجود نیست.");const source=(data.schools||[]).find(school=>school.id===schoolId);if(!source)fail("مدرسه در یکی از ترم‌های انتخاب‌شده وجود ندارد\
-.");return{id:metadata.id,...metadata.scope==="academic-year"?{scope:"academic-year",...metadata.closed===true?{assessmentRounding:metadata.assessmentRounding===
-void 0?"exact":metadata.assessmentRounding}:{},...metadata.legacySources?{previousSources:structuredClone(metadata.legacySources)}:{}}:{termKind:metadata.termKind||
-{اول:"first",دوم:"second"}[String(metadata.term||"").split(" — بازیابی ")[0]]},revision:metadata.revision,closed:metadata.closed===true,school:sanitizeSchool(
-source),sessions:(data.sessions||[]).filter(session=>{if(session.schoolId!==schoolId)return false;date(session.date);return root.EduAcademicYear.contains(metadata.
-year,session.date)}).map(session=>({...pick(session,["id","schoolId","classId","lessonId","date","period"]),poudmanId:session.poudmanId||null,unitId:session.unitId||
-null,roster:(session.roster||[]).map(item=>pick(item,["id","name","code","recovered"])),attendance:structuredClone(session.attendance||{}),scores:(session.scores||
-[]).map(item=>pick(item,["studentId","type","value","note"]))}))}}).sort((a,b)=>(a.termKind==="first"?0:1)-(b.termKind==="first"?0:1));const academicYear=(parts[0].
-period||parts[0].workspace).year;if(parts.some(part=>(part.period||part.workspace).year!==academicYear))fail("خروجی چند سال مجاز نیست.");return validate(
-{format:FORMAT,version:periods[0].scope==="academic-year"?2:1,id:packetId||root.crypto.randomUUID(),exportedAt:exportedAt||new Date().toISOString(),sender:{code:code(
-sender?.code),name:text(sender?.name,200,true).trim()},school:{id:schoolId,code:code(schoolCode),name:periods.at(-1).school.name},academicYear,scope:"school-yea\
-r",periods})}function key(packet){return JSON.stringify([packet.school.code,packet.sender.code,packet.academicYear])}function inventory(packet){const sets=Object.
-fromEntries(["periods","classes","students","lessons","sessions","activities"].map(name=>[name,new Set]));for(const term of packet?.periods||[]){sets.periods.add(
-term.id);for(const classroom of term.school.classes){sets.classes.add(classroom.id);for(const item of[...classroom.students,...classroom.archivedStudents])sets.
-students.add(classroom.id+"|"+item.id);for(const lesson of classroom.lessons)sets.lessons.add(classroom.id+"|"+lesson.id)}for(const session of term.sessions){const prefix=term.
-id+"|"+session.id;sets.sessions.add(prefix);const occurrences=new Map;for(const item of session.scores){const fingerprint=canonical({studentId:item.studentId,type:item.
-type,value:item.value,note:item.note??""}),occurrence=(occurrences.get(fingerprint)||0)+1;occurrences.set(fingerprint,occurrence);sets.activities.add(prefix+"|"+
-fingerprint+"|"+occurrence)}}}return sets}function observations(packet){const result={attendance:new Map,assessments:new Map,policies:new Map};const numbers=(base,records,fields)=>{
+item,["id","name","code","recovered"])),lessons:(classroom.lessons||[]).filter(lesson=>lesson.usage!=="supplemental").map(lesson=>({...pick(lesson,["id","name",
+"teacher"]),gradeMode:lesson.gradeMode||"standard",weightMostamar:lesson.weightMostamar??40,weightPayani:lesson.weightPayani??60,...lesson.gradingPolicy?{gradingPolicy:pick(
+lesson.gradingPolicy,policyKeys)}:{},...lesson.courseInfo?{courseInfo:pick(lesson.courseInfo,["year","grade","field","code","authority","branch"])}:{},...lesson.
+assessmentScores?{assessmentScores:Object.fromEntries([1,2,3,4].map(n=>["assessment-"+n,sanitizeScores(lesson.assessmentScores["assessment-"+n],["practical","th\
+eory"])]))}:{kardaneshScores:sanitizeScores(lesson.kardaneshScores,["practical","theory","midtermPractical","midtermTheory"])},poudmans:(lesson.poudmans||[]).map(
+pod=>({...pick(pod,["id","name"]),podScores:sanitizeScores(pod.podScores,["m","c","gate"]),units:(pod.units||[]).map(unit=>({...pick(unit,["id","name"]),unitScores:sanitizeScores(
+unit.unitScores,["m","p"]),...unit.competencyScores!==void 0?{competencyScores:sanitizeScores(unit.competencyScores,["m","c"])}:{},...unit.applyOptions?{applyOptions:pick(
+unit.applyOptions,["pos","neg","hw","present","late"])}:{}}))}))}))}))}}function sanitizeScores(source,fields){return Object.fromEntries(Object.entries(source||
+{}).map(([sid,value])=>[sid,pick(value,fields)]))}function build({sender,schoolId,schoolCode,parts,packetId,exportedAt}={}){id(schoolId);if(!Array.isArray(parts)||
+!parts.length||parts.length>2)fail("ترم‌های همین سال را انتخاب کنید.");const periods=parts.map(part=>{const metadata=part.period||part.
+workspace,data=part.data||part;if(!metadata)fail("مشخصات ترم موجود نیست.");const source=(data.schools||[]).find(school=>school.id===schoolId);
+if(!source)fail("مدرسه در یکی از ترم‌های انتخاب‌شده وجود ندارد.");return{id:metadata.id,...metadata.scope==="academic-ye\
+ar"?{scope:"academic-year",...metadata.closed===true?{assessmentRounding:metadata.assessmentRounding===void 0?"exact":metadata.assessmentRounding}:{},...metadata.
+legacySources?{previousSources:structuredClone(metadata.legacySources)}:{}}:{termKind:metadata.termKind||{اول:"first",دوم:"second"}[String(metadata.term||
+"").split(" — بازیابی ")[0]]},revision:metadata.revision,closed:metadata.closed===true,school:sanitizeSchool(source),sessions:(data.sessions||[]).filter(
+session=>{if(session.schoolId!==schoolId)return false;date(session.date);return root.EduAcademicYear.contains(metadata.year,session.date)}).map(session=>({...pick(
+session,["id","schoolId","classId","lessonId","date","period"]),poudmanId:session.poudmanId||null,unitId:session.unitId||null,roster:(session.roster||[]).map(item=>pick(
+item,["id","name","code","recovered"])),attendance:structuredClone(session.attendance||{}),scores:(session.scores||[]).map(item=>pick(item,["studentId","type","\
+value","note"]))}))}}).sort((a,b)=>(a.termKind==="first"?0:1)-(b.termKind==="first"?0:1));const academicYear=(parts[0].period||parts[0].workspace).year;if(parts.
+some(part=>(part.period||part.workspace).year!==academicYear))fail("خروجی چند سال مجاز نیست.");return validate({format:FORMAT,version:periods[0].
+scope==="academic-year"?2:1,id:packetId||root.crypto.randomUUID(),exportedAt:exportedAt||new Date().toISOString(),sender:{code:code(sender?.code),name:text(sender?.
+name,200,true).trim()},school:{id:schoolId,code:code(schoolCode),name:periods.at(-1).school.name},academicYear,scope:"school-year",periods})}function key(packet){
+return JSON.stringify([packet.school.code,packet.sender.code,packet.academicYear])}function inventory(packet){const sets=Object.fromEntries(["periods","classes",
+"students","lessons","sessions","activities"].map(name=>[name,new Set]));for(const term of packet?.periods||[]){sets.periods.add(term.id);for(const classroom of term.
+school.classes){sets.classes.add(classroom.id);for(const item of[...classroom.students,...classroom.archivedStudents])sets.students.add(classroom.id+"|"+item.id);
+for(const lesson of classroom.lessons)sets.lessons.add(classroom.id+"|"+lesson.id)}for(const session of term.sessions){const prefix=term.id+"|"+session.id;sets.
+sessions.add(prefix);const occurrences=new Map;for(const item of session.scores){const fingerprint=canonical({studentId:item.studentId,type:item.type,value:item.
+value,note:item.note??""}),occurrence=(occurrences.get(fingerprint)||0)+1;occurrences.set(fingerprint,occurrence);sets.activities.add(prefix+"|"+fingerprint+"|"+
+occurrence)}}}return sets}function observations(packet){const result={attendance:new Map,assessments:new Map,policies:new Map};const numbers=(base,records,fields)=>{
 for(const[sid,record]of Object.entries(records))for(const field of fields)if(typeof record[field]==="number")result.assessments.set(JSON.stringify([...base,sid,
 field]),record[field])};for(const term of packet?.periods||[]){for(const session of term.sessions)for(const[sid,value]of Object.entries(session.attendance))result.
 attendance.set(JSON.stringify([term.id,session.id,sid]),value);for(const classroom of term.school.classes)for(const lesson of classroom.lessons){const base=[term.

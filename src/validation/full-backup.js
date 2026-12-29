@@ -15,6 +15,23 @@ globalThis.EduFullBackupValidator = Object.freeze({
     validatedUndoCandidate,
     isSupportedGradeDraft,
   }) {
+    function hasSupplementalData(value) {
+      const pending = [value],
+        seen = new WeakSet();
+      while (pending.length) {
+        const item = pending.pop();
+        if (!item || typeof item !== "object" || seen.has(item)) continue;
+        seen.add(item);
+        if (
+          item.usage === "supplemental" ||
+          Object.hasOwn(item, "scheduledLessonId") ||
+          Object.hasOwn(item, "scheduledLessonName")
+        )
+          return true;
+        for (const child of Object.values(item)) pending.push(child);
+      }
+      return false;
+    }
     // Canonicalize only declared year fields on a detached copy. This is also
     // used by startup migration without rewriting grades or historical events.
     function normalizeYears(value) {
@@ -126,7 +143,8 @@ globalThis.EduFullBackupValidator = Object.freeze({
               feature !== "frozen-quarter-up-v1" &&
               feature !== "frozen-exact-assessments-v1" &&
               feature !== "frozen-two-decimal-assessments-v1" &&
-              feature !== "frozen-archived-grades-v1",
+              feature !== "frozen-archived-grades-v1" &&
+              feature !== "supplemental-lessons-v1",
           )
         )
           throw Error(
@@ -158,6 +176,13 @@ globalThis.EduFullBackupValidator = Object.freeze({
             "قابلیت‌های اعلام‌شدهٔ پشتیبان با کارنامه‌های آن هم‌خوان نیست.",
           );
       }
+      if (
+        (value.requiredFeatures || []).includes("supplemental-lessons-v1") !==
+        hasSupplementalData(value.stores)
+      )
+        throw Error(
+          "قابلیت زنگ‌های مکمل در شناسنامهٔ پشتیبان با داده‌های آن هم‌خوان نیست.",
+        );
       if (
         value.reportDrafts !== undefined &&
         (!value.reportDrafts ||

@@ -275,6 +275,13 @@ function editorFixture({
   );
   vm.runInContext(
     controls.slice(
+      controls.indexOf("function courseUsageLocked("),
+      controls.indexOf("function writable("),
+    ),
+    c,
+  );
+  vm.runInContext(
+    controls.slice(
       controls.indexOf("function usesVariedUnitCounts("),
       controls.indexOf("function number("),
     ),

@@ -9,6 +9,23 @@
     reports,
     identity,
   }) {
+    function hasSupplementalData(value) {
+      const pending = [value],
+        seen = new WeakSet();
+      while (pending.length) {
+        const item = pending.pop();
+        if (!item || typeof item !== "object" || seen.has(item)) continue;
+        seen.add(item);
+        if (
+          item.usage === "supplemental" ||
+          Object.hasOwn(item, "scheduledLessonId") ||
+          Object.hasOwn(item, "scheduledLessonName")
+        )
+          return true;
+        for (const child of Object.values(item)) pending.push(child);
+      }
+      return false;
+    }
     // Portable drafts are never silently replaced by an older readable row.
     function portableGradeDrafts(rows, periods, snapshotNotes = []) {
       const storedRows = [],
@@ -302,6 +319,8 @@
       );
       delete stores.drafts;
       const requiredFeatures = [];
+      if (hasSupplementalData(stores))
+        requiredFeatures.push("supplemental-lessons-v1");
       if (stores.reports.some((row) => row.gradeAggregation === "none"))
         requiredFeatures.push("frozen-independent-grades-v1");
       if (stores.reports.some((row) => row.assessmentRounding === "quarter-up"))

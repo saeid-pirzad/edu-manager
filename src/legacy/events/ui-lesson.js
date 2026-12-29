@@ -44,3 +44,6 @@ EduLegacyEvents.register("ui-lesson:9", function (event) {
 EduLegacyEvents.register("ui-lesson:session-date", function () {
   return refreshLessonSessionSchedule(this.form);
 });
+EduLegacyEvents.register("session-slot-open", function () {
+  return runSessionFormAction(this, () => openSessionSlotRecord(this));
+});

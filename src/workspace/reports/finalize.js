@@ -10,6 +10,7 @@ function finalReportData() {
       const students = people.flatMap((st) => {
         const archived = archivedIds.has(st.id);
         const lessons = c.lessons.flatMap((l) => {
+          if (l.usage === "supplemental") return [];
           const result = calcV24(c, l, st.id),
             modular = l.gradingPolicy?.method === "modular",
             unitBased = EduPolicy.unitBased(l.gradingPolicy);
@@ -168,7 +169,10 @@ function finalReportData() {
           },
         ];
       });
-      if (c.students.length && !c.lessons.length)
+      if (
+        c.students.length &&
+        !c.lessons.some((lesson) => lesson.usage !== "supplemental")
+      )
         missing.push(c.name + " / بدون درس");
       classes.push({ school: school.name, name: c.name, students });
     }

@@ -75,9 +75,11 @@ EduLegacyEvents.register("schedule-timetable:13", function (event) {
 });
 
 EduLegacyEvents.register("schedule-timetable:14", function (event) {
-  return (document.getElementById("shamsiSessNew").textContent = toShamsi(
-    this.value,
-  ));
+  return refreshMasterSessionDate();
+});
+
+EduLegacyEvents.register("session-destination-change", function () {
+  return refreshMasterSessionDate();
 });
 
 EduLegacyEvents.register("schedule-timetable:15", function (event) {

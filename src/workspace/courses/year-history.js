@@ -1,7 +1,8 @@
 // Read one consistent academic-year snapshot for course-editor locks.
 // The write transaction repeats the checks against live records.
 async function academicCourseHistory(classId, lessonId) {
-  if (!lessonId) return { hasGrades: false, hasSessions: false };
+  if (!lessonId)
+    return { hasGrades: false, hasSessions: false, hasCancellations: false };
   const origin = {
     id: workspace?.id,
     revision: workspace?.revision,
@@ -51,13 +52,22 @@ async function academicCourseHistory(classId, lessonId) {
                 sessions = data.sessions.filter(
                   (session) =>
                     session.classId === classId &&
-                    session.lessonId === lessonId,
+                    (session.lessonId === lessonId ||
+                      session.scheduledLessonId === lessonId),
                 );
               return {
                 hasSessions: sessions.length > 0,
+                hasCancellations: (data.notHeldSessions || []).some(
+                  (record) =>
+                    record.classId === classId &&
+                    (record.lessonId === lessonId ||
+                      record.scheduledLessonId === lessonId),
+                ),
                 hasGrades:
                   !!lesson &&
                   (EduPolicy.hasGrades(lesson) ||
+                    EduPolicy.inactiveAssessments(lesson).length > 0 ||
+                    lesson.excludedAssessmentScores?.length > 0 ||
                     sessions.some((session) =>
                       EduPolicy.sessionAffectsGrade(lesson, session),
                     )),
@@ -79,5 +89,6 @@ async function academicCourseHistory(classId, lessonId) {
   return {
     hasGrades: parts.some((part) => part.hasGrades),
     hasSessions: parts.some((part) => part.hasSessions),
+    hasCancellations: parts.some((part) => part.hasCancellations),
   };
 }

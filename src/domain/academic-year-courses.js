@@ -124,6 +124,7 @@
     const result = definition(lesson),
       policy = result.gradingPolicy;
     return canonical({
+      usage: result.usage || null,
       gradeMode: result.gradeMode,
       weightMostamar: result.weightMostamar,
       weightPayani: result.weightPayani,
@@ -160,7 +161,11 @@
   function lessonSessions(lesson, sessions) {
     if (!Array.isArray(sessions))
       fail("فهرست جلسات برای بررسی سوابق درس معتبر نیست.");
-    return sessions.filter((session) => session.lessonId === lesson.id);
+    return sessions.filter(
+      (session) =>
+        session.lessonId === lesson.id ||
+        session.scheduledLessonId === lesson.id,
+    );
   }
   function hasGrades(lesson, sessions) {
     return (
@@ -172,6 +177,7 @@
   }
   function method(lesson) {
     return [
+      lesson.usage || null,
       lesson.gradeMode || "standard",
       lesson.gradingPolicy?.method || null,
       lesson.gradingPolicy?.subjectType || "vocational",
@@ -181,6 +187,16 @@
   function assertEdit(target, current, sessions) {
     const history = lessonSessions(target, sessions),
       pods = index(current.poudmans || []);
+    if (
+      target.usage !== current.usage &&
+      (history.length ||
+        hasGrades(target, sessions) ||
+        target.excludedAssessmentScores?.length ||
+        root.EduPolicy.inactiveAssessments(target).length)
+    )
+      fail(
+        "کاربرد عادی یا مکمل درسِ دارای جلسه، علت لغو یا سابقهٔ نمره قابل تغییر نیست.",
+      );
     if (
       !same(policyProjection(target), policyProjection(current)) &&
       hasGrades(target, sessions)
@@ -197,6 +213,7 @@
           "» جلسهٔ ثبت‌شده دارد؛ روش ارزشیابی مشترک آن قابل تغییر نیست.",
       );
     for (const session of history) {
+      if (session.lessonId !== target.id) continue;
       const pod = session.poudmanId ? pods.get(session.poudmanId) : null;
       if (
         (session.poudmanId && !pod) ||
@@ -211,6 +228,13 @@
     }
   }
   function replaceScores(current, stored) {
+    if (current.usage === "supplemental") {
+      const result = copy(current);
+      delete result.kardaneshScores;
+      delete result.assessmentScores;
+      delete result.excludedAssessmentScores;
+      return result;
+    }
     const target =
       stored && !same(method(stored), method(current)) ? copy(stored) : stored;
     if (target && target !== stored)

@@ -304,7 +304,15 @@ test("class deletion protection recognizes every grade family and zero grades", 
   const empty = directory.skeleton(target);
   assert.equal(directory.assertClassRemovable(empty), true);
   assert.equal(directory.classHasHistory(empty, [{ classId: "class" }]), true);
-  for (const record of ["dual", "module", "unit"]) {
+  for (const record of [
+    "dual",
+    "module",
+    "unit",
+    "competency",
+    "assessment",
+    "inactive",
+    "excluded",
+  ]) {
     const value = directory.skeleton(target);
     if (record === "dual")
       value.lessons[0].kardaneshScores.a = { practical: 0 };
@@ -312,7 +320,25 @@ test("class deletion protection recognizes every grade family and zero grades", 
       value.lessons[0].poudmans[0].podScores.a = { m: 0 };
     if (record === "unit")
       value.lessons[0].poudmans[0].units[0].unitScores.a = { m: 0 };
+    if (record === "competency")
+      value.lessons[0].poudmans[0].units[0].competencyScores = { a: { m: 0 } };
+    if (record === "assessment")
+      value.lessons[0].assessmentScores = {
+        "assessment-1": { a: { theory: 0 } },
+      };
+    if (record === "inactive") {
+      value.lessons[0].gradeMode = "standard";
+      value.lessons[0].kardaneshScores.a = {
+        midtermPractical: 0,
+        midtermTheory: 0,
+      };
+    }
+    if (record === "excluded")
+      value.lessons[0].excludedAssessmentScores = [
+        { stage: "assessment-1", studentId: "a", field: "practical", value: 0 },
+      ];
     assert.equal(directory.classHasHistory(value), true);
+    expectConflict(() => directory.assertClassRemovable(value));
   }
 });
 test("legacy reconciliation unions additive ids and combines compatible partial file order", () => {

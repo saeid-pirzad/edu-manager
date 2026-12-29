@@ -234,6 +234,68 @@ function emptySessionFixture() {
   return { ...f, session };
 }
 
+test("an empty supplemental session is canceled under its scheduled source without attributing absence to the actual course", async () => {
+  const f = emptySessionFixture();
+  Object.assign(f.session, {
+    scheduledLessonId: "support",
+    scheduledLessonName: "Support",
+  });
+  Object.assign(f.item, {
+    scheduledLessonId: "support",
+    scheduledLessonName: "Support",
+  });
+  await f.c.openAttendanceReminder(f.button);
+  await f.c.markAttendanceReminderNotHeld();
+  assert.equal(f.c.db.sessions.length, 0);
+  assert.equal(f.c.db.notHeldSessions[0].lessonId, "support");
+  assert.equal(f.c.db.notHeldSessions[0].reason, "exam");
+  assert.equal(f.saves.length, 1);
+});
+
+test("supplemental cancellation refuses source metadata changed during confirmation", async () => {
+  const f = emptySessionFixture();
+  Object.assign(f.session, {
+    scheduledLessonId: "support",
+    scheduledLessonName: "Support",
+  });
+  Object.assign(f.item, {
+    scheduledLessonId: "support",
+    scheduledLessonName: "Support",
+  });
+  f.c.confirm = () => {
+    f.session.scheduledLessonId = "other";
+    return true;
+  };
+  await f.c.openAttendanceReminder(f.button);
+  await assert.rejects(() => f.c.markAttendanceReminderNotHeld());
+  assert.equal(f.c.db.sessions.length, 1);
+  assert.equal(f.saves.length, 0);
+});
+
+test("a missing supplemental reminder opens the actual-course picker with a guarded snapshot", async () => {
+  const f = fixture();
+  f.c.db.schools = [
+    {
+      id: "school",
+      classes: [
+        { id: "class", lessons: [{ id: "lesson", usage: "supplemental" }] },
+      ],
+    },
+  ];
+  let picker;
+  f.c.openSupplementalSessionV24 = async (item, options) => {
+    assert.equal(options.isCurrent(), true);
+    await options.beforeCreate();
+    picker = structuredClone(item);
+    return true;
+  };
+  await f.c.openAttendanceReminder(f.button);
+  await f.c.recordAttendanceReminder(f.button);
+  assert.equal(picker.lessonId, "lesson");
+  assert.equal(picker.date, f.item.date);
+  assert.equal(f.saves.length, 0);
+});
+
 test("not-held creates only a persisted meta marker; no session, roster or attendance is fabricated", async () => {
   const f = fixture();
   await f.c.openAttendanceReminder(f.button);

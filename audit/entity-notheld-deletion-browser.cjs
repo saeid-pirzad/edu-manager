@@ -164,9 +164,9 @@ async function deletionFlow() {
     fixture.stores[name] = [];
   delete fixture.requiredFeatures;
   fixture.reportDrafts = {};
-  const restore = async () => {
+  const restore = async (value = fixture) => {
       closeModal();
-      EduV24.previewFullBackup(structuredClone(fixture));
+      EduV24.previewFullBackup(structuredClone(value));
       document.getElementById("fullRestoreConfirmed").checked = true;
       await EduV24.restoreFullBackup();
       await EduV24.test.settle();
@@ -204,6 +204,28 @@ async function deletionFlow() {
     };
   for (const kind of ["lesson", "class", "school"]) {
     await restore();
+    const beforeBlocked = await EduV24.snapshotInstallation(),
+      beforeBlockedData = structuredClone(EduV24.test.getState().db);
+    await submit(kind);
+    const blocked = await EduV24.snapshotInstallation();
+    check(
+      kind + "-cancellation-history-blocks-deletion",
+      !!document.getElementById("deleteEntityError")?.textContent &&
+        exists(kind, EduV24.test.getState().db) &&
+        same(EduV24.test.getState().db, beforeBlockedData) &&
+        same(records(blocked), records(beforeBlocked)) &&
+        same(blocked.stores.catalog, beforeBlocked.stores.catalog) &&
+        same(blocked.stores.events, beforeBlocked.stores.events) &&
+        same(blocked.stores.undo, beforeBlocked.stores.undo),
+    );
+    const removableFixture = structuredClone(fixture),
+      removableMeta = removableFixture.stores.records.find(
+        (row) => row.logical === "meta",
+      ).value;
+    removableMeta.notHeldSessions = removableMeta.notHeldSessions.filter(
+      (item) => !matches(kind, item),
+    );
+    await restore(removableFixture);
     const before = await EduV24.snapshotInstallation(),
       beforeData = structuredClone(EduV24.test.getState().db),
       unrelatedRecords = records(before).filter(
@@ -215,7 +237,7 @@ async function deletionFlow() {
       undo = deleted.stores.undo.find((row) => row.id === active),
       oldMeta = undo?.before.find((row) => row.key === "meta")?.value;
     check(
-      kind + "-confirmed-cascade",
+      kind + "-confirmed-without-owned-history",
       !exists(kind, current) &&
         !document.getElementById("deleteEntityError")?.textContent &&
         same(
@@ -256,7 +278,7 @@ async function deletionFlow() {
         EduV24.validateFullBackup(undone).length === 1,
     );
 
-    await restore();
+    await restore(removableFixture);
     const beforeFailure = await EduV24.snapshotInstallation(),
       beforeFailureData = structuredClone(EduV24.test.getState().db);
     EduV24.test.failNextWrite();
