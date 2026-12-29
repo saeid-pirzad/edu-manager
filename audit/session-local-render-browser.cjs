@@ -506,7 +506,10 @@ async function flow(baseline) {
       form().elements.value.value === "0.25" &&
       form().elements.note.value === "" &&
       !hasRecordEditorChanges() &&
-      document.activeElement === form().elements.value,
+      document.activeElement === form().elements.value &&
+      (baseline ||
+        (form().elements.value.selectionStart === 0 &&
+          form().elements.value.selectionEnd === 4)),
     {
       count: getSessionById(id).scores.length,
       value: form().elements.value.value,
@@ -1015,6 +1018,14 @@ async function viewportFlow({ baseline, width }) {
     noEditorOverflow: current.scrollWidth <= current.clientWidth + 1,
   };
   showSessionPanel("activity");
+  const value = form.elements.value;
+  value.value = "17.25";
+  value.focus({ preventScroll: true });
+  observed.activityValueSelected =
+    document.activeElement === value &&
+    value.selectionStart === 0 &&
+    value.selectionEnd === value.value.length;
+  value.value = "";
   observed.activityRecordActionsFit = [
     ...body.querySelectorAll(".session-score-actions"),
   ].every((group) => {
@@ -1074,7 +1085,8 @@ async function viewportFlow({ baseline, width }) {
           observed.formRetained &&
           observed.rowsRetained === 250 &&
           observed.focusRetained &&
-          observed.caretRetained)),
+          observed.caretRetained &&
+          observed.activityValueSelected)),
     observed,
   };
 }
@@ -1083,6 +1095,9 @@ async function run(env) {
   const { evaluate, cases, cdp, delay } = env,
     baseline = process.argv.includes("--baseline");
   await require("./browser-ready.cjs")(env);
+  await evaluate(
+    "document.querySelector('#pwaWelcome[open] #pwaWelcomeLater')?.click()",
+  );
   try {
     await evaluate("(" + setup.toString() + ")()");
     cases.push(

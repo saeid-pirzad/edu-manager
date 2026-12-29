@@ -190,6 +190,10 @@ function installWorkspaceActions() {
     !element.matches(":disabled") &&
     !element.closest("[inert]") &&
     element.closest("#app,#modalBody");
+  const canSelectActivityValue = (element) =>
+    element.matches?.(
+      '#modalBody .session-entry-form input[name="value"]:not(:disabled):not([readonly])',
+    ) && !element.closest("[hidden],[inert]");
   const run = (handler, element) => {
     try {
       void Promise.resolve(handler(element)).catch(handleError);
@@ -197,8 +201,26 @@ function installWorkspaceActions() {
       handleError(error);
     }
   };
+  document.addEventListener("focusin", (event) => {
+    if (canSelectActivityValue(event.target)) event.target.select();
+  });
   document.addEventListener("click", (event) => {
-    const button = event.target.closest?.("button[data-workspace-action]");
+    const target = event.target;
+    if (canSelectActivityValue(target) && document.activeElement === target) {
+      const value = target.value;
+      // The browser may collapse the focus selection on a click or tap.
+      requestAnimationFrame(() => {
+        if (
+          document.activeElement === target &&
+          target.value === value &&
+          canSelectActivityValue(target) &&
+          target.selectionStart === target.selectionEnd
+        )
+          target.select();
+      });
+      return;
+    }
+    const button = target.closest?.("button[data-workspace-action]");
     if (!allowed(button)) return;
     const handler = commands.get(button.dataset.workspaceAction);
     if (handler) run(handler, button);

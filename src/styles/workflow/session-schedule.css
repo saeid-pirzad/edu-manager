@@ -95,8 +95,7 @@
     font-weight: 500;
     vertical-align: middle;
   }
-  #app .session-create .session-schedule-hint,
-  :is(#modalBody, .qb-body) .session-date-tools .session-schedule-hint {
+  #app .session-create .session-schedule-hint {
     margin: 12px 0 0;
     color: var(--workflow-muted);
     font-size: 12px;

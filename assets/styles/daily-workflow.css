@@ -347,14 +347,14 @@ grid-column:3;grid-row:1}}@media print{.session-delete,.session-enter-label,.ses
 align-items:center;gap:12px;margin-bottom:18px}.session-setup-symbol,.session-context-icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;
 border-radius:13px;background:var(--theme-secondary-soft);color:var(--theme-primary-hover)}.session-setup-heading :is(h3,h4){margin:0;color:var(--workflow-ink);
 font-size:17px;line-height:1.8}.session-setup-heading p,.session-setup-help{margin:4px 0 0;color:var(--workflow-muted);font-size:12px;line-height:1.9}.session-setup-eyebrow{
-color:var(--theme-primary-hover);font-size:11px}#app .session-create{padding:20px;border-radius:17px;box-shadow:none}#app .session-create .session-create-form{grid-template-columns:minmax(0,1fr)
-clamp(11rem,24%,13rem) auto;gap:12px}#app .session-create .session-create-form :is(input,select,button){height:48px}#modal:has(.session-workspace,.session-start-panel)
-.modal-dialog{width:100%;max-width:820px;border-radius:20px}#modal:has(.session-workspace,.session-start-panel) .modal-dialog:focus{outline:none}#modal:has(.session-start-panel)
-.modal-dialog{max-width:560px}#modal:has(.session-workspace,.session-start-panel) .modal-header{flex-shrink:0;padding:14px 20px;background:var(--theme-surface-subtle)}
-#modal:has(.session-workspace,.session-start-panel) .modal-body{min-height:0;padding:20px;background:var(--theme-surface)}:is(#modalBody,.qb-body) :is(.session-workspace,
-.session-start-panel){min-width:0;color:var(--workflow-ink)}:is(#modalBody,.qb-body) .session-field{display:flex;flex-direction:column;align-items:stretch;gap:7px;
-min-width:0;margin:0;color:var(--theme-ink);font-size:12px;line-height:1.8}:is(#modalBody,.qb-body) .session-field>span>small{color:var(--theme-muted);font-size:inherit;
-font-weight:400}:is(#modalBody,.qb-body) .session-field :is(input,select){width:100%;min-width:0;min-height:46px;margin:0;border-radius:11px;background-color:var(--theme-surface);
+color:var(--theme-primary-hover);font-size:11px}#app .session-create{padding:20px;border-radius:17px;box-shadow:none}#app .session-create .session-create-form{grid-template-columns:repeat(2,minmax(0,1fr))
+auto;gap:12px}#app .session-create .session-create-form :is(input,select,button){height:48px}#modal:has(.session-workspace,.session-start-panel) .modal-dialog{width:100%;
+max-width:820px;border-radius:20px}#modal:has(.session-workspace,.session-start-panel) .modal-dialog:focus{outline:none}#modal:has(.session-start-panel) .modal-dialog{
+max-width:560px}#modal:has(.session-workspace,.session-start-panel) .modal-header{flex-shrink:0;padding:14px 20px;background:var(--theme-surface-subtle)}#modal:has(.session-workspace,
+.session-start-panel) .modal-body{min-height:0;padding:20px;background:var(--theme-surface)}:is(#modalBody,.qb-body) :is(.session-workspace,.session-start-panel){
+min-width:0;color:var(--workflow-ink)}:is(#modalBody,.qb-body) .session-field{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;margin:0;
+color:var(--theme-ink);font-size:12px;line-height:1.8}:is(#modalBody,.qb-body) .session-field>span>small{color:var(--theme-muted);font-size:inherit;font-weight:400}
+:is(#modalBody,.qb-body) .session-field :is(input,select){width:100%;min-width:0;min-height:46px;margin:0;border-radius:11px;background-color:var(--theme-surface);
 font-size:14px}:is(#modalBody,.qb-body) :is(.session-date-grid,.session-setup-grid) .shamsi-display{display:none}:is(#modalBody,.qb-body) .session-setup-grid{display:grid;
 grid-template-columns:minmax(0,1fr);gap:14px}:is(#modalBody,.qb-body) .session-setup-help{margin-block:14px;padding-inline-start:12px;border-inline-start:2px solid
 var(--theme-line)}:is(#modalBody,.qb-body) .session-setup-actions>button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;
@@ -375,17 +375,27 @@ svg{width:18px;height:18px;flex-basis:18px}.session-context{display:flex;align-i
 .session-context-icon{border:1px solid var(--theme-line-soft);background:var(--theme-surface-subtle);color:var(--theme-primary)}.session-context-copy{min-width:0;
 overflow-wrap:anywhere}.session-context p{margin:0;line-height:1.8}.session-context-path,.session-context-teacher{color:var(--workflow-muted);font-size:12px}.session-context
 h4{margin:4px 0 6px;font-size:18px;line-height:1.7}.session-context-meta{color:var(--theme-primary);font-size:13px}:is(#modalBody,.qb-body) .session-date-tools{
-margin-top:8px;border:1px solid var(--theme-line-soft);border-radius:12px;background:var(--theme-surface-subtle)}:is(#modalBody,.qb-body) .session-date-tools>summary{
-display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;color:var(--theme-ink);font-size:12px;list-style:none}.session-date-tools>summary::-webkit-details-marker{
-display:none}#modal #modalBody .session-workspace .session-date-tools>summary::after{content:"";margin-inline-start:auto;width:7px;height:7px;flex:0 0 7px;border:0;
-border-radius:0;padding:0;background:none;border-right:2px solid var(--theme-muted);border-bottom:2px solid var(--theme-muted);transform:rotate(45deg)}#modal #modalBody
-.session-workspace .session-date-tools[open]>summary::after{transform:rotate(225deg)}:is(#modalBody,.qb-body) .session-date-grid{display:grid;grid-template-columns:minmax(0,1fr)
-100px auto;align-items:end;gap:12px;margin:0;padding:8px 0 16px}:is(#modalBody,.qb-body) .session-date-grid>button{min-height:46px;margin:0}:is(#modalBody,.qb-body)
-.session-unit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}:is(#modalBody,.qb-body) .session-mode-picker{position:sticky;
-top:-20px;z-index:5;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:16px 0 20px;padding:5px;border-radius:13px;background:var(--theme-surface-subtle);
-box-shadow:inset 0 0 0 1px var(--theme-line-soft)}:is(#modalBody,.qb-body) .session-mode-picker button{display:inline-flex;align-items:center;justify-content:center;
-gap:7px;min-width:0;min-height:46px;margin:0;padding:8px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--theme-muted);font-size:14px;
-font-weight:500}:is(#modalBody,.qb-body) .session-mode-picker [aria-pressed=true]{border-color:var(--theme-primary-line);background:var(--theme-surface);color:var(--theme-primary);
+--session-date-control-height: 46px;margin-block-start:8px;border:1px solid var(--theme-line);border-radius:13px;background:var(--theme-surface)}:is(#modalBody,
+.qb-body) .session-date-tools>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:7px 12px;border-radius:12px;background:var(--theme-surface-subtle);
+color:var(--theme-ink);font-size:13px;line-height:1.65;list-style:none}.session-date-tools>summary::-webkit-details-marker{display:none}:is(#modalBody,.qb-body)
+.session-date-tools>summary:focus-visible{outline:2px solid var(--theme-primary);outline-offset:-2px}:is(#modalBody,.qb-body) .session-date-tools[open]>summary{
+border-end-start-radius:0;border-end-end-radius:0;border-block-end:1px solid var(--theme-line-soft)}.session-date-symbol{display:grid;place-items:center;flex:0 0
+30px;width:30px;height:30px;border-radius:8px;background:var(--theme-secondary-soft);color:var(--theme-secondary-ink, var(--theme-primary))}.session-date-symbol
+svg,.session-date-calendar svg{width:16px;height:16px}:is(#modalBody,.qb-body) .session-date-tools>summary::after{content:"";margin-inline-start:auto;margin-inline-end:3px;
+width:8px;height:8px;flex:0 0 8px;border-right:2px solid var(--theme-secondary-ink, var(--theme-primary));border-bottom:2px solid var(--theme-secondary-ink, var(--theme-primary));
+transform:translateY(-2px) rotate(45deg)}:is(#modalBody,.qb-body) .session-date-tools[open]>summary::after{transform:translateY(2px) rotate(225deg)}.session-date-content{
+display:grid;gap:12px;padding:12px}.session-date-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px 12px}:is(#modalBody,.qb-body)
+.session-date-grid :is(input,select){box-sizing:border-box;height:var(--session-date-control-height);min-height:var(--session-date-control-height)}.session-date-field{
+position:relative}:is(#modalBody,.qb-body) .session-date-field input[data-gregorian-target]{padding-inline-end:33px}.session-date-calendar{position:absolute;inset-inline-end:11px;
+inset-block-end:0;display:grid;place-items:center;height:var(--session-date-control-height);color:var(--theme-secondary-ink, var(--theme-muted));pointer-events:none}
+.session-date-footer{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;padding-block-start:10px;border-block-start:1px solid var(--theme-line-soft)}
+:is(#modalBody,.qb-body) .session-date-footer .session-schedule-hint{min-width:0;margin:0;color:var(--theme-muted);font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+:is(#modalBody,.qb-body) .session-date-footer>button{flex-shrink:0;min-height:44px;margin:0;font-size:12px}:is(#modalBody,.qb-body) .session-unit-fields{display:grid;
+grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}:is(#modalBody,.qb-body) .session-mode-picker{position:sticky;top:-20px;z-index:5;display:grid;
+grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:16px 0 20px;padding:5px;border-radius:13px;background:var(--theme-surface-subtle);box-shadow:inset 0
+0 0 1px var(--theme-line-soft)}:is(#modalBody,.qb-body) .session-mode-picker button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:0;
+min-height:46px;margin:0;padding:8px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--theme-muted);font-size:14px;font-weight:500}
+:is(#modalBody,.qb-body) .session-mode-picker [aria-pressed=true]{border-color:var(--theme-primary-line);background:var(--theme-surface);color:var(--theme-primary);
 font-weight:600;box-shadow:inset 0 -2px 0 var(--theme-primary)}.session-attendance-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);align-items:center;
 gap:12px;margin-bottom:8px}.session-attendance-heading h4,:is(#modalBody,.qb-body) [data-session-panel=activity]>h4,.session-activity-records>h4{margin:0;font-size:15px}
 .session-attendance-heading p,:is(#modalBody,.qb-body) [data-session-panel=activity]>p{margin:5px 0 0;color:var(--workflow-muted);font-size:12px;line-height:1.9}
@@ -425,34 +435,29 @@ font-size:12px;overflow-wrap:anywhere}:is(#modalBody,.qb-body) .session-score-ta
 .session-create{padding:12px;border-radius:14px}#app .session-create .session-setup-heading{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start;
 gap:8px;margin-bottom:10px}#app .session-create .session-setup-heading>div{min-width:0}#app .session-create .session-setup-symbol{width:28px;height:28px;border-radius:8px}
 #app .session-create .session-setup-symbol svg{width:16px;height:16px}#app .session-create .session-setup-heading h3{font-size:14px;font-weight:600;line-height:1.6}
-#app .session-create .session-setup-heading p{margin-top:2px;font-size:10px;line-height:1.7}#app .session-create .session-create-form{grid-template-columns:minmax(0,1fr)
-minmax(11rem,1fr);gap:8px;margin:0}#app .session-create .session-create-form label{gap:4px;font-size:11px;line-height:1.6}#app .session-create .session-create-form
-:is(input,select){height:44px;min-height:44px;padding:7px 10px;border-radius:9px;line-height:1.4}#app .card.session-create .session-create-form>button{height:44px;
+#app .session-create .session-setup-heading p{margin-top:2px;font-size:10px;line-height:1.7}#app .session-create .session-create-form{grid-template-columns:repeat(2,minmax(0,1fr));
+gap:8px;margin:0}#app .session-create .session-create-form label{gap:4px;font-size:11px;line-height:1.6}#app .session-create .session-create-form :is(input,select){
+height:44px;min-height:44px;padding:7px 10px;border-radius:9px;line-height:1.4}#app .card.session-create .session-create-form>button{grid-column:1 / -1;height:44px;
 min-height:44px;margin:0;padding:7px 10px;border-radius:9px;font-size:12px;line-height:1.4}#app .card.session-create .session-create-form>button :is(.control-icon,
 svg){width:16px;height:16px;flex-basis:16px}#app .card.session-create .session-schedule-hint{margin-top:8px;font-size:10px;line-height:1.7}#modal:has(.session-workspace,
 .session-start-panel){padding:8px;align-items:center}#modal:has(.session-workspace,.session-start-panel) .modal-dialog{max-height:calc(var(--app-viewport, 100dvh)
 - 16px);border-radius:17px}#modal:has(.session-workspace,.session-start-panel) .modal-header{padding:10px 14px}#modal:has(.session-workspace,.session-start-panel)
 .modal-body{padding:14px}.session-context{gap:10px;padding-bottom:12px}.session-context-icon{width:36px;height:36px;flex-basis:36px;border-radius:11px}.session-context
 h4{font-size:16px}:is(#modalBody,.qb-body) .session-mode-picker{top:-14px;margin-block:14px 18px}:is(#modalBody,.qb-body) .session-mode-picker button{font-size:13px}
-:is(#modalBody,.qb-body) .session-field :is(input,select){font-size:16px}:is(#modalBody,.qb-body) .session-date-grid{grid-template-columns:minmax(0,1fr) 90px;gap:10px}
-:is(#modalBody,.qb-body) .session-date-grid>button{grid-column:1 / -1}.session-attendance-heading{grid-template-columns:minmax(0,1fr);align-items:stretch;gap:10px}
+:is(#modalBody,.qb-body) .session-field :is(input,select){font-size:16px}.session-attendance-heading{grid-template-columns:minmax(0,1fr);align-items:stretch;gap:10px}
 :is(#modalBody,.qb-body) .session-attendance-bulk button,:is(#modalBody,.qb-body) .session-workspace .session-attendance-bulk button.ui-button{padding-inline:4px;
 font-size:11px}:is(#modalBody,.qb-body) .session-workspace .att-row{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 0}:is(#modalBody,.qb-body) .session-workspace
 .att-btns button{min-width:0;padding:4px 2px;font-size:11px;white-space:normal}:is(#modalBody,.qb-body) .session-entry-form{padding:12px;gap:12px 10px}}@media screen and (max-width:480px){
-:is(#modalBody,.qb-body) .session-entry-form{grid-template-columns:minmax(0,1fr)}}@media screen and (max-width:360px){#app .session-create .session-create-form{
-grid-template-columns:minmax(0,1fr)}:is(#modalBody,.qb-body) .session-unit-fields{grid-template-columns:minmax(0,1fr)}}@media screen{#modalBody .session-workspace
-.session-attendance-heading{grid-template-columns:minmax(0,1fr);align-items:center;gap:12px;padding:12px;border:1px solid var(--theme-line-soft);border-radius:12px;
-background:var(--theme-surface-subtle)}#modalBody .session-workspace .session-attendance-heading>div:first-child{display:grid;grid-template-columns:auto minmax(0,1fr);
-align-items:center;gap:6px 10px;min-width:0}#modalBody .session-workspace .session-attendance-heading h4{font-size:13px;line-height:1.6;color:var(--theme-ink);white-space:nowrap}
-#modalBody .session-workspace .session-attendance-heading p{margin:0;font-size:11px;line-height:1.8;color:var(--theme-muted);text-align:end}#modalBody .session-workspace
-.session-attendance-progress-line{grid-column:1 / -1;margin-top:0}#modalBody .session-workspace .session-attendance-bulk .ui-button-label{white-space:nowrap;line-height:1.5}
-:is(#modalBody,.qb-body) .session-workspace .session-context{gap:10px;padding:12px;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-surface-subtle)}
-:is(#modalBody,.qb-body) .session-workspace .session-context h4{margin:2px 0 4px;font-size:16px}:is(#modalBody,.qb-body) .session-workspace .session-context-meta{
-font-size:12px}:is(#modalBody,.qb-body) .session-workspace .session-date-tools{margin-top:4px}#modalBody .session-date-tools .session-tool-copy{display:grid;gap:2px;
-min-width:0;line-height:1.8}#modalBody .session-tool-copy strong{font-size:12px;font-weight:600}#modalBody .session-tool-copy small{font-size:10px;color:var(--theme-muted)}
-#modalBody .session-date-tools>summary>svg{width:18px;height:18px;flex:0 0 18px;color:var(--theme-muted)}#modalBody .session-date-tools>.session-date-help{margin:0;
-padding:0 12px;font-size:11px;line-height:1.9;color:var(--theme-muted)}#modalBody .session-date-tools>.session-date-grid{margin:10px 12px}#modalBody .session-date-grid>
-button.ui-button{font-size:12px;line-height:1.7;padding:8px 12px;white-space:normal}#modalBody .session-date-tools>.session-schedule-hint{margin-inline:12px;margin-bottom:12px}
+.session-date-footer{display:grid;grid-template-columns:minmax(0,1fr)}:is(#modalBody,.qb-body) .session-date-footer>button{width:100%}:is(#modalBody,.qb-body) .session-entry-form{
+grid-template-columns:minmax(0,1fr)}}@media screen and (max-width:360px){.session-date-calendar{display:none}:is(#modalBody,.qb-body) .session-date-field input[data-gregorian-target]{
+padding-inline-end:10px}:is(#modalBody,.qb-body) .session-unit-fields{grid-template-columns:minmax(0,1fr)}}@media screen{#modalBody .session-workspace .session-attendance-heading{
+grid-template-columns:minmax(0,1fr);align-items:center;gap:12px;padding:12px;border:1px solid var(--theme-line-soft);border-radius:12px;background:var(--theme-surface-subtle)}
+#modalBody .session-workspace .session-attendance-heading>div:first-child{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 10px;
+min-width:0}#modalBody .session-workspace .session-attendance-heading h4{font-size:13px;line-height:1.6;color:var(--theme-ink);white-space:nowrap}#modalBody .session-workspace
+.session-attendance-heading p{margin:0;font-size:11px;line-height:1.8;color:var(--theme-muted);text-align:end}#modalBody .session-workspace .session-attendance-progress-line{
+grid-column:1 / -1;margin-top:0}#modalBody .session-workspace .session-attendance-bulk .ui-button-label{white-space:nowrap;line-height:1.5}:is(#modalBody,.qb-body)
+.session-workspace .session-context{gap:10px;padding:12px;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-surface-subtle)}:is(#modalBody,
+.qb-body) .session-workspace .session-context h4{margin:2px 0 4px;font-size:16px}:is(#modalBody,.qb-body) .session-workspace .session-context-meta{font-size:12px}
 :is(#modalBody,.qb-body) .session-workspace .session-mode-picker{gap:3px;margin-block:12px;padding:3px;border:1px solid var(--theme-secondary-line);border-radius:12px;
 background:var(--theme-secondary-soft);box-shadow:none}:is(#modalBody,.qb-body) .session-workspace .session-mode-picker>button{min-height:44px;border:0;border-radius:8px;
 color:var(--theme-ink);font-size:12px;font-weight:500}:is(#modalBody,.qb-body) .session-workspace .session-mode-picker>[aria-pressed=true]{background:var(--theme-primary-fill);
@@ -479,18 +484,18 @@ white-space:nowrap}:is(#modalBody,.qb-body) .session-attendance-reuse small{grid
 .session-workspace .session-entry-form .session-field :is(input,select){min-height:48px;font-size:16px}}@media screen and (max-width:700px){#modalBody .session-workspace
 .session-attendance-search{gap:4px;margin:8px 0;font-size:11px;line-height:1.6}#modalBody .session-workspace .session-attendance-search input[type=search]{appearance:none;
 height:44px;min-height:44px;padding:7px 10px;line-height:1.4}#modalBody .session-workspace .session-attendance-search input::placeholder{font-size:13px}}@media screen and (max-width:420px){
-#modalBody .session-date-tools>.session-date-grid{grid-template-columns:minmax(0,1fr)}#modalBody .session-attendance-reuse{grid-template-columns:minmax(0,1fr);padding:10px}
-#modalBody .session-attendance-reuse button{width:100%}#modalBody .session-workspace .session-attendance-heading{gap:10px;padding:10px}}@media screen and (max-width:600px){
-#modalBody .session-workspace .session-attendance-bulk .control-icon{display:none}#modalBody .session-workspace .session-attendance-bulk .ui-button-label{min-width:0;
-white-space:normal}#modalBody .session-workspace .session-attendance-bulk button.ui-button{gap:0;padding-inline:3px;font-size:11px}}@media screen{#app .student-directory
-.student-roster{grid-template-columns:minmax(0,1fr);gap:10px}#app .student-directory .student-profile{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
-gap:10px;padding:14px;border-radius:14px;box-shadow:var(--surface-inner-shadow)}#app .student-directory .student-profile-main{gap:10px;padding:0;border:0}#app .student-directory
-.student-profile-actions{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:0;padding:0;border:0}#app .student-directory .student-profile-info
-h4{margin:0 0 3px;font-size:14px;line-height:1.8}#app .student-directory .student-profile-info p{font-size:11px;line-height:1.9}#app .student-directory .student-avatar.student-avatar-icon{
-flex:0 0 40px;width:40px;height:44px;border-radius:11px}#app .student-directory .student-avatar-icon svg{width:30px;height:30px}#app .student-directory .student-profile-actions>
-button,#app .student-directory .student-more>summary{box-sizing:border-box;min-width:0;min-height:44px;height:44px;margin:0;padding:8px 10px;border-radius:9px;font-size:11px;
-line-height:1.8;white-space:nowrap}#app .student-directory .student-more{grid-column:auto;margin:0}#app .student-directory .student-more>summary{width:68px}}@media screen and (min-width:701px){
-#app .student-directory .student-roster{padding:0 18px 18px}#app .student-directory .student-profile{grid-template-columns:minmax(0,1fr) minmax(220px,auto);gap:18px;
+#modalBody .session-attendance-reuse{grid-template-columns:minmax(0,1fr);padding:10px}#modalBody .session-attendance-reuse button{width:100%}#modalBody .session-workspace
+.session-attendance-heading{gap:10px;padding:10px}}@media screen and (max-width:600px){#modalBody .session-workspace .session-attendance-bulk .control-icon{display:none}
+#modalBody .session-workspace .session-attendance-bulk .ui-button-label{min-width:0;white-space:normal}#modalBody .session-workspace .session-attendance-bulk button.ui-button{
+gap:0;padding-inline:3px;font-size:11px}}@media screen{#app .student-directory .student-roster{grid-template-columns:minmax(0,1fr);gap:10px}#app .student-directory
+.student-profile{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:10px;padding:14px;border-radius:14px;box-shadow:var(--surface-inner-shadow)}
+#app .student-directory .student-profile-main{gap:10px;padding:0;border:0}#app .student-directory .student-profile-actions{grid-template-columns:minmax(0,1fr) auto;
+align-items:center;gap:8px;margin:0;padding:0;border:0}#app .student-directory .student-profile-info h4{margin:0 0 3px;font-size:14px;line-height:1.8}#app .student-directory
+.student-profile-info p{font-size:11px;line-height:1.9}#app .student-directory .student-avatar.student-avatar-icon{flex:0 0 40px;width:40px;height:44px;border-radius:11px}
+#app .student-directory .student-avatar-icon svg{width:30px;height:30px}#app .student-directory .student-profile-actions>button,#app .student-directory .student-more>
+summary{box-sizing:border-box;min-width:0;min-height:44px;height:44px;margin:0;padding:8px 10px;border-radius:9px;font-size:11px;line-height:1.8;white-space:nowrap}
+#app .student-directory .student-more{grid-column:auto;margin:0}#app .student-directory .student-more>summary{width:68px}}@media screen and (min-width:701px){#app
+.student-directory .student-roster{padding:0 18px 18px}#app .student-directory .student-profile{grid-template-columns:minmax(0,1fr) minmax(220px,auto);gap:18px;
 padding:16px}}@media screen and (min-width:1101px){#app:has(>.class-lessons){display:flex;flex-direction:column}#app:has(>.class-lessons)>.topbar{order:0}#app:has(>
 .class-lessons)>.workspace-bar{order:1}#app:has(>.class-lessons)>.breadcrumb{order:2}#app:has(>.class-lessons)>.tabs{order:3}#app:has(>.class-lessons)>.class-lessons{
 order:4}#app:has(>.class-lessons)>.lesson-create{order:5}}@media screen and (min-width:1101px){#app:has(>.dashboard-directory){display:flex;flex-direction:column}
@@ -1071,23 +1076,22 @@ margin-block:8px 0;border:0;background:transparent;box-shadow:none}#app .session
 .session-destination-field{grid-column:1 / -1}.session-origin-label,.session-context-source{color:var(--theme-secondary-ink, var(--theme-primary-hover));font-size:11px;
 line-height:1.8;overflow-wrap:anywhere}.session-context-source{margin:3px 0 0}.lesson-symbol.supplemental,.lesson-mode.supplemental{background:var(--theme-secondary-soft);
 color:var(--theme-secondary-ink, var(--theme-primary-hover))}.week-source-label{display:inline-block;margin-inline-start:4px;padding:1px 5px;border-radius:5px;background:var(--theme-secondary-soft);
-color:var(--theme-secondary-ink, var(--theme-primary-hover));font-size:10px;font-weight:500;vertical-align:middle}#app .session-create .session-schedule-hint,:is(#modalBody,
-.qb-body) .session-date-tools .session-schedule-hint{margin:12px 0 0;color:var(--workflow-muted);font-size:12px;line-height:1.9;overflow-wrap:anywhere}}@media screen and (max-width:700px){
-.session-slot-existing{gap:8px;padding:8px}.session-slot-existing strong{font-size:12px}.session-slot-existing small{font-size:10px}:is(#app,#modalBody) .session-slot-existing>
-button{min-height:40px;padding:6px 8px;font-size:11px;max-width:84px;white-space:normal}.session-validation-alert:not(.is-slot-conflict){grid-template-columns:24px
-minmax(0,1fr);gap:8px;padding:10px;margin-block:8px 0;border-radius:9px}.session-validation-alert:not(.is-slot-conflict) .session-validation-symbol{width:24px;height:24px;
-border-radius:7px}.session-validation-alert:not(.is-slot-conflict) .session-validation-symbol svg{width:20px;height:20px}.session-validation-alert:not(.is-slot-conflict)
-.session-validation-body p{font-size:12px;line-height:1.7;margin:3px 0 0}.session-validation-alert:not(.is-slot-conflict) .session-validation-body small{display:none}
-#app .session-create-form select{font-size:16px}}@media screen{#app .topbar .header-actions>.header-action,#app .topbar .header-actions>.workspace-tools>summary{
-display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:12px;font-weight:600;line-height:1.5}#app .topbar .header-actions>.header-action>svg,#app
-.topbar .workspace-tools-symbol{display:inline-flex;align-items:center;justify-content:center;width:var(--header-icon-size);height:var(--header-icon-size);flex:0
-0 var(--header-icon-size)}#app .topbar .header-actions>.header-action>span,#app .topbar .workspace-tools>summary>span:not(.workspace-tools-symbol):not(.workspace-tools-chevron){
-line-height:1.5;white-space:nowrap}}@media screen and (max-width:700px),screen and (max-width:1000px)and (pointer:coarse){#uiBottomNav{grid-template-columns:repeat(6,minmax(0,1fr));
-gap:2px;padding-inline:6px}#uiBottomNav>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:54px;
-margin:0;padding:5px 0;font-size:10px;font-weight:500;line-height:1.4}#uiBottomNav>button>svg{width:20px;height:20px;flex:0 0 20px}#uiBottomNav>button>span{display:block;
-line-height:14px;white-space:nowrap}#app .navigation-menu .header-actions>[data-workspace-action=backups]{display:none}}@media screen and (max-width:360px){#uiBottomNav>
-button{font-size:9px}}@media screen and (min-width:701px)and (max-width:850px)and (pointer:fine){#app .topbar{padding-inline:12px}#app .topbar .header-actions>.header-action,
-#app .topbar .header-actions>.workspace-tools>summary{gap:6px}}@media screen and (min-width:701px)and (max-width:1100px)and (pointer:fine),screen and (min-width:1001px)and (max-width:1100px){
+color:var(--theme-secondary-ink, var(--theme-primary-hover));font-size:10px;font-weight:500;vertical-align:middle}#app .session-create .session-schedule-hint{margin:12px
+0 0;color:var(--workflow-muted);font-size:12px;line-height:1.9;overflow-wrap:anywhere}}@media screen and (max-width:700px){.session-slot-existing{gap:8px;padding:8px}
+.session-slot-existing strong{font-size:12px}.session-slot-existing small{font-size:10px}:is(#app,#modalBody) .session-slot-existing>button{min-height:40px;padding:6px
+8px;font-size:11px;max-width:84px;white-space:normal}.session-validation-alert:not(.is-slot-conflict){grid-template-columns:24px minmax(0,1fr);gap:8px;padding:10px;
+margin-block:8px 0;border-radius:9px}.session-validation-alert:not(.is-slot-conflict) .session-validation-symbol{width:24px;height:24px;border-radius:7px}.session-validation-alert:not(.is-slot-conflict)
+.session-validation-symbol svg{width:20px;height:20px}.session-validation-alert:not(.is-slot-conflict) .session-validation-body p{font-size:12px;line-height:1.7;
+margin:3px 0 0}.session-validation-alert:not(.is-slot-conflict) .session-validation-body small{display:none}#app .session-create-form select{font-size:16px}}@media screen{
+#app .topbar .header-actions>.header-action,#app .topbar .header-actions>.workspace-tools>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;
+font-size:12px;font-weight:600;line-height:1.5}#app .topbar .header-actions>.header-action>svg,#app .topbar .workspace-tools-symbol{display:inline-flex;align-items:center;
+justify-content:center;width:var(--header-icon-size);height:var(--header-icon-size);flex:0 0 var(--header-icon-size)}#app .topbar .header-actions>.header-action>
+span,#app .topbar .workspace-tools>summary>span:not(.workspace-tools-symbol):not(.workspace-tools-chevron){line-height:1.5;white-space:nowrap}}@media screen and (max-width:700px),screen and (max-width:1000px)and (pointer:coarse){
+#uiBottomNav{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding-inline:6px}#uiBottomNav>button{display:flex;flex-direction:column;align-items:center;
+justify-content:center;gap:4px;min-width:0;min-height:54px;margin:0;padding:5px 0;font-size:10px;font-weight:500;line-height:1.4}#uiBottomNav>button>svg{width:20px;
+height:20px;flex:0 0 20px}#uiBottomNav>button>span{display:block;line-height:14px;white-space:nowrap}#app .navigation-menu .header-actions>[data-workspace-action=backups]{
+display:none}}@media screen and (max-width:360px){#uiBottomNav>button{font-size:9px}}@media screen and (min-width:701px)and (max-width:850px)and (pointer:fine){
+#app .topbar{padding-inline:12px}#app .topbar .header-actions>.header-action,#app .topbar .header-actions>.workspace-tools>summary{gap:6px}}@media screen and (min-width:701px)and (max-width:1100px)and (pointer:fine),screen and (min-width:1001px)and (max-width:1100px){
 #app .topbar{flex-wrap:wrap;column-gap:16px;row-gap:8px}#app .topbar .header-brand{flex:0 0 auto;min-inline-size:max-content}#app .topbar .header-brand h1{flex-shrink:0;
 white-space:nowrap}#app .topbar .navigation-menu{flex:0 0 auto;min-inline-size:max-content;margin-inline-start:auto}}@media screen{#lessonGradesArea{min-width:0}
 #app #lessonGradesArea>.card,#modalBody .gradebook{--gradebook-padding: 24px;padding:var(--gradebook-padding);border:1px solid var(--workflow-line);border-radius:18px;
@@ -1452,15 +1456,14 @@ transform:translateY(-50%);pointer-events:none}:is(#app,:is(#modal,.qb-dialog,.q
 :is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome) button.ui-button-flat:disabled{cursor:not-allowed;opacity:0.5;box-shadow:none}.control-copy-feedback{
 display:inline-flex;align-items:center;justify-content:center;min-width:0;gap:6px}:is(#app,:is(#modal,.qb-dialog,.qb-confirm)) button[data-copy-state=done]{color:var(--status-success)!important;
 background:var(--status-success-soft)!important;border-color:var(--status-success-line)!important}:is(#app,:is(#modalBody,.qb-body)) :is(.quick-create:not(.create-panel),
-.week-settings,.session-date-tools,.backup-hub details)>summary::after,:is(#app,:is(#modalBody,.qb-body)) .course-policy-section>summary::before{content:""!important;
-display:block;flex:0 0 28px;width:28px;height:28px;padding:0;border:1px solid var(--theme-primary-line);border-radius:8px;color:var(--theme-primary);background-color:var(--theme-primary-soft);
+.week-settings,.backup-hub details)>summary::after,:is(#app,:is(#modalBody,.qb-body)) .course-policy-section>summary::before{content:""!important;display:block;
+flex:0 0 28px;width:28px;height:28px;padding:0;border:1px solid var(--theme-primary-line);border-radius:8px;color:var(--theme-primary);background-color:var(--theme-primary-soft);
 background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);background-position:center;background-size:12px 2px,2px 12px;
-background-repeat:no-repeat;line-height:0;transform:none}:is(#app,:is(#modalBody,.qb-body)) :is(.quick-create:not(.create-panel),.week-settings,.session-date-tools,
-.backup-hub details)[open]>summary::after,:is(#app,:is(#modalBody,.qb-body)) .course-policy-section[open]>summary::before{background-size:12px 2px,0 0}#app .create-panel>
-summary::after{content:none!important;display:none}}@media screen and (hover:hover){:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome)
-button.ui-button-flat[data-ui-tone]:not([data-ui-variant=solid]):not(.ui-tab):not(.grade-clear):not([data-copy-state=done]):not(:disabled):hover{background:var(
---button-soft-hover, color-mix(in srgb, var(--button-soft) 86%, var(--button-ink)) )!important;color:var( --button-soft-hover-ink, color-mix(in srgb, var(--button-ink)
-80%, #000) )!important;border-color:var(--button-ink)!important}:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome) button.ui-button-flat[data-ui-variant=solid]:not(.ui-tab):not(.grade-clear):not([data-copy-state=done]):not(:disabled):hover{
+background-repeat:no-repeat;line-height:0;transform:none}:is(#app,:is(#modalBody,.qb-body)) :is(.quick-create:not(.create-panel),.week-settings,.backup-hub details)[open]>
+summary::after,:is(#app,:is(#modalBody,.qb-body)) .course-policy-section[open]>summary::before{background-size:12px 2px,0 0}#app .create-panel>summary::after{content:none!important;
+display:none}}@media screen and (hover:hover){:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome) button.ui-button-flat[data-ui-tone]:not([data-ui-variant=solid]):not(.ui-tab):not(.grade-clear):not([data-copy-state=done]):not(:disabled):hover{
+background:var( --button-soft-hover, color-mix(in srgb, var(--button-soft) 86%, var(--button-ink)) )!important;color:var( --button-soft-hover-ink, color-mix(in srgb,
+var(--button-ink) 80%, #000) )!important;border-color:var(--button-ink)!important}:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#calPopup,#mobileBar,#pwaWelcome) button.ui-button-flat[data-ui-variant=solid]:not(.ui-tab):not(.grade-clear):not([data-copy-state=done]):not(:disabled):hover{
 background:var(--button-hover)!important;border-color:var(--button-hover)!important}}@media(prefers-reduced-motion:reduce){.ui-button{transition:none!important}}
 @media screen{:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#pwaWelcome) button.ui-button-flat[data-copy-state=done],:is(#app,:is(#modal,.qb-dialog,.qb-confirm),#pwaWelcome)
 button.ui-button-flat[data-ui-tone][data-ui-variant][data-copy-state=done]{color:var(--status-success)!important;background:var(--status-success-soft)!important;

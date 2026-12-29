@@ -316,8 +316,10 @@ function finishSessionActivitySave(
         (active === focusOrigin && root.contains(active)) ||
         active?.contains?.(form) ||
         (root.contains(active) && active.closest?.("[hidden]")))
-    )
+    ) {
       form.elements.value.focus({ preventScroll: true });
+      form.elements.value.select();
+    }
   }, 0);
   return true;
 }

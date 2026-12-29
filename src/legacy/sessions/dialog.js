@@ -229,14 +229,23 @@ function legacy_openSessionModal(
     String(session.period + 1),
     [session],
   );
-  h += `<details class="session-date-tools"><summary>${EduIcons.html("edit")}<span class="session-tool-copy"><strong>اصلاح تاریخ و زنگ جلسه</strong><small>برای اصلاح جلسه‌ای که اشتباه ثبت شده است</small></span></summary><p class="session-date-help">حضور و فعالیت‌های همین جلسه حفظ می‌شوند؛ فقط تاریخ و زنگ اصلاح می‌شود.</p><div class="form-row session-date-grid">
-    <label class="session-field"><span>تاریخ جلسه</span>
-      <input type="date" id="sessDate" data-session-calendar="edit" data-session-id="${esc(session.id)}" value="${session.date}" min="${academicRange.start}" max="${academicRange.end}" data-legacy-change="sessions-dialog:0">
-      <span class="shamsi-display" id="shamsiSessDate">${toShamsi(session.date)}</span>
-    </label>
-    <label class="session-field"><span>زنگ طبق برنامه</span><select id="sessPeriod">${sessionSelection.options}</select></label>
-    <button type="button" class="ghost" data-legacy-click="sessions-dialog:1" data-legacy-click-arg3="${esc(session.id)}">ذخیره تاریخ و زنگ</button>
-  </div><p class="session-schedule-hint" id="sessScheduleStatus" role="status">${esc(sessionSelection.summary)}</p></details>`;
+  h += `<details class="session-date-tools">
+    <summary><span class="session-date-symbol" aria-hidden="true">${EduIcons.html("calendar")}</span><strong>اصلاح تاریخ و زنگ جلسه</strong></summary>
+    <div class="session-date-content">
+      <div class="session-date-grid">
+        <label class="session-field session-date-field"><span>تاریخ جلسه</span>
+          <input type="date" id="sessDate" data-session-calendar="edit" data-session-id="${esc(session.id)}" value="${session.date}" min="${academicRange.start}" max="${academicRange.end}" data-legacy-change="sessions-dialog:0">
+          <span class="shamsi-display" id="shamsiSessDate">${toShamsi(session.date)}</span>
+          <span class="session-date-calendar" aria-hidden="true">${EduIcons.html("calendar")}</span>
+        </label>
+        <label class="session-field"><span>زنگ طبق برنامه</span><select id="sessPeriod">${sessionSelection.options}</select></label>
+      </div>
+      <div class="session-date-footer">
+        <p class="session-schedule-hint" id="sessScheduleStatus" role="status">${esc(sessionSelection.summary)}</p>
+        <button type="button" class="ghost" data-legacy-click="sessions-dialog:1" data-legacy-click-arg3="${esc(session.id)}">ذخیره تاریخ و زنگ</button>
+      </div>
+    </div>
+  </details>`;
   if (lesson.gradeMode !== "kardanesh")
     h += `<div class="form-row session-unit-fields">
     <label class="session-field"><span>پودمان</span>

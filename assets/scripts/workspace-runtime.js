@@ -3295,46 +3295,50 @@ if(!/^\d+$/.test(value)||!Number.isSafeInteger(Number(value)))throw Error("پا�
 [["teaching-topic-save",form=>runSessionTeachingAction(form,()=>saveTeachingTopic(form))],["teaching-note-save",form=>runSessionTeachingAction(form,()=>saveTeachingNote(
 form))],["save-membership",()=>saveMembership()],["save-student",()=>saveStudent()],["save-entity",()=>saveEntityEditor()],["commit-csv",()=>commitCSV()],["conf\
 irm-deletion",()=>confirmDeletion()],["confirm-wipe",()=>confirmWipe()]]);const allowed=element=>element&&!element.matches(":disabled")&&!element.closest("[iner\
-t]")&&element.closest("#app,#modalBody");const run=(handler,element)=>{try{void Promise.resolve(handler(element)).catch(handleError)}catch(error){handleError(error)}};
-document.addEventListener("click",event=>{const button=event.target.closest?.("button[data-workspace-action]");if(!allowed(button))return;const handler=commands.
-get(button.dataset.workspaceAction);if(handler)run(handler,button)});document.addEventListener("submit",event=>{const form=event.target;if(!form.matches?.("form\
-[data-workspace-submit]"))return;event.preventDefault();if(!allowed(form))return;const handler=submissions.get(form.dataset.workspaceSubmit);if(handler)run(handler,
-form)});document.addEventListener("change",event=>{const control=event.target;if(control.id==="attendanceCancellationReason"){const detail=document.getElementById(
-"attendanceCancellationDetail");if(detail){detail.required=control.value==="other";detail.setAttribute("aria-required",String(detail.required))}return}if(control.
-matches?.("[data-teaching-report-filter]")){if(allowed(control))run(input=>setTeachingReportFilter(input.dataset.teachingReportFilter,input.value),control);return}
-if(!control.matches?.("input[data-teaching-topic-toggle]"))return;if(!allowed(control))return;run(input=>runSessionTeachingAction(input,()=>toggleTeachingTopic(
-input)),control)});globalThis.addEventListener?.("edu-question-bank-file-status",()=>{paintQuestionBankFileNotice();globalThis.EduQuestionBankUI?.updateLayout?.()})}
-let entityCreationBusy=false;async function createEntityV24(event,kind){event.preventDefault();if(entityCreationBusy)return false;const form=event.target,name=String(
-form.elements.namedItem("name")?.value||"").trim().replace(/\s+/g," ");const target={workspace:workspace?.id,bank:db,connection,installation:typeof installationToken===
-"undefined"?"":installationToken,schoolId:state.schoolId,view:state.view};const sameInstallationTarget=()=>target.workspace===workspace?.id&&target.connection===
-connection&&target.installation===(typeof installationToken==="undefined"?"":installationToken)&&target.view===state.view&&(kind!=="class"||target.schoolId===state.
-schoolId);const sameTarget=()=>target.bank===db&&sameInstallationTarget();const fieldId=kind+"CreateName";entityCreationBusy=true;const finishSave=beginRecordEditorSave(
-form);try{assertEntityWritable();if(!normalizedName(name)||name.length>500)throw recordFieldError("نام معتبر با حداکثر ۵۰۰ نویسه وارد کنید.",
-fieldId);await flushDrafts({strict:true});assertEntityWritable();if(!sameTarget())throw Error("سال تحصیلی یا صفحه مقصد تغییر کرده است؛ ثبت انجام نشد.");
-const school=kind==="class"?getSchool(target.schoolId):null;if(kind==="class"&&!school)throw Error("مدرسه مقصد وجود ندارد.");const peers=kind===
-"school"?db.schools:school.classes;if(peers.some(x=>normalizedName(x.name)===normalizedName(name)))throw recordFieldError(kind==="school"?"مدرسه‌ای با همین نام \
-وجود دارد.":"کلاسی با همین نام در این مدرسه وجود دارد.",fieldId);peers.push(kind==="school"?{id:uid(),name,classes:[]}:{
-id:uid(),name,students:[],archivedStudents:[],lessons:[]});await saveDBV24({action:"افزودن "+(kind==="school"?"مدرسه":"کلاس")+": "+name});if(sameTarget()&&
-!periodLoading&&!resetBusy&&!connectionRetired)render();return true}catch(error){const currentForm=sameInstallationTarget()?document.querySelector('form[data-en\
-tity-create="'+kind+'"]'):null;if(currentForm){const input=currentForm.elements.namedItem("name");input.value=name;currentForm.querySelector(".entity-create-err\
-or").textContent=error.message;const detail=currentForm.closest("details");if(detail)detail.open=true;if(error.fieldId)input.setAttribute("aria-invalid","true");
-requestAnimationFrame(()=>{const currentDetail=input.closest("details");if(currentDetail)currentDetail.open=true;if(input.isConnected&&!input.disabled)input.focus(
-{preventScroll:true})})}else handleError(error);return false}finally{entityCreationBusy=false;finishSave()}}const yearNoteScope=EduYearNoteScope({getState:()=>({
-workspace,connection,installation:installationToken,password:db.settings.password,authenticated:isAuthenticated,resetBusy,connectionRetired}),storage:{request:request=>requestPromise(
-request),done:transaction=>transactionDone(transaction)},termKind:term=>academicTermKind(term)});function permitYearNoteAccess(period,data){return yearNoteScope.
-permit(period,data)}function academicYearNotesContext(){return yearNoteScope.context()}function synchronizeYearNotesScope(){return yearNoteScope.synchronize()}function invalidateYearNotesScope(message){
-return yearNoteScope.invalidate(message)}function captureWorkspaceContext(){return Object.freeze({id:workspace?.id||"",revision:workspace?.revision||0})}function assertWorkspaceReadable(){
-if(fileMode||!ready||periodLoading||resetBusy||connectionRetired||!workspace)throw Error("اطلاعات آماده خواندن نیست؛ برنامه را دوباره باز کنید.");
-if(blocked)throw Error("اطلاعات این پنجره قدیمی است؛ صفحه را دوباره بارگذاری و گزارش یا فرم را دوباره تهیه کنید.");
-if(db.settings.password&&!isAuthenticated)throw Error("ابتدا وارد سال تحصیلی شوید.")}function assertWorkspaceContext(context,{write=false}={}){
-assertWorkspaceReadable();if(!context||context.id!==workspace.id||context.revision!==workspace.revision)throw Error("نوبت یا اطلاعات تغییر کرده است؛ فرم یا گزار\
-ش را دوباره باز کنید.");if(write)assertEntityWritable()}function markWorkspaceConflict(){blocked=true;for(const item of drafts.values()){item.review=
-true;item.error="تعارض؛ نیازمند بررسی پس از بارگذاری مجدد"}if(drafts.size)storeDrafts();const message="اطلاعات این سال تحصیلی \
-در تب دیگری تغییر کرد. پیش‌نویس محفوظ است؛ صفحه را دوباره بارگذاری کنید.";setStatus(message,"error");
-lockControls();window.EduPeriodicReports?.invalidate(message);window.EduStudentReports?.invalidate(message)}function assertLiveWorkspace(live,context){assertWorkspaceContext(
-context);if(!live||live.revision!==context.revision){markWorkspaceConflict();throw Error("اطلاعات بانک در پنجره دیگری تغییر کرده است؛ صفحه را دوباره بارگذاری کن\
-ید.")}}function assertReportCatalogSnapshot(context,catalog){assertLiveWorkspace(catalog.find(row=>row.id===context.id),context);if(context.members?.some(member=>!catalog.
-some(row=>row.id===member.id&&row.revision===member.revision)))throw Error("اطلاعات یکی از نوبت‌های گزارش سالانه تغییر کرده است؛ گزارش را دوباره تهیه کنید.");
+t]")&&element.closest("#app,#modalBody");const canSelectActivityValue=element=>element.matches?.('#modalBody .session-entry-form input[name="value"]:not(:disabl\
+ed):not([readonly])')&&!element.closest("[hidden],[inert]");const run=(handler,element)=>{try{void Promise.resolve(handler(element)).catch(handleError)}catch(error){
+handleError(error)}};document.addEventListener("focusin",event=>{if(canSelectActivityValue(event.target))event.target.select()});document.addEventListener("clic\
+k",event=>{const target=event.target;if(canSelectActivityValue(target)&&document.activeElement===target){const value=target.value;requestAnimationFrame(()=>{if(document.
+activeElement===target&&target.value===value&&canSelectActivityValue(target)&&target.selectionStart===target.selectionEnd)target.select()});return}const button=target.
+closest?.("button[data-workspace-action]");if(!allowed(button))return;const handler=commands.get(button.dataset.workspaceAction);if(handler)run(handler,button)});
+document.addEventListener("submit",event=>{const form=event.target;if(!form.matches?.("form[data-workspace-submit]"))return;event.preventDefault();if(!allowed(form))
+return;const handler=submissions.get(form.dataset.workspaceSubmit);if(handler)run(handler,form)});document.addEventListener("change",event=>{const control=event.
+target;if(control.id==="attendanceCancellationReason"){const detail=document.getElementById("attendanceCancellationDetail");if(detail){detail.required=control.value===
+"other";detail.setAttribute("aria-required",String(detail.required))}return}if(control.matches?.("[data-teaching-report-filter]")){if(allowed(control))run(input=>setTeachingReportFilter(
+input.dataset.teachingReportFilter,input.value),control);return}if(!control.matches?.("input[data-teaching-topic-toggle]"))return;if(!allowed(control))return;run(
+input=>runSessionTeachingAction(input,()=>toggleTeachingTopic(input)),control)});globalThis.addEventListener?.("edu-question-bank-file-status",()=>{paintQuestionBankFileNotice();
+globalThis.EduQuestionBankUI?.updateLayout?.()})}let entityCreationBusy=false;async function createEntityV24(event,kind){event.preventDefault();if(entityCreationBusy)
+return false;const form=event.target,name=String(form.elements.namedItem("name")?.value||"").trim().replace(/\s+/g," ");const target={workspace:workspace?.id,bank:db,
+connection,installation:typeof installationToken==="undefined"?"":installationToken,schoolId:state.schoolId,view:state.view};const sameInstallationTarget=()=>target.
+workspace===workspace?.id&&target.connection===connection&&target.installation===(typeof installationToken==="undefined"?"":installationToken)&&target.view===state.
+view&&(kind!=="class"||target.schoolId===state.schoolId);const sameTarget=()=>target.bank===db&&sameInstallationTarget();const fieldId=kind+"CreateName";entityCreationBusy=
+true;const finishSave=beginRecordEditorSave(form);try{assertEntityWritable();if(!normalizedName(name)||name.length>500)throw recordFieldError("نام معتبر با حداک\
+ثر ۵۰۰ نویسه وارد کنید.",fieldId);await flushDrafts({strict:true});assertEntityWritable();if(!sameTarget())throw Error("سال تحصیلی یا صفحه مقص\
+د تغییر کرده است؛ ثبت انجام نشد.");const school=kind==="class"?getSchool(target.schoolId):null;if(kind==="class"&&!school)throw Error("\
+مدرسه مقصد وجود ندارد.");const peers=kind==="school"?db.schools:school.classes;if(peers.some(x=>normalizedName(x.name)===normalizedName(name)))
+throw recordFieldError(kind==="school"?"مدرسه‌ای با همین نام وجود دارد.":"کلاسی با همین نام در این مدرسه وجود دارد.",
+fieldId);peers.push(kind==="school"?{id:uid(),name,classes:[]}:{id:uid(),name,students:[],archivedStudents:[],lessons:[]});await saveDBV24({action:"افزودن "+
+(kind==="school"?"مدرسه":"کلاس")+": "+name});if(sameTarget()&&!periodLoading&&!resetBusy&&!connectionRetired)render();return true}catch(error){const currentForm=sameInstallationTarget()?
+document.querySelector('form[data-entity-create="'+kind+'"]'):null;if(currentForm){const input=currentForm.elements.namedItem("name");input.value=name;currentForm.
+querySelector(".entity-create-error").textContent=error.message;const detail=currentForm.closest("details");if(detail)detail.open=true;if(error.fieldId)input.setAttribute(
+"aria-invalid","true");requestAnimationFrame(()=>{const currentDetail=input.closest("details");if(currentDetail)currentDetail.open=true;if(input.isConnected&&!input.
+disabled)input.focus({preventScroll:true})})}else handleError(error);return false}finally{entityCreationBusy=false;finishSave()}}const yearNoteScope=EduYearNoteScope(
+{getState:()=>({workspace,connection,installation:installationToken,password:db.settings.password,authenticated:isAuthenticated,resetBusy,connectionRetired}),storage:{
+request:request=>requestPromise(request),done:transaction=>transactionDone(transaction)},termKind:term=>academicTermKind(term)});function permitYearNoteAccess(period,data){
+return yearNoteScope.permit(period,data)}function academicYearNotesContext(){return yearNoteScope.context()}function synchronizeYearNotesScope(){return yearNoteScope.
+synchronize()}function invalidateYearNotesScope(message){return yearNoteScope.invalidate(message)}function captureWorkspaceContext(){return Object.freeze({id:workspace?.
+id||"",revision:workspace?.revision||0})}function assertWorkspaceReadable(){if(fileMode||!ready||periodLoading||resetBusy||connectionRetired||!workspace)throw Error(
+"اطلاعات آماده خواندن نیست؛ برنامه را دوباره باز کنید.");if(blocked)throw Error("اطلاعات این پنجره قدیمی است؛ صفحه ر\
+ا دوباره بارگذاری و گزارش یا فرم را دوباره تهیه کنید.");if(db.settings.password&&!isAuthenticated)throw Error("ابتدا و\
+ارد سال تحصیلی شوید.")}function assertWorkspaceContext(context,{write=false}={}){assertWorkspaceReadable();if(!context||context.id!==workspace.id||
+context.revision!==workspace.revision)throw Error("نوبت یا اطلاعات تغییر کرده است؛ فرم یا گزارش را دوباره باز کنید.");
+if(write)assertEntityWritable()}function markWorkspaceConflict(){blocked=true;for(const item of drafts.values()){item.review=true;item.error="تعارض؛ نیازمند برر\
+سی پس از بارگذاری مجدد"}if(drafts.size)storeDrafts();const message="اطلاعات این سال تحصیلی در تب دیگری تغییر کرد. پیش‌نویس محفوظ است؛ صفحه را \
+دوباره بارگذاری کنید.";setStatus(message,"error");lockControls();window.EduPeriodicReports?.invalidate(message);window.EduStudentReports?.invalidate(
+message)}function assertLiveWorkspace(live,context){assertWorkspaceContext(context);if(!live||live.revision!==context.revision){markWorkspaceConflict();throw Error(
+"اطلاعات بانک در پنجره دیگری تغییر کرده است؛ صفحه را دوباره بارگذاری کنید.")}}function assertReportCatalogSnapshot(context,catalog){
+assertLiveWorkspace(catalog.find(row=>row.id===context.id),context);if(context.members?.some(member=>!catalog.some(row=>row.id===member.id&&row.revision===member.
+revision)))throw Error("اطلاعات یکی از نوبت‌های گزارش سالانه تغییر کرده است؛ گزارش را دوباره تهیه کنید.");
 if(context.yearScope){const periods=selectYearActivityPeriods(catalog,{},workspace);if(periods.length!==context.members.length||periods.some(period=>!context.members.
 some(member=>member.id===period.id)))throw Error("ساختار سال تحصیلی تغییر کرده است؛ گزارش را دوباره تهیه کنید.")}
 if(context.karnamehYear){const periods=selectKarnamehPeriods(catalog,{},workspace);if(periods.length!==context.members.length||periods.some(period=>!context.members.

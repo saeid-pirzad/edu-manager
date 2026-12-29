@@ -777,7 +777,7 @@ async function run(env) {
       corrected,
     );
 
-    for (const width of [320, 390, 768, 1280]) {
+    for (const width of [320, 390, 768, 1024, 1280]) {
       await cdp("Emulation.setDeviceMetricsOverride", {
         width,
         height: 900,
@@ -793,7 +793,11 @@ async function run(env) {
       );
       const formMetrics = await page(() => {
         const form = document.querySelector(".session-create-form"),
-          picker = form.elements.period;
+          picker = form.elements.period,
+          date = form
+            .querySelector("[data-gregorian-target]")
+            .getBoundingClientRect(),
+          bell = picker.getBoundingClientRect();
         return {
           documentFits: document.documentElement.scrollWidth <= innerWidth + 1,
           formFits: form.scrollWidth <= form.clientWidth + 1,
@@ -805,6 +809,11 @@ async function run(env) {
                 control.getBoundingClientRect().height >= 44,
             ),
           select: picker.tagName === "SELECT",
+          alignedFields:
+            Math.abs(date.width - bell.width) <= 1 &&
+            Math.abs(date.height - bell.height) <= 1 &&
+            Math.abs(date.top - bell.top) <= 1,
+          fieldWidths: [date.width, bell.width],
           offered: [...picker.options].map((option) => option.value),
         };
       });
@@ -823,7 +832,14 @@ async function run(env) {
       const editorMetrics = await page(() => {
         const panel = document.querySelector(".session-date-tools"),
           dialog = panel.closest(".modal-dialog"),
-          rect = dialog.getBoundingClientRect();
+          rect = dialog.getBoundingClientRect(),
+          date = panel
+            .querySelector("[data-gregorian-target]")
+            .getBoundingClientRect(),
+          bell = document.getElementById("sessPeriod").getBoundingClientRect(),
+          save = panel
+            .querySelector(".session-date-footer button")
+            .getBoundingClientRect();
         return {
           dialogFits: rect.left >= -1 && rect.right <= innerWidth + 1,
           editorFits: panel.scrollWidth <= panel.clientWidth + 1,
@@ -835,6 +851,12 @@ async function run(env) {
                 control.getBoundingClientRect().height >= 44,
             ),
           select: document.getElementById("sessPeriod").tagName === "SELECT",
+          alignedFields:
+            Math.abs(date.width - bell.width) <= 1 &&
+            Math.abs(date.height - bell.height) <= 1 &&
+            Math.abs(date.top - bell.top) <= 1,
+          saveBelowFields: save.top >= Math.max(date.bottom, bell.bottom),
+          fieldWidths: [date.width, bell.width],
         };
       });
       const editorScreenshot = path.join(directory, "edit-" + width + ".png"),
@@ -855,11 +877,14 @@ async function run(env) {
           formMetrics.formFits &&
           formMetrics.controlsFit &&
           formMetrics.select &&
+          formMetrics.alignedFields &&
           JSON.stringify(formMetrics.offered) === '["1"]' &&
           editorMetrics.dialogFits &&
           editorMetrics.editorFits &&
           editorMetrics.controlsFit &&
-          editorMetrics.select,
+          editorMetrics.select &&
+          editorMetrics.alignedFields &&
+          editorMetrics.saveBelowFields,
         {
           form: formMetrics,
           editor: editorMetrics,

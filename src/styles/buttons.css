@@ -300,12 +300,7 @@
   }
   /* Geometric +/− marks stay centered independently of the text font. */
   :is(#app, :is(#modalBody, .qb-body))
-    :is(
-      .quick-create:not(.create-panel),
-      .week-settings,
-      .session-date-tools,
-      .backup-hub details
-    )
+    :is(.quick-create:not(.create-panel), .week-settings, .backup-hub details)
     > summary::after,
   :is(#app, :is(#modalBody, .qb-body))
     .course-policy-section
@@ -335,7 +330,6 @@
     :is(
       .quick-create:not(.create-panel),
       .week-settings,
-      .session-date-tools,
       .backup-hub details
     )[open]
     > summary::after,

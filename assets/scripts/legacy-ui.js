@@ -1154,37 +1154,37 @@ note.value="";if(advance){const select=form.elements.studentId;select.value=sele
 rememberRecordEditor(form);const cleared=names.map(name=>form.elements[name].value),focusAtCompletion=document.activeElement;setTimeout(()=>{const active=document.
 activeElement;if(form.isConnected&&liveSessionWorkspace(session)===root&&root.querySelector('[data-session-tab="activity"]')?.getAttribute("aria-pressed")==="tr\
 ue"&&!form.elements.value.disabled&&names.every((name,index)=>form.elements[name].value===cleared[index])&&active===focusAtCompletion&&(active===document.body||
-active===form.elements.value||active===focusOrigin&&root.contains(active)||active?.contains?.(form)||root.contains(active)&&active.closest?.("[hidden]")))form.elements.
-value.focus({preventScroll:true})},0);return true}async function runSessionFormAction(control,action){const host=control.closest(".session-create,.session-date-\
-tools,.session-start-panel,.today-agenda-row");if(!host)return action();host.querySelector(".session-validation-alert")?.remove();try{return await action()}catch(error){
-return showSessionFormError(host,error)}}function showSessionFormError(host,error){if(!host.isConnected)return false;if(host.tagName==="DETAILS")host.open=true;
-host.querySelector(".session-validation-alert")?.remove();const notice=document.createElement("div");notice.className="session-validation-alert";notice.setAttribute(
-"role","alert");notice.tabIndex=-1;notice.innerHTML='<span class="session-validation-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M1\
-0.3 3.8a2 2 0 0 1 3.4 0l8 13.7a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3l8-13.7Z" fill="currentColor" opacity=".16"/><path d="M12 8v5" stroke="currentColor" stroke-widt\
-h="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor"/></svg></span><div class="session-validation-body"><strong>ثبت جلسه نیاز به \
-بررسی دارد</strong><p></p><small>اطلاعات فرم حفظ شده است؛ پس از اصلاح، دوباره ثبت کنید.</small></div>';notice.
-querySelector("p").textContent=error.message||String(error);if(error.sessionConflictId){const selected=sessionSlotSelection(host),session=getSessionById(error.sessionConflictId);
-if(session?.date===selected.date&&session.period===selected.period){notice.classList.add("is-slot-conflict");notice.innerHTML=sessionSlotPreviewHtml(selected.date,
-selected.period)}}host.append(notice);notice.focus({preventScroll:true});notice.scrollIntoView({block:"nearest",behavior:"instant"});return false}async function runSessionEditorAction(control,action){
-const root=control.closest(".session-workspace");const id=currentSessionId;try{return await action()}catch(error){if(root?.isConnected&&root.dataset.sessionId===
-id&&currentSessionId===id)EduV24.course.error(error);return false}}function showSessionPanel(panel){if(!["attendance","activity","teaching"].includes(panel))return;
-const root=document.querySelector("#modalBody .session-workspace");if(!root)return;for(const section of root.querySelectorAll("[data-session-panel]"))section.hidden=
-section.dataset.sessionPanel!==panel;for(const button of root.querySelectorAll("[data-session-tab]"))button.setAttribute("aria-pressed",String(button.dataset.sessionTab===
-panel))}function filterSessionAttendance(input){const root=input.closest(".session-workspace");if(!root)return;const normalize=value=>String(value).normalize("N\
-FKC").replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200d]/g," ").replace(/\s+/g," ").trim().toLocaleLowerCase("fa");const query=normalize(input.value);
-let visible=0;for(const row of root.querySelectorAll(".att-row")){row.hidden=!normalize(row.dataset.search).includes(query);if(!row.hidden)visible++}const empty=root.
-querySelector(".session-attendance-no-results");if(empty)empty.hidden=!query||visible>0}function sessionAttendanceProgress(session,classroom){const roster=sessionStudents(
-classroom,session);const counts=EduReportAttendance.emptyCounts();for(const student of roster)EduReportAttendance.tally(counts,EduReportAttendance.normalize(session.
-attendance[student.id]));return{total:roster.length,unset:counts.unknown,present:counts.present+counts.late}}function refreshSessionAttendanceProgress(){const root=document.
-querySelector("#modalBody .session-workspace");if(!root||root.dataset.sessionId!==currentSessionId)return;const session=getSessionById(currentSessionId);const classroom=session&&
-getClassObj(session.schoolId,session.classId);if(!session||!classroom)return;const progress=sessionAttendanceProgress(session,classroom);const label=root.querySelector(
-"[data-session-attendance-progress]");if(label){const text=(progress.total-progress.unset).toLocaleString("fa-IR")+" از "+progress.total.toLocaleString("fa-IR")+
-" نفر ثبت شده · تعیین‌نشده: "+progress.unset.toLocaleString("fa-IR");if(label.textContent!==text)label.textContent=text}const presentLabel=root.
-querySelector("[data-session-attendance-present]");if(presentLabel){const text=progress.present.toLocaleString("fa-IR")+" حاضر";if(presentLabel.textContent!==
-text)presentLabel.textContent=text}const fillButtons=root.querySelectorAll('[data-legacy-click="sessions-dialog:6"],[data-legacy-click="sessions-dialog:remainin\
-g-absent"]');const meter=root.querySelector("[data-session-attendance-meter]");if(meter){meter.max=Math.max(progress.total,1);meter.value=progress.total-progress.
-unset}for(const fill of fillButtons)setControlLock(fill,"attendance-complete",progress.unset===0);const reuse=root.querySelector('[data-legacy-click="sessions-d\
-ialog:reuse-previous"]');if(reuse)setControlLock(reuse,"attendance-complete",progress.unset===0)}function refreshSessionActivityInput(form,changedControl=null,{
+active===form.elements.value||active===focusOrigin&&root.contains(active)||active?.contains?.(form)||root.contains(active)&&active.closest?.("[hidden]"))){form.
+elements.value.focus({preventScroll:true});form.elements.value.select()}},0);return true}async function runSessionFormAction(control,action){const host=control.
+closest(".session-create,.session-date-tools,.session-start-panel,.today-agenda-row");if(!host)return action();host.querySelector(".session-validation-alert")?.
+remove();try{return await action()}catch(error){return showSessionFormError(host,error)}}function showSessionFormError(host,error){if(!host.isConnected)return false;
+if(host.tagName==="DETAILS")host.open=true;host.querySelector(".session-validation-alert")?.remove();const notice=document.createElement("div");notice.className=
+"session-validation-alert";notice.setAttribute("role","alert");notice.tabIndex=-1;notice.innerHTML='<span class="session-validation-symbol" aria-hidden="true"><\
+svg viewBox="0 0 24 24" fill="none"><path d="M10.3 3.8a2 2 0 0 1 3.4 0l8 13.7a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3l8-13.7Z" fill="currentColor" opacity=".16"/><pat\
+h d="M12 8v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor"/></svg></span><div class="ses\
+sion-validation-body"><strong>ثبت جلسه نیاز به بررسی دارد</strong><p></p><small>اطلاعات فرم حفظ شده است؛ پس از اصلاح، دوباره ثبت کنید.</small></div>';
+notice.querySelector("p").textContent=error.message||String(error);if(error.sessionConflictId){const selected=sessionSlotSelection(host),session=getSessionById(
+error.sessionConflictId);if(session?.date===selected.date&&session.period===selected.period){notice.classList.add("is-slot-conflict");notice.innerHTML=sessionSlotPreviewHtml(
+selected.date,selected.period)}}host.append(notice);notice.focus({preventScroll:true});notice.scrollIntoView({block:"nearest",behavior:"instant"});return false}
+async function runSessionEditorAction(control,action){const root=control.closest(".session-workspace");const id=currentSessionId;try{return await action()}catch(error){
+if(root?.isConnected&&root.dataset.sessionId===id&&currentSessionId===id)EduV24.course.error(error);return false}}function showSessionPanel(panel){if(!["attenda\
+nce","activity","teaching"].includes(panel))return;const root=document.querySelector("#modalBody .session-workspace");if(!root)return;for(const section of root.
+querySelectorAll("[data-session-panel]"))section.hidden=section.dataset.sessionPanel!==panel;for(const button of root.querySelectorAll("[data-session-tab]"))button.
+setAttribute("aria-pressed",String(button.dataset.sessionTab===panel))}function filterSessionAttendance(input){const root=input.closest(".session-workspace");if(!root)
+return;const normalize=value=>String(value).normalize("NFKC").replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200d]/g," ").replace(/\s+/g," ").trim().
+toLocaleLowerCase("fa");const query=normalize(input.value);let visible=0;for(const row of root.querySelectorAll(".att-row")){row.hidden=!normalize(row.dataset.search).
+includes(query);if(!row.hidden)visible++}const empty=root.querySelector(".session-attendance-no-results");if(empty)empty.hidden=!query||visible>0}function sessionAttendanceProgress(session,classroom){
+const roster=sessionStudents(classroom,session);const counts=EduReportAttendance.emptyCounts();for(const student of roster)EduReportAttendance.tally(counts,EduReportAttendance.
+normalize(session.attendance[student.id]));return{total:roster.length,unset:counts.unknown,present:counts.present+counts.late}}function refreshSessionAttendanceProgress(){
+const root=document.querySelector("#modalBody .session-workspace");if(!root||root.dataset.sessionId!==currentSessionId)return;const session=getSessionById(currentSessionId);
+const classroom=session&&getClassObj(session.schoolId,session.classId);if(!session||!classroom)return;const progress=sessionAttendanceProgress(session,classroom);
+const label=root.querySelector("[data-session-attendance-progress]");if(label){const text=(progress.total-progress.unset).toLocaleString("fa-IR")+" از "+progress.
+total.toLocaleString("fa-IR")+" نفر ثبت شده · تعیین‌نشده: "+progress.unset.toLocaleString("fa-IR");if(label.textContent!==text)label.textContent=
+text}const presentLabel=root.querySelector("[data-session-attendance-present]");if(presentLabel){const text=progress.present.toLocaleString("fa-IR")+" حاضر";
+if(presentLabel.textContent!==text)presentLabel.textContent=text}const fillButtons=root.querySelectorAll('[data-legacy-click="sessions-dialog:6"],[data-legacy-c\
+lick="sessions-dialog:remaining-absent"]');const meter=root.querySelector("[data-session-attendance-meter]");if(meter){meter.max=Math.max(progress.total,1);meter.
+value=progress.total-progress.unset}for(const fill of fillButtons)setControlLock(fill,"attendance-complete",progress.unset===0);const reuse=root.querySelector('\
+[data-legacy-click="sessions-dialog:reuse-previous"]');if(reuse)setControlLock(reuse,"attendance-complete",progress.unset===0)}function refreshSessionActivityInput(form,changedControl=null,{
 preserveValue=false}={}){if(!form?.isConnected)return;const type=form.elements.type.value;const value=form.elements.value;const count=["positive","negative"].includes(
 type);if(!preserveValue&&count&&(value.value===""||changedControl?.name==="type"))value.value=type==="positive"?"0.25":"0.5";value.placeholder=["classGrade","mo\
 stamar","payani"].includes(type)?"۰ تا ۲۰":"۰ تا ۱۰۰۰";const students=form.elements.studentId;const next=form.querySelector("[data-session-next]");if(next)
@@ -1204,18 +1204,24 @@ session.scheduledLessonName)}</p>`:""}${lesson.teacher?`<p class="session-contex
 range(db.settings.academicYear);if(!EduAcademicYear.contains(db.settings.academicYear,session.date))h+='<aside class="session-year-warning" role="status"><stron\
 g>جلسهٔ قدیمی خارج از سال تحصیلی</strong><p>سوابق این جلسه حفظ شده‌اند. این تاریخ در گزارش سالانهٔ '+
 esc(db.settings.academicYear)+" قرار نمی‌گیرد؛ تاریخ را بررسی و در صورت نیاز اصلاح کنید.</p></aside>";const sessionSelection=sessionScheduleSelection(
-session,String(session.period+1),[session]);h+=`<details class="session-date-tools"><summary>${EduIcons.html("edit")}<span class="session-tool-copy"><strong>اصل\
-اح تاریخ و زنگ جلسه</strong><small>برای اصلاح جلسه‌ای که اشتباه ثبت شده است</small></span></summary><p class="session-date-help">حضور و فعالیت‌های همین جلسه حفظ\
- می‌شوند؛ فقط تاریخ و زنگ اصلاح می‌شود.</p><div class="form-row session-date-grid">
-    <label class="session-field"><span>تاریخ جلسه</span>
-      <input type="date" id="sessDate" data-session-calendar="edit" data-session-id="${esc(session.id)}" value="${session.date}" min="${academicRange.start}" ma\
-x="${academicRange.end}" data-legacy-change="sessions-dialog:0">
-      <span class="shamsi-display" id="shamsiSessDate">${toShamsi(session.date)}</span>
-    </label>
-    <label class="session-field"><span>زنگ طبق برنامه</span><select id="sessPeriod">${sessionSelection.options}</select></label>
-    <button type="button" class="ghost" data-legacy-click="sessions-dialog:1" data-legacy-click-arg3="${esc(session.id)}">ذخیره تاریخ و زنگ</button>
-  </div><p class="session-schedule-hint" id="sessScheduleStatus" role="status">${esc(sessionSelection.summary)}</p></details>`;if(lesson.gradeMode!=="kardanesh")
-h+=`<div class="form-row session-unit-fields">
+session,String(session.period+1),[session]);h+=`<details class="session-date-tools">
+    <summary><span class="session-date-symbol" aria-hidden="true">${EduIcons.html("calendar")}</span><strong>اصلاح تاریخ و زنگ جلسه</strong></summary>
+    <div class="session-date-content">
+      <div class="session-date-grid">
+        <label class="session-field session-date-field"><span>تاریخ جلسه</span>
+          <input type="date" id="sessDate" data-session-calendar="edit" data-session-id="${esc(session.id)}" value="${session.date}" min="${academicRange.start}\
+" max="${academicRange.end}" data-legacy-change="sessions-dialog:0">
+          <span class="shamsi-display" id="shamsiSessDate">${toShamsi(session.date)}</span>
+          <span class="session-date-calendar" aria-hidden="true">${EduIcons.html("calendar")}</span>
+        </label>
+        <label class="session-field"><span>زنگ طبق برنامه</span><select id="sessPeriod">${sessionSelection.options}</select></label>
+      </div>
+      <div class="session-date-footer">
+        <p class="session-schedule-hint" id="sessScheduleStatus" role="status">${esc(sessionSelection.summary)}</p>
+        <button type="button" class="ghost" data-legacy-click="sessions-dialog:1" data-legacy-click-arg3="${esc(session.id)}">ذخیره تاریخ و زنگ</button>
+      </div>
+    </div>
+  </details>`;if(lesson.gradeMode!=="kardanesh")h+=`<div class="form-row session-unit-fields">
     <label class="session-field"><span>پودمان</span>
     <select id="sessPoudman" data-legacy-change="sessions-dialog:2">
       <option value="">— انتخاب —</option>
