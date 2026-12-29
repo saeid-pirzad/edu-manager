@@ -18,7 +18,7 @@
     "test:unit": "node --test",
     "test:json-data": "node --test audit/json-attendance-roundtrip.test.cjs audit/json-grades-roundtrip.test.cjs audit/json-karnameh-roundtrip.test.cjs",
     "test:calendar": "npm run build:check && node audit/calendar-browser.cjs",
-    "test:supplemental": "npm run build:check && node audit/supplemental-course-browser.cjs && node audit/session-recreated-course-browser.cjs && node audit/supplemental-migration-browser.cjs",
+    "test:supplemental": "npm run build:check && node audit/supplemental-course-browser.cjs && node audit/session-recreated-course-browser.cjs",
     "test:assets": "node audit/assets-contract.cjs",
     "test:data-contract": "node audit/data-store-contract.cjs",
     "test:integrity": "node audit/data-integrity.cjs",

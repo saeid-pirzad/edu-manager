@@ -216,8 +216,6 @@ function renderSessionDialogV24(session, options, created) {
     return result;
   }
   mountSessionTeachingPanel(root, session, previousPanel);
-  if (typeof mountSupplementalSessionPlan === "function")
-    mountSupplementalSessionPlan(root, session);
   if (sameSource()) restoreSessionTeachingDrafts(root, teachingDrafts);
   if (activityEdit && sameSource())
     restoreSessionScoreEditing(activityEdit, root, session);

@@ -800,11 +800,18 @@ async function run(env) {
       }, session.period);
       await waitSession();
       const reopened = await current();
+      const noMigrationControls = await page(
+        () =>
+          !document.querySelector(
+            '#modalBody .session-supplemental-plan, #modalBody [data-workspace-action^="supplemental-plan-"]',
+          ),
+      );
       check(
         "MULTIBELL_CONTINUE_" + session.period,
         "Today continues the same saved target from every origin",
         reopened.id === session.id &&
           reopened.lessonId === session.lessonId &&
+          noMigrationControls &&
           (await page(() => db.sessions.length === 7)),
         reopened,
       );

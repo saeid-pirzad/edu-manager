@@ -103,7 +103,6 @@
         "src/workspace/ui/locks-render.js",
         "src/workspace/sessions/edit-access.js",
         "src/workspace/sessions/actions.js",
-        "src/workspace/sessions/supplemental-migration.js",
         "src/workspace/sessions/teaching.js",
         "src/workspace/sessions/year-view.js",
         "src/workspace/schedule/actions.js",

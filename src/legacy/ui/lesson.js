@@ -496,24 +496,6 @@ function renderLessonSessionList(c, lesson, sessions, requestedPage = 0) {
           ) +
           "</span>"
         : "") +
-      (!foreign && db.supplementalPlans?.[lesson.id]
-        ? '<span class="session-origin-label">' +
-          esc(
-            c.lessons.find(
-              (item) =>
-                item.id ===
-                db.supplementalPlans[lesson.id].destinations[session.id],
-            )?.name
-              ? "انتخاب مقصد: " +
-                  c.lessons.find(
-                    (item) =>
-                      item.id ===
-                      db.supplementalPlans[lesson.id].destinations[session.id],
-                  ).name
-              : "درس اصلی تعیین نشده",
-          ) +
-          "</span>"
-        : "") +
       "</span></span>";
     if (pod || unit)
       h +=

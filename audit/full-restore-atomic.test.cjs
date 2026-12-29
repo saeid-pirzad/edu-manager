@@ -13,7 +13,14 @@ function cloneStoredRow(row) {
   }
   return structuredClone(row);
 }
-function fixture({ syncFailure = false, asyncFailure = false } = {}) {
+function fixture({
+  syncFailure = false,
+  asyncFailure = false,
+  periodData = (saved) => ({
+    settings: { academicTerm: saved.term },
+    sessions: [],
+  }),
+} = {}) {
   const committed = [];
   let sequence = 0,
     aborted = false;
@@ -77,7 +84,7 @@ function fixture({ syncFailure = false, asyncFailure = false } = {}) {
           () =>
             source.stores.catalog.map((saved) => ({
               period: saved,
-              data: { settings: { academicTerm: saved.term }, sessions: [] },
+              data: periodData(saved),
             })),
           {
             normalize: (value) => value,
@@ -85,7 +92,7 @@ function fixture({ syncFailure = false, asyncFailure = false } = {}) {
               value,
               periods: source.stores.catalog.map((saved) => ({
                 period: saved,
-                data: { settings: { academicTerm: saved.term }, sessions: [] },
+                data: periodData(saved),
               })),
             }),
           },
@@ -257,6 +264,139 @@ test("full restore preview isolates its layout and exposes inline errors and can
   assert.doesNotMatch(html, /نسخهٔ ایمنی/);
   assert.match(html, /ادغام نمی‌شود/);
   assert.doesNotMatch(html, /courseError|در فایل ثبت نشده/);
+});
+
+test("full restore stops active transfer plans and keeps historical checkpoints", async () => {
+  const data = { sessions: [] };
+  const f = fixture({ periodData: () => data });
+  const plans = { source: { classId: "class", destinations: {} } };
+  f.source.stores.backups.push({
+    id: "historical",
+    workspace: "source",
+    db: { supplementalPlans: plans },
+  });
+  f.c.previewFullBackup(f.source);
+  data.supplementalPlans = plans;
+  await assert.rejects(f.c.restoreFullBackup(), /طرح انتقال/);
+  assert.throws(() => f.c.previewFullBackup(f.source), /طرح انتقال/);
+  assert.equal(f.committed.length, 0);
+
+  delete data.supplementalPlans;
+  f.c.previewFullBackup(f.source);
+  assert.equal(await f.c.restoreFullBackup(), 1);
+  assert.deepEqual(
+    f.stores.backups.get("historical").db.supplementalPlans,
+    plans,
+  );
+});
+
+test("a backup with unlinked sessions gives a supplemental review in preview and confirmation", async () => {
+  const f = fixture({
+    periodData: () => ({ sessions: [{ id: "ordinary", date: "2026-10-01" }] }),
+  });
+  let html, confirmation;
+  f.c.showModal = (_title, body) => {
+    html = body;
+    return true;
+  };
+  f.c.confirm = (text) => {
+    confirmation = text;
+    return false;
+  };
+  f.c.previewFullBackup(f.source);
+  assert.match(html, /بررسی سوابق زنگ مکمل/);
+  assert.equal(await f.c.restoreFullBackup(), false);
+  assert.match(confirmation, /پیش از اصلاح جلسات قدیمی/);
+  assert.equal(f.committed.length, 0);
+});
+
+function transferredSession() {
+  return {
+    id: "lesson-session",
+    schoolId: "school",
+    classId: "class",
+    date: "2026-10-01",
+    lessonId: "main",
+    scheduledLessonId: "origin",
+  };
+}
+
+function putTransferredSession(f) {
+  const row = {
+    key: "original|session:lesson-session",
+    workspace: "original",
+    logical: "session:lesson-session",
+    value: transferredSession(),
+  };
+  f.stores.records.set(row.key, row);
+  return row.key;
+}
+
+test("full restore checks an exact session rollback against the durable replacement transaction", async () => {
+  const { scheduledLessonId, ...legacy } = transferredSession();
+  legacy.lessonId = scheduledLessonId;
+  const f = fixture({ periodData: () => ({ sessions: [legacy] }) });
+  f.stores.catalog.get("original").year = f.source.stores.catalog[0].year;
+  let liveKey;
+  const readGuard = f.c.readSystemRestoreGuard;
+  f.c.readSystemRestoreGuard = async (...args) => {
+    const guard = await readGuard(...args);
+    liveKey = putTransferredSession(f);
+    return guard;
+  };
+  await assert.rejects(f.c.restoreFullBackup(), /مالکیت جلسات مکملی/);
+  assert.equal(f.committed.length, 0);
+  assert.deepEqual(f.stores.records.get(liveKey).value, transferredSession());
+});
+
+test("full restore stops an exact source lesson becoming ordinary with or without a matching session", async () => {
+  const f = fixture({
+    periodData: () => ({
+      sessions: [],
+      schools: [
+        {
+          id: "school",
+          classes: [{ id: "class", lessons: [{ id: "origin" }] }],
+        },
+      ],
+    }),
+  });
+  f.stores.catalog.get("original").year = f.source.stores.catalog[0].year;
+  putTransferredSession(f);
+  await assert.rejects(f.c.restoreFullBackup(), /مالکیت جلسات مکملی/);
+  assert.equal(f.committed.length, 0);
+});
+
+test("full restore accepts retained attribution and related IDs in another year", async () => {
+  const session = transferredSession();
+  const matching = fixture({
+    periodData: () => ({
+      sessions: [session],
+      schools: [
+        {
+          id: "school",
+          classes: [
+            {
+              id: "class",
+              lessons: [{ id: "origin", usage: "supplemental" }],
+            },
+          ],
+        },
+      ],
+    }),
+  });
+  matching.stores.catalog.get("original").year =
+    matching.source.stores.catalog[0].year;
+  putTransferredSession(matching);
+  assert.equal(await matching.c.restoreFullBackup(), 1);
+
+  const { scheduledLessonId, ...unlinked } = session;
+  unlinked.lessonId = scheduledLessonId;
+  const differentYear = fixture({
+    periodData: () => ({ sessions: [unlinked] }),
+  });
+  putTransferredSession(differentYear);
+  assert.equal(await differentYear.c.restoreFullBackup(), 1);
 });
 
 test("school restoration preserves an unsaved bank draft before replacing any school data", async () => {

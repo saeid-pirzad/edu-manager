@@ -722,13 +722,11 @@ date===todayISO()?" is-today":""}"><button type="button" class="session-open" ${
 session-identity"><span class="session-calendar" aria-hidden="true">'+EduIcons.html("calendar")+'</span><span class="session-date"><strong>'+esc(faDate(session.
 date))+'</strong><span class="session-date-meta"><span class="session-period">زنگ '+(session.period+1).toLocaleString("fa-IR")+"</span>"+(session.date===todayISO()?
 '<span class="session-today">امروز</span>':"")+"</span>"+(session.scheduledLessonId?'<span class="session-origin-label">'+esc(lesson.usage==="supplemental"?
-actualLesson.name:"مکمل: "+session.scheduledLessonName)+"</span>":"")+(!foreign&&db.supplementalPlans?.[lesson.id]?'<span class="session-origin-label">'+esc(
-c.lessons.find(item=>item.id===db.supplementalPlans[lesson.id].destinations[session.id])?.name?"انتخاب مقصد: "+c.lessons.find(item=>item.id===db.supplementalPlans[lesson.
-id].destinations[session.id]).name:"درس اصلی تعیین نشده")+"</span>":"")+"</span></span>";if(pod||unit)h+='<span class="session-unit">'+esc([pod?.
-name,unit?.name].filter(Boolean).join(" / "))+"</span>";h+=`<span class="session-counts"><span class="session-present"><b>${(counts.present+counts.late).toLocaleString(
-"fa-IR")}</b> حاضر</span><span class="session-absent"><b>${counts.absent.toLocaleString("fa-IR")}</b> غایب</span><span class="session-late"><b>${counts.
-late.toLocaleString("fa-IR")}</b> تأخیر</span><span class="session-leave"><b>${counts.leave.toLocaleString("fa-IR")}</b> مرخصی</span><span class="session-a\
-ctivities"><b>${session.scores.length.toLocaleString("fa-IR")}</b> فعالیت</span></span><span class="session-enter-label">ورود به جلسه <span aria-hidden="true">${EduIcons.
+actualLesson.name:"مکمل: "+session.scheduledLessonName)+"</span>":"")+"</span></span>";if(pod||unit)h+='<span class="session-unit">'+esc([pod?.name,unit?.name].
+filter(Boolean).join(" / "))+"</span>";h+=`<span class="session-counts"><span class="session-present"><b>${(counts.present+counts.late).toLocaleString("fa-IR")}\
+</b> حاضر</span><span class="session-absent"><b>${counts.absent.toLocaleString("fa-IR")}</b> غایب</span><span class="session-late"><b>${counts.late.toLocaleString(
+"fa-IR")}</b> تأخیر</span><span class="session-leave"><b>${counts.leave.toLocaleString("fa-IR")}</b> مرخصی</span><span class="session-activities"><b>${session.
+scores.length.toLocaleString("fa-IR")}</b> فعالیت</span></span><span class="session-enter-label">ورود به جلسه <span aria-hidden="true">${EduIcons.
 html("arrow")}</span></span></button>`;if(!foreign)h+='<button type="button" class="session-delete" data-legacy-click="ui-lesson:9" data-legacy-click-arg4="'+esc(
 id)+'" aria-label="حذف جلسه '+esc(title)+'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hid\
 den="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></button>';h+="</article>"}if(pageCount>1){const pageButton=(direction,label,target)=>`\

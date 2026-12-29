@@ -14,6 +14,94 @@ let pendingFullBackup = null,
   pendingFullBackupSignature = "",
   pendingFullBackupFile = null,
   fullRestoreBusy = false;
+
+function assertNoPendingSupplementalRestore(periods) {
+  if (
+    periods.some(
+      ({ data }) => Object.keys(data.supplementalPlans || {}).length > 0,
+    )
+  )
+    throw Error(
+      "فایل برای جلسه‌های قدیمی طرح انتقال دارد. ابتدا با نسخهٔ سازگار، تکلیف انتقال‌ها را مشخص کنید و پشتیبان تازه بگیرید.",
+    );
+}
+
+function supplementalRestoreReview(periods) {
+  const sessions = periods.flatMap(({ data }) => data.sessions || []);
+  return sessions.length &&
+    !sessions.some((session) => session.scheduledLessonId)
+    ? "در سوابق جلسات این فایل، ارتباط زنگ مکمل ثبت نشده است. اگر این فایل را پیش از اصلاح جلسات قدیمی تهیه کرده‌اید، نسخهٔ اصلاح‌شده را انتخاب کنید."
+    : "";
+}
+
+const supplementalRestoreKey = (year, schoolId, classId, id) =>
+  JSON.stringify([year, schoolId, classId, id]);
+
+function indexSupplementalRestore(periods) {
+  const ordinaryLessons = new Set(),
+    sessions = new Map();
+  for (const { period, data } of periods) {
+    for (const school of data.schools || [])
+      for (const classroom of school.classes)
+        for (const lesson of classroom.lessons)
+          if (lesson.usage !== "supplemental")
+            ordinaryLessons.add(
+              supplementalRestoreKey(
+                period.year,
+                school.id,
+                classroom.id,
+                lesson.id,
+              ),
+            );
+    for (const session of data.sessions || [])
+      sessions.set(
+        supplementalRestoreKey(
+          period.year,
+          session.schoolId,
+          session.classId,
+          session.id,
+        ),
+        session.scheduledLessonId,
+      );
+  }
+  return { ordinaryLessons, sessions };
+}
+
+function assertNoSupplementalRestoreRollback(incoming, catalog, records) {
+  const years = new Map(catalog.map((row) => [row.id, row.year]));
+  for (const row of records) {
+    const session = row.value;
+    if (
+      typeof row.logical !== "string" ||
+      !row.logical.startsWith("session:") ||
+      !session?.scheduledLessonId ||
+      !years.has(row.workspace)
+    )
+      continue;
+    const year = years.get(row.workspace),
+      source = supplementalRestoreKey(
+        year,
+        session.schoolId,
+        session.classId,
+        session.scheduledLessonId,
+      ),
+      identity = supplementalRestoreKey(
+        year,
+        session.schoolId,
+        session.classId,
+        session.id,
+      );
+    if (
+      incoming.ordinaryLessons.has(source) ||
+      (incoming.sessions.has(identity) &&
+        incoming.sessions.get(identity) !== session.scheduledLessonId)
+    )
+      throw Error(
+        "این فایل مالکیت جلسات مکملی را که در این نصب اصلاح شده‌اند تغییر می‌دهد. پشتیبانِ پس از اصلاح جلسات را انتخاب کنید.",
+      );
+  }
+}
+
 function previewFullBackup(
   value,
   { sourceName = "", legacy = false, sourceFile = null } = {},
@@ -28,7 +116,9 @@ function previewFullBackup(
   const converted = value?.schemaVersion !== 27,
     prepared = prepareAcademicYearReplacement(value);
   value = prepared.value;
+  assertNoPendingSupplementalRestore(prepared.periods);
   const periods = prepared.periods,
+    supplementalReview = supplementalRestoreReview(periods),
     exported = new Date(value.exportedAt || ""),
     outside = periods.reduce(
       (total, { period, data }) =>
@@ -78,6 +168,11 @@ function previewFullBackup(
         ? '<section class="full-restore-warning"><h4>سوابق خارج از بازهٔ سال</h4><p>' +
           outside.toLocaleString("fa-IR") +
           " جلسهٔ قدیمی خارج از بازهٔ سال خود دارد. این سوابق حذف نمی‌شوند؛ تاریخ آن‌ها را پس از بازیابی بررسی کنید.</p></section>"
+        : "") +
+      (supplementalReview
+        ? '<section class="full-restore-warning"><h4>بررسی سوابق زنگ مکمل</h4><p>' +
+          esc(supplementalReview) +
+          "</p></section>"
         : "") +
       '<section class="full-restore-warning"><h4>اطلاعات مدرسه جایگزین می‌شود</h4><p>تمام اطلاعات مدرسه با محتوای فایل جایگزین می‌شود. اطلاعات فعلی با فایل ادغام نمی‌شود؛ بانک سؤال و آزمون‌ها مستقل‌اند و تغییر نمی‌کنند.</p><p>' +
       continuation +
@@ -301,13 +396,17 @@ async function restoreFullBackup() {
     sourceConnection = connection,
     sourceInstallation = installationToken,
     sourceReady = ready;
+  const periods = validateFullBackup(source);
+  assertNoPendingSupplementalRestore(periods);
+  const supplementalReview = supplementalRestoreReview(periods),
+    supplementalIncoming = indexSupplementalRestore(periods);
   if (
     !confirm(
-      "اطلاعات مدرسه به وضعیت این فایل برگردد؟ بانک سؤال و آزمون‌ها تغییر نمی‌کنند؛ نوبت جدید ساخته نمی‌شود.",
+      "اطلاعات مدرسه به وضعیت این فایل برگردد؟ بانک سؤال و آزمون‌ها تغییر نمی‌کنند؛ نوبت جدید ساخته نمی‌شود." +
+        (supplementalReview ? "\n\n" + supplementalReview : ""),
     )
   )
     return false;
-  const periods = validateFullBackup(source);
   // Restored workspaces must retain capacity for at least one later edit.
   // Reject exhausted input before pausing the file or draining any writers.
   for (const { period } of periods)
@@ -465,10 +564,16 @@ async function restoreFullBackup() {
       };
       try {
         const request = tx.objectStore("catalog").getAll(),
-          epoch = tx.objectStore("records").get(RESET_RECORD_KEY),
+          records = tx.objectStore("records"),
+          epoch = records.get(RESET_RECORD_KEY),
           identity = tx.objectStore("drafts").get(EduDeputyExportIdentity.key),
-          durableDrafts = tx.objectStore("drafts").getAll();
-        let remaining = 4;
+          durableDrafts = tx.objectStore("drafts").getAll(),
+          liveRecords =
+            supplementalIncoming.ordinaryLessons.size ||
+            supplementalIncoming.sessions.size
+              ? records.getAll()
+              : null;
+        let remaining = liveRecords ? 5 : 4;
         const replace = () => {
           if (--remaining) return;
           try {
@@ -505,6 +610,14 @@ async function restoreFullBackup() {
             if (restoreReportNotesSignature() !== guard.reportNotesSignature)
               throw Error(
                 "توضیحات گزارش در پنجره دیگری تغییر کرده است؛ برای حفظ آن‌ها بازیابی انجام نشد. فایل را دوباره بررسی کنید.",
+              );
+            // Compare durable ownership in the same transaction that replaces
+            // the installation, including writes from other tabs.
+            if (liveRecords)
+              assertNoSupplementalRestoreRollback(
+                supplementalIncoming,
+                request.result,
+                liveRecords.result,
               );
             for (const name of names) tx.objectStore(name).clear();
             for (const name of names) {
@@ -549,6 +662,7 @@ async function restoreFullBackup() {
         epoch.onsuccess = replace;
         identity.onsuccess = replace;
         durableDrafts.onsuccess = replace;
+        if (liveRecords) liveRecords.onsuccess = replace;
       } catch (error) {
         abort(error);
       }
