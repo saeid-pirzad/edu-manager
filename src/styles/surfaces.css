@@ -4,6 +4,25 @@
     color: var(--theme-placeholder);
     opacity: 1;
   }
+  /* The field shape is shared, including forms with custom sizes and spacing. */
+  :is(#app, #modalBody, .qb-body, #calPopup, #pwaWelcome)
+    :is(
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="hidden"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"]
+      ),
+      select,
+      textarea
+    ) {
+    border-radius: var(--theme-control-radius) !important;
+  }
   :root {
     --surface-line: var(--theme-line);
     --surface-inner-line: var(--theme-line-soft);
@@ -333,6 +352,16 @@
     background-color: var(--theme-surface-subtle);
     border-color: var(--theme-line);
     color: var(--theme-muted);
+  }
+  :root[data-theme="dark"]
+    :is(#app, #modalBody, .qb-body, #pwaWelcome)
+    :is(input, textarea)[readonly]:not([data-gregorian-target]) {
+    background-color: var(--theme-surface-muted);
+    border-color: color-mix(
+      in srgb,
+      var(--theme-field-line) 55%,
+      var(--theme-line)
+    );
   }
 }
 

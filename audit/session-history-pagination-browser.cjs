@@ -51,7 +51,7 @@ main({
           const section=document.querySelector('.session-setup-history'),pager=section.querySelector('.session-history-pager'),modal=document.getElementById('modalBody');
           const selected=getComputedStyle(pager.querySelector('[aria-current="page"]'));
           return section.querySelectorAll('.session-setup-recent-item').length===5&&section.dataset.historyPage==='0'&&
-            selected.backgroundColor==='rgb(195, 68, 67)'&&selected.color==='rgb(255, 255, 255)'&&selected.borderRadius==='10px'&&
+            selected.backgroundColor==='rgb(195, 68, 67)'&&selected.color==='rgb(255, 255, 255)'&&selected.borderRadius==='5px'&&
             pager.querySelector('[aria-label="قبلی"]').disabled&&pager.querySelector('[aria-current="page"]').getAttribute('aria-label')==='صفحه ۱'&&
             pager.scrollWidth<=pager.clientWidth+1&&modal.scrollWidth<=modal.clientWidth+1&&[...pager.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44);
         })()`),
@@ -67,7 +67,7 @@ main({
             titleBox.left>=badgeBox.right+7&&rect(header).height<=24&&style(title).fontSize==='13px'&&style(badge).fontSize==='11px'&&
             rows.every((row,index)=>{
               const box=rect(row),copy=row.querySelector('.session-setup-recent-copy'),date=copy.querySelector('strong'),meta=copy.querySelector('small'),arrow=row.querySelector('.session-setup-recent-arrow'),cs=style(row);
-              return box.height>=44&&box.height<=56&&cs.padding==='7px 10px'&&cs.borderRadius==='10px'&&
+              return box.height>=44&&box.height<=56&&cs.padding==='7px 10px'&&cs.borderRadius==='5px'&&
                 ['Top','Right','Bottom','Left'].every(side=>cs['border'+side+'Width']==='1px'&&cs['border'+side+'Style']==='solid'&&cs['border'+side+'Color']===cs.borderTopColor)&&
                 cs.boxShadow==='none'&&cs.backgroundImage==='none'&&['::before','::after'].every(pseudo=>{const ps=getComputedStyle(row,pseudo);return ['none','normal'].includes(ps.content)||ps.display==='none'})&&
                 blue(style(date).color)&&blue(style(arrow).color)&&style(arrow).boxShadow==='none'&&style(arrow).backgroundImage==='none'&&

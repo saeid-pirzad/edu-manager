@@ -165,6 +165,10 @@ function fixture(scores = []) {
         note: "pending note",
       }))
         elements[name] = { value, focus: () => (state.focused = name) };
+      elements.value.select = () => {
+        elements.value.selectionStart = 0;
+        elements.value.selectionEnd = elements.value.value.length;
+      };
       elements.studentId.options = [
         { value: "" },
         { value: "a" },
@@ -523,6 +527,11 @@ test("successful unchanged activity clears the exact submitted draft, applies de
   assert.equal(form.elements.note.value, "");
   f.flush();
   assert.equal(f.state.focused, "value");
+  assert.equal(form.elements.value.selectionStart, 0);
+  assert.equal(
+    form.elements.value.selectionEnd,
+    form.elements.value.value.length,
+  );
 });
 
 for (const field of ["studentId", "type", "value", "note"])

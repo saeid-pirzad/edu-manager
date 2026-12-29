@@ -546,8 +546,8 @@ async function run(env) {
       );
       const fieldParity = await evaluate(`(()=>{
         const geometry=selector=>{const el=document.querySelector(selector),style=getComputedStyle(el);return {height:el.getBoundingClientRect().height,font:parseFloat(style.fontSize),radius:parseFloat(style.borderRadius)};};
-        showSessionPanel('activity');const activityInput=geometry('.session-entry-form [name=value]'),activityButton=geometry('.session-entry-form button[type=submit]');showSessionPanel('teaching');const teachingInput=geometry('.session-teaching-topic-form [name=title]'),teachingButton=geometry('.session-teaching-topic-form button[type=submit]');
-        return {activityInput,activityButton,teachingInput,teachingButton};
+        showSessionPanel('activity');const activityInput=geometry('.session-entry-form [name=value]'),activityButton=geometry('.session-entry-form button[type=submit]');showSessionPanel('teaching');const teachingInput=geometry('.session-teaching-topic-form [name=title]'),teachingButton=geometry('.session-teaching-topic-form button[type=submit]'),teachingNote=geometry('.session-teaching textarea');
+        return {activityInput,activityButton,teachingInput,teachingButton,teachingNote};
       })()`);
       check(
         "EDITOR_COMPACT_FIELD_GEOMETRY_" + width,
@@ -557,7 +557,10 @@ async function run(env) {
             fieldParity.teachingInput.height -
               fieldParity.teachingButton.height,
           ) <= 0.5 &&
-          fieldParity.teachingInput.font >= 16,
+          fieldParity.teachingInput.font >= 16 &&
+          fieldParity.activityInput.radius === 5 &&
+          fieldParity.teachingInput.radius === 5 &&
+          fieldParity.teachingNote.radius === 5,
         fieldParity,
       );
       const shot = await cdp("Page.captureScreenshot", { format: "png" });

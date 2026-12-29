@@ -3,6 +3,7 @@
    White labels on the primary fill have 4.97:1 contrast. */
 :root {
   --section-heading-height: 64px;
+  --theme-control-radius: 5px;
 }
 :root,
 [data-print-palette="light"] {

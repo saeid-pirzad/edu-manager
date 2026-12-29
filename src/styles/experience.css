@@ -184,8 +184,10 @@
   }
   .list-search input {
     width: 100%;
-    background: var(--theme-surface-subtle) !important;
     min-height: 44px;
+  }
+  :root:not([data-theme="dark"]) .list-search input {
+    background: var(--theme-surface-subtle) !important;
   }
   .search-feedback {
     font-size: 0.72rem;

@@ -52,7 +52,6 @@
     min-height: var(--qb-course-control-size) !important;
     margin: 0;
     padding-block: 6px !important;
-    border-radius: 8px !important;
   }
   .qb-builder-units {
     display: grid;

@@ -429,6 +429,12 @@ function inspectTheme(isVisibleThemeElement) {
         ratio: ratio === null ? null : Number(ratio.toFixed(3)),
         color: style.borderTopColor,
         width: style.borderTopWidth,
+        corners: [
+          style.borderTopLeftRadius,
+          style.borderTopRightRadius,
+          style.borderBottomLeftRadius,
+          style.borderBottomRightRadius,
+        ],
       };
     });
   const tokens = Object.fromEntries(
@@ -1561,12 +1567,13 @@ async function run({ cdp, evaluate, cases, delay }) {
         );
         add(
           `THEME_FIELDS_${width}_${name}`,
-          `Actual ${name} field outlines remain distinguishable at ${width}px`,
+          `Actual ${name} fields use consistent 5px corners and distinguishable outlines at ${width}px`,
           observed.fields.every(
             (field) =>
               field.ratio !== null &&
               field.ratio >= 3 &&
-              parseFloat(field.width) >= 1,
+              parseFloat(field.width) >= 1 &&
+              field.corners.every((radius) => radius === "5px"),
           ),
           observed.fields,
         );

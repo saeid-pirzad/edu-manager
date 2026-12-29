@@ -455,6 +455,7 @@ function measure(isClippedAccessibleLabel) {
           "",
         width: box.width,
         height: box.height,
+        radius: style.borderRadius,
         dx,
         dy,
         font: style.fontSize,
@@ -766,6 +767,10 @@ async function run(env) {
           );
         }
         if (!process.env.EDU_BUTTON_AUDIT_BASELINE) {
+          const mismatchedCorners = result.buttons.filter(
+            (button) => button.radius !== "5px",
+          );
+          record("CORNERS", mismatchedCorners.length === 0, mismatchedCorners);
           const targets = result.buttons.filter(
             (button) => button.coreAction && !button.compact,
           );

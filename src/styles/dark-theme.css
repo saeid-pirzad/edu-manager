@@ -55,9 +55,9 @@
     --theme-muted: #bac6db;
     --theme-line: #3d4d69;
     --theme-line-soft: #303e56;
-    --theme-field: #151e2f;
-    --theme-field-line: #7385a5;
-    --theme-placeholder: #a8b7d1;
+    --theme-field: #202c41;
+    --theme-field-line: #8090ad;
+    --theme-placeholder: #aab9d3;
     --theme-disabled: #303a50;
     --theme-disabled-ink: #a7b3cd;
     --theme-focus: #f7c88c;
@@ -102,6 +102,9 @@
     --status-unknown: #c2c0da;
     --status-unknown-soft: #333042;
     --status-unknown-line: #625e78;
+    --field-focus-line: #a9bafa;
+    --field-focus-ring: #a9bafa32;
+    --field-error-line: var(--status-danger);
     --field-error-ring: #ffacb729;
   }
 
