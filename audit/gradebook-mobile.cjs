@@ -143,7 +143,11 @@ async function measure(variant = "vocational") {
       fit &&
       widths.length === expectedInputs &&
       widths.every((width) => width >= minimumWidth && width <= group + 1) &&
-      heights.every((height) => height >= 52 && height <= 63) &&
+      heights.every((height) =>
+        window.innerWidth <= 700
+          ? Math.abs(height - 44) <= 1
+          : height >= 52 && height <= 63,
+      ) &&
       fontSizes.every((size) => size >= 19 && size <= 24.5),
   );
   const uniformInputs =

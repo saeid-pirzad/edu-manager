@@ -5,6 +5,9 @@
   }
 }
 @media screen and (max-width: 700px) {
+  .gradebook:is(.assessment-editor, .module-simple) {
+    --grade-input-height: 44px;
+  }
   .gradebook .assessment-student:nth-child(n + 51) {
     contain-intrinsic-block-size: auto 170px;
   }
@@ -66,7 +69,7 @@
     font-size: 13px;
   }
   :is(#lessonGradesArea, #modalBody) .gradebook .assessment-student h4 {
-    font-size: 12px;
+    font-size: 15px;
     line-height: 1.7;
   }
   .assessment-editor .gradebook-result [data-assessment-status] {
