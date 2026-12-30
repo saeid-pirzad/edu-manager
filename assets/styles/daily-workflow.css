@@ -1240,18 +1240,22 @@ align-self:center}.assessment-editor .gradebook-result{align-self:center;display
 var(--theme-line-soft)}}}@media print{.module-toolbar{display:none!important}.module-panel[hidden]{display:block!important}.unit-gradebook [data-unit-panel][hidden]{
 display:block!important}.gradebook-search,.gradebook-help,.gradebook .assessment-navigation{display:none!important}}@media screen and (min-width:701px){#modal:has(#modalBody>
 .gradebook:is(.assessment-editor,.module-simple)) .modal-dialog{max-width:1040px}}@media screen and (max-width:700px){.gradebook:is(.assessment-editor,.module-simple){
---grade-input-height: 44px}.gradebook .assessment-student:nth-child(n+51){contain-intrinsic-block-size:auto 170px}html:has(#lessonGradesArea .gradebook input[data-grade]:focus),
-#modalBody:has(.gradebook input[data-grade]:focus){overflow-anchor:none}#app #lessonGradesArea>.assessment-editor,#modalBody .assessment-editor{--gradebook-padding:
-12px;border:0;border-radius:16px;background:transparent;box-shadow:none}#app #lessonGradesArea>.module-simple,#modalBody .module-simple{--gradebook-padding: 12px}
-#modalBody:has(>.gradebook:is(.assessment-editor,.module-simple)){padding-inline:8px}:is(#app,#modalBody) .gradebook>.gradebook-heading.directory-overview-heading{
-gap:6px;padding-inline:8px}.assessment-editor .assessment-navigation{padding:3px;border-radius:9px;margin-bottom:6px}:is(#lessonGradesArea,#modalBody) .assessment-editor
-.assessment-navigation button{min-height:44px;padding:4px 2px;border-radius:7px;font-size:11px;line-height:1.6}.assessment-editor .gradebook-simple-search{margin:8px
-0}:is(#lessonGradesArea,#modalBody) .gradebook input[data-assessment-search]{appearance:none;height:44px;min-height:44px;padding:7px 10px;border-radius:10px;font-size:16px;
-line-height:1.4}:is(#lessonGradesArea,#modalBody) .gradebook input[data-assessment-search]::placeholder{font-size:13px}:is(#lessonGradesArea,#modalBody) .gradebook
-.assessment-student h4{font-size:15px;line-height:1.7}.assessment-editor .gradebook-result [data-assessment-status]{font-size:10px}}@media screen{#modalBody .modal-save-feedback{
-display:flex;align-items:flex-start;gap:8px;margin:0 0 14px;padding:9px 12px;border:1px solid var(--status-success-line);border-radius:11px;background:var(--status-success-soft);
-color:var(--status-success);font-size:0.78rem;line-height:1.75;overflow-wrap:anywhere}#modalBody .modal-save-feedback[hidden]{display:none}#modalBody .modal-save-feedback::before{
-content:"";flex:0 0 8px;width:8px;height:8px;margin-top:0.5em;border-radius:50%;background:currentColor}#modalBody .modal-save-feedback[data-state=pending]{border-color:var(--status-warning-line);
+--grade-input-height: 44px}:is(#lessonGradesArea,#modalBody) .gradebook:is(.assessment-editor,.module-simple) .assessment-student{grid-template-columns:minmax(0,1fr);
+grid-template-areas:"student" "inputs" "result";row-gap:8px}.gradebook:is(.assessment-editor,.module-simple) .gradebook-student{align-self:stretch;align-items:flex-start;
+padding-block-end:2px}.assessment-editor .general-inputs+.gradebook-result{display:flex;padding:6px 0 0;border-inline-start:0;border-top:1px solid var(--theme-line-soft)}
+.module-simple .gradebook-result{max-width:none;justify-self:stretch;text-align:start}.gradebook .assessment-student:nth-child(n+51){contain-intrinsic-block-size:auto
+170px}html:has(#lessonGradesArea .gradebook input[data-grade]:focus),#modalBody:has(.gradebook input[data-grade]:focus){overflow-anchor:none}#app #lessonGradesArea>
+.assessment-editor,#modalBody .assessment-editor{--gradebook-padding: 12px;border:0;border-radius:16px;background:transparent;box-shadow:none}#app #lessonGradesArea>
+.module-simple,#modalBody .module-simple{--gradebook-padding: 12px}#modalBody:has(>.gradebook:is(.assessment-editor,.module-simple)){padding-inline:8px}:is(#app,
+#modalBody) .gradebook>.gradebook-heading.directory-overview-heading{gap:6px;padding-inline:8px}.assessment-editor .assessment-navigation{padding:3px;border-radius:9px;
+margin-bottom:6px}:is(#lessonGradesArea,#modalBody) .assessment-editor .assessment-navigation button{min-height:44px;padding:4px 2px;border-radius:7px;font-size:11px;
+line-height:1.6}.assessment-editor .gradebook-simple-search{margin:8px 0}:is(#lessonGradesArea,#modalBody) .gradebook input[data-assessment-search]{appearance:none;
+height:44px;min-height:44px;padding:7px 10px;border-radius:10px;font-size:16px;line-height:1.4}:is(#lessonGradesArea,#modalBody) .gradebook input[data-assessment-search]::placeholder{
+font-size:13px}:is(#lessonGradesArea,#modalBody) .gradebook .assessment-student h4{flex:1;min-width:0;white-space:normal;font-size:15px;line-height:1.7}.assessment-editor
+.gradebook-result [data-assessment-status]{font-size:10px}}@media screen{#modalBody .modal-save-feedback{display:flex;align-items:flex-start;gap:8px;margin:0 0 14px;
+padding:9px 12px;border:1px solid var(--status-success-line);border-radius:11px;background:var(--status-success-soft);color:var(--status-success);font-size:0.78rem;
+line-height:1.75;overflow-wrap:anywhere}#modalBody .modal-save-feedback[hidden]{display:none}#modalBody .modal-save-feedback::before{content:"";flex:0 0 8px;width:8px;
+height:8px;margin-top:0.5em;border-radius:50%;background:currentColor}#modalBody .modal-save-feedback[data-state=pending]{border-color:var(--status-warning-line);
 background:var(--status-warning-soft);color:var(--status-warning)}#modalBody .modal-save-feedback[data-state=error]{border-color:var(--status-danger-line);background:var(--status-danger-soft);
 color:var(--status-danger)}.grade-draft-reference-copy{display:grid;gap:4px;line-height:1.65;overflow-wrap:anywhere}.grade-draft-reference-title{font-weight:600}
 .grade-draft-reference-details{color:var(--theme-muted)}#modalBody .grade-draft-reference-modal{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px;

@@ -174,6 +174,7 @@ async function measure(variant = "vocational") {
       (!resultBelow || resultSpansCard),
   );
   const generalUsesSideLayout =
+    window.innerWidth <= 700 ||
     variant !== "general" ||
     gradebookContent < 440 ||
     gradebookContent >= 620 ||
@@ -200,6 +201,25 @@ async function measure(variant = "vocational") {
     .getBoundingClientRect();
   return {
     headingsFit,
+    studentIdentityFits: rows.every((row) => {
+      const identity = row.querySelector(".gradebook-student");
+      const box = identity.getBoundingClientRect();
+      const inputs = row
+        .querySelector(".assessment-inputs")
+        .getBoundingClientRect();
+      return (
+        [...identity.children].every((child) => {
+          const item = child.getBoundingClientRect();
+          return (
+            item.left >= box.left - 1 &&
+            item.right <= box.right + 1 &&
+            item.top >= box.top - 1 &&
+            item.bottom <= box.bottom + 1
+          );
+        }) &&
+        (window.innerWidth > 700 || box.bottom <= inputs.top - 6)
+      );
+    }),
     touchTargets,
     fieldsFit,
     compactMobile,

@@ -8,6 +8,29 @@
   .gradebook:is(.assessment-editor, .module-simple) {
     --grade-input-height: 44px;
   }
+  :is(#lessonGradesArea, #modalBody)
+    .gradebook:is(.assessment-editor, .module-simple)
+    .assessment-student {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "student" "inputs" "result";
+    row-gap: 8px;
+  }
+  .gradebook:is(.assessment-editor, .module-simple) .gradebook-student {
+    align-self: stretch;
+    align-items: flex-start;
+    padding-block-end: 2px;
+  }
+  .assessment-editor .general-inputs + .gradebook-result {
+    display: flex;
+    padding: 6px 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--theme-line-soft);
+  }
+  .module-simple .gradebook-result {
+    max-width: none;
+    justify-self: stretch;
+    text-align: start;
+  }
   .gradebook .assessment-student:nth-child(n + 51) {
     contain-intrinsic-block-size: auto 170px;
   }
@@ -69,6 +92,9 @@
     font-size: 13px;
   }
   :is(#lessonGradesArea, #modalBody) .gradebook .assessment-student h4 {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
     font-size: 15px;
     line-height: 1.7;
   }
