@@ -1030,7 +1030,6 @@
             );
             const expanded = el("div", undefined, "qb-question-expanded");
             card.append(toggle, expanded);
-            expanded.append(el("p", q.text, "qb-question-text"));
 
             if (q.options) {
               const options = el("ol", undefined, "qb-options");

@@ -112,7 +112,7 @@ test("only the latest queued backup request can present a hub", async () => {
   assert.equal(f.shown[0].tab, "bank");
 });
 
-test("reopening the active backup page preserves its tab and selects an explicit tab without rerendering", async () => {
+test("reopening the active backup page defaults to school and honors an explicit bank target without rerendering", async () => {
   const f = fixture(),
     selected = [];
   f.context.state = { view: "backups", backupTab: "bank" };
@@ -124,8 +124,8 @@ test("reopening the active backup page preserves its tab and selects an explicit
   const opening = f.context.openBackups();
   f.release();
   await opening;
-  await f.context.openBackups({ tab: "school" });
-  assert.deepEqual(selected, ["bank", "school"]);
+  await f.context.openBackups({ tab: "bank" });
+  assert.deepEqual(selected, ["school", "bank"]);
   assert.equal(f.shown.length, 0);
 });
 

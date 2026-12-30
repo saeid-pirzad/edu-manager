@@ -2198,31 +2198,31 @@ singleFilePanel()+'<details class="backup-reset"><summary>حذف اطلاعات 
 ></details></section><section id="backupBankPanel" class="backup-hub-panel" role="tabpanel" aria-labelledby="backupBankTab" tabindex="0" hidden inert></section>\
 </div>'}async function openBackups({tab}={}){const request=++backupHubRequest;const ensureCurrent=preserveAsyncTarget();const modal=document.getElementById("mod\
 al");const body=document.getElementById("modalBody");const previousContent=body.firstChild;const previousPage=document.getElementById("app").firstChild;const wasHidden=modal.
-classList.contains("hidden");const initialTab=tab==="school"||tab==="bank"?tab:state.view==="backups"?state.backupTab:window.EduQuestionBankUI?.isPageActive?.()?
-"bank":"school";await writer.catch(()=>{});ensureCurrent();if(request!==backupHubRequest||document.getElementById("app").firstChild!==previousPage||body.firstChild!==
-previousContent||modal.classList.contains("hidden")!==wasHidden)return;if(backupHubSession?.isCurrent()){backupHubSession.selectTab(initialTab);return}state.backupTab=
-initialTab;state.view="backups";render()}function mountBackupHubPage(){backupHubSession?.dispose();const host=document.getElementById("backupPageHost");if(!host||
-state.view!=="backups")return;host.innerHTML=backupHubHtml();const initialTab=state.backupTab==="bank"?"bank":"school";const pageConnection=connection;const pageWorkspace=workspace.
-id;const root=document.getElementById("backupHub");const tabs=Array.from(root.querySelectorAll("[data-backup-tab]"));const panels={school:document.getElementById(
-"backupSchoolPanel"),bank:document.getElementById("backupBankPanel")};let alive=true;let activeTab="";let tabGeneration=0;let disposeBank=null;const isCurrent=expectedTab=>alive&&
-backupHubSession===session&&root.isConnected&&state.view==="backups"&&connection===pageConnection&&workspace.id===pageWorkspace&&(!expectedTab||activeTab===expectedTab);
-const dispose=()=>{if(!alive)return;alive=false;if(backupShareSession?.hub===session)closeBackupShare({restoreFocus:false});disposeBank?.();disposeBank=null;observer.
-disconnect();root.removeEventListener("click",handleTabClick);root.removeEventListener("keydown",handleTabKeydown);if(backupHubSession===session)backupHubSession=
-null};const selectTab=(next,focus=false)=>{if(!isCurrent()||!panels[next])return;if(next!==activeTab){tabGeneration++;if(backupShareSession?.hub===session)closeBackupShare(
-{restoreFocus:false});disposeBank?.();disposeBank=null;panels.bank.replaceChildren();activeTab=next;state.backupTab=next;for(const button of tabs){const selected=button.
-dataset.backupTab===next;button.setAttribute("aria-selected",String(selected));button.tabIndex=selected?0:-1}for(const[key,panel]of Object.entries(panels)){panel.
-hidden=key!==next;panel.inert=key!==next}if(next==="bank")disposeBank=window.EduQuestionBankBackupUI.mount(panels.bank,{isCurrent:()=>isCurrent("bank")});else paintSingleFileBanner()}
-if(focus)tabs.find(button=>button.dataset.backupTab===next)?.focus()};const handleTabClick=event=>{const button=event.target.closest("[data-backup-tab]");if(button&&
-root.contains(button))selectTab(button.dataset.backupTab)};const handleTabKeydown=event=>{if(!event.target.closest("[data-backup-tab]"))return;let next;if(event.
-key==="Home")next="school";else if(event.key==="End")next="bank";else if(event.key==="ArrowRight"||event.key==="ArrowLeft")next=activeTab==="school"?"bank":"sch\
-ool";else return;event.preventDefault();selectTab(next,true)};const observer=new MutationObserver(()=>{if(!isCurrent())dispose()});const captureTab=expectedTab=>{
-const generation=tabGeneration;return()=>isCurrent(expectedTab)&&generation===tabGeneration};const session={isCurrent,captureTab,dispose,selectTab};backupHubSession=
-session;observer.observe(document.getElementById("app"),{childList:true});root.addEventListener("click",handleTabClick);root.addEventListener("keydown",handleTabKeydown);
-selectTab(initialTab)}function chooseBackupImport(){if(backupHubPickerPending||backupImportReading)throw Error("انتخاب یا خواندن فایل پشتیبان در حال انجام است؛ \
-صبر کنید.");const visibleHub=document.getElementById("backupHub")&&backupHubSession?.isCurrent();const session=visibleHub?backupHubSession:null;if(visibleHub&&
-!session?.isCurrent("school"))throw Error("برای بازیابی اطلاعات مدرسه، تب «اطلاعات مدرسه» را باز کنید.");const input=document.
-getElementById("importFile");backupHubImportOrigin?.cleanup?.();backupHubImportOrigin=session?{isCurrent:session.captureTab("school")}:null;if(typeof window.showOpenFilePicker===
-"function"){const origin=backupHubImportOrigin;const sourceConnection=connection,sourceWorkspace=workspace?.id,sourceReady=ready,sourceInstallation=typeof installationToken===
+classList.contains("hidden");const initialTab=tab==="bank"?"bank":"school";await writer.catch(()=>{});ensureCurrent();if(request!==backupHubRequest||document.getElementById(
+"app").firstChild!==previousPage||body.firstChild!==previousContent||modal.classList.contains("hidden")!==wasHidden)return;if(backupHubSession?.isCurrent()){backupHubSession.
+selectTab(initialTab);return}state.backupTab=initialTab;state.view="backups";render()}function mountBackupHubPage(){backupHubSession?.dispose();const host=document.
+getElementById("backupPageHost");if(!host||state.view!=="backups")return;host.innerHTML=backupHubHtml();const initialTab=state.backupTab==="bank"?"bank":"school";
+const pageConnection=connection;const pageWorkspace=workspace.id;const root=document.getElementById("backupHub");const tabs=Array.from(root.querySelectorAll("[d\
+ata-backup-tab]"));const panels={school:document.getElementById("backupSchoolPanel"),bank:document.getElementById("backupBankPanel")};let alive=true;let activeTab="";
+let tabGeneration=0;let disposeBank=null;const isCurrent=expectedTab=>alive&&backupHubSession===session&&root.isConnected&&state.view==="backups"&&connection===
+pageConnection&&workspace.id===pageWorkspace&&(!expectedTab||activeTab===expectedTab);const dispose=()=>{if(!alive)return;alive=false;if(backupShareSession?.hub===
+session)closeBackupShare({restoreFocus:false});disposeBank?.();disposeBank=null;observer.disconnect();root.removeEventListener("click",handleTabClick);root.removeEventListener(
+"keydown",handleTabKeydown);if(backupHubSession===session)backupHubSession=null};const selectTab=(next,focus=false)=>{if(!isCurrent()||!panels[next])return;if(next!==
+activeTab){tabGeneration++;if(backupShareSession?.hub===session)closeBackupShare({restoreFocus:false});disposeBank?.();disposeBank=null;panels.bank.replaceChildren();
+activeTab=next;state.backupTab=next;for(const button of tabs){const selected=button.dataset.backupTab===next;button.setAttribute("aria-selected",String(selected));
+button.tabIndex=selected?0:-1}for(const[key,panel]of Object.entries(panels)){panel.hidden=key!==next;panel.inert=key!==next}if(next==="bank")disposeBank=window.
+EduQuestionBankBackupUI.mount(panels.bank,{isCurrent:()=>isCurrent("bank")});else paintSingleFileBanner()}if(focus)tabs.find(button=>button.dataset.backupTab===
+next)?.focus()};const handleTabClick=event=>{const button=event.target.closest("[data-backup-tab]");if(button&&root.contains(button))selectTab(button.dataset.backupTab)};
+const handleTabKeydown=event=>{if(!event.target.closest("[data-backup-tab]"))return;let next;if(event.key==="Home")next="school";else if(event.key==="End")next=
+"bank";else if(event.key==="ArrowRight"||event.key==="ArrowLeft")next=activeTab==="school"?"bank":"school";else return;event.preventDefault();selectTab(next,true)};
+const observer=new MutationObserver(()=>{if(!isCurrent())dispose()});const captureTab=expectedTab=>{const generation=tabGeneration;return()=>isCurrent(expectedTab)&&
+generation===tabGeneration};const session={isCurrent,captureTab,dispose,selectTab};backupHubSession=session;observer.observe(document.getElementById("app"),{childList:true});
+root.addEventListener("click",handleTabClick);root.addEventListener("keydown",handleTabKeydown);selectTab(initialTab)}function chooseBackupImport(){if(backupHubPickerPending||
+backupImportReading)throw Error("انتخاب یا خواندن فایل پشتیبان در حال انجام است؛ صبر کنید.");const visibleHub=document.
+getElementById("backupHub")&&backupHubSession?.isCurrent();const session=visibleHub?backupHubSession:null;if(visibleHub&&!session?.isCurrent("school"))throw Error(
+"برای بازیابی اطلاعات مدرسه، تب «اطلاعات مدرسه» را باز کنید.");const input=document.getElementById("importFile");
+backupHubImportOrigin?.cleanup?.();backupHubImportOrigin=session?{isCurrent:session.captureTab("school")}:null;if(typeof window.showOpenFilePicker==="function"){
+const origin=backupHubImportOrigin;const sourceConnection=connection,sourceWorkspace=workspace?.id,sourceReady=ready,sourceInstallation=typeof installationToken===
 "undefined"?"":installationToken;const check=()=>{if(origin&&!origin.isCurrent()||connection!==sourceConnection||workspace?.id!==sourceWorkspace||ready!==sourceReady||
 resetBusy||periodLoading||sourceReady&&connectionRetired||(typeof installationToken==="undefined"?"":installationToken)!==sourceInstallation)throw Error("صفحه ی\
 ا اطلاعات هنگام انتخاب فایل تغییر کرد؛ دوباره فایل را انتخاب کنید.")};backupHubPickerPending=true;let selection;

@@ -91,12 +91,24 @@
   background: var(--theme-surface-muted);
   border-radius: 11px 11px 0 0;
 }
+.qb-results > .qb-question-row[open] > .qb-question-toggle {
+  align-items: start;
+}
+.qb-question-row[open] > .qb-question-toggle .qb-row-excerpt {
+  display: block;
+  -webkit-line-clamp: unset;
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+}
 .qb-question-row[open] > .qb-question-toggle > svg {
   transform: rotate(-90deg);
 }
 .qb-question-expanded {
   padding: 16px 18px 18px;
   border-top: 1px solid var(--theme-line-soft);
+}
+.qb-question-expanded > :first-child {
+  margin-block-start: 0;
 }
 .qb-list-heading {
   display: flex;

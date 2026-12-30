@@ -172,6 +172,12 @@
   border-radius: 0;
   background: transparent;
 }
+#app .qb-editor-panel .qb-form .qb-form-fields > .qb-review {
+  /* The inline review uses the form's divider, not the former card shadow.
+     Keep its final question and pager clear of the following section. */
+  padding-block-end: 14px;
+  box-shadow: none;
+}
 .qb-body > .qb-sheet {
   min-height: 0;
   overflow: auto;

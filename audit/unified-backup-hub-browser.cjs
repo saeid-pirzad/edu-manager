@@ -914,14 +914,27 @@ main({
       );
     }
     check(
-      "bank-page context opens the same hub on the bank panel without an internal backup tab",
+      "default backup entry opens school information even from the question bank",
       await evaluate(`(async()=>{
         closeModal();await __hubTick();await EduQuestionBankUI.open();
         const tabs=[...document.querySelectorAll('.qb-page .qb-tabs button')];
         const singleEntry=tabs.length===3&&!tabs.some(tab=>tab.textContent==='پشتیبان');
         await EduV24.openBackups();
-        return singleEntry&&document.querySelector('#backupHub [data-backup-tab=bank]').getAttribute('aria-selected')==='true'
-          &&!!document.querySelector('#backupBankPanel .qb-backup');
+        return singleEntry&&document.querySelector('#backupHub [data-backup-tab=school]').getAttribute('aria-selected')==='true'
+          &&document.querySelector('#backupBankPanel').hidden;
+      })()`),
+    );
+    check(
+      "default backup entry resets the selected bank tab after leaving and when reopening the current hub",
+      await evaluate(`(async()=>{
+        const schoolSelected=()=>document.querySelector('#backupSchoolTab').getAttribute('aria-selected')==='true'
+          &&!document.querySelector('#backupSchoolPanel').hidden&&document.querySelector('#backupBankPanel').hidden;
+        document.querySelector('#backupBankTab').click();await __hubTick();
+        goSchools();await EduV24.openBackups();
+        const afterLeaving=schoolSelected();
+        document.querySelector('#backupBankTab').click();await __hubTick();
+        await EduV24.openBackups();
+        return afterLeaving&&schoolSelected();
       })()`),
     );
     check(

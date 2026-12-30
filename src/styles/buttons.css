@@ -1,5 +1,13 @@
 /* Shared button geometry. Navigation cards and selection controls keep their layouts. */
 @media screen {
+  /* In RTL, the overflow symbol trails its label on the left. Icon-only
+     triggers keep their existing centered layout. */
+  :is(.dashboard-entity-more, .lesson-more, .student-more)
+    > summary
+    > [aria-hidden="true"],
+  .qb-context-action[aria-haspopup="menu"] > svg {
+    order: 1;
+  }
   /* Match the form fields, including buttons with custom sizes or paint. */
   :is(
     button,

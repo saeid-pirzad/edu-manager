@@ -118,14 +118,7 @@ async function openBackups({ tab } = {}) {
   const previousContent = body.firstChild;
   const previousPage = document.getElementById("app").firstChild;
   const wasHidden = modal.classList.contains("hidden");
-  const initialTab =
-    tab === "school" || tab === "bank"
-      ? tab
-      : state.view === "backups"
-        ? state.backupTab
-        : window.EduQuestionBankUI?.isPageActive?.()
-          ? "bank"
-          : "school";
+  const initialTab = tab === "bank" ? "bank" : "school";
   await writer.catch(() => {});
   ensureCurrent();
   // A delayed menu request must not replace a newer dialog or reopen a closed one.

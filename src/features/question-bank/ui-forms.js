@@ -72,7 +72,14 @@
         "record-editor-actions qb-field-wide",
       );
       actions.append(b);
-      button("بازگشت", () => discard(onBack), actions);
+      const back = button("بازگشت", () => discard(onBack), actions);
+      if (f.dataset.qbEditor === "exam") {
+        back.querySelector("svg")?.remove();
+        back.insertAdjacentHTML(
+          "beforeend",
+          root.EduIcons.html("chevron-left"),
+        );
+      }
       const fields = el(
         "div",
         undefined,

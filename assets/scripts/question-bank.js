@@ -686,8 +686,9 @@ l-toggle");toggle.setAttribute("aria-hidden","true");heading.append(symbol,copy,
 qbEditor=kind;f.setAttribute("aria-labelledby",name.id);f.noValidate=true;f.onsubmit=async e=>{e.preventDefault();if(!state.alive||state.busy||state.confirmation)
 return;try{await submit(f)}catch(e2){error(e2)}};panel.append(heading,f);parent.append(panel);return f}function saveButton(f,label="ذخیره",onBack=render){const b=el(
 "button",label);b.type="submit";b.className="ui-button ui-button-flat";b.dataset.uiTone="save";b.dataset.uiVariant="solid";b.insertAdjacentHTML("afterbegin",root.
-EduIcons.html("save"));const actions=el("div",void 0,"record-editor-actions qb-field-wide");actions.append(b);button("بازگشت",()=>discard(onBack),actions);
-const fields=el("div",void 0,"course-grid qb-form-fields qb-field-wide");fields.append(...f.childNodes);f.append(fields,actions)}function entityMenu(parent,label,selected,add,edit,remove){
+EduIcons.html("save"));const actions=el("div",void 0,"record-editor-actions qb-field-wide");actions.append(b);const back=button("بازگشت",()=>discard(onBack),
+actions);if(f.dataset.qbEditor==="exam"){back.querySelector("svg")?.remove();back.insertAdjacentHTML("beforeend",root.EduIcons.html("chevron-left"))}const fields=el(
+"div",void 0,"course-grid qb-form-fields qb-field-wide");fields.append(...f.childNodes);f.append(fields,actions)}function entityMenu(parent,label,selected,add,edit,remove){
 const trigger=contextAction(`بیشتر ${label}`,()=>{},parent);trigger.querySelector("svg")?.remove();trigger.insertAdjacentHTML("afterbegin",root.EduIcons.html(
 "more"));const menu=el("div",void 0,"qb-entity-menu");menu.id=`qb-menu-${crypto.randomUUID()}`;menu.hidden=true;let nativePopover=typeof menu.showPopover==="fun\
 ction"&&typeof menu.hidePopover==="function";if(nativePopover){try{menu.matches(":popover-open");menu.setAttribute("popover","manual")}catch{nativePopover=false}}
@@ -1051,27 +1052,27 @@ void 0,"qb-question qb-question-row");card.setAttribute("name","qb-question-list
 n-toggle");const copy=el("span",void 0,"qb-row-copy");const metadata=el("span",void 0,"qb-row-meta");metadata.append(el("span",D.types[q.type],"qb-kind-badge"));
 if(!unitId)metadata.append(el("span",unitMap.get(q.unitId).title,"qb-row-unit"));copy.append(el("span",q.text,"qb-row-excerpt"),metadata);toggle.append(el("span",
 number(page*pageSize+index+1),"qb-question-number"),copy,el("span",`${number(q.score/100)} نمره`,"qb-score"));toggle.insertAdjacentHTML("beforeend",root.EduIcons.
-html("chevron-left"));const expanded=el("div",void 0,"qb-question-expanded");card.append(toggle,expanded);expanded.append(el("p",q.text,"qb-question-text"));if(q.
-options){const options=el("ol",void 0,"qb-options");options.setAttribute("aria-label","گزینه‌های سؤال");q.options.forEach((option,i)=>{const row=el(
-"li");row.append(el("span",letters[i],"qb-option-letter"),el("span",option,"qb-option-text"));options.append(row)});expanded.append(options)}const footer=el("di\
-v",void 0,"qb-question-footer");const details=el("details",void 0,"qb-solution");const summary=el("summary","پاسخ و توضیح");summary.insertAdjacentHTML(
-"afterbegin",root.EduIcons.html("chevron-left"));const answer=q.type==="mcq"?`${letters[q.answer]}) ${q.options[q.answer]}`:q.type==="boolean"?q.answer?"صحیح":
-"غلط":q.answer;const answerBody=el("div",void 0,"qb-answer-content");answerBody.append(el("small","پاسخ صحیح"),el("p",answer));if(q.explanation)answerBody.
-append(el("small","توضیح پاسخ"),el("p",q.explanation));details.append(summary,answerBody);const actions=el("div",void 0,"qb-question-actions");button("\
-ویرایش سؤال",()=>editQuestion(q),actions);button("حذف سؤال",()=>confirmAction("این سؤال حذف شود؟ آزمون‌های قبلی حفظ می‌شوند.",
-()=>mutate(next=>{next.questions=next.questions.filter(x=>x.id!==q.id)})),actions);footer.append(details,actions);expanded.append(footer);results.append(card)});
-if(!list.length){const empty=el("div",void 0,"qb-empty");empty.insertAdjacentHTML("afterbegin",root.EduIcons.html("book"));empty.append(el("h4",search||questionType?
-"سؤالی با این فیلترها پیدا نشد":units.length?`اولین سؤال ${units.find(u=>u.id===unitId)?.title||"این درس"} را بسازید`:
-`اولین ${unitLabel()} این درس را بسازید`),el("p",search||questionType?"جست‌وجو یا فیلترها را تغییر دهید تا سؤال‌های بیشتری ببینید.":
-units.length?"سؤال‌ها را همراه پاسخ و بارم ثبت کنید تا برای آزمون‌های بعدی آماده باشند.":`از دکمهٔ \
-«${unitLabel()} جدید» شروع کنید؛ سپس سؤال‌های آن را ثبت کنید.`));if(search||questionType)button("پاک‌کردن فیلترها",
-()=>{search="";questionType="";unitId="";page=0;render()},empty);results.append(empty)}const goToPage=target=>{page=target;draw();results.focus({preventScroll:true});
-results.scrollIntoView({block:"start",behavior:"instant"})};renderPager(pager,page,pageCount,goToPage)}filter.onchange=()=>{unitId=filter.value;page=0;render()};
-kind.onchange=()=>{questionType=kind.value;page=0;draw()};find.oninput=find.onchange=()=>{search=find.value;page=0;draw()};draw()}function preview(exam){if(!alive)
-return;clearTransientMessage();closeOwnedCalendar();restoreKeyboardScroll();content.replaceChildren();const actions=el("div",void 0,"qb-actions qb-preview-actio\
-ns");content.append(actions);button("بازگشت به آزمون‌های من",()=>{tab="exams";render()},actions);button("چاپ / PDF آزمون",()=>print(
-exam).catch(error),actions);const word=button("دریافت Word بدون سربرگ",()=>{try{root.EduQuestionBankSchoolWord.download(exam)}catch(failure){error(
-failure)}},actions);word.dataset.qbSchoolWord="";word.dataset.uiTone="copy";word.title="فایل Word قابل‌ویرایش؛ فقط سؤال‌ها و بارم، بدون سربرگ و پاسخ صحیح";
+html("chevron-left"));const expanded=el("div",void 0,"qb-question-expanded");card.append(toggle,expanded);if(q.options){const options=el("ol",void 0,"qb-options");
+options.setAttribute("aria-label","گزینه‌های سؤال");q.options.forEach((option,i)=>{const row=el("li");row.append(el("span",letters[i],"qb-option-l\
+etter"),el("span",option,"qb-option-text"));options.append(row)});expanded.append(options)}const footer=el("div",void 0,"qb-question-footer");const details=el("\
+details",void 0,"qb-solution");const summary=el("summary","پاسخ و توضیح");summary.insertAdjacentHTML("afterbegin",root.EduIcons.html("chevron-left"));
+const answer=q.type==="mcq"?`${letters[q.answer]}) ${q.options[q.answer]}`:q.type==="boolean"?q.answer?"صحیح":"غلط":q.answer;const answerBody=el("div",void 0,
+"qb-answer-content");answerBody.append(el("small","پاسخ صحیح"),el("p",answer));if(q.explanation)answerBody.append(el("small","توضیح پاسخ"),el("\
+p",q.explanation));details.append(summary,answerBody);const actions=el("div",void 0,"qb-question-actions");button("ویرایش سؤال",()=>editQuestion(q),actions);
+button("حذف سؤال",()=>confirmAction("این سؤال حذف شود؟ آزمون‌های قبلی حفظ می‌شوند.",()=>mutate(next=>{next.questions=
+next.questions.filter(x=>x.id!==q.id)})),actions);footer.append(details,actions);expanded.append(footer);results.append(card)});if(!list.length){const empty=el(
+"div",void 0,"qb-empty");empty.insertAdjacentHTML("afterbegin",root.EduIcons.html("book"));empty.append(el("h4",search||questionType?"سؤالی با این فیلترها پیدا \
+نشد":units.length?`اولین سؤال ${units.find(u=>u.id===unitId)?.title||"این درس"} را بسازید`:`اولین ${unitLabel()} این درس را بسازی\
+د`),el("p",search||questionType?"جست‌وجو یا فیلترها را تغییر دهید تا سؤال‌های بیشتری ببینید.":units.length?"\
+سؤال‌ها را همراه پاسخ و بارم ثبت کنید تا برای آزمون‌های بعدی آماده باشند.":`از دکمهٔ «${unitLabel()}\
+ جدید» شروع کنید؛ سپس سؤال‌های آن را ثبت کنید.`));if(search||questionType)button("پاک‌کردن فیلترها",()=>{search=
+"";questionType="";unitId="";page=0;render()},empty);results.append(empty)}const goToPage=target=>{page=target;draw();results.focus({preventScroll:true});results.
+scrollIntoView({block:"start",behavior:"instant"})};renderPager(pager,page,pageCount,goToPage)}filter.onchange=()=>{unitId=filter.value;page=0;render()};kind.onchange=
+()=>{questionType=kind.value;page=0;draw()};find.oninput=find.onchange=()=>{search=find.value;page=0;draw()};draw()}function preview(exam){if(!alive)return;clearTransientMessage();
+closeOwnedCalendar();restoreKeyboardScroll();content.replaceChildren();const actions=el("div",void 0,"qb-actions qb-preview-actions");content.append(actions);button(
+"بازگشت به آزمون‌های من",()=>{tab="exams";render()},actions);button("چاپ / PDF آزمون",()=>print(exam).catch(error),actions);const word=button(
+"دریافت Word بدون سربرگ",()=>{try{root.EduQuestionBankSchoolWord.download(exam)}catch(failure){error(failure)}},actions);word.dataset.qbSchoolWord=
+"";word.dataset.uiTone="copy";word.title="فایل Word قابل‌ویرایش؛ فقط سؤال‌ها و بارم، بدون سربرگ و پاسخ صحیح";
 content.append(sheet(exam));root.scrollTo({top:0,left:0,behavior:"instant"});updateLayout()}function exams(parent){const library=el("section",void 0,"qb-exam-li\
 brary");library.setAttribute("aria-label","آزمون‌های ذخیره‌شده");parent.append(library);const controls=el("div",void 0,"qb-archive-controls");
 const heading=el("div",void 0,"qb-list-heading qb-archive-heading");const archiveTitle=el("h4","آزمون‌های من");archiveTitle.insertAdjacentHTML("afte\

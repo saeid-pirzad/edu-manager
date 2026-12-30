@@ -4,6 +4,7 @@ const path = require("node:path");
 const { main } = require("./data-integrity.cjs");
 const { settleThemePaint } = require("./theme-browser.cjs");
 const reloadReady = require("./browser-ready.cjs");
+const inspectBankFileRestore = require("./question-bank-restore-flow.cjs");
 
 function inspectReportShell() {
   const page = document.querySelector(".qb-page"),
@@ -677,9 +678,10 @@ main({
     const out = path.join(root, ".cache", "question-bank-audit");
     fs.mkdirSync(out, { recursive: true });
     const designComparisons = [];
-    const check = (name, pass) => {
-      cases.push({ name: "question bank: " + name, pass: !!pass });
-      if (!pass) throw Error(name);
+    const check = (name, pass, observed) => {
+      cases.push({ name: "question bank: " + name, pass: !!pass, observed });
+      if (!pass)
+        throw Error(name + (observed ? ": " + JSON.stringify(observed) : ""));
     };
     const checkOptionLayout = async (selector, width) => {
       check(
@@ -2153,27 +2155,52 @@ main({
       );
     }
     // Validate restore preview with a genuinely selected File; no early mutation.
+    const rejectedRestores = [];
+    for (const options of [
+      { name: "Classyar-Classroom.json" },
+      {
+        name: "Classyar-QuestionBank(1).json",
+        content: JSON.stringify({
+          format: "EduManager.FullBackup",
+          version: 2,
+        }),
+      },
+    ])
+      rejectedRestores.push(
+        await evaluate(
+          "(" +
+            inspectBankFileRestore.toString() +
+            ")(" +
+            JSON.stringify(options) +
+            ")",
+        ),
+      );
     check(
       "bank restore rejects foreign names and renamed classroom content without changing data",
-      await evaluate(`(async()=>{
-        const before=JSON.stringify(await EduQuestionBankRepository.read());
-        const input=document.querySelector('#backupBankPanel input[type=file]');
-        for(const [name,content] of [['Classyar-Classroom.json',JSON.stringify(EduQuestionBank.empty())],['Classyar-QuestionBank(1).json',JSON.stringify({format:'EduManager.FullBackup',version:2})]]){
-          const transfer=new DataTransfer();transfer.items.add(new File([content],name,{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change'));
-          await new Promise(r=>setTimeout(r,80));
-          if(document.querySelector('.qb-backup-confirm')||JSON.stringify(await EduQuestionBankRepository.read())!==before)return false;
-        }
-        return true;
-      })()`),
+      rejectedRestores.every(
+        (result) => !result.preview && result.unchanged && result.error,
+      ),
+      rejectedRestores,
     );
     await evaluate(
       `(async()=>{window.__qbSchoolBeforeBankRestore=JSON.stringify((await EduV24.snapshotInstallation()).stores);})()`,
     );
+    const restoredBank = await evaluate(
+      "(" +
+        inspectBankFileRestore.toString() +
+        ")({accept:true,writeDelayMs:180})",
+    );
     check(
       "restore preview and complete replacement",
-      await evaluate(
-        `(async()=>{const before=await EduQuestionBankRepository.read();const replacement=EduQuestionBank.empty();const input=document.querySelector('#backupBankPanel input[type=file]');const transfer=new DataTransfer();transfer.items.add(new File([JSON.stringify(replacement)],'Classyar-QuestionBank (2).json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change'));await new Promise(r=>setTimeout(r,80));const unchanged=JSON.stringify(await EduQuestionBankRepository.read())===JSON.stringify(before);const preview=document.querySelector('.qb-backup-confirm')?.textContent.includes('۰ درس');__qbClick('تأیید',document.querySelector('.qb-backup-confirm'));await new Promise(r=>setTimeout(r,80));const after=await EduQuestionBankRepository.read();return unchanged&&preview&&!after.questions.length&&!after.exams.length&&!after.courses.length;})()`,
-      ),
+      restoredBank.unchangedBeforeConfirmation &&
+        restoredBank.preview &&
+        restoredBank.previewText.includes("۰ درس") &&
+        restoredBank.matchesReplacement &&
+        restoredBank.revisionAdvanced &&
+        restoredBank.success &&
+        !restoredBank.error &&
+        restoredBank.delayedWrites === 1,
+      restoredBank,
     );
     check(
       "bank restore preserves classroom stores",
