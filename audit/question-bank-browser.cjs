@@ -1046,17 +1046,20 @@ main({
         const page=document.querySelector('.qb-page'),gate=()=>document.getElementById('fileAccessDialog'),row=scope=>gate().querySelector('.file-access-file[data-scope="'+scope+'"]'),permission=scope=>row(scope)?.querySelector('.file-access-permission'),button=permission('bank'),tick=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         const shown=gate().tagName==='DIALOG'&&gate().open&&gate().matches(':modal')&&gate().parentElement===document.body&&button.textContent==='تأیید مجوز بانک سؤال'&&!button.disabled&&!row('school')&&button.parentElement===row('bank')&&!row('bank').querySelector('button button')&&!document.querySelector('#welcomeFileSummary,#singleFileBadge,#questionBankFileBadge,.qb-storage-bar,.qb-storage-state')&&button.getAttribute('aria-label')==='تأیید مجوز فایل · بانک سؤال و آزمون‌ها'&&row('bank').querySelector('.file-access-name').textContent===name&&[...gate().querySelectorAll('button')].every(n=>n.getBoundingClientRect().height>=44&&n.getBoundingClientRect().width>=44)&&[gate(),row('bank')].every(n=>n.scrollWidth<=n.clientWidth+1)&&calls===0;
         button.focus();button.click();await tick();
-        const direct=shown&&calls===1&&!gate().open&&document.querySelector('.qb-page')===page&&page.isConnected&&!document.querySelector('#modal:not(.hidden) .qb-backup')&&!document.querySelector('.qb-storage-bar')&&service.state().state==='active';
+        const direct=shown&&calls===1&&!gate()?.open&&document.querySelector('.qb-page')===page&&page.isConnected&&!document.querySelector('#modal:not(.hidden) .qb-backup')&&!document.querySelector('.qb-storage-bar')&&service.state().state==='active';
         emit({state:'permission',connected:true,name,savedAt,message:'مجوز فایل نیاز به تأیید دارد.'});
         await __qbOpenBackup();
         const summary=()=>document.querySelector('.qb-file-summary'),fileName=()=>summary().querySelector('.schools-file-name');
         const visible=document.querySelector('details.qb-backup-automatic').open&&fileName().textContent===name&&!fileName().hidden&&fileName().dir==='auto'&&fileName().title===name&&summary().querySelector('time').dateTime===savedAt&&document.querySelector('.qb-file-status .backup-file-detail').textContent===fileState.message;
         const localRenew=document.querySelector('.qb-file-save');
+        // Navigation can dispose the permission dialog when the workspace shell
+        // is rebuilt. Both absent and closed mean dismissed; the open-dialog
+        // assertions below still require the real blocking dialog to exist.
         const oneAction=!!localRenew&&!localRenew.hidden&&!localRenew.disabled&&localRenew.textContent==='ذخیره اکنون'
           &&document.querySelector('.qb-file-save').textContent==='ذخیره اکنون'
           &&document.querySelectorAll('.qb-backup-automatic .single-file-permission-action').length===0
           &&document.querySelectorAll('.qb-backup-automatic .backup-automatic-actions button').length===3
-          &&!gate().open
+          &&!gate()?.open
           &&!localRenew.closest('[inert]')
           &&!document.querySelector('#singleFileBadge,#questionBankFileBadge');
         localRenew.click();await Promise.resolve();
@@ -1074,7 +1077,7 @@ main({
         const outsideError=gate().open&&row('bank').dataset.state==='error'&&!permission('bank')&&warning()?.textContent.includes('خطای نوشتن');
         emit({state:'error',connected:false,name:'',savedAt:'',message:'نام فایل انتخاب‌شده پذیرفته نیست؛ فایل تغییر نکرد'});
         const indicator=document.querySelector('#welcomeFileSummary .welcome-storage-indicator[data-scope="bank"]');
-        const unconnectedError=!gate().open&&indicator.dataset.state==='error'&&indicator.dataset.active==='false'&&!document.querySelector('.welcome-storage-permission,.welcome-storage-size,.qb-storage-bar,#welcomeFileErrors');
+        const unconnectedError=!gate()?.open&&indicator.dataset.state==='error'&&indicator.dataset.active==='false'&&!document.querySelector('.welcome-storage-permission,.welcome-storage-size,.qb-storage-bar,#welcomeFileErrors');
         emit({state:'active',connected:true,name,savedAt,message:'ذخیره شد'});await EduQuestionBankUI.open();document.querySelector('.qb-tabs button').click();
         [...document.querySelectorAll('.qb-page button')].find(button=>button.textContent==='درس جدید').click();
         const dirtyPage=document.querySelector('.qb-page'),dirtyForm=dirtyPage.querySelector('form'),dirtyInput=dirtyForm.querySelector('input');dirtyInput.value='پیش‌نویس درس محفوظ';dirtyInput.dispatchEvent(new Event('input',{bubbles:true}));
@@ -1083,7 +1086,7 @@ main({
         gate().querySelector('.file-access-footer .file-access-settings').click();await tick();
         const dirtyRejected=confirmations===1&&gate().open&&gate().matches(':modal')&&document.querySelector('.qb-page')===dirtyPage&&dirtyInput.isConnected&&dirtyInput.value==='پیش‌نویس درس محفوظ'&&!document.querySelector('.qb-confirm');
         window.confirm=()=>{confirmations++;return true};gate().querySelector('.file-access-footer .file-access-settings').click();await tick();
-        const dirtyAccepted=confirmations===2&&!gate().open&&state.view==='backups'&&state.backupTab==='bank'&&!!document.getElementById('backupBankPanel')&&!document.querySelector('.qb-confirm');
+        const dirtyAccepted=confirmations===2&&!gate()?.open&&state.view==='backups'&&state.backupTab==='bank'&&!!document.getElementById('backupBankPanel')&&!document.querySelector('.qb-confirm');
         emit({state:'active',connected:true,name,savedAt,message:'ذخیره شد'});await EduQuestionBankUI.open();document.querySelector('.qb-tabs button').click();
         const pendingPage=document.querySelector('.qb-page');let requestGuard,finishRequest,lateWrites=0,busyConfirmations=0;
         service.saveNow=(_approval,{isCurrent}={})=>{calls++;requestGuard=isCurrent;return new Promise(resolve=>{finishRequest=()=>{const current=isCurrent?.()===true;if(current){lateWrites++;emit({state:'active',connected:true,name,savedAt,message:'ذخیره شد'})}resolve(current)}})};
@@ -1092,11 +1095,11 @@ main({
         const busyRejected=busyConfirmations===1&&calls===4&&typeof requestGuard==='function'&&requestGuard()&&gate().open&&gate().matches(':modal')&&document.querySelector('.qb-page')===pendingPage&&gate().querySelector('.file-access-files').getAttribute('aria-busy')==='true'&&permission('bank').disabled&&!gate().querySelector('.file-access-footer .file-access-settings').disabled;
         window.confirm=()=>{busyConfirmations++;return true};gate().querySelector('.file-access-footer .file-access-settings').click();
         const cancelledBeforeNavigation=typeof requestGuard==='function'&&!requestGuard();await tick();
-        const busyAccepted=busyConfirmations===2&&cancelledBeforeNavigation&&!gate().open&&state.view==='backups'&&state.backupTab==='bank'&&!!document.getElementById('backupBankPanel');
+        const busyAccepted=busyConfirmations===2&&cancelledBeforeNavigation&&!gate()?.open&&state.view==='backups'&&state.backupTab==='bank'&&!!document.getElementById('backupBankPanel');
         finishRequest();await tick();
-        const lateIgnored=lateWrites===0&&fileState.state==='permission'&&document.querySelector('.qb-file-status').dataset.state==='permission'&&!gate().open&&state.view==='backups'&&state.backupTab==='bank';
+        const lateIgnored=lateWrites===0&&fileState.state==='permission'&&document.querySelector('.qb-file-status').dataset.state==='permission'&&!gate()?.open&&state.view==='backups'&&state.backupTab==='bank';
         const observed={direct,visible,renewed,paused,stopped,outsidePaused,outsideError,unconnectedError,dirtyRejected,dirtyAccepted,busyRejected,busyAccepted,lateIgnored,schoolUnchanged:JSON.stringify(db)===schoolBefore&&await schoolConnection()===schoolConfig,bankUnchanged:JSON.stringify(await EduQuestionBankRepository.read())===before,configUnchanged:(await EduQuestionBankRepository.readBackup())===config,localUnchanged:JSON.stringify(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]))===localBefore};
-        if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify({observed,dirtyEscape:{confirmations,view:state.view,backupTab:state.backupTab,gateOpen:gate().open,panel:!!document.getElementById('backupBankPanel'),inline:!!document.querySelector('.qb-confirm'),error:gate().querySelector('.file-access-error')?.textContent}}));
+        if(!Object.values(observed).every(Boolean))throw Error(JSON.stringify({observed,dirtyEscape:{confirmations,view:state.view,backupTab:state.backupTab,gateOpen:Boolean(gate()?.open),panel:!!document.getElementById('backupBankPanel'),inline:!!document.querySelector('.qb-confirm'),error:gate()?.querySelector('.file-access-error')?.textContent}}));
         return true;
       } finally {window.confirm=nativeConfirm;closeModal();goSchools();for(const k of methods)service[k]=original[k];dispatchEvent(new Event('edu-question-bank-file-status'));}
     })()`),
