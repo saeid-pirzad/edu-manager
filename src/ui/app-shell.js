@@ -240,9 +240,9 @@
               : control.matches(".grade-clear")
                 ? "danger"
                 : control.matches(
-                      '.session-create-form > button[type="submit"]',
+                      '[data-session-start], [data-workspace-action="supplemental-session-start"]',
                     )
-                  ? "create"
+                  ? "session-start"
                   : tones[name];
       if (tone) {
         control.dataset.uiTone = tone;

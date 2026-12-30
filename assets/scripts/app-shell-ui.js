@@ -40,25 +40,25 @@ classList.add("ui-button-icon-only");control.replaceChildren()}if(name&&control.
 ria-hidden","true");icon.innerHTML=EduIcons.html(name);if(prefix.test(label)){const first=[...control.childNodes].find(node=>node.nodeType===3);if(first)first.textContent=
 first.textContent.replace(prefix,"")}control.prepend(icon)}if(!button||isRich||choice||control.matches(".header-action"))continue;const tone=control.classList.contains(
 "danger")?"danger":control.classList.contains("success")?"save":control.hasAttribute("data-periodic-excel")?"excel":control.hasAttribute("data-periodic-excel-sh\
-are")?"share":control.matches(".grade-clear")?"danger":control.matches('.session-create-form > button[type="submit"]')?"create":tones[name];if(tone){control.dataset.
-uiTone=tone;control.dataset.uiVariant=control.classList.contains("ghost")||control.classList.contains("danger")||control.classList.contains("ui-button-icon-only")||
-tone==="neutral"?"soft":"solid"}for(const node of[...control.childNodes]){if(node.nodeType!==3||!node.textContent.trim())continue;const span=document.createElement(
-"span");span.className="ui-button-label";node.replaceWith(span);span.append(node)}}}function updateDesign(appChanged){let nav=document.getElementById("uiBottomN\
-av");if(!nav){nav=document.createElement("nav");nav.id="uiBottomNav";nav.className="no-print";nav.setAttribute("aria-label","دسترسی اصلی");const items=[
-["schools","خانه","M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9",()=>goSchools()],["class","کلاس‌ها","M4 4h16v14H4zM8 21h8M12 18v3M8 8h8M8 12h5",()=>goCurrentClass()],
-["master","برنامه","M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h2M14 14h2",()=>goMaster()],["reports","گزارش‌ها","M4 3v18h17M8 17v-5M13 17V8M18 17V5",
-()=>goReports()],["question-bank","سؤال و آزمون","M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15",()=>goQuestionBank()],["backups",
-"پشتیبان","M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3ZM8 12l3 3 5-6",()=>document.querySelector('#app .header-actions [data-workspace-action="backups"]')?.click()]];
-for(const[view,label,path,action]of items){const b=document.createElement("button");b.type="button";b.dataset.view=view;if(view==="backups"){b.setAttribute("ari\
-a-label","ذخیره، پشتیبان‌گیری و بازیابی");b.title="ذخیره، پشتیبان‌گیری و بازیابی"}else if(view==="question\
--bank"){b.setAttribute("aria-label","بانک سؤال و طراحی آزمون");b.title="بانک سؤال و طراحی آزمون"}b.innerHTML='<svg viewBox\
-="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg><s\
-pan>'+label+"</span>";b.onclick=action;nav.append(b)}document.body.append(nav)}nav.hidden=!!(db.settings.password&&!isAuthenticated);nav.inert=!document.getElementById(
-"modal").classList.contains("hidden");const current=state.view==="attendance-reminders"?"schools":["school","class","lesson"].includes(state.view)?"class":state.
-view;for(const b of nav.children){const value=b.dataset.view===current?"page":"false";if(b.getAttribute("aria-current")!==value)b.setAttribute("aria-current",value)}
-if(!appChanged)return;for(const button of document.querySelectorAll("#app .tabs > button")){if(button.closest(".qb-page"))continue;const pressed=String(button.classList.
-contains("active"));if(button.getAttribute("aria-pressed")!==pressed)button.setAttribute("aria-pressed",pressed)}for(const item of document.querySelectorAll("#a\
-pp .list-item[onclick],#app .list-item[data-legacy-click]")){if(!item.hasAttribute("tabindex")){item.tabIndex=0;item.setAttribute("role","link");item.addEventListener(
+are")?"share":control.matches(".grade-clear")?"danger":control.matches('[data-session-start], [data-workspace-action="supplemental-session-start"]')?"session-st\
+art":tones[name];if(tone){control.dataset.uiTone=tone;control.dataset.uiVariant=control.classList.contains("ghost")||control.classList.contains("danger")||control.
+classList.contains("ui-button-icon-only")||tone==="neutral"?"soft":"solid"}for(const node of[...control.childNodes]){if(node.nodeType!==3||!node.textContent.trim())
+continue;const span=document.createElement("span");span.className="ui-button-label";node.replaceWith(span);span.append(node)}}}function updateDesign(appChanged){
+let nav=document.getElementById("uiBottomNav");if(!nav){nav=document.createElement("nav");nav.id="uiBottomNav";nav.className="no-print";nav.setAttribute("aria-l\
+abel","دسترسی اصلی");const items=[["schools","خانه","M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9",()=>goSchools()],["class","کلاس‌ها","M4 4h16v14H4\
+zM8 21h8M12 18v3M8 8h8M8 12h5",()=>goCurrentClass()],["master","برنامه","M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h2M14 14h2",()=>goMaster()],["reports","گز\
+ارش‌ها","M4 3v18h17M8 17v-5M13 17V8M18 17V5",()=>goReports()],["question-bank","سؤال و آزمون","M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-\
+3-1-6-1-9 1Zm0 0v15",()=>goQuestionBank()],["backups","پشتیبان","M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3ZM8 12l3 3 5-6",()=>document.querySelector('#app .\
+header-actions [data-workspace-action="backups"]')?.click()]];for(const[view,label,path,action]of items){const b=document.createElement("button");b.type="button";
+b.dataset.view=view;if(view==="backups"){b.setAttribute("aria-label","ذخیره، پشتیبان‌گیری و بازیابی");b.title="ذخیره، پشتیبان‌گیری و \
+بازیابی"}else if(view==="question-bank"){b.setAttribute("aria-label","بانک سؤال و طراحی آزمون");b.title="بانک سؤال و طراحی آزمون"}
+b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><pa\
+th d="'+path+'"/></svg><span>'+label+"</span>";b.onclick=action;nav.append(b)}document.body.append(nav)}nav.hidden=!!(db.settings.password&&!isAuthenticated);nav.
+inert=!document.getElementById("modal").classList.contains("hidden");const current=state.view==="attendance-reminders"?"schools":["school","class","lesson"].includes(
+state.view)?"class":state.view;for(const b of nav.children){const value=b.dataset.view===current?"page":"false";if(b.getAttribute("aria-current")!==value)b.setAttribute(
+"aria-current",value)}if(!appChanged)return;for(const button of document.querySelectorAll("#app .tabs > button")){if(button.closest(".qb-page"))continue;const pressed=String(
+button.classList.contains("active"));if(button.getAttribute("aria-pressed")!==pressed)button.setAttribute("aria-pressed",pressed)}for(const item of document.querySelectorAll(
+"#app .list-item[onclick],#app .list-item[data-legacy-click]")){if(!item.hasAttribute("tabindex")){item.tabIndex=0;item.setAttribute("role","link");item.addEventListener(
 "keydown",e=>{if(e.target===item&&(e.key==="Enter"||e.key===" ")){e.preventDefault();item.click()}})}}for(const input of document.querySelectorAll('#app form in\
 put[name="name"]')){if(!input.getAttribute("aria-label")&&!input.labels?.length)input.setAttribute("aria-label",input.placeholder||"نام")}}function styleDataTables(tables){
 for(const table of tables){const head=table.tHead;if(!head||!head.rows.length)continue;const headers=[...head.rows[0].cells];const labels=headers.map(c=>c.textContent.

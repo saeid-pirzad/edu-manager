@@ -970,8 +970,9 @@ s.date);return s.classId===entry.classId&&s.period===period&&sd===day}).sort((a,
   </div>
   <p class="session-setup-help">برای زنگ ثبت‌شده، همان جلسه را باز کنید.</p>
   <div class="session-setup-actions">
-    <button type="button" data-session-start data-legacy-click="schedule-timetable:15" data-legacy-click-arg6="${esc(day)}" data-legacy-click-arg7="${esc(period)}\
-"${supplemental&&!destinations.length?" disabled":""}>${EduIcons.html("arrow")}<span>شروع / ادامه جلسه</span></button>
+    <button type="button" class="ui-button ui-button-flat" data-ui-tone="session-start" data-ui-variant="solid" data-session-start data-legacy-click="schedule-t\
+imetable:15" data-legacy-click-arg6="${esc(day)}" data-legacy-click-arg7="${esc(period)}"${supplemental&&!destinations.length?" disabled":""}><span class="ui-bu\
+tton-label">شروع / ادامه جلسه</span>${EduIcons.html("arrow")}</button>
   </div><div data-session-slot-preview hidden></div>`;if(existing.length){h+=`<section class="session-setup-history" data-history-class="${esc(entry.classId)}">\
 <header><h4>جلسات قبلی این زنگ</h4><span>${existing.length.toLocaleString("fa-IR")} جلسه</span></header><div class="session-setup-recent"></div><\
 /section>`}if(showModal("ثبت جلسه",`<div class="session-start-panel" data-session-day="${esc(day)}" data-session-period="${esc(period)}"${supplemental?` \

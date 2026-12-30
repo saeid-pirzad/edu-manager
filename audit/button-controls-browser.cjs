@@ -79,6 +79,7 @@ function approvedButtonColors(button) {
       navigate: "neutral",
       neutral: "neutral",
       excel: "excel",
+      "session-start": "excel",
       upload: "share",
       share: "share",
       copy: "share",

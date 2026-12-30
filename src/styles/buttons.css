@@ -112,12 +112,16 @@
     --button-soft: var(--theme-primary-soft);
     --button-line: var(--theme-primary-line);
   }
-  [data-ui-tone="excel"] {
+  [data-ui-tone="excel"],
+  [data-ui-tone="session-start"] {
     --button-ink: var(--status-success);
     --button-fill: var(--status-success-fill);
     --button-hover: var(--status-success-hover);
     --button-soft: var(--status-success-soft);
     --button-line: var(--status-success-line);
+  }
+  [data-ui-tone="session-start"] > :is(svg, .control-icon) {
+    order: 1;
   }
   [data-ui-tone="download"],
   [data-ui-tone="print"],

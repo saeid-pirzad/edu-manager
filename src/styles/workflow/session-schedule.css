@@ -1,23 +1,4 @@
 @media screen {
-  :is(#app, #modalBody)
-    :is(
-      [data-session-start],
-      [data-workspace-action="supplemental-session-start"]
-    ) {
-    --button-ink: var(--status-success);
-    --button-fill: var(--status-success-fill);
-    --button-hover: var(--status-success-hover);
-    --button-soft: var(--status-success-soft);
-    --button-line: var(--status-success-line);
-  }
-  :is(#app, #modalBody)
-    :is(
-      [data-session-start],
-      [data-workspace-action="supplemental-session-start"]
-    )
-    > :is(svg, .control-icon) {
-    order: 1;
-  }
   :is(#app, #modalBody) [data-session-start][hidden],
   :is(#app, #modalBody) .session-destination-field[hidden],
   :is(#app, #modalBody) [data-session-slot-preview][hidden] {
