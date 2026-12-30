@@ -668,10 +668,11 @@ innerHTML=selection.options;document.getElementById("sessScheduleStatus").textCo
 state.classId);if(!c){state.view="class";return renderClass()}const lesson=getLessonObj(c,state.lessonId);if(!lesson){state.view="class";return renderClass()}if(lesson.
 usage==="supplemental"||!["sessions","grades"].includes(state.tab))state.tab="sessions";const school=getSchool(state.schoolId);let h=headerHtml();h+=breadcrumbHtml(
 [{label:"مدرسه‌ها",action:"ui-lesson:0"},{label:school.name,action:"ui-lesson:1",schoolId:school.id},{label:c.name,action:"ui-lesson:2"},{label:lesson.
-name}]);h+=classroomTabsHtml("بخش‌های درس",[{tab:"sessions",action:"ui-lesson:4",icon:"attendance",title:"جلسات",detail:"و حضور و غیاب"},
-...lesson.usage==="supplemental"?[]:[{tab:"grades",action:"ui-lesson:5",icon:"grades",title:"نمرات"}]],true);if(state.tab==="sessions")h+=renderLessonSessions(
-c,lesson,{page:state.lessonSessionPage});else h+=`<div id="lessonGradesArea"></div>`;return h}function legacy_renderLessonStudents(c,lesson){if(lesson.gradeMode===
-"kardanesh")return buildKardaneshSummaryHtml(c,lesson);let h=`<div class="card"><h3>👥 دانش‌آموزان این درس</h3>
+name}]);if(lesson.usage==="supplemental")h+='<header class="workspace-page-heading supplemental-page-heading no-print"><h2>'+EduIcons.html("calendar")+"مدیریت ز\
+نگ مکمل</h2></header>";else h+=classroomTabsHtml("بخش‌های درس",[{tab:"sessions",action:"ui-lesson:4",icon:"attendance",title:"جلسات",detail:"\
+و حضور و غیاب"},{tab:"grades",action:"ui-lesson:5",icon:"grades",title:"نمرات"}],true);if(state.tab==="sessions")h+=renderLessonSessions(c,lesson,
+{page:state.lessonSessionPage});else h+=`<div id="lessonGradesArea"></div>`;return h}function legacy_renderLessonStudents(c,lesson){if(lesson.gradeMode==="karda\
+nesh")return buildKardaneshSummaryHtml(c,lesson);let h=`<div class="card"><h3>👥 دانش‌آموزان این درس</h3>
     <p class="muted" style="font-size:.85em">آمار عملکرد دانش‌آموزان در هر درس به تفکیک پودمان و واحد.</p>
   </div><div class="card" style="overflow-x:auto">`;if(!c.students.length)h+=`<div class="empty">دانش‌آموزی نیست</div>`;else{const sortedStudents=getSortedStudents(
 c);h+=`<table class="karnameh-table"><thead><tr>

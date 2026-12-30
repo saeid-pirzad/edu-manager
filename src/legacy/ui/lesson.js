@@ -280,29 +280,31 @@ function renderLesson() {
     { label: c.name, action: "ui-lesson:2" },
     { label: lesson.name },
   ]);
-  h += classroomTabsHtml(
-    "بخش‌های درس",
-    [
-      {
-        tab: "sessions",
-        action: "ui-lesson:4",
-        icon: "attendance",
-        title: "جلسات",
-        detail: "و حضور و غیاب",
-      },
-      ...(lesson.usage === "supplemental"
-        ? []
-        : [
-            {
-              tab: "grades",
-              action: "ui-lesson:5",
-              icon: "grades",
-              title: "نمرات",
-            },
-          ]),
-    ],
-    true,
-  );
+  if (lesson.usage === "supplemental")
+    h +=
+      '<header class="workspace-page-heading supplemental-page-heading no-print"><h2>' +
+      EduIcons.html("calendar") +
+      "مدیریت زنگ مکمل</h2></header>";
+  else
+    h += classroomTabsHtml(
+      "بخش‌های درس",
+      [
+        {
+          tab: "sessions",
+          action: "ui-lesson:4",
+          icon: "attendance",
+          title: "جلسات",
+          detail: "و حضور و غیاب",
+        },
+        {
+          tab: "grades",
+          action: "ui-lesson:5",
+          icon: "grades",
+          title: "نمرات",
+        },
+      ],
+      true,
+    );
   if (state.tab === "sessions")
     h += renderLessonSessions(c, lesson, { page: state.lessonSessionPage });
   else h += `<div id="lessonGradesArea"></div>`;

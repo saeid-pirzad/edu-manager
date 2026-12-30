@@ -58,7 +58,8 @@
     --page-heading-line: var(--status-success-line);
   }
 
-  #app .qb-page-header {
+  #app .qb-page-header,
+  #app .supplemental-page-heading {
     --page-heading-accent: var(--icon-lesson-ink);
     --page-heading-soft: var(--icon-lesson-soft);
     --page-heading-line: var(--icon-lesson-line);

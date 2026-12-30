@@ -413,13 +413,20 @@ async function run(env) {
         ...document.querySelector('[name="destinationLessonId"]').options,
       ].map((o) => o.value),
       grades: !!document.querySelector('[data-legacy-click="ui-lesson:5"]'),
+      sessionsTab: !!document.querySelector(
+        '[data-legacy-click="ui-lesson:4"]',
+      ),
+      heading: document.querySelector(".supplemental-page-heading h2")
+        ?.textContent,
       history: document.querySelector(".session-directory").textContent,
     }));
     check(
       "SOURCE_PAGE",
-      "Source page offers actual courses and history without a grade tab",
+      "Source page presents a static heading, actual courses and history without redundant tabs",
       !sourcePage.targets.includes(ids.source) &&
         !sourcePage.grades &&
+        !sourcePage.sessionsTab &&
+        sourcePage.heading === "مدیریت زنگ مکمل" &&
         sourcePage.history.includes("رایانه‌کار"),
       sourcePage,
     );
