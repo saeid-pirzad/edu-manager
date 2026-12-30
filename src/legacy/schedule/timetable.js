@@ -474,7 +474,7 @@ function renderSessionSetupHistory(requestedPage = 0, focusPager = false) {
         getDayIdxFromDate(s.date) === day,
     )
     .sort((a, b) => b.date.localeCompare(a.date));
-  const pageSize = 5;
+  const pageSize = 3;
   const pageCount = Math.max(1, Math.ceil(existing.length / pageSize));
   const page = Math.max(
     0,

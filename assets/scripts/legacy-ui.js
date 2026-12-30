@@ -984,7 +984,7 @@ const display=document.getElementById("shamsiSessNew");if(display)display.textCo
 tart-panel");refreshSessionSlotPreview(panel,input.value,Number(panel?.dataset.sessionPeriod))}function renderSessionSetupHistory(requestedPage=0,focusPager=false){
 const history=document.querySelector("#modalBody .session-setup-history");const panel=history?.closest(".session-start-panel");if(!panel)return;const classId=history.
 dataset.historyClass;const cls=findClassById(classId);if(!cls)return;const day=Number(panel.dataset.sessionDay);const period=Number(panel.dataset.sessionPeriod);
-const existing=db.sessions.filter(s=>s.classId===classId&&s.period===period&&getDayIdxFromDate(s.date)===day).sort((a,b)=>b.date.localeCompare(a.date));const pageSize=5;
+const existing=db.sessions.filter(s=>s.classId===classId&&s.period===period&&getDayIdxFromDate(s.date)===day).sort((a,b)=>b.date.localeCompare(a.date));const pageSize=3;
 const pageCount=Math.max(1,Math.ceil(existing.length/pageSize));const page=Math.max(0,Math.min(Number.isInteger(Number(requestedPage))?Number(requestedPage):0,pageCount-
 1));history.dataset.historyPage=String(page);history.querySelector("header > span").textContent=`${existing.length.toLocaleString("fa-IR")} جلسه`;let rows="";
 existing.slice(page*pageSize,(page+1)*pageSize).forEach(s=>{const present=Object.values(s.attendance||{}).filter(x=>x==="present"||typeof x==="string"&&x.startsWith(

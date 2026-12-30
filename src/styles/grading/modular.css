@@ -257,7 +257,7 @@
   }
   :is(#lessonGradesArea, #modalBody) .module-simple input[data-grade]:focus {
     border-color: var(--theme-focus);
-    background: var(--theme-surface);
+    background: var(--theme-field);
     outline: none;
     box-shadow: 0 0 0 3px var(--theme-focus-soft);
   }

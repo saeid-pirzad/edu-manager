@@ -259,6 +259,12 @@
   #app :is(.periodic-control-grid, .report-filter-grid, .karnameh-filter-grid) {
     background-color: var(--surface-milk);
   }
+  #app :is(.periodic-control-grid, .report-filter-grid, .karnameh-filter-grid) {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: clamp(10px, 2vw, 16px);
+    border-radius: 10px;
+  }
   #app .gradebook .assessment-navigation {
     background-color: var(--surface-cream);
   }

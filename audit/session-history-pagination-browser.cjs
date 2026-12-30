@@ -50,31 +50,33 @@ main({
           await evaluate(`(()=>{
           const section=document.querySelector('.session-setup-history'),pager=section.querySelector('.session-history-pager'),modal=document.getElementById('modalBody');
           const selected=getComputedStyle(pager.querySelector('[aria-current="page"]'));
-          return section.querySelectorAll('.session-setup-recent-item').length===5&&section.dataset.historyPage==='0'&&
+          return section.querySelectorAll('.session-setup-recent-item').length===3&&section.dataset.historyPage==='0'&&
             selected.backgroundColor==='rgb(195, 68, 67)'&&selected.color==='rgb(255, 255, 255)'&&selected.borderRadius==='5px'&&
             pager.querySelector('[aria-label="قبلی"]').disabled&&pager.querySelector('[aria-current="page"]').getAttribute('aria-label')==='صفحه ۱'&&
             pager.scrollWidth<=pager.clientWidth+1&&modal.scrollWidth<=modal.clientWidth+1&&[...pager.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44);
         })()`),
         );
         check(
-          "history uses calm date and count accents with uniform borders and no side stripe or shadow while preserving the compact layout " +
+          "history forms a distinct compact list with row separators rather than input-like boxes " +
             width,
           await evaluate(`(()=>{
           const section=document.querySelector('.session-setup-history'),header=section.querySelector('header'),title=header.querySelector('h4'),badge=header.querySelector('span');
           const rect=e=>e.getBoundingClientRect(),style=e=>getComputedStyle(e),blue=color=>{const values=color.match(/[\\d.]+/g)?.slice(0,3).map(Number)||[];return values.length===3&&values[2]-values[0]>=20};
           const titleBox=rect(title),badgeBox=rect(badge),rows=[...section.querySelectorAll('.session-setup-recent-item')];
-          return style(title).color===style(rows[0]).color&&blue(style(badge).color)&&style(badge).backgroundColor!=='rgba(0, 0, 0, 0)'&&style(badge).boxShadow==='none'&&style(badge).backgroundImage==='none'&&
-            titleBox.left>=badgeBox.right+7&&rect(header).height<=24&&style(title).fontSize==='13px'&&style(badge).fontSize==='11px'&&
+          const list=section.querySelector('.session-setup-recent'),field=document.getElementById('sessNewLesson');
+          return style(title).color===style(badge).color&&blue(style(badge).color)&&style(badge).backgroundColor!=='rgba(0, 0, 0, 0)'&&style(badge).boxShadow==='none'&&style(badge).backgroundImage==='none'&&
+            style(header).backgroundColor!==style(field).backgroundColor&&style(list).backgroundColor!==style(field).backgroundColor&&
+            titleBox.left>=badgeBox.right+7&&rect(header).height<=44&&style(title).fontSize==='13px'&&style(badge).fontSize==='11px'&&
             rows.every((row,index)=>{
               const box=rect(row),copy=row.querySelector('.session-setup-recent-copy'),date=copy.querySelector('strong'),meta=copy.querySelector('small'),arrow=row.querySelector('.session-setup-recent-arrow'),cs=style(row);
-              return box.height>=44&&box.height<=56&&cs.padding==='7px 10px'&&cs.borderRadius==='5px'&&
-                ['Top','Right','Bottom','Left'].every(side=>cs['border'+side+'Width']==='1px'&&cs['border'+side+'Style']==='solid'&&cs['border'+side+'Color']===cs.borderTopColor)&&
+              return box.height>=44&&box.height<=64&&
+                ['Right','Bottom','Left'].every(side=>cs['border'+side+'Width']==='0px')&&cs.borderTopWidth===(index?'1px':'0px')&&
                 cs.boxShadow==='none'&&cs.backgroundImage==='none'&&['::before','::after'].every(pseudo=>{const ps=getComputedStyle(row,pseudo);return ['none','normal'].includes(ps.content)||ps.display==='none'})&&
                 blue(style(date).color)&&blue(style(arrow).color)&&style(arrow).boxShadow==='none'&&style(arrow).backgroundImage==='none'&&
                 style(date).color!==style(meta).color&&style(date).fontSize==='12px'&&style(meta).fontSize==='10px'&&
-                rect(copy).left>=rect(arrow).right+7&&rect(copy).right<=box.right-9&&
+                rect(copy).left>=rect(arrow).right+7&&rect(copy).right<=box.right-3&&
                 rect(arrow.querySelector('svg')).width===18&&rect(arrow.querySelector('svg')).height===18&&
-                row.scrollWidth<=row.clientWidth+1&&(!index||box.top>=rect(rows[index-1]).bottom+5);
+                row.scrollWidth<=row.clientWidth+1&&(!index||Math.abs(box.top-rect(rows[index-1]).bottom)<=1);
             });
         })()`),
         );
@@ -91,7 +93,7 @@ main({
             const next=section.querySelector('[aria-label="بعدی"]');if(next.disabled)break;next.click();
           }
           const section=document.querySelector('.session-setup-history');
-          return JSON.stringify(seen)===__dailySessionAudit.expected&&new Set(seen).size===18&&section.dataset.historyPage==='3'&&
+          return JSON.stringify(seen)===__dailySessionAudit.expected&&new Set(seen).size===18&&section.dataset.historyPage==='5'&&
             section.querySelectorAll('.session-setup-recent-item').length===3&&form()===before&&JSON.stringify(db.sessions)===__dailySessionAudit.before;
         })()`),
         );
@@ -106,9 +108,10 @@ main({
         check(
           "page numbers navigate directly and clamp invalid targets " + width,
           await evaluate(`(()=>{
+          renderSessionSetupHistory(0);
           document.querySelector('.session-history-pages [aria-label="صفحه ۲"]').click();
           const second=document.querySelector('.session-setup-history').dataset.historyPage==='1';
-          renderSessionSetupHistory(1000);const last=document.querySelector('.session-setup-history').dataset.historyPage==='3';
+          renderSessionSetupHistory(1000);const last=document.querySelector('.session-setup-history').dataset.historyPage==='5';
           renderSessionSetupHistory(-1000);return second&&last&&document.querySelector('.session-setup-history').dataset.historyPage==='0';
         })()`),
         );
@@ -116,7 +119,7 @@ main({
       check(
         "sessions beyond the former 15-item limit open their original read-only record",
         await evaluate(`(()=>{
-        renderSessionSetupHistory(3);
+        renderSessionSetupHistory(5);
         [...document.querySelectorAll('.session-setup-recent-item')].find(b=>b.getAttribute('data-legacy-click-arg0')===__dailySessionAudit.oldest).click();
         return currentSessionId===__dailySessionAudit.oldest&&!!document.querySelector('.session-workspace [data-session-edit-control]');
       })()`),

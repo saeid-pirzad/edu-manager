@@ -38,7 +38,7 @@
   body select:not([multiple]):not([size]):focus {
     outline: none;
     border-color: var(--field-focus-line);
-    background-color: var(--theme-surface);
+    background-color: var(--theme-field);
     box-shadow: 0 0 0 3px var(--field-focus-ring);
   }
   body select:not([multiple]):not([size]):disabled {

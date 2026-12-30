@@ -1687,7 +1687,7 @@ async function run({ cdp, evaluate, cases, delay }) {
       ink: "#302c37",
       muted: "#6b6675",
       line: "#dedce5",
-      field: "#fff",
+      field: "#f0eff4",
       focus: "#c34443",
     };
     const actual = measurements[0].tokens;
