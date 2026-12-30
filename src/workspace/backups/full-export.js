@@ -41,6 +41,26 @@ const installationBackup = EduInstallationBackup({
       window.EduPeriodicReports?.getDrafts?.bind(window.EduPeriodicReports),
   },
   identity: (rows) => EduDeputyExportIdentity.fromRows(rows),
+  selectPortableBackups: (stores) =>
+    EduBackupRetention.portable(stores, (row) => {
+      // Validate before omitting a historical checkpoint; active-record
+      // validation still runs on the complete delivered file afterwards.
+      try {
+        normalizeDB(row.db, { legacy: (row.db?.schemaVersion || 23) < 24 });
+      } catch (cause) {
+        throw Object.assign(
+          Error(
+            "پشتیبان داخلی «" +
+              String(row.label || row.id) +
+              "» (" +
+              String(row.id) +
+              ") معتبر نیست؛ اطلاعات فعلی حذف نشد. " +
+              cause.message,
+          ),
+          { code: "BACKUP_CHECKPOINT_INVALID", checkpointId: row.id, cause },
+        );
+      }
+    }),
 });
 function snapshotInstallation(options) {
   return installationBackup.snapshot(options);

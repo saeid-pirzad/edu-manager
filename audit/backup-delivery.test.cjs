@@ -24,6 +24,13 @@ function fixture() {
   });
   vm.runInContext(
     fs.readFileSync(
+      path.join(__dirname, "../src/domain/backup-retention.js"),
+      "utf8",
+    ),
+    c,
+  );
+  vm.runInContext(
+    fs.readFileSync(
       path.join(__dirname, "../src/services/installation-backup.js"),
       "utf8",
     ),

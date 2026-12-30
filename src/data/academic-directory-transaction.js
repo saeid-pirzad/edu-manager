@@ -785,7 +785,7 @@ globalThis.EduAcademicDirectoryTransaction = Object.freeze({
           restoredRecords: options.restoredSessionRecords,
           migratedRecords: supplementalMigration?.sessions,
         });
-      if (sessionChanges?.guarded.length) {
+      if ((sessionChanges?.availability || sessionChanges?.guarded)?.length) {
         sessionSlots.assertScheduled(sessionChanges, sourceNext.get("meta"));
         sessionSlots.assertAvailable(
           sessionChanges,

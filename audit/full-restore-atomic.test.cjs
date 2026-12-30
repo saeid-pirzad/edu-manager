@@ -225,6 +225,7 @@ function fixture({
     },
   });
   for (const source of [
+    "domain/backup-retention.js",
     "domain/revision.js",
     "domain/calendar.js",
     "domain/academic-year.js",
@@ -348,6 +349,36 @@ test("full restore checks an exact session rollback against the durable replacem
   assert.equal(f.committed.length, 0);
   assert.deepEqual(f.stores.records.get(liveKey).value, transferredSession());
 });
+
+for (const change of [
+  { lessonId: "another-destination" },
+  { scheduledLessonId: "another-source" },
+  { lessonId: "another-destination", scheduledLessonId: "another-source" },
+])
+  test(
+    "restore rejects changed supplemental ownership atomically: " +
+      JSON.stringify(change),
+    async () => {
+      const f = fixture({
+        periodData: () => ({
+          sessions: [{ ...transferredSession(), ...change }],
+        }),
+      });
+      f.stores.catalog.get("original").year = f.source.stores.catalog[0].year;
+      const readGuard = f.c.readSystemRestoreGuard;
+      f.c.readSystemRestoreGuard = async (...args) => {
+        const guard = await readGuard(...args);
+        putTransferredSession(f);
+        return guard;
+      };
+      await assert.rejects(f.c.restoreFullBackup(), /مالکیت جلسات مکملی/);
+      assert.equal(f.committed.length, 0);
+      assert.deepEqual(
+        f.stores.records.get("original|session:lesson-session").value,
+        transferredSession(),
+      );
+    },
+  );
 
 test("full restore stops an exact source lesson becoming ordinary with or without a matching session", async () => {
   const f = fixture({
@@ -642,6 +673,41 @@ test("full restore retains ordinary backups from the file and keeps accepting hi
   assert.deepEqual(written, [ordinary]);
   assert.equal(f.source.stores.backups.length, 2);
 });
+
+for (const asyncFailure of [false, true]) {
+  test(`completed checkpoint retention commits with restore atomically (failure=${asyncFailure})`, async () => {
+    const f = fixture({ asyncFailure }),
+      sample = require("./backup-retention-fixture.cjs")("source");
+    f.source.stores.records = sample.records;
+    f.source.stores.backups = Array.from({ length: 24 }, (_, i) => ({
+      ...structuredClone(sample.backups[0]),
+      id: "step" + String(i).padStart(2, "0"),
+      at: new Date(Date.UTC(2026, 10, i + 1)).toISOString(),
+    }));
+    f.source.stores.backups.push({
+      id: "ordinary",
+      workspace: "source",
+      db: {},
+    });
+    const input = structuredClone(f.source),
+      before = structuredClone(f.stores);
+    f.c.previewFullBackup(f.source);
+    if (asyncFailure) {
+      await assert.rejects(
+        f.c.restoreFullBackup(),
+        /asynchronous write failure/,
+      );
+      assert.deepEqual(f.stores, before);
+    } else {
+      await f.c.restoreFullBackup();
+      assert.deepEqual(
+        [...f.stores.backups.keys()],
+        [...Array.from({ length: 8 }, (_, i) => "step" + (16 + i)), "ordinary"],
+      );
+    }
+    assert.deepEqual(f.source, input);
+  });
+}
 
 for (const stalePeer of [false, true]) {
   test(`full restore remaps only snapshot-matching recovered-name undo guards (${stalePeer ? "stale peer" : "current peers"})`, async () => {

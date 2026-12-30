@@ -61,7 +61,7 @@ function indexSupplementalRestore(periods) {
           session.classId,
           session.id,
         ),
-        session.scheduledLessonId,
+        { source: session.scheduledLessonId, destination: session.lessonId },
       );
   }
   return { ordinaryLessons, sessions };
@@ -94,7 +94,8 @@ function assertNoSupplementalRestoreRollback(incoming, catalog, records) {
     if (
       incoming.ordinaryLessons.has(source) ||
       (incoming.sessions.has(identity) &&
-        incoming.sessions.get(identity) !== session.scheduledLessonId)
+        (incoming.sessions.get(identity).source !== session.scheduledLessonId ||
+          incoming.sessions.get(identity).destination !== session.lessonId))
     )
       throw Error(
         "این فایل مالکیت جلسات مکملی را که در این نصب اصلاح شده‌اند تغییر می‌دهد. پشتیبانِ پس از اصلاح جلسات را انتخاب کنید.",
@@ -133,6 +134,9 @@ function previewFullBackup(
       esc(sourceFile.name) +
       "» انجام می‌شود. در صورت صادرنشدن مجوز، اطلاعات بازیابی می‌شود و ذخیرهٔ فایل تا تأیید شما متوقف می‌ماند."
     : "فایل ورودی به ذخیرهٔ خودکار متصل نمی‌شود و اتصال قبلی متوقف می‌ماند؛ برای ادامه، فایل ذخیره را انتخاب کنید.";
+  const omittedCheckpoints =
+    value.stores.backups.length -
+    EduBackupRetention.retained(value.stores).length;
   const opened = showModal(
     "بازیابی اطلاعات مدرسه",
     '<div class="full-restore"><section class="full-restore-file" aria-label="مشخصات پشتیبان"><h4>پشتیبان مدرسه</h4><dl><div><dt>زمان تهیه</dt><dd>' +
@@ -161,6 +165,11 @@ function previewFullBackup(
         )
         .join("") +
       "</ul></div></section>" +
+      (omittedCheckpoints
+        ? '<p class="full-restore-safety">برای هر سال، هشت نقطهٔ بازیابی آخرِ انتقال تکمیل‌شده نگه داشته می‌شود؛ ' +
+          omittedCheckpoints.toLocaleString("fa-IR") +
+          " نسخهٔ داخلی قدیمی‌تر وارد نمی‌شود. جلسات، نمرات و تاریخچهٔ عملیات کامل بازیابی می‌شوند؛ اصل فایل تغییر نمی‌کند.</p>"
+        : "") +
       (converted || legacy
         ? '<p class="full-restore-safety">فایل قدیمی به ساختار سالانه تبدیل می‌شود. اصل اطلاعات پیش از تبدیل در آرشیو همین پشتیبان نگهداری شده است؛ پیش‌نویس‌های نمره با علامت «نیازمند بررسی» حفظ می‌شوند.</p>'
         : "") +
@@ -492,7 +501,11 @@ async function restoreFullBackup() {
         });
     }
     for (const name of ["events", "undo", "reports", "backups"])
-      rows[name] = source.stores[name]
+      rows[name] = (
+        name === "backups"
+          ? EduBackupRetention.retained(source.stores)
+          : source.stores[name]
+      )
         .filter((row) => name !== "backups" || !row.full)
         .map((row) => clone(row));
     // Undo entries from the saved state remain tied to their restored revision.

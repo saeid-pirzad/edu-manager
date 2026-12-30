@@ -634,7 +634,9 @@ return false;if(date===session.date)return true;target={...session,date}}else if
 target=masterSessionCalendarTarget(input,date);if(!target)return false;period=Number(root.dataset.sessionPeriod);const day=Number(root.dataset.sessionDay);if(getDayIdxFromDate(
 date)!==day)return false}else return false;const periods=EduSessionSlots.matchingPeriods(db,target);if(period===null?periods.length>0:periods.includes(period))return true;
 return mode!=="edit"&&db.sessions.some(session=>sessionMatchesCalendarOrigin(session,target)&&session.date===date&&(period===null||session.period===period))}function sessionSlotPreviewHtml(date,period){
-if(!date||!Number.isInteger(period)||period<0||period>11)return"";const session=db.sessions.find(item=>item.date===date&&item.period===period);if(!session)return"";
+if(!date||!Number.isInteger(period)||period<0||period>11)return"";const session=db.sessions.find(item=>item.date===date&&item.period===period);if(!session){const marker=(db.
+notHeldSessions||[]).find(item=>item.date===date&&item.period===period);if(!marker)return"";return'<div class="session-slot-existing"><div><strong>این زنگ برگزا\
+رنشده ثبت شده</strong><small>برای شروع، تصمیم قبلی را در «جلسات تشکیل‌نشده» لغو کنید.</small></div></div>'}
 const school=db.schools.find(item=>item.id===session.schoolId),classroom=school?.classes.find(item=>item.id===session.classId),lesson=classroom?.lessons.find(item=>item.
 id===session.lessonId);return'<div class="session-slot-existing"><div><strong>'+esc(lesson?.name||"درس ثبت‌شده")+"</strong><small>"+esc((classroom?.name||
 "کلاس ثبت‌شده")+" · "+(school?.name||"مدرسهٔ ثبت‌شده"))+'</small></div><button type="button" class="ghost" data-legacy-click="session\

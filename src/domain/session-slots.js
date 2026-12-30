@@ -8,6 +8,20 @@
     error.code = "SESSION_OUTSIDE_SCHEDULE";
     return error;
   }
+  function assertNotCancelled(source, value) {
+    if (
+      (source?.notHeldSessions || []).some(
+        (marker) =>
+          marker.date === value.date && marker.period === value.period,
+      )
+    )
+      throw Object.assign(
+        Error(
+          "این زنگ برگزارنشده ثبت شده است؛ ابتدا در «جلسات تشکیل‌نشده» تصمیم قبلی را لغو کنید.",
+        ),
+        { code: "ACADEMIC_SESSION_CANCELLED" },
+      );
+  }
   function localToday() {
     const today = new Date();
     return (
@@ -186,6 +200,7 @@
     entry,
     matchingPeriods,
     assertScheduled,
+    assertNotCancelled,
     changes({
       changed,
       before,
@@ -200,8 +215,10 @@
           value: JSON.parse(json),
           json,
         }));
-      const previousByKey = new Map();
-      if (updates.length)
+      const metaChange = changed.find(([key]) => key === "meta"),
+        nextMeta = metaChange ? JSON.parse(metaChange[1]) : null,
+        previousByKey = new Map();
+      if (updates.length || nextMeta?.notHeldSessions?.length)
         for (const row of before)
           if (!previousByKey.has(row.key))
             previousByKey.set(row.key, row.value);
@@ -239,26 +256,73 @@
         // never from a public save scope or a caller-supplied allow flag.
         return JSON.stringify(restoredRecords?.get(logical)) !== json;
       });
+      // Undo may restore a historical schedule, but must never restore a
+      // session over a cancellation. Markers reserve the same physical slot.
+      const guardedKeys = new Set(guarded.map((item) => item.logical));
+      const availability = updates
+        .filter(({ logical, value }) => {
+          const previous = previousByKey.get(logical);
+          return (
+            guardedKeys.has(logical) ||
+            !previous ||
+            previous.date !== value.date ||
+            previous.period !== value.period
+          );
+        })
+        .map((item) => ({
+          ...item,
+          historical: !guardedKeys.has(item.logical),
+        }));
+      if (nextMeta) {
+        const previous = new Map(
+          (previousByKey.get("meta")?.notHeldSessions || []).map((item) => [
+            item.id,
+            item,
+          ]),
+        );
+        for (const value of nextMeta.notHeldSessions || [])
+          if (
+            previous.get(value.id)?.date !== value.date ||
+            previous.get(value.id)?.period !== value.period
+          )
+            availability.push({ logical: "meta", value, marker: true });
+      }
       return {
         updates,
         guarded,
+        availability,
+        nextMeta,
         removed: removed.filter((logical) => logical.startsWith("session:")),
       };
     },
 
     assertAvailable(changes, workspaceId, parts) {
-      if (!changes.guarded.length) return;
+      const availability = changes.availability || changes.guarded;
+      if (!availability.length) return;
       const family = parts.map((part) => {
         const records = new Map(part.records);
         if (part.id === workspaceId) {
           for (const { logical, value } of changes.updates)
             records.set(logical, value);
           for (const logical of changes.removed) records.delete(logical);
+          if (changes.nextMeta) records.set("meta", changes.nextMeta);
         }
         return { id: part.id, records };
       });
-      for (const { logical, value } of changes.guarded)
-        for (const part of family)
+      for (const { logical, value, marker, historical } of availability)
+        for (const part of family) {
+          const meta = part.records.get("meta");
+          assertNotCancelled(
+            marker && part.id === workspaceId
+              ? {
+                  notHeldSessions: (meta?.notHeldSessions || []).filter(
+                    (item) => item.id !== value.id,
+                  ),
+                }
+              : meta,
+            value,
+          );
+          if (historical) continue;
           for (const [key, session] of part.records) {
             if (
               !key.startsWith("session:") ||
@@ -276,6 +340,7 @@
               throw error;
             }
           }
+        }
     },
   });
 })(globalThis);

@@ -59,6 +59,7 @@
       "output": "assets/scripts/application-services.js",
       "scope": "global",
       "sources": [
+        "src/domain/backup-retention.js",
         "src/services/grading-results.js",
         "src/services/karnameh-excel.js",
         "src/services/installation-backup.js",

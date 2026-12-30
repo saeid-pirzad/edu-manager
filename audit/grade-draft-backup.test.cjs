@@ -90,6 +90,7 @@ function fixture(entries, local = {}) {
     },
   });
   for (const file of [
+    "domain/backup-retention.js",
     "domain/grade-drafts.js",
     "services/installation-backup.js",
     "workspace/backups/full-export.js",

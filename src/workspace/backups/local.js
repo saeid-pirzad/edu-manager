@@ -41,8 +41,9 @@ function isProtectedMigrationBackup(row) {
   // Recognize its existing label too, so older unbounded checkpoints join the
   // normal eight-snapshot retention without touching original migration archives.
   return (
-    String(row.label ?? "").includes("انتقال") &&
-    row.label !== SUPPLEMENTAL_SESSION_BACKUP_LABEL
+    !!row.migrationArchive ||
+    (String(row.label ?? "").includes("انتقال") &&
+      !EduBackupRetention.isTransfer(row))
   );
 }
 
@@ -55,6 +56,9 @@ async function putBackup(data, label, workspaceId = workspace?.id) {
       workspace: workspaceId,
       at: new Date().toISOString(),
       label,
+      ...(label === SUPPLEMENTAL_SESSION_BACKUP_LABEL
+        ? { kind: EduBackupRetention.transferKind }
+        : {}),
       db: clone(data),
     },
     tx = sourceConnection.transaction(

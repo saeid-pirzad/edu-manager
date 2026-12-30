@@ -125,6 +125,13 @@ function fixture({ expected = "old", actual = "new" } = {}) {
     requestPromise: c.requestPromise,
     transactionDone: c.transactionDone,
   };
+  vm.runInContext(
+    fs.readFileSync(
+      path.join(__dirname, "../src/domain/backup-retention.js"),
+      "utf8",
+    ),
+    c,
+  );
   function load(file) {
     vm.runInContext(
       fs.readFileSync(path.join(__dirname, "../src/workspace", file), "utf8"),

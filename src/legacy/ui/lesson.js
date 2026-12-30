@@ -86,7 +86,13 @@ function sessionSlotPreviewHtml(date, period) {
   const session = db.sessions.find(
     (item) => item.date === date && item.period === period,
   );
-  if (!session) return "";
+  if (!session) {
+    const marker = (db.notHeldSessions || []).find(
+      (item) => item.date === date && item.period === period,
+    );
+    if (!marker) return "";
+    return '<div class="session-slot-existing"><div><strong>این زنگ برگزارنشده ثبت شده</strong><small>برای شروع، تصمیم قبلی را در «جلسات تشکیل‌نشده» لغو کنید.</small></div></div>';
+  }
   const school = db.schools.find((item) => item.id === session.schoolId),
     classroom = school?.classes.find((item) => item.id === session.classId),
     lesson = classroom?.lessons.find((item) => item.id === session.lessonId);

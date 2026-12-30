@@ -8,6 +8,7 @@
     drafts,
     reports,
     identity,
+    selectPortableBackups = (stores) => stores.backups,
   }) {
     function hasSupplementalData(value) {
       const pending = [value],
@@ -286,13 +287,14 @@
       // Restore compares the same durable draft rows inside its replacement lock.
       // The observer is internal metadata and is never serialized into a backup.
       onDurableDrafts?.(stores.drafts);
-      // Local recovery snapshots retain the migration checkpoint. Delivered
-      // files omit this duplicate of the old installation, while keeping
+      // Local recovery snapshots retain checkpoints. Delivered files omit
+      // schema archives and proven-complete transfer checkpoints, while keeping
       // ordinary backups and every live record. Signatures still cover all
       // durable backup keys so concurrent changes remain detectable.
       stores.backups = stores.backups.filter(
         (row) => !row.full && (!omitMigrationArchives || !row.migrationArchive),
       );
+      if (omitMigrationArchives) stores.backups = selectPortableBackups(stores);
       stores.records = stores.records.filter(
         (row) => row.key !== storage.resetRecordKey(),
       );

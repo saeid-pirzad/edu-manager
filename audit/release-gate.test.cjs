@@ -50,7 +50,12 @@ test("release verification and CI include the complete-year backup and full sess
   );
   assert.equal(
     manifest.scripts["test:annual-backup"],
-    "node audit/annual-backup-scale.cjs",
+    "node audit/annual-backup-scale.cjs && node audit/backup-retention-browser.cjs",
+  );
+  assert.ok(
+    manifest.scripts["test:supplemental"].includes(
+      "node audit/supplemental-edge-browser.cjs",
+    ),
   );
   assert.ok(
     manifest.scripts["check:release"]

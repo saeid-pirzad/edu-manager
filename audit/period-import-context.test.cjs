@@ -189,7 +189,11 @@ test("full-backup preview also preserves the accepted source when modal replacem
   });
   c.prepareAcademicYearReplacement = (value) =>
     vm.runInContext("validateFullBackup", c).prepare(value);
-  for (const source of ["domain/calendar.js", "domain/academic-year.js"])
+  for (const source of [
+    "domain/calendar.js",
+    "domain/academic-year.js",
+    "domain/backup-retention.js",
+  ])
     vm.runInContext(
       fs.readFileSync(path.join(__dirname, "../src", source), "utf8"),
       c,
@@ -201,8 +205,14 @@ test("full-backup preview also preserves the accepted source when modal replacem
     ),
     c,
   );
-  const first = { gradeDrafts: [] },
-    second = { gradeDrafts: [] };
+  const first = {
+      gradeDrafts: [],
+      stores: { backups: [], records: [], catalog: [] },
+    },
+    second = {
+      gradeDrafts: [],
+      stores: { backups: [], records: [], catalog: [] },
+    };
   c.previewFullBackup(first);
   accepted = false;
   c.previewFullBackup(second);

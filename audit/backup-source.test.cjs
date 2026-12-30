@@ -146,6 +146,7 @@ function fixture() {
     },
   });
   for (const file of [
+    "domain/backup-retention.js",
     "domain/calendar.js",
     "domain/academic-year.js",
     "domain/grade-drafts.js",

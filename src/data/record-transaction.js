@@ -110,6 +110,9 @@ globalThis.EduRecordTransaction = Object.freeze({
           removed,
           restoredRecords: restoredSessionRecords,
         }),
+        needsSlotCheck = !!(
+          sessionChanges?.availability || sessionChanges?.guarded
+        )?.length,
         sourceMeta = records.get("meta"),
         meta = sourceMeta ? { settings: { ...sourceMeta.settings } } : null,
         sourceLayout = sourceMeta?.layout
@@ -146,7 +149,7 @@ globalThis.EduRecordTransaction = Object.freeze({
           (meta.settings?.academicYear !== workspace.year ||
             meta.settings?.academicTerm !== workspace.term),
         labels =
-          labelChanged || annualPlans.length || sessionChanges?.guarded.length
+          labelChanged || annualPlans.length || needsSlotCheck
             ? catalog.getAll()
             : null,
         get = catalog.get(workspace.id);
@@ -181,14 +184,14 @@ globalThis.EduRecordTransaction = Object.freeze({
             catalog: live,
             abort: abortQueue,
           });
-          if (!changed.length && !removed.length && queueDraftChanges) {
+          if (!changed.length && !removed.length) {
             nextCatalog = { ...live };
             return;
           }
           // Reserve the revision before queuing source records or history.
           // Reaching the safe-integer boundary must abort the whole save.
           const nextRevision = globalThis.EduRevision.next(live.revision);
-          if (sessionChanges?.guarded.length) {
+          if (needsSlotCheck) {
             sessionSlots.assertScheduled(sessionChanges, sourceMeta);
             const year = meta?.settings?.academicYear ?? live.year,
               family = labels.result.filter(
@@ -205,6 +208,9 @@ globalThis.EduRecordTransaction = Object.freeze({
             // term save. A peer cannot insert the same slot after this check
             // but before our write commits; any conflict aborts all stores.
             for (const period of family) {
+              const storedMeta = tx
+                .objectStore("records")
+                .get(period.id + "|meta");
               const request = tx
                 .objectStore("records")
                 .getAll(
@@ -219,9 +225,10 @@ globalThis.EduRecordTransaction = Object.freeze({
                 try {
                   parts.push({
                     id: period.id,
-                    records: new Map(
-                      request.result.map((row) => [row.logical, row.value]),
-                    ),
+                    records: new Map([
+                      ["meta", storedMeta.result?.value],
+                      ...request.result.map((row) => [row.logical, row.value]),
+                    ]),
                   });
                   if (!--pending)
                     sessionSlots.assertAvailable(

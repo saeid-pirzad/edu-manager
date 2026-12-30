@@ -27,7 +27,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-function backupFixture(id) {
+function backupFixture(id, selectPortableBackups) {
   const rows = {
       records: [{ key: "@reset", value: { token: id } }],
       catalog: [{ id, revision: 1 }],
@@ -87,6 +87,7 @@ function backupFixture(id) {
       entries: [{ value: id }],
     };
   const service = backupFactory({
+    selectPortableBackups,
     getState: () => ({ ...state }),
     storage: {
       local: () => ({ getItem: () => null }),
@@ -283,6 +284,33 @@ test("a slim file keeps the complete durable source signature and draft observer
   ]);
   assert.equal(observedSignature, await f.service.signature());
   assert.deepEqual(Array.from(observedDrafts), []);
+});
+
+test("omitted transfer checkpoints remain in local storage and the durable source signature", async () => {
+  const policy = loadFactory(
+      "src/domain/backup-retention.js",
+      "EduBackupRetention",
+    ),
+    sample = require("./backup-retention-fixture.cjs")("year"),
+    f = backupFixture("year", (stores) => policy.portable(stores, () => {}));
+  f.rows.catalog = sample.catalog;
+  f.rows.records.push(...sample.records);
+  f.rows.backups = sample.backups;
+  const before = JSON.stringify(f.rows);
+  let signature;
+  const file = await f.service.snapshot({
+    omitMigrationArchives: true,
+    onSourceSignature: (value) => {
+      signature = value;
+    },
+  });
+  assert.equal(file.stores.backups.length, 0);
+  assert.equal((await f.service.snapshot()).stores.backups.length, 1);
+  assert.equal(signature, await f.service.signature());
+  assert.deepEqual(JSON.parse(signature).keys.backups, ["checkpoint"]);
+  assert.equal(JSON.stringify(f.rows), before);
+  f.rows.backups.push({ ...sample.backups[0], id: "another" });
+  assert.notEqual(await f.service.signature(), signature);
 });
 
 function noteFixture() {

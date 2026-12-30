@@ -550,6 +550,33 @@ test("a JSON backup round-trip retains long invalid raw drafts and requires supp
   assert.throws(() => validate.prepare(parsed), /پیش‌نویس/);
 });
 
+test("a damaged historical checkpoint reports its own identity without mutating the input", () => {
+  const input = fixture();
+  input.stores.backups.push({
+    id: "broken_checkpoint",
+    workspace: "first",
+    label: "archive",
+    db: {},
+  });
+  const before = structuredClone(input),
+    cause = Error("invalid session link");
+  const reject = c.EduFullBackupValidator.create({
+    ...dependencies,
+    normalizeDB: () => {
+      throw cause;
+    },
+  });
+  assert.throws(
+    () => reject(input),
+    (error) =>
+      error.code === "BACKUP_CHECKPOINT_INVALID" &&
+      error.checkpointId === "broken_checkpoint" &&
+      /archive/.test(error.message) &&
+      error.cause === cause,
+  );
+  assert.deepEqual(input, before);
+});
+
 test("full backup rejects malformed draft key suffixes instead of accepting content the exporter would omit", () => {
   for (const key of [
     "Edu24.drafts.first.tab..document",

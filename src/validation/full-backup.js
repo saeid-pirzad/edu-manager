@@ -343,10 +343,29 @@ globalThis.EduFullBackupValidator = Object.freeze({
               throw Error("کارنامه ثابت متعلق به سال تحصیلی موجود نیست.");
             validateFrozenReport(row);
           }
-          if (name === "backups" && !row.full)
-            normalizeDB(row.db, {
-              legacy: (row.db?.schemaVersion || 23) < 24,
-            });
+          if (name === "backups" && !row.full) {
+            try {
+              normalizeDB(row.db, {
+                legacy: (row.db?.schemaVersion || 23) < 24,
+              });
+            } catch (cause) {
+              throw Object.assign(
+                Error(
+                  "پشتیبان داخلی «" +
+                    String(row.label || row.id) +
+                    "» (" +
+                    String(row.id) +
+                    ") معتبر نیست؛ بازیابی انجام نشد. " +
+                    cause.message,
+                ),
+                {
+                  code: "BACKUP_CHECKPOINT_INVALID",
+                  checkpointId: row.id,
+                  cause,
+                },
+              );
+            }
+          }
         }
       for (const { period } of periods) {
         if (!Object.hasOwn(period, "closedReportId")) continue;

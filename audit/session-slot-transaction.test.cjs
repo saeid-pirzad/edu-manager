@@ -230,8 +230,12 @@ function fixture({
       records = new Map([
         ["meta", copy(stores.records.get(id + "|meta").value)],
       ]),
-      changed = [["session:" + current.id, JSON.stringify(current)]],
-      before = [{ key: "session:" + current.id, value: previous }];
+      changed = current
+        ? [["session:" + current.id, JSON.stringify(current)]]
+        : [],
+      before = current
+        ? [{ key: "session:" + current.id, value: previous }]
+        : [];
     if (metaEdit) {
       const originalMeta = copy(records.get("meta"));
       Object.assign(records.get("meta"), copy(metaEdit));
@@ -416,6 +420,103 @@ const storeSnapshot = (f) =>
       Object.entries(f.stores).map(([name, rows]) => [name, [...rows]]),
     ),
   scheduleFailure = (error) => error.code === "SESSION_OUTSIDE_SCHEDULE";
+
+for (const directory of [false, true]) {
+  for (const owner of ["first", "second"])
+    test(`a ${owner} cancellation blocks session writes through directory=${directory} without history`, async () => {
+      const f = fixture({ directory });
+      f.stores.records.get(owner + "|meta").value.notHeldSessions = [
+        session("cancelled"),
+      ];
+      const before = storeSnapshot(f);
+      await assert.rejects(
+        f.commit("second", session("new"), { classEdit: directory }),
+        { code: "ACADEMIC_SESSION_CANCELLED" },
+      );
+      assert.equal(storeSnapshot(f), before);
+    });
+}
+
+test("undo restoring a historical session cannot overwrite a cancellation", async () => {
+  const f = fixture(),
+    restored = session("restored");
+  f.stores.records.get("second|meta").value.notHeldSessions = [
+    session("cancelled"),
+  ];
+  const before = storeSnapshot(f);
+  await assert.rejects(
+    f.commit("second", restored, {
+      restore: new Map([["session:restored", restored]]),
+    }),
+    { code: "ACADEMIC_SESSION_CANCELLED" },
+  );
+  assert.equal(storeSnapshot(f), before);
+});
+
+test("an unchanged record transaction creates no event, undo or revision", async () => {
+  const f = fixture(),
+    before = storeSnapshot(f);
+  for (let i = 0; i < 10; i++) await f.commit("first", null);
+  assert.equal(storeSnapshot(f), before);
+});
+
+test("session and cancellation writers racing for one slot commit exactly one outcome", async () => {
+  for (const reverse of [false, true]) {
+    const f = fixture();
+    const writes = [
+      () => f.commit("first", session("new")),
+      () =>
+        f.commit("second", null, {
+          metaEdit: { notHeldSessions: [session("cancelled")] },
+        }),
+    ];
+    if (reverse) writes.reverse();
+    const results = await Promise.allSettled(writes.map((write) => write()));
+    assert.equal(
+      results.filter((item) => item.status === "fulfilled").length,
+      1,
+    );
+    assert.ok(
+      ["ACADEMIC_SESSION_CANCELLED", "ACADEMIC_SESSION_SLOT_CONFLICT"].includes(
+        results.find((item) => item.status === "rejected").reason.code,
+      ),
+    );
+    assert.equal(f.stores.events.size, 1);
+  }
+});
+
+test("a cancellation cannot be added over an existing session or another cancellation", async () => {
+  for (const marker of [false, true]) {
+    const f = fixture({ first: marker ? [] : [session("existing")] });
+    if (marker)
+      f.stores.records.get("first|meta").value.notHeldSessions = [
+        session("cancelled"),
+      ];
+    const before = storeSnapshot(f);
+    await assert.rejects(
+      f.commit("second", null, {
+        metaEdit: { notHeldSessions: [session("new-marker")] },
+      }),
+    );
+    assert.equal(storeSnapshot(f), before);
+  }
+});
+
+test("explicit cancellation removal and session creation share one atomic outcome", async () => {
+  const f = fixture();
+  f.stores.records.get("first|meta").value.notHeldSessions = [
+    session("cancelled"),
+  ];
+  await f.commit("first", session("new"), {
+    metaEdit: { notHeldSessions: [] },
+  });
+  assert.equal(
+    f.stores.records.get("first|meta").value.notHeldSessions.length,
+    0,
+  );
+  assert.ok(f.stores.records.has("first|session:new"));
+  assert.equal(f.stores.events.size, 1);
+});
 
 for (const directory of [false, true]) {
   const pathName = directory ? "shared-directory" : "normal-record";

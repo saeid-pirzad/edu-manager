@@ -139,19 +139,189 @@ async function run(env) {
       !backupCheck.error,
       backupCheck,
     );
+    const entryPoints = await page(async () => {
+      const ids = window.__reportSurfaceIds;
+      const messages = [];
+      closeModal();
+      goMaster();
+      clickMasterCell(2, 0);
+      document.getElementById("sessNewDate").value = "2026-11-02";
+      document
+        .getElementById("sessNewDate")
+        .dispatchEvent(new Event("change", { bubbles: true }));
+      document.getElementById("sessNewLesson").value = ids.a + "_lesson";
+      try {
+        await startSessionFromMaster(2, 0);
+      } catch (e) {
+        messages.push({ code: e.code, message: e.message });
+      }
+      closeModal();
+      todayISO = () => "2026-11-02";
+      goSchools();
+      // Exercise the Today command after a destination has been selected.
+      try {
+        await EduV24.startTodaySession({
+          day: 2,
+          period: 0,
+          date: "2026-11-02",
+          schoolId: ids.school,
+          classId: ids.a,
+          lessonId: ids.a + "_lesson",
+          scheduledLessonId: "audit_support",
+        });
+      } catch (e) {
+        messages.push({ code: e.code, message: e.message });
+      }
+      closeModal();
+      return {
+        messages,
+        sessions: db.sessions.length,
+        markers: db.notHeldSessions.length,
+      };
+    });
+    check(
+      "EDGE_CANCEL_ENTRY_POINTS",
+      "Weekly and Today commands reject the same cancellation without creating records",
+      entryPoints.messages.length === 2 &&
+        entryPoints.messages.every(
+          (item) => item.code === "ACADEMIC_SESSION_CANCELLED",
+        ) &&
+        entryPoints.sessions === 0 &&
+        entryPoints.markers === 1,
+      entryPoints,
+    );
     await page(async () => {
       closeModal();
       db.notHeldSessions = [];
       await EduV24.saveDB({
         action: "Remove synthetic cancellation after audit",
       });
+      const ids = window.__reportSurfaceIds;
+      await EduV24.startTodaySession({
+        day: 2,
+        period: 0,
+        date: "2026-11-02",
+        schoolId: ids.school,
+        classId: ids.a,
+        lessonId: ids.a + "_lesson",
+        scheduledLessonId: "audit_support",
+      });
     });
+    const repetition = await page(async () => {
+      const before = await EduV24.snapshotInstallation();
+      const session = db.sessions[0];
+      for (let i = 0; i < 10; i++) {
+        closeModal();
+        await EduV24.startTodaySession({ ...session, day: 2 });
+        await EduV24.saveDB({
+          sessionId: session.id,
+          action: "Unchanged supplemental session",
+        });
+      }
+      const after = await EduV24.snapshotInstallation();
+      return {
+        unchanged:
+          JSON.stringify(before.stores) === JSON.stringify(after.stores),
+        events: [before.stores.events.length, after.stores.events.length],
+        backups: [before.stores.backups.length, after.stores.backups.length],
+        sessions: db.sessions.length,
+      };
+    });
+    check(
+      "EDGE_REPEAT_NO_GROWTH",
+      "Ten repeated starts and unchanged saves create no sessions, checkpoints or history",
+      repetition.unchanged && repetition.sessions === 1,
+      repetition,
+    );
+    const edits = await page(async () => {
+      closeModal();
+      const session = db.sessions[0],
+        studentId = session.roster[0].id;
+      const before = await EduV24.snapshotInstallation();
+      session.attendance[studentId] = "present";
+      session.scores.push({
+        id: "edge-score",
+        studentId,
+        type: "classGrade",
+        value: 17.25,
+        note: "Synthetic supplemental score",
+        recordedAt: new Date().toISOString(),
+      });
+      await EduV24.saveDB({
+        sessionId: session.id,
+        action: "Supplemental attendance and score",
+      });
+      const saved = await EduV24.snapshotInstallation();
+      for (let i = 0; i < 10; i++) {
+        session.attendance[studentId] = "present";
+        session.scores[0].value = 17.25;
+        await EduV24.saveDB({
+          sessionId: session.id,
+          action: "Repeated unchanged values",
+        });
+      }
+      const after = await EduV24.snapshotInstallation();
+      EduV24.validateFullBackup(after);
+      return {
+        unchanged:
+          JSON.stringify(saved.stores) === JSON.stringify(after.stores),
+        eventsAdded: saved.stores.events.length - before.stores.events.length,
+        backupUnchanged:
+          JSON.stringify(before.stores.backups) ===
+          JSON.stringify(after.stores.backups),
+        recordsAdded:
+          after.stores.records.length - before.stores.records.length,
+        owner: session.lessonId,
+        expected: window.__reportSurfaceIds.a + "_lesson",
+        scores: session.scores.length,
+      };
+    });
+    check(
+      "EDGE_EDITS_NO_COPIES",
+      "Attendance and grades update one owned session; unchanged values add no history or checkpoints",
+      edits.unchanged &&
+        edits.eventsAdded === 1 &&
+        edits.backupUnchanged &&
+        edits.recordsAdded === 0 &&
+        edits.owner === edits.expected &&
+        edits.scores === 1,
+      edits,
+    );
+    const failed = await page(async () => {
+      const before = await EduV24.snapshotInstallation(),
+        session = db.sessions[0];
+      EduV24.test.failNextWrite();
+      session.attendance[session.roster[0].id] = "absent";
+      let error = "";
+      try {
+        await EduV24.saveDB({
+          sessionId: session.id,
+          action: "Forced failed supplemental edit",
+        });
+      } catch (e) {
+        error = e.name;
+      }
+      // Drain the rejected writer through an unchanged retry before snapshotting.
+      await EduV24.saveDB({ sessionId: session.id, action: "Unchanged retry" });
+      const after = await EduV24.snapshotInstallation();
+      return {
+        error,
+        unchanged:
+          JSON.stringify(before.stores) === JSON.stringify(after.stores),
+        present: db.sessions[0].attendance[session.roster[0].id],
+      };
+    });
+    check(
+      "EDGE_FAILED_WRITE_NO_RESIDUE",
+      "A failed edit leaves no partial record, event, undo or checkpoint",
+      failed.error === "QuotaExceededError" &&
+        failed.unchanged &&
+        failed.present === "present",
+      failed,
+    );
     const reassignment = await page(async () => {
       const file = await EduV24.snapshotInstallation();
-      // Isolate this probe from the invalid historical undo created by the
-      // cancellation probe. Only this synthetic candidate is changed.
-      file.stores.undo = [];
-      file.stores.backups = [];
+      // Preserve the history produced by the real creation path in the probe.
       EduV24.previewFullBackup(file);
       closeModal();
       const session = db.sessions[0];
@@ -204,7 +374,7 @@ async function run(env) {
   );
 }
 require("./data-integrity.cjs")
-  .main({ stage: "supplemental-edge-audit", runExtra: run })
+  .main({ stage: "supplemental-edge-audit", runExtra: run, runBaseline: false })
   .catch((e) => {
     console.error(e.stack);
     process.exitCode = 2;

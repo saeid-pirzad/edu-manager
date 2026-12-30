@@ -196,34 +196,35 @@ continue;if(db.schemaVersion===27)EduAcademicYearModel.initializeLesson(lesson);
 for(const school2 of db.schools)for(const c of school2.classes)deriveClass(c);validateV24(db);return}const classId=scope.classId||db.sessions.find(x=>x.id===scope.
 sessionId)?.classId;let school,selected;for(const s of db.schools){const c=s.classes.find(c2=>c2.id===classId);if(c){school=s;selected=c;break}}if(!selected)throw Error(
 "رکورد مقصد وجود ندارد.");deriveClass(selected);const reviewingTransfers=Object.values(db.supplementalPlans||{}).some(plan=>plan.classId===classId);
-const tiny={...db,schools:[{id:school.id,name:school.name,classes:[selected]}],masterSchedule:{},notHeldSessions:[],sessions:reviewingTransfers?db.sessions.filter(
-x=>x.classId===classId):scope.sessionId?db.sessions.filter(x=>x.id===scope.sessionId):[]};validateV24(tiny)}async function commitRecords(records,{action="ویرایش\
- اطلاعات",replace=false,allowClosed=false,keepUndo=true,directoryRevisions,expectedInstallation=typeof installationToken==="undefined"?"":installationToken}={},historicalUndo=null){
-if(blocked)throw Error("ذخیره مسدود است؛ صفحه را دوباره بارگذاری کنید.");if(workspace.closed&&!allowClosed)throw Error("ای\
-ن سال تحصیلی بسته است؛ ابتدا آن را بازگشایی کنید.");const sourceWorkspace=workspace,sourceRevision=workspace.revision,sourceConnection=connection,
-sourceCommitted=committed;const isCurrentCommit=()=>(typeof installationToken==="undefined"?"":installationToken)===expectedInstallation&&workspace===sourceWorkspace&&
-workspace.revision===sourceRevision&&connection===sourceConnection&&committed===sourceCommitted&&!resetBusy&&!connectionRetired;let historicalRecords=null;if(historicalUndo!==
-null){if(historicalUndo.id!==sourceWorkspace.id||historicalUndo.revision!==sourceRevision)throw Error("سابقهٔ بازگردانی با نوبت و نسخهٔ فعلی یکسان نیست.");
-historicalRecords=validatedUndoCandidate(historicalUndo,new Map([...sourceCommitted].map(([key,json])=>[key,JSON.parse(json)])),sourceWorkspace);const meta=records.
-get("meta");if(meta){const warningState={settings:meta.settings,migrationWarnings:meta.migrationWarnings,sessions:[...records].filter(([key])=>key.startsWith("s\
-ession:")).map(([,value])=>value)};refreshAcademicYearWarnings(warningState);meta.migrationWarnings=warningState.migrationWarnings}}const{changed,removed,before,
-changes}=EduRecordCommitPlan.create(records,committed,{replace});if(!changed.length&&!removed.length)return;const academicYear=records.get("meta")?.settings?.academicYear??
-workspace.year;let previousByKey;for(const[key,json]of changed){if(!key.startsWith("session:"))continue;if(!previousByKey){previousByKey=new Map;for(const row of before)
-if(!previousByKey.has(row.key))previousByKey.set(row.key,row.value)}const current=JSON.parse(json),previous=previousByKey.get(key);if((!previous||previous.date!==
-current.date)&&JSON.stringify(historicalRecords?.get(key))!==JSON.stringify(current))EduAcademicYear.assertDate(academicYear,current.date)}if(failNextWrite){failNextWrite=
-false;throw new DOMException("آزمون شکست ذخیره","QuotaExceededError")}let nextCatalog;const annualChanged=[],directorySourceUpdates=[];try{nextCatalog=
-await EduRecordTransaction.commit({connection:sourceConnection,expectedInstallation,workspace:sourceWorkspace,records,changed,removed,before,changes,action,keepUndo,
-normalizedName,academicTermKind,annualChanged,decodeRecords:decodeWorkspaceRecords,historicalRoster,directorySourceUpdates,directoryRevisions,recoveredUndo:historicalUndo?.
-recoveredPeers,restoredSessionRecords:historicalRecords})}catch(error){if(["WORKSPACE_CONFLICT","INSTALLATION_CHANGED"].includes(error.code)&&isCurrentCommit())
-blocked=true;throw error}if(isCurrentCommit()){for(const[key,json]of changed)sourceCommitted.set(key,json);for(const key of removed)sourceCommitted.delete(key);
-for(const[key,value]of directorySourceUpdates){if(key==="meta"){const sent=records.get("meta")?.masterSchedule||{};for(const[slot,previous]of Object.entries(sent))
-if(!Object.hasOwn(value.masterSchedule||{},slot)&&JSON.stringify(db.masterSchedule?.[slot])===JSON.stringify(previous))delete db.masterSchedule[slot];continue}if(!key.
-startsWith("session:"))continue;const session=db.sessions.find(item=>item.id===value.id);if(session&&!session.roster&&value.roster)session.roster=clone(value.roster)}
-workspace=nextCatalog}if((typeof installationToken==="undefined"?"":installationToken)===expectedInstallation&&connection===sourceConnection&&!resetBusy&&!connectionRetired){
-broadcast({workspace:nextCatalog.id,revision:nextCatalog.revision});for(const change of annualChanged)broadcast({...change,annualModular:true})}return true}function saveDBV24(scope={},{
-feedbackScope=captureSaveFeedback()}={}){if(periodLoading)return Promise.reject(Error("سال تحصیلی در حال خواندن است؛ پس از پایان جابه‌جایی دوباره تلاش کنید."));
-if(resetBusy||connectionRetired)return Promise.reject(Error("ثبت هنگام پاک‌سازی یا تغییر بانک متوقف است."));if(fileMode)return Promise.
-reject(Error("برای ویرایش، نسخه نصب‌شده برنامه یا نشانی HTTPS آن را باز کنید. حالت فایل فقط برای انتقال سوابق است."));
+const tiny={...db,schools:[{id:school.id,name:school.name,classes:[selected]}],masterSchedule:{},notHeldSessions:(db.notHeldSessions||[]).filter(item=>item.classId===
+classId),sessions:reviewingTransfers?db.sessions.filter(x=>x.classId===classId):scope.sessionId?db.sessions.filter(x=>x.id===scope.sessionId):[]};validateV24(tiny)}
+async function commitRecords(records,{action="ویرایش اطلاعات",replace=false,allowClosed=false,keepUndo=true,directoryRevisions,expectedInstallation=typeof installationToken===
+"undefined"?"":installationToken}={},historicalUndo=null){if(blocked)throw Error("ذخیره مسدود است؛ صفحه را دوباره بارگذاری کنید.");
+if(workspace.closed&&!allowClosed)throw Error("این سال تحصیلی بسته است؛ ابتدا آن را بازگشایی کنید.");const sourceWorkspace=workspace,
+sourceRevision=workspace.revision,sourceConnection=connection,sourceCommitted=committed;const isCurrentCommit=()=>(typeof installationToken==="undefined"?"":installationToken)===
+expectedInstallation&&workspace===sourceWorkspace&&workspace.revision===sourceRevision&&connection===sourceConnection&&committed===sourceCommitted&&!resetBusy&&
+!connectionRetired;let historicalRecords=null;if(historicalUndo!==null){if(historicalUndo.id!==sourceWorkspace.id||historicalUndo.revision!==sourceRevision)throw Error(
+"سابقهٔ بازگردانی با نوبت و نسخهٔ فعلی یکسان نیست.");historicalRecords=validatedUndoCandidate(historicalUndo,new Map([...sourceCommitted].
+map(([key,json])=>[key,JSON.parse(json)])),sourceWorkspace);const meta=records.get("meta");if(meta){const warningState={settings:meta.settings,migrationWarnings:meta.
+migrationWarnings,sessions:[...records].filter(([key])=>key.startsWith("session:")).map(([,value])=>value)};refreshAcademicYearWarnings(warningState);meta.migrationWarnings=
+warningState.migrationWarnings}}const{changed,removed,before,changes}=EduRecordCommitPlan.create(records,committed,{replace});if(!changed.length&&!removed.length)
+return;const academicYear=records.get("meta")?.settings?.academicYear??workspace.year;let previousByKey;for(const[key,json]of changed){if(!key.startsWith("sessi\
+on:"))continue;if(!previousByKey){previousByKey=new Map;for(const row of before)if(!previousByKey.has(row.key))previousByKey.set(row.key,row.value)}const current=JSON.
+parse(json),previous=previousByKey.get(key);if((!previous||previous.date!==current.date)&&JSON.stringify(historicalRecords?.get(key))!==JSON.stringify(current))
+EduAcademicYear.assertDate(academicYear,current.date)}if(failNextWrite){failNextWrite=false;throw new DOMException("آزمون شکست ذخیره","QuotaExceed\
+edError")}let nextCatalog;const annualChanged=[],directorySourceUpdates=[];try{nextCatalog=await EduRecordTransaction.commit({connection:sourceConnection,expectedInstallation,
+workspace:sourceWorkspace,records,changed,removed,before,changes,action,keepUndo,normalizedName,academicTermKind,annualChanged,decodeRecords:decodeWorkspaceRecords,
+historicalRoster,directorySourceUpdates,directoryRevisions,recoveredUndo:historicalUndo?.recoveredPeers,restoredSessionRecords:historicalRecords})}catch(error){
+if(["WORKSPACE_CONFLICT","INSTALLATION_CHANGED"].includes(error.code)&&isCurrentCommit())blocked=true;throw error}if(isCurrentCommit()){for(const[key,json]of changed)
+sourceCommitted.set(key,json);for(const key of removed)sourceCommitted.delete(key);for(const[key,value]of directorySourceUpdates){if(key==="meta"){const sent=records.
+get("meta")?.masterSchedule||{};for(const[slot,previous]of Object.entries(sent))if(!Object.hasOwn(value.masterSchedule||{},slot)&&JSON.stringify(db.masterSchedule?.[slot])===
+JSON.stringify(previous))delete db.masterSchedule[slot];continue}if(!key.startsWith("session:"))continue;const session=db.sessions.find(item=>item.id===value.id);
+if(session&&!session.roster&&value.roster)session.roster=clone(value.roster)}workspace=nextCatalog}if((typeof installationToken==="undefined"?"":installationToken)===
+expectedInstallation&&connection===sourceConnection&&!resetBusy&&!connectionRetired){broadcast({workspace:nextCatalog.id,revision:nextCatalog.revision});for(const change of annualChanged)
+broadcast({...change,annualModular:true})}return true}function saveDBV24(scope={},{feedbackScope=captureSaveFeedback()}={}){if(periodLoading)return Promise.reject(
+Error("سال تحصیلی در حال خواندن است؛ پس از پایان جابه‌جایی دوباره تلاش کنید."));if(resetBusy||connectionRetired)
+return Promise.reject(Error("ثبت هنگام پاک‌سازی یا تغییر بانک متوقف است."));if(fileMode)return Promise.reject(Error("برای وی\
+رایش، نسخه نصب‌شده برنامه یا نشانی HTTPS آن را باز کنید. حالت فایل فقط برای انتقال سوابق است."));
 if(db.settings?.password&&!isAuthenticated)return Promise.reject(Error("ابتدا وارد سال تحصیلی شوید؛ تغییر ثبت نشد."));const generation=writeFailureGeneration,
 targetWorkspace=workspace?.id,targetConnection=connection,expectedInstallation=typeof installationToken==="undefined"?"":installationToken;const isCurrentTarget=()=>(typeof installationToken===
 "undefined"?"":installationToken)===expectedInstallation&&workspace?.id===targetWorkspace&&connection===targetConnection&&!periodLoading&&!resetBusy&&!connectionRetired;
@@ -1103,16 +1104,16 @@ session);const restoreFocus=captureSessionControlFocus(session);sessionScoreDele
 حذف امتیاز جلسه"});if(isCurrent()){refreshSessionActivityRecords(getSessionById(id));syncControlLocks()}return true}finally{sessionScoreDeletions.delete(
 id);restoreFocus()}}function validateSessionDate(date){const parsed=/^\d{4}-\d{2}-\d{2}$/.test(date)?new Date(date+"T00:00:00.000Z"):null;if(!parsed||!Number.isFinite(
 parsed.getTime())||parsed.toISOString().slice(0,10)!==date)throw Error("تاریخ معتبر نیست.");return date}function validateSessionSchedule(session){
-EduSessionSlots.assertScheduled({guarded:[{value:session}]},db)}function validateAcademicSessionDate(date){return EduAcademicYear.assertDate(workspace.year,validateSessionDate(
-date))}let sessionDeletionBusy=false;async function deleteSessionsV24({id,classId,lessonId}){if(sessionDeletionBusy)return false;sessionDeletionBusy=true;try{assertEntityWritable();
-const origin=workspace.id,sourceConnection=connection,schoolId=state.schoolId,selectedClass=state.classId,selectedLesson=state.lessonId,selectedSession=currentSessionId;
-const isCurrent=()=>workspace.id===origin&&connection===sourceConnection&&state.schoolId===schoolId&&state.classId===selectedClass&&state.lessonId===selectedLesson&&
-currentSessionId===selectedSession&&!periodLoading&&!resetBusy&&!connectionRetired;await flushDrafts({strict:true});await writer.catch(()=>{});assertEntityWritable();
-if(!isCurrent())throw Error("صفحه یا سال تحصیلی تغییر کرده است؛ حذف انجام نشد.");const sourceLesson=!id&&findClass(classId)?.
-lessons.find(lesson=>lesson.id===lessonId&&lesson.usage==="supplemental");const matches=id?session=>session.id===id:session=>session.classId===classId&&(sourceLesson?
-session.scheduledLessonId:session.lessonId)===lessonId;const targets=db.sessions.filter(matches);if(!targets.length)return false;if(!confirm(id?"آیا از حذف این \
-جلسه مطمئن هستید؟ اطلاعات حضور، فعالیت، نمرات و یادداشت‌های تدریس آن پاک خواهد شد.":"⚠️ هشد\
-ار: آیا از حذف تمام جلسات این درس مطمئن هستید؟ تمام حضور و غیاب‌ها، فعالیت‌ها، نمرات و یادداشت‌های تدریس این جلسات برای همیشه پاک می‌شوند."))
+EduSessionSlots.assertNotCancelled(db,session);EduSessionSlots.assertScheduled({guarded:[{value:session}]},db)}function validateAcademicSessionDate(date){return EduAcademicYear.
+assertDate(workspace.year,validateSessionDate(date))}let sessionDeletionBusy=false;async function deleteSessionsV24({id,classId,lessonId}){if(sessionDeletionBusy)
+return false;sessionDeletionBusy=true;try{assertEntityWritable();const origin=workspace.id,sourceConnection=connection,schoolId=state.schoolId,selectedClass=state.
+classId,selectedLesson=state.lessonId,selectedSession=currentSessionId;const isCurrent=()=>workspace.id===origin&&connection===sourceConnection&&state.schoolId===
+schoolId&&state.classId===selectedClass&&state.lessonId===selectedLesson&&currentSessionId===selectedSession&&!periodLoading&&!resetBusy&&!connectionRetired;await flushDrafts(
+{strict:true});await writer.catch(()=>{});assertEntityWritable();if(!isCurrent())throw Error("صفحه یا سال تحصیلی تغییر کرده است؛ حذف انجام نشد.");
+const sourceLesson=!id&&findClass(classId)?.lessons.find(lesson=>lesson.id===lessonId&&lesson.usage==="supplemental");const matches=id?session=>session.id===id:
+session=>session.classId===classId&&(sourceLesson?session.scheduledLessonId:session.lessonId)===lessonId;const targets=db.sessions.filter(matches);if(!targets.length)
+return false;if(!confirm(id?"آیا از حذف این جلسه مطمئن هستید؟ اطلاعات حضور، فعالیت، نمرات و یادداشت‌های تدریس آن پاک خواهد شد.":
+"⚠️ هشدار: آیا از حذف تمام جلسات این درس مطمئن هستید؟ تمام حضور و غیاب‌ها، فعالیت‌ها، نمرات و یادداشت‌های تدریس این جلسات برای همیشه پاک می‌شوند."))
 return false;db.sessions=db.sessions.filter(session=>!matches(session));await saveDBV24({action:id?"حذف جلسه":"حذف گروهی جلسات درس"});if(isCurrent()){
 if(targets.some(session=>session.id===selectedSession)){closeModal();currentSessionId=null}render()}return true}finally{sessionDeletionBusy=false}}function deleteSessionV24(id){
 return deleteSessionsV24({id})}function deleteAllSessionsV24(classId,lessonId){return deleteSessionsV24({classId,lessonId})}let manualSessionBusy=false;function sessionSlotConflictError(session){
@@ -1703,22 +1704,23 @@ if(detailed)paintStatus();else setStatus(message,"error",feedbackScope);return}s
 el.textContent=status.message;else{const modal=document.getElementById("modal");const host=modal&&!modal.classList.contains("hidden")?modal.querySelector(".sess\
 ion-start-panel,.session-date-tools"):document.querySelector("#app .session-create");if(host&&typeof showSessionFormError==="function")showSessionFormError(host,
 error);else alert(status.message)}}const SUPPLEMENTAL_SESSION_BACKUP_LABEL="پیش از انتقال جلسهٔ قدیمی به درس اصلی";function isProtectedMigrationBackup(row){
-return String(row.label??"").includes("انتقال")&&row.label!==SUPPLEMENTAL_SESSION_BACKUP_LABEL}async function putBackup(data,label,workspaceId=workspace?.
+return!!row.migrationArchive||String(row.label??"").includes("انتقال")&&!EduBackupRetention.isTransfer(row)}async function putBackup(data,label,workspaceId=workspace?.
 id){const sourceConnection=connection,sourceInstallation=typeof installationToken==="undefined"?"":installationToken,backup={id:uid(),workspace:workspaceId,at:new Date().
-toISOString(),label,db:clone(data)},tx=sourceConnection.transaction(["records","catalog","backups"],"readwrite"),done=transactionDone(tx),store=tx.objectStore("\
-backups"),current=store.getAll(),epoch=tx.objectStore("records").get(typeof RESET_RECORD_KEY==="undefined"?"@installation-reset":RESET_RECORD_KEY),owner=workspaceId==
-null?null:tx.objectStore("catalog").get(workspaceId);let remaining=owner?3:2,failure;const save=()=>{if(--remaining)return;try{if((epoch.result?.value?.token||"")!==
-sourceInstallation||connection!==sourceConnection||connectionRetired||resetBusy){const error=Error("اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پشتیبان قدیمی\
- ثبت نشد.");error.code="INSTALLATION_CHANGED";throw error}if(owner&&owner.result?.id!==workspaceId)throw Error("نوبت این پشتیبان دیگر موجود نیست؛ پشتیبان \
-قدیمی ثبت نشد.");const all=current.result.filter(row=>row.id!==backup.id&&!row.full&&row.workspace===workspaceId&&!isProtectedMigrationBackup(row)).sort(
-(a,b)=>String(b.at??"").localeCompare(String(a.at??"")));store.put(backup);const retained=isProtectedMigrationBackup(backup)?8:7;for(const row of all.slice(retained))
-store.delete(row.id)}catch(error){failure=error;try{tx.abort()}catch{}}};current.onsuccess=save;epoch.onsuccess=save;if(owner)owner.onsuccess=save;try{await done}catch(error){
-throw failure||error}return backup}const FULL_BACKUP_DELIVERY_KEY="Edu24.fullBackupDelivery";function recordFullBackupDelivery({kind,exportedAt,name=""}){if(!["\
-download-requested","share-handed-off","automatic-file"].includes(kind)||!Number.isFinite(Date.parse(exportedAt)))return false;try{localStorage.setItem(FULL_BACKUP_DELIVERY_KEY,
-JSON.stringify({version:1,scope:"installation",kind,exportedAt,deliveredAt:new Date().toISOString(),name}));if(typeof document!=="undefined"){const label=document.
-getElementById("lastExternalBackupStatus");if(label)label.textContent=lastExternalBackupLabel()}return true}catch{return false}}function lastExternalBackupLabel(){
-let item;try{item=JSON.parse(localStorage.getItem(FULL_BACKUP_DELIVERY_KEY)||"null")}catch(ignore){}const labels={"download-requested":"دانلود پشتیبان کامل درخو\
-است شد؛ فایل را بررسی کنید","share-handed-off":"پشتیبان کامل به اشتراک‌گذاری سپرده شد؛ ارسال نهایی را بررسی کنید",
+toISOString(),label,...label===SUPPLEMENTAL_SESSION_BACKUP_LABEL?{kind:EduBackupRetention.transferKind}:{},db:clone(data)},tx=sourceConnection.transaction(["rec\
+ords","catalog","backups"],"readwrite"),done=transactionDone(tx),store=tx.objectStore("backups"),current=store.getAll(),epoch=tx.objectStore("records").get(typeof RESET_RECORD_KEY===
+"undefined"?"@installation-reset":RESET_RECORD_KEY),owner=workspaceId==null?null:tx.objectStore("catalog").get(workspaceId);let remaining=owner?3:2,failure;const save=()=>{
+if(--remaining)return;try{if((epoch.result?.value?.token||"")!==sourceInstallation||connection!==sourceConnection||connectionRetired||resetBusy){const error=Error(
+"اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پشتیبان قدیمی ثبت نشد.");error.code="INSTALLATION_CHANG\
+ED";throw error}if(owner&&owner.result?.id!==workspaceId)throw Error("نوبت این پشتیبان دیگر موجود نیست؛ پشتیبان قدیمی ثبت نشد.");
+const all=current.result.filter(row=>row.id!==backup.id&&!row.full&&row.workspace===workspaceId&&!isProtectedMigrationBackup(row)).sort((a,b)=>String(b.at??"").
+localeCompare(String(a.at??"")));store.put(backup);const retained=isProtectedMigrationBackup(backup)?8:7;for(const row of all.slice(retained))store.delete(row.id)}catch(error){
+failure=error;try{tx.abort()}catch{}}};current.onsuccess=save;epoch.onsuccess=save;if(owner)owner.onsuccess=save;try{await done}catch(error){throw failure||error}
+return backup}const FULL_BACKUP_DELIVERY_KEY="Edu24.fullBackupDelivery";function recordFullBackupDelivery({kind,exportedAt,name=""}){if(!["download-requested","\
+share-handed-off","automatic-file"].includes(kind)||!Number.isFinite(Date.parse(exportedAt)))return false;try{localStorage.setItem(FULL_BACKUP_DELIVERY_KEY,JSON.
+stringify({version:1,scope:"installation",kind,exportedAt,deliveredAt:new Date().toISOString(),name}));if(typeof document!=="undefined"){const label=document.getElementById(
+"lastExternalBackupStatus");if(label)label.textContent=lastExternalBackupLabel()}return true}catch{return false}}function lastExternalBackupLabel(){let item;try{
+item=JSON.parse(localStorage.getItem(FULL_BACKUP_DELIVERY_KEY)||"null")}catch(ignore){}const labels={"download-requested":"دانلود پشتیبان کامل درخواست شد؛ فایل \
+را بررسی کنید","share-handed-off":"پشتیبان کامل به اشتراک‌گذاری سپرده شد؛ ارسال نهایی را بررسی کنید",
 "automatic-file":"نوشتن پشتیبان کامل در فایل خودکار تأیید شد"};if(item?.version!==1||item.scope!=="installation"||!Object.hasOwn(
 labels,item.kind)||!Number.isFinite(Date.parse(item.exportedAt)))return"هنوز دریافت یا ذخیرهٔ پشتیبان کامل ثبت نشده است";
 return new Date(item.exportedAt).toLocaleString("fa-IR")+" · "+labels[item.kind]}function downloadJSON(value,name,{compact=true}={}){downloadLocalFile(new Blob(
@@ -1728,18 +1730,21 @@ connectionRetired}),storage:{local:()=>localStorage,storeNames:()=>backupStores,
 transaction)},drafts:{current:()=>({key:draftStorageKey(),workspace:workspace.id,owner:documentToken,generation:draftGeneration,entries:clone(EduGradeDrafts.copyForStorage(
 drafts.values())),updatedAt:new Date().toISOString()}),assessment:()=>typeof assessmentContext==="undefined"?null:assessmentContext.snapshot(),portable:(...args)=>EduGradeDrafts.
 portableGradeDrafts(...args),flush:()=>flushDrafts(),persist:()=>storeDrafts(),writes:()=>writer,pending:()=>draftWriter},reports:{drafts:()=>window.EduPeriodicReports?.
-getDrafts?.bind(window.EduPeriodicReports)},identity:rows=>EduDeputyExportIdentity.fromRows(rows)});function snapshotInstallation(options){return installationBackup.
-snapshot(options)}function readBackupSourceSignature(){return installationBackup.signature()}async function exportFullBackup(){const content=await snapshotInstallation(
-{omitMigrationArchives:true});validateFullBackup(content);downloadJSON(content,"Classyar-Classroom.json");recordFullBackupDelivery({kind:"download-requested",exportedAt:content.
-exportedAt});setStatus("دانلود پشتیبان کامل سیستم درخواست شد"+(content.gradeDrafts.length?"؛ پیش‌نویس‌های ناتمام هم جداگانه در فا\
-یل حفظ شدند":"")+"؛ فایل را بیرون برنامه بررسی کنید.","saved");return content.stores.catalog.length}let backupShareSession=null;
-function closeBackupShare({restoreFocus=true}={}){const session=backupShareSession;if(!session)return;session.file=session.blob=null;backupShareSession=null;if(session.
-inline){session.panel.remove();if(restoreFocus)document.querySelector("#backupSchoolPanel .backup-share-entry")?.focus({preventScroll:true})}else closeModal()}function backupShareMessage(session,text,state2="\
-ready"){if(backupShareSession!==session||!session.panel.isConnected)return;const message=session.panel.querySelector("[data-backup-share-status]");message.textContent=
-text;message.dataset.state=state2;if(state2==="error")session.panel.querySelector('[data-workspace-action="prepare-share-backup"]').hidden=false}function checkBackupShare(session){
-if(backupShareSession!==session||!session.panel.isConnected||session.hub&&!session.hub.isCurrent("school")||!session.inline&&document.getElementById("modal").classList.
-contains("hidden"))throw Error("پنجره ارسال بسته شده است؛ پشتیبان را دوباره آماده کنید.");session.ensureCurrent();if(connection!==
-session.connection)throw Error("اتصال بانک تغییر کرده است؛ پشتیبان را دوباره آماده کنید.");if(session.context)assertWorkspaceContext(
+getDrafts?.bind(window.EduPeriodicReports)},identity:rows=>EduDeputyExportIdentity.fromRows(rows),selectPortableBackups:stores=>EduBackupRetention.portable(stores,
+row=>{try{normalizeDB(row.db,{legacy:(row.db?.schemaVersion||23)<24})}catch(cause){throw Object.assign(Error("پشتیبان داخلی «"+String(row.label||row.
+id)+"» ("+String(row.id)+") معتبر نیست؛ اطلاعات فعلی حذف نشد. "+cause.message),{code:"BACKUP_CHECKPOINT_INVALID",checkpointId:row.id,
+cause})}})});function snapshotInstallation(options){return installationBackup.snapshot(options)}function readBackupSourceSignature(){return installationBackup.signature()}
+async function exportFullBackup(){const content=await snapshotInstallation({omitMigrationArchives:true});validateFullBackup(content);downloadJSON(content,"Class\
+yar-Classroom.json");recordFullBackupDelivery({kind:"download-requested",exportedAt:content.exportedAt});setStatus("دانلود پشتیبان کامل سیستم درخواست شد"+
+(content.gradeDrafts.length?"؛ پیش‌نویس‌های ناتمام هم جداگانه در فایل حفظ شدند":"")+"؛ فایل را بیرون برنامه بررسی کنی\
+د.","saved");return content.stores.catalog.length}let backupShareSession=null;function closeBackupShare({restoreFocus=true}={}){const session=backupShareSession;
+if(!session)return;session.file=session.blob=null;backupShareSession=null;if(session.inline){session.panel.remove();if(restoreFocus)document.querySelector("#bac\
+kupSchoolPanel .backup-share-entry")?.focus({preventScroll:true})}else closeModal()}function backupShareMessage(session,text,state2="ready"){if(backupShareSession!==
+session||!session.panel.isConnected)return;const message=session.panel.querySelector("[data-backup-share-status]");message.textContent=text;message.dataset.state=
+state2;if(state2==="error")session.panel.querySelector('[data-workspace-action="prepare-share-backup"]').hidden=false}function checkBackupShare(session){if(backupShareSession!==
+session||!session.panel.isConnected||session.hub&&!session.hub.isCurrent("school")||!session.inline&&document.getElementById("modal").classList.contains("hidden"))
+throw Error("پنجره ارسال بسته شده است؛ پشتیبان را دوباره آماده کنید.");session.ensureCurrent();if(connection!==session.
+connection)throw Error("اتصال بانک تغییر کرده است؛ پشتیبان را دوباره آماده کنید.");if(session.context)assertWorkspaceContext(
 session.context)}async function openBackupShare(){const ensureCurrent=preserveAsyncTarget();const hub=typeof backupHubSession==="undefined"?null:backupHubSession;
 const inline=!!hub?.isCurrent("school");const html='<section class="backup-share" id="backupSharePanel"><header class="backup-share-heading"><span aria-hidden="\
 true">'+EduIcons.html("shield")+'</span><div><h4>اطلاعات مدرسه، در یک فایل</h4><p>ابتدا فایل آماده می‌شود؛ سپس روش ارسال و گیرنده را خودتان انتخاب می‌کنید.</p><\
@@ -2022,39 +2027,42 @@ some(session=>session.scheduledLessonId)?"در سوابق جلسات این فا
 صلاح‌شده را انتخاب کنید.":""}const supplementalRestoreKey=(year,schoolId,classId,id)=>JSON.stringify([year,schoolId,classId,id]);function indexSupplementalRestore(periods){
 const ordinaryLessons=new Set,sessions=new Map;for(const{period,data}of periods){for(const school of data.schools||[])for(const classroom of school.classes)for(const lesson of classroom.
 lessons)if(lesson.usage!=="supplemental")ordinaryLessons.add(supplementalRestoreKey(period.year,school.id,classroom.id,lesson.id));for(const session of data.sessions||
-[])sessions.set(supplementalRestoreKey(period.year,session.schoolId,session.classId,session.id),session.scheduledLessonId)}return{ordinaryLessons,sessions}}function assertNoSupplementalRestoreRollback(incoming,catalog,records){
-const years=new Map(catalog.map(row=>[row.id,row.year]));for(const row of records){const session=row.value;if(typeof row.logical!=="string"||!row.logical.startsWith(
-"session:")||!session?.scheduledLessonId||!years.has(row.workspace))continue;const year=years.get(row.workspace),source=supplementalRestoreKey(year,session.schoolId,
-session.classId,session.scheduledLessonId),identity=supplementalRestoreKey(year,session.schoolId,session.classId,session.id);if(incoming.ordinaryLessons.has(source)||
-incoming.sessions.has(identity)&&incoming.sessions.get(identity)!==session.scheduledLessonId)throw Error("این فایل مالکیت جلسات مکملی را که در این نصب اصلاح شده\
-‌اند تغییر می‌دهد. پشتیبانِ پس از اصلاح جلسات را انتخاب کنید.")}}function previewFullBackup(value,{sourceName="",
-legacy=false,sourceFile=null}={}){if(fullRestoreBusy)throw Error("بازیابی در حال انجام است؛ صبر کنید.");const previous=pendingFullBackup,
-previousSignature=pendingFullBackupSignature,previousFile=pendingFullBackupFile;pendingFullBackup=null;pendingFullBackupSignature="";pendingFullBackupFile=null;
-const converted=value?.schemaVersion!==27,prepared=prepareAcademicYearReplacement(value);value=prepared.value;assertNoPendingSupplementalRestore(prepared.periods);
-const periods=prepared.periods,supplementalReview=supplementalRestoreReview(periods),exported=new Date(value.exportedAt||""),outside=periods.reduce((total,{period,
-data})=>total+data.sessions.filter(session=>!EduAcademicYear.contains(period.year,session.date)).length,0);const continuation=sourceFile?"پس از بازیابی، ادامهٔ \
-ذخیره در فایل «"+esc(sourceFile.name)+"» انجام می‌شود. در صورت صادرنشدن مجوز، اطلاعات بازیابی می‌شود و ذخیرهٔ فایل تا تأیید شما متوقف می‌ماند.":
+[])sessions.set(supplementalRestoreKey(period.year,session.schoolId,session.classId,session.id),{source:session.scheduledLessonId,destination:session.lessonId})}
+return{ordinaryLessons,sessions}}function assertNoSupplementalRestoreRollback(incoming,catalog,records){const years=new Map(catalog.map(row=>[row.id,row.year]));
+for(const row of records){const session=row.value;if(typeof row.logical!=="string"||!row.logical.startsWith("session:")||!session?.scheduledLessonId||!years.has(
+row.workspace))continue;const year=years.get(row.workspace),source=supplementalRestoreKey(year,session.schoolId,session.classId,session.scheduledLessonId),identity=supplementalRestoreKey(
+year,session.schoolId,session.classId,session.id);if(incoming.ordinaryLessons.has(source)||incoming.sessions.has(identity)&&(incoming.sessions.get(identity).source!==
+session.scheduledLessonId||incoming.sessions.get(identity).destination!==session.lessonId))throw Error("این فایل مالکیت جلسات مکملی را که در این نصب اصلاح شده‌ا\
+ند تغییر می‌دهد. پشتیبانِ پس از اصلاح جلسات را انتخاب کنید.")}}function previewFullBackup(value,{sourceName="",legacy=false,
+sourceFile=null}={}){if(fullRestoreBusy)throw Error("بازیابی در حال انجام است؛ صبر کنید.");const previous=pendingFullBackup,previousSignature=pendingFullBackupSignature,
+previousFile=pendingFullBackupFile;pendingFullBackup=null;pendingFullBackupSignature="";pendingFullBackupFile=null;const converted=value?.schemaVersion!==27,prepared=prepareAcademicYearReplacement(
+value);value=prepared.value;assertNoPendingSupplementalRestore(prepared.periods);const periods=prepared.periods,supplementalReview=supplementalRestoreReview(periods),
+exported=new Date(value.exportedAt||""),outside=periods.reduce((total,{period,data})=>total+data.sessions.filter(session=>!EduAcademicYear.contains(period.year,
+session.date)).length,0);const continuation=sourceFile?"پس از بازیابی، ادامهٔ ذخیره در فایل «"+esc(sourceFile.name)+"» انجام می‌شو\
+د. در صورت صادرنشدن مجوز، اطلاعات بازیابی می‌شود و ذخیرهٔ فایل تا تأیید شما متوقف می‌ماند.":
 "فایل ورودی به ذخیرهٔ خودکار متصل نمی‌شود و اتصال قبلی متوقف می‌ماند؛ برای ادامه، فایل ذخیره را انتخاب کنید.";
-const opened=showModal("بازیابی اطلاعات مدرسه",'<div class="full-restore"><section class="full-restore-file" aria-label="مشخصات پشتیبان"><h4>\
-پشتیبان مدرسه</h4><dl><div><dt>زمان تهیه</dt><dd>'+esc(Number.isFinite(exported.getTime())?exported.toLocaleString("fa-IR"):"ثبت نشده")+
-"</dd></div><div><dt>محتوای فایل</dt><dd>"+periods.length.toLocaleString("fa-IR")+" سال تحصیلی، نمرات، جلسات، کارنامه‌ها و پیش‌نویس‌ها</dd></div>"+
-(sourceName?"<div><dt>نام فایل</dt><dd><bdi>"+esc(sourceName)+"</bdi></dd></div>":"")+'</dl><div class="full-restore-periods"><strong>سال‌های تحصیلی</str\
-ong><ul>'+periods.map(({period})=>"<li><bdi>"+esc(period.year)+"</bdi> · "+(period.closed?"بسته و فقط خواندنی":"باز برای ثبت")+"</li>").
-join("")+"</ul></div></section>"+(converted||legacy?'<p class="full-restore-safety">فایل قدیمی به ساختار سالانه تبدیل می‌شود. اصل اطلاعات پیش از تبدیل در آرشیو \
-همین پشتیبان نگهداری شده است؛ پیش‌نویس‌های نمره با علامت «نیازمند بررسی» حفظ می‌شوند.</p>':
-"")+(outside?'<section class="full-restore-warning"><h4>سوابق خارج از بازهٔ سال</h4><p>'+outside.toLocaleString("fa-IR")+" جلسهٔ قدیمی خارج ا\
-ز بازهٔ سال خود دارد. این سوابق حذف نمی‌شوند؛ تاریخ آن‌ها را پس از بازیابی بررسی کنید.</p></section>":
-"")+(supplementalReview?'<section class="full-restore-warning"><h4>بررسی سوابق زنگ مکمل</h4><p>'+esc(supplementalReview)+"</p></section>":"")+'\
-<section class="full-restore-warning"><h4>اطلاعات مدرسه جایگزین می‌شود</h4><p>تمام اطلاعات مدرسه با محتوای فایل جایگزین می‌شود. اطلاعات فعلی با فایل ادغام نمی‌ش\
-ود؛ بانک سؤال و آزمون‌ها مستقل‌اند و تغییر نمی‌کنند.</p><p>'+continuation+'</p></section><label class="full-restor\
-e-confirm" for="fullRestoreConfirmed"><input type="checkbox" id="fullRestoreConfirmed"><span>جایگزینی تمام اطلاعات مدرسه با محتوای این فایل را تأیید می‌کنم.</sp\
-an></label><p id="operationError" role="alert"></p><div class="full-restore-actions"><button type="button" class="danger" data-full-restore data-workspace-actio\
-n="restore-full">'+(sourceFile?"تأیید بازیابی و ادامه کار":"تأیید و بازیابی مدرسه")+'</button><button type="button" class\
-="ghost" data-workspace-action="close">انصراف</button></div></div>');if(opened!==false){pendingFullBackup=value;pendingFullBackupSignature=JSON.stringify(
-value);pendingFullBackupFile=sourceFile}else{pendingFullBackup=previous;pendingFullBackupSignature=previousSignature;pendingFullBackupFile=previousFile}}async function verifyFullRestoreFile(sourceFile,check=()=>{}){
-check();assertClassroomFileName(sourceFile.handle.name);const file=await sourceFile.handle.getFile();check();const text=await file.text();check();if(sourceFile.
-handle.name!==sourceFile.name||file.name!==sourceFile.name||file.size!==sourceFile.size||file.lastModified!==sourceFile.modified||text!==sourceFile.text)throw Error(
-"فایل پشتیبان پس از پیش‌نمایش تغییر کرد؛ بازیابی انجام نشد. دوباره فایل را انتخاب کنید.");
+const omittedCheckpoints=value.stores.backups.length-EduBackupRetention.retained(value.stores).length;const opened=showModal("بازیابی اطلاعات مدرسه",
+'<div class="full-restore"><section class="full-restore-file" aria-label="مشخصات پشتیبان"><h4>پشتیبان مدرسه</h4><dl><div><dt>زمان تهیه</dt><dd>'+
+esc(Number.isFinite(exported.getTime())?exported.toLocaleString("fa-IR"):"ثبت نشده")+"</dd></div><div><dt>محتوای فایل</dt><dd>"+periods.length.
+toLocaleString("fa-IR")+" سال تحصیلی، نمرات، جلسات، کارنامه‌ها و پیش‌نویس‌ها</dd></div>"+(sourceName?"<div><dt>نا\
+م فایل</dt><dd><bdi>"+esc(sourceName)+"</bdi></dd></div>":"")+'</dl><div class="full-restore-periods"><strong>سال‌های تحصیلی</strong><ul>'+periods.
+map(({period})=>"<li><bdi>"+esc(period.year)+"</bdi> · "+(period.closed?"بسته و فقط خواندنی":"باز برای ثبت")+"</li>").join("")+"</ul><\
+/div></section>"+(omittedCheckpoints?'<p class="full-restore-safety">برای هر سال، هشت نقطهٔ بازیابی آخرِ انتقال تکمیل‌شده نگه داشته می‌شود؛ '+
+omittedCheckpoints.toLocaleString("fa-IR")+" نسخهٔ داخلی قدیمی‌تر وارد نمی‌شود. جلسات، نمرات و تاریخچهٔ عملیات کامل بازیابی می‌شوند؛ اصل فایل تغییر نمی‌کند.</p>":
+"")+(converted||legacy?'<p class="full-restore-safety">فایل قدیمی به ساختار سالانه تبدیل می‌شود. اصل اطلاعات پیش از تبدیل در آرشیو همین پشتیبان نگهداری شده است؛\
+ پیش‌نویس‌های نمره با علامت «نیازمند بررسی» حفظ می‌شوند.</p>':"")+(outside?'<section class="full-restore-warni\
+ng"><h4>سوابق خارج از بازهٔ سال</h4><p>'+outside.toLocaleString("fa-IR")+" جلسهٔ قدیمی خارج از بازهٔ سال خود دارد. این سوابق حذف نمی‌شوند؛ تا\
+ریخ آن‌ها را پس از بازیابی بررسی کنید.</p></section>":"")+(supplementalReview?'<section class="full-restore-warning"><h4>بررسی سو\
+ابق زنگ مکمل</h4><p>'+esc(supplementalReview)+"</p></section>":"")+'<section class="full-restore-warning"><h4>اطلاعات مدرسه جایگزین می‌شود</h4><p>تمام\
+ اطلاعات مدرسه با محتوای فایل جایگزین می‌شود. اطلاعات فعلی با فایل ادغام نمی‌شود؛ بانک سؤال و آزمون‌ها مستقل‌اند و تغییر نمی‌کنند.</p><p>'+
+continuation+'</p></section><label class="full-restore-confirm" for="fullRestoreConfirmed"><input type="checkbox" id="fullRestoreConfirmed"><span>جایگزینی تمام \
+اطلاعات مدرسه با محتوای این فایل را تأیید می‌کنم.</span></label><p id="operationError" role="alert"></p><div class="full-restore-actions"><button type="button" \
+class="danger" data-full-restore data-workspace-action="restore-full">'+(sourceFile?"تأیید بازیابی و ادامه کار":"تأیید و بازیابی مدرسه")+
+'</button><button type="button" class="ghost" data-workspace-action="close">انصراف</button></div></div>');if(opened!==false){pendingFullBackup=value;pendingFullBackupSignature=
+JSON.stringify(value);pendingFullBackupFile=sourceFile}else{pendingFullBackup=previous;pendingFullBackupSignature=previousSignature;pendingFullBackupFile=previousFile}}
+async function verifyFullRestoreFile(sourceFile,check=()=>{}){check();assertClassroomFileName(sourceFile.handle.name);const file=await sourceFile.handle.getFile();
+check();const text=await file.text();check();if(sourceFile.handle.name!==sourceFile.name||file.name!==sourceFile.name||file.size!==sourceFile.size||file.lastModified!==
+sourceFile.modified||text!==sourceFile.text)throw Error("فایل پشتیبان پس از پیش‌نمایش تغییر کرد؛ بازیابی انجام نشد. دوباره فایل را انتخاب کنید.");
 return file}function restoreCatalogSignature(rows){return JSON.stringify(rows.map(row=>[row.id,row.revision,row.year,row.term,row.closed]).sort((a,b)=>String(a[0]).
 localeCompare(String(b[0]))))}function restoreDraftSignature(rows){return JSON.stringify(rows.filter(row=>typeof row?.key==="string"&&row.key.startsWith("Edu24.\
 drafts.")).map(row=>[row.key,JSON.stringify(row)]).sort(([a],[b])=>a.localeCompare(b)))}function restoreReportNotesSignature(){try{return JSON.stringify(Object.
@@ -2098,35 +2106,36 @@ map(row=>[row.id,row]));for(const{period,data}of periods){const liveRevision=pre
 period.revision,Number.isSafeInteger(liveRevision)?liveRevision:0));globalThis.EduRevision.next(revision);const notes={...validateReportNotes(period.reportNotesRecovery,
 period.id),...validateReportNotes(source.reportDrafts?.[period.id],period.id)};const restored={...period,revision,reportNotesRecovery:notes};delete restored.reportSource;
 rows.catalog.push(restored);for(const[logical,value]of collectRecords(data))rows.records.push({key:period.id+"|"+logical,workspace:period.id,logical,value})}for(const name of[
-"events","undo","reports","backups"])rows[name]=source.stores[name].filter(row=>name!=="backups"||!row.full).map(row=>clone(row));for(const undo of rows.undo){const restored=rows.
-catalog.find(row=>row.id===undo.id);const saved=source.stores.catalog.find(row=>row.id===undo.id);if(restored&&undo.revision!=null&&undo.revision===saved?.revision)
-undo.revision=restored.revision;for(const peer of undo.recoveredPeers||[]){const restoredPeer=rows.catalog.find(row=>row.id===peer.id),savedPeer=source.stores.catalog.
-find(row=>row.id===peer.id);if(restoredPeer&&peer.revision===savedPeer?.revision)peer.revision=restoredPeer.revision}}rows.drafts=(source.gradeDrafts||[]).map(row=>({
-...clone(row),owner:"imported",entries:row.entries.map(item=>({...clone(item),review:true,error:"بازیابی از فایل؛ نیازمند بررسی"}))}));
-if(source.deputyExportIdentity!==void 0)rows.drafts.push(EduDeputyExportIdentity.row({...source.deputyExportIdentity,token:uid()}));const marker={key:RESET_RECORD_KEY,
-workspace:null,logical:"installation-reset",value:{token:uid(),phase:"cleanup",at:new Date().toISOString(),academicYear:rows.catalog.find(period=>period.id===source.
-activeWorkspace).year,activeWorkspace:source.activeWorkspace}};rows.records.push(marker);const names=[...backupStores,"drafts"];let restoredSingleFile=null;const replaceInstallation=async()=>{
-check();if(sourceFile)await verifyFullRestoreFile(sourceFile,check);check();const tx=connection.transaction(names,"readwrite"),done=transactionDone(tx);let failure;
-const abort=error=>{failure=error;try{tx.abort()}catch{}};try{const request=tx.objectStore("catalog").getAll(),records=tx.objectStore("records"),epoch=records.get(
-RESET_RECORD_KEY),identity=tx.objectStore("drafts").get(EduDeputyExportIdentity.key),durableDrafts=tx.objectStore("drafts").getAll(),liveRecords=supplementalIncoming.
-ordinaryLessons.size||supplementalIncoming.sessions.size?records.getAll():null;let remaining=liveRecords?5:4;const replace=()=>{if(--remaining)return;try{check();
-const durableToken=typeof epoch.result?.value?.token==="string"?epoch.result.value.token:"";if(durableToken!==(sourceReady?sourceInstallation:guard.epochToken))
-throw Error("اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده است؛ پیش از بازیابی دوباره بررسی کنید.");
-if(!restoreIdentityMatches(guard.identity,identity.result))throw Error("مشخصات فرستنده در پنجرهٔ دیگری تغییر کرده است؛ پیش از بازیابی دوباره بررسی کنید.");
-if(restoreDraftSignature(durableDrafts.result)!==guard.draftSignature)throw Error("پیش‌نویس نمرات در پنجرهٔ دیگری تغییر کرده است؛ برای حفظ آن‌ها بازیابی انجام ن\
-شد. دوباره پشتیبان را بررسی کنید.");if(restoreCatalogSignature(request.result)!==restoreCatalogSignature(guard.catalog))throw Error("ا\
-طلاعات سیستم در پنجره دیگری تغییر کرده است؛ پیش از بازیابی دوباره بررسی کنید.");if(restoreReportNotesSignature()!==
-guard.reportNotesSignature)throw Error("توضیحات گزارش در پنجره دیگری تغییر کرده است؛ برای حفظ آن‌ها بازیابی انجام نشد. فایل را دوباره بررسی کنید.");
-if(liveRecords)assertNoSupplementalRestoreRollback(supplementalIncoming,request.result,liveRecords.result);for(const name of names)tx.objectStore(name).clear();
-for(const name of names){const values=name==="events"?[...rows[name].filter(row=>row.id!==void 0),...rows[name].filter(row=>row.id===void 0)]:rows[name];for(const row of values)
-tx.objectStore(name).add(row)}const currentFile=durableDrafts.result.find(row=>row.key===singleFileKey);restoredSingleFile=sourceFile?{key:singleFileKey,connectionId:uid(),
-handle:sourceFile.handle,modified:sourceFile.modified,size:sourceFile.size,savedAt:"",suspension:"restore-source",restoreSourceHash:sourceHash,contentBaseline:EduSingleFilePolicy.
-contentBaseline(source)}:currentFile?{...currentFile,connectionId:uid(),suspension:"restore"}:null;if(restoredSingleFile)tx.objectStore("drafts").put(restoredSingleFile)}catch(error){
-abort(error)}};request.onsuccess=replace;epoch.onsuccess=replace;identity.onsuccess=replace;durableDrafts.onsuccess=replace;if(liveRecords)liveRecords.onsuccess=
-replace}catch(error){abort(error)}try{await done}catch(error){throw failure||error}};const fileLocks=globalThis.navigator?.locks;if(fileLocks)await fileLocks.request(
-"EduManager.singleFile",replaceInstallation);else await replaceInstallation();singleFile=restoredSingleFile;continuationTarget=sourceFile?restoredSingleFile:null;
-assessmentContext.dispose({abandon:true});committedRestore=true;installationToken=marker.value.token;broadcast({type:"installation-restored"});await completeResetCleanup(
-connection,marker);rememberAcademicYear(rows.catalog.find(period=>period.id===source.activeWorkspace).year);window.EduPeriodicReports?.resetDrafts();window.EduStudentReports?.
+"events","undo","reports","backups"])rows[name]=(name==="backups"?EduBackupRetention.retained(source.stores):source.stores[name]).filter(row=>name!=="backups"||
+!row.full).map(row=>clone(row));for(const undo of rows.undo){const restored=rows.catalog.find(row=>row.id===undo.id);const saved=source.stores.catalog.find(row=>row.
+id===undo.id);if(restored&&undo.revision!=null&&undo.revision===saved?.revision)undo.revision=restored.revision;for(const peer of undo.recoveredPeers||[]){const restoredPeer=rows.
+catalog.find(row=>row.id===peer.id),savedPeer=source.stores.catalog.find(row=>row.id===peer.id);if(restoredPeer&&peer.revision===savedPeer?.revision)peer.revision=
+restoredPeer.revision}}rows.drafts=(source.gradeDrafts||[]).map(row=>({...clone(row),owner:"imported",entries:row.entries.map(item=>({...clone(item),review:true,
+error:"بازیابی از فایل؛ نیازمند بررسی"}))}));if(source.deputyExportIdentity!==void 0)rows.drafts.push(EduDeputyExportIdentity.row({...source.
+deputyExportIdentity,token:uid()}));const marker={key:RESET_RECORD_KEY,workspace:null,logical:"installation-reset",value:{token:uid(),phase:"cleanup",at:new Date().
+toISOString(),academicYear:rows.catalog.find(period=>period.id===source.activeWorkspace).year,activeWorkspace:source.activeWorkspace}};rows.records.push(marker);
+const names=[...backupStores,"drafts"];let restoredSingleFile=null;const replaceInstallation=async()=>{check();if(sourceFile)await verifyFullRestoreFile(sourceFile,
+check);check();const tx=connection.transaction(names,"readwrite"),done=transactionDone(tx);let failure;const abort=error=>{failure=error;try{tx.abort()}catch{}};
+try{const request=tx.objectStore("catalog").getAll(),records=tx.objectStore("records"),epoch=records.get(RESET_RECORD_KEY),identity=tx.objectStore("drafts").get(
+EduDeputyExportIdentity.key),durableDrafts=tx.objectStore("drafts").getAll(),liveRecords=supplementalIncoming.ordinaryLessons.size||supplementalIncoming.sessions.
+size?records.getAll():null;let remaining=liveRecords?5:4;const replace=()=>{if(--remaining)return;try{check();const durableToken=typeof epoch.result?.value?.token===
+"string"?epoch.result.value.token:"";if(durableToken!==(sourceReady?sourceInstallation:guard.epochToken))throw Error("اطلاعات سیستم در پنجرهٔ دیگری جایگزین شده \
+است؛ پیش از بازیابی دوباره بررسی کنید.");if(!restoreIdentityMatches(guard.identity,identity.result))throw Error("مشخصات فرستنده د\
+ر پنجرهٔ دیگری تغییر کرده است؛ پیش از بازیابی دوباره بررسی کنید.");if(restoreDraftSignature(durableDrafts.result)!==
+guard.draftSignature)throw Error("پیش‌نویس نمرات در پنجرهٔ دیگری تغییر کرده است؛ برای حفظ آن‌ها بازیابی انجام نشد. دوباره پشتیبان را بررسی کنید.");
+if(restoreCatalogSignature(request.result)!==restoreCatalogSignature(guard.catalog))throw Error("اطلاعات سیستم در پنجره دیگری تغییر کرده است؛ پیش از بازیابی دوب\
+اره بررسی کنید.");if(restoreReportNotesSignature()!==guard.reportNotesSignature)throw Error("توضیحات گزارش در پنجره دیگری تغییر کرده است؛ برای حفظ آ\
+ن‌ها بازیابی انجام نشد. فایل را دوباره بررسی کنید.");if(liveRecords)assertNoSupplementalRestoreRollback(supplementalIncoming,
+request.result,liveRecords.result);for(const name of names)tx.objectStore(name).clear();for(const name of names){const values=name==="events"?[...rows[name].filter(
+row=>row.id!==void 0),...rows[name].filter(row=>row.id===void 0)]:rows[name];for(const row of values)tx.objectStore(name).add(row)}const currentFile=durableDrafts.
+result.find(row=>row.key===singleFileKey);restoredSingleFile=sourceFile?{key:singleFileKey,connectionId:uid(),handle:sourceFile.handle,modified:sourceFile.modified,
+size:sourceFile.size,savedAt:"",suspension:"restore-source",restoreSourceHash:sourceHash,contentBaseline:EduSingleFilePolicy.contentBaseline(source)}:currentFile?
+{...currentFile,connectionId:uid(),suspension:"restore"}:null;if(restoredSingleFile)tx.objectStore("drafts").put(restoredSingleFile)}catch(error){abort(error)}};
+request.onsuccess=replace;epoch.onsuccess=replace;identity.onsuccess=replace;durableDrafts.onsuccess=replace;if(liveRecords)liveRecords.onsuccess=replace}catch(error){
+abort(error)}try{await done}catch(error){throw failure||error}};const fileLocks=globalThis.navigator?.locks;if(fileLocks)await fileLocks.request("EduManager.sin\
+gleFile",replaceInstallation);else await replaceInstallation();singleFile=restoredSingleFile;continuationTarget=sourceFile?restoredSingleFile:null;assessmentContext.
+dispose({abandon:true});committedRestore=true;installationToken=marker.value.token;broadcast({type:"installation-restored"});await completeResetCleanup(connection,
+marker);rememberAcademicYear(rows.catalog.find(period=>period.id===source.activeWorkspace).year);window.EduPeriodicReports?.resetDrafts();window.EduStudentReports?.
 reset?.();const annual=globalThis.EduAnnualModules?await synchronizeAnnualForRead(source.activeWorkspace):null;const loaded=await readWorkspaceSnapshot(source.activeWorkspace);
 isAuthenticated=false;workspace=loaded.period;db=loaded.data;committed=loaded.records;await synchronizeYearNotesScope();writeFailureGeneration++;writer=Promise.
 resolve();drafts.clear();draftGeneration++;draftRecoveryFailed=false;blocked=false;ready=true;storageBlocked=false;state={view:"schools",schoolId:null,classId:null,

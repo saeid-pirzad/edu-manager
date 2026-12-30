@@ -193,6 +193,7 @@ function validateSessionDate(date) {
 }
 
 function validateSessionSchedule(session) {
+  EduSessionSlots.assertNotCancelled(db, session);
   EduSessionSlots.assertScheduled({ guarded: [{ value: session }] }, db);
 }
 

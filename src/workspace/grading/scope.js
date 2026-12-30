@@ -47,7 +47,9 @@ function checkScope(scope) {
     ...db,
     schools: [{ id: school.id, name: school.name, classes: [selected] }],
     masterSchedule: {},
-    notHeldSessions: [],
+    notHeldSessions: (db.notHeldSessions || []).filter(
+      (item) => item.classId === classId,
+    ),
     sessions: reviewingTransfers
       ? db.sessions.filter((x) => x.classId === classId)
       : scope.sessionId
