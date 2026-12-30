@@ -62,7 +62,7 @@ test("the approved product palette separates coral actions, plum details and neu
     "theme-muted": "#6b6675",
     "theme-line": "#dedce5",
     "theme-line-soft": "#eeecf2",
-    "theme-field": "#fff",
+    "theme-field": "#f0eff4",
     "theme-field-line": "#8b8695",
     "theme-placeholder": "#6b6675",
     "theme-disabled": "#e9e7ee",
